@@ -87,10 +87,7 @@ final class PageLayoutAuthoringServiceRecutCoverageTest extends TestCase {
 	protected function setUp(): void {
 		$this->store = [];
 
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturnCallback(fn (): array => array_values($this->store));

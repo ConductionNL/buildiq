@@ -79,7 +79,7 @@ class OrganisationScopeReviewedReadersTest extends TestCase {
 	 * @return IGroupManager
 	 */
 	private function groupManager(): IGroupManager {
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('getUserGroups')->willReturn([]);
 		$groupManager->method('isAdmin')->willReturn(false);
 		return $groupManager;
@@ -93,7 +93,7 @@ class OrganisationScopeReviewedReadersTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function entity(array $payload): ObjectEntity {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('jsonSerialize')->willReturn($payload);
 		return $entity;
 	}//end entity()
@@ -106,7 +106,7 @@ class OrganisationScopeReviewedReadersTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(string $uid = 'alice'): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		return $user;
 	}//end user()
@@ -119,7 +119,7 @@ class OrganisationScopeReviewedReadersTest extends TestCase {
 	 * @return AppOrganisationGuard
 	 */
 	private function guard(bool $member): AppOrganisationGuard {
-		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$guard = $this->createMock(type: AppOrganisationGuard::class);
 		$guard->method('canSee')->willReturn($member);
 		return $guard;
 	}//end guard()
@@ -133,23 +133,23 @@ class OrganisationScopeReviewedReadersTest extends TestCase {
 	 * @return ApplicationInsightsService
 	 */
 	private function insights(array $app, ?AppOrganisationGuard $guard): ApplicationInsightsService {
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('find')->willReturnOnConsecutiveCalls(
 			$this->entity(payload: $app),
 			$this->entity(payload: ['uuid' => 'prod-uuid', 'application' => 'app-uuid', 'manifest' => ['pages' => []]])
 		);
-		$cache = $this->createMock(originalClassName: ICache::class);
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
+		$cache = $this->createMock(type: ICache::class);
+		$cacheFactory = $this->createMock(type: ICacheFactory::class);
 		$cacheFactory->method('createDistributed')->willReturn($cache);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
 		return new ApplicationInsightsService(
 			store: new RegisterStore(
 				objectService: $objectService,
-				registerMapper: $this->createMock(originalClassName: RegisterMapper::class),
-				schemaMapper: $this->createMock(originalClassName: SchemaMapper::class)
+				registerMapper: $this->createMock(type: RegisterMapper::class),
+				schemaMapper: $this->createMock(type: SchemaMapper::class)
 			),
-			auditTrailMapper: $this->createMock(originalClassName: AuditTrailMapper::class),
+			auditTrailMapper: $this->createMock(type: AuditTrailMapper::class),
 			cacheFactory: $cacheFactory,
 			logger: $logger,
 			permissionResolver: new PermissionResolver(groupManager: $this->groupManager(), logger: $logger, organisationGuard: $guard)
@@ -162,7 +162,7 @@ class OrganisationScopeReviewedReadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheResolverDecidesWhoSeesAnApp(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$member = new PermissionResolver(groupManager: $this->groupManager(), logger: $logger, organisationGuard: $this->guard(member: true));
 		$outsider = new PermissionResolver(groupManager: $this->groupManager(), logger: $logger, organisationGuard: $this->guard(member: false));
 		$unguarded = new PermissionResolver(groupManager: $this->groupManager(), logger: $logger);
@@ -213,16 +213,16 @@ class OrganisationScopeReviewedReadersTest extends TestCase {
 	 * @return AutomationWriteService
 	 */
 	private function automations(?AppOrganisationGuard $guard): AutomationWriteService {
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('find')->willReturn($this->entity(payload: self::SCOPED_APP));
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($this->user());
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
 		return new AutomationWriteService(
 			logger: $logger,
 			objectService: $objectService,
-			compiler: $this->createMock(originalClassName: AutomationCompilerService::class),
+			compiler: $this->createMock(type: AutomationCompilerService::class),
 			permissionResolver: new PermissionResolver(groupManager: $this->groupManager(), logger: $logger, organisationGuard: $guard),
 			userSession: $session
 		);
@@ -248,17 +248,17 @@ class OrganisationScopeReviewedReadersTest extends TestCase {
 	 * @return CopilotService
 	 */
 	private function copilot(?AppOrganisationGuard $guard): CopilotService {
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('searchObjectsBySlug')->willReturn([self::SCOPED_APP]);
-		$userManager = $this->createMock(originalClassName: IUserManager::class);
+		$userManager = $this->createMock(type: IUserManager::class);
 		$userManager->method('get')->willReturn($this->user());
-		$toolProvider = $this->createMock(originalClassName: BuildiqToolProvider::class);
+		$toolProvider = $this->createMock(type: BuildiqToolProvider::class);
 		$toolProvider->method('getToolDescriptors')->willReturn([]);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$groupManager = $this->groupManager();
 
 		return new CopilotService(
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: $logger,
 			objectService: $objectService,
 			userManager: $userManager,
@@ -267,8 +267,8 @@ class OrganisationScopeReviewedReadersTest extends TestCase {
 			toolProvider: $toolProvider,
 			planValidator: new CopilotPlanValidator(),
 			promptBuilder: new CopilotPromptBuilder(toolProvider: $toolProvider),
-			appDeletionService: $this->createMock(originalClassName: ApplicationDeletionService::class),
-			agentRunLogger: $this->createMock(originalClassName: AgentRunLogger::class)
+			appDeletionService: $this->createMock(type: ApplicationDeletionService::class),
+			agentRunLogger: $this->createMock(type: AgentRunLogger::class)
 		);
 	}//end copilot()
 

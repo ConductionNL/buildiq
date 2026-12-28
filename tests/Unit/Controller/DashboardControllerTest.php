@@ -411,9 +411,9 @@ class DashboardControllerTest extends TestCase {
 	 */
 	public function testTheScriptStepSettingIsPublished(): void {
 		$published = $this->captureInitialState();
-		$on = $this->createMock(originalClassName: \OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface::class);
+		$on = $this->createMock(type: \OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface::class);
 		$on->method('scriptStepsAllowed')->willReturn(true);
-		$down = $this->createMock(originalClassName: \OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface::class);
+		$down = $this->createMock(type: \OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface::class);
 		$down->method('scriptStepsAllowed')->willThrowException(new \RuntimeException('config down'));
 
 		foreach ([[$on, true], [$down, false], [null, false]] as [$settings, $expected]) {
@@ -423,7 +423,7 @@ class DashboardControllerTest extends TestCase {
 				userSession: $this->userSession,
 				groupManager: $this->groupManager,
 				navigationManager: $this->navigationManager,
-				rasteriser: $this->createMock(originalClassName: \OCA\Buildiq\Service\Icon\SvgRasteriser::class),
+				rasteriser: $this->createMock(type: \OCA\Buildiq\Service\Icon\SvgRasteriser::class),
 				settings: $settings
 			);
 			$controller->page();

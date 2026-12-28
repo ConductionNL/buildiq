@@ -104,7 +104,7 @@ final class AutomationsControllerRunsTest extends TestCase {
 		$this->request     = $this->createMock(IRequest::class);
 		$this->userSession = $this->createMock(IUserSession::class);
 		$this->runs        = $this->createMock(AutomationRunRecorderInterface::class);
-		$this->reconciler  = $this->createMock(originalClassName: ManualRunReconciler::class);
+		$this->reconciler  = $this->createMock(type: ManualRunReconciler::class);
 		$groupManager      = $this->createMock(IGroupManager::class);
 		$groupManager->method('getUserGroups')->willReturn([]);
 		$groupManager->method('isAdmin')->willReturn(false);
@@ -131,7 +131,7 @@ final class AutomationsControllerRunsTest extends TestCase {
 			writeService: $writeService,
 			runs: new AutomationRunHistory(recorder: $this->runs),
 			manualRuns: new ManualAutomationRun(
-				container: $this->createMock(originalClassName: ContainerInterface::class),
+				container: $this->createMock(type: ContainerInterface::class),
 				objectService: $objects,
 				runs: $this->runs,
 				reconciler: $this->reconciler

@@ -51,10 +51,7 @@ final class RegistrationFormLeafProviderContractTest extends TestCase {
 	 * @return RegistrationFormLeafProvider The provider.
 	 */
 	private function makeProvider(array $rows, ?string $uid = 'filer'): RegistrationFormLeafProvider {
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 
 		$schema = '';
 		$objectService->method('setRegister')->willReturnSelf();

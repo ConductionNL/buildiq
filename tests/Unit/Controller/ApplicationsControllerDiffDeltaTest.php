@@ -103,20 +103,20 @@ final class ApplicationsControllerDiffDeltaTest extends TestCase {
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.2
 	 */
 	public function testADeltaVersionIsDiffedAsItsMergedManifest(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('bob');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([]);
 
-		$register = $this->createMock(originalClassName: Register::class);
+		$register = $this->createMock(type: Register::class);
 		$register->method('getId')->willReturn(1);
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->method('find')->willReturn($register);
-		$schema = $this->createMock(originalClassName: Schema::class);
+		$schema = $this->createMock(type: Schema::class);
 		$schema->method('getId')->willReturn(2);
-		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemas = $this->createMock(type: SchemaMapper::class);
 		$schemas->method('find')->willReturn($schema);
 
 		$deltaVersion = [
@@ -141,12 +141,12 @@ final class ApplicationsControllerDiffDeltaTest extends TestCase {
 				'manifest' => ['pages' => [['id' => 'old']]],
 			]),
 		];
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('searchObjects')->willReturn([$this->entity(payload: ['slug' => 'crm', 'applicationUuid' => 'app-uuid-1'])]);
 		$objectService->method('find')->willReturnCallback(static fn (string $id): ObjectEntity => $objects[$id]);
 
 		$merged = ['pages' => [['id' => 'home', 'title' => 'Home'], ['id' => 'list', 'title' => 'Permits']]];
-		$resolver = $this->createMock(originalClassName: ManifestResolverService::class);
+		$resolver = $this->createMock(type: ManifestResolverService::class);
 		$resolver->method('servedManifest')->willReturnCallback(
 			static function (array $version, ?IUser $caller) use ($merged, $user): ?array {
 				self::assertSame(expected: $user, actual: $caller);
@@ -158,19 +158,19 @@ final class ApplicationsControllerDiffDeltaTest extends TestCase {
 		);
 
 		$controller = new ApplicationsController(
-			request: $this->createMock(originalClassName: IRequest::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			request: $this->createMock(type: IRequest::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			store: new RegisterStore(objectService: $objectService, registerMapper: $registers, schemaMapper: $schemas, auditTrailMapper: null),
 			caller: new CallerContext(
 				userSession: $session,
 				groupManager: $groups,
 				permissionResolver: new PermissionResolver(
 					groupManager: $groups,
-					logger: $this->createMock(originalClassName: LoggerInterface::class)
+					logger: $this->createMock(type: LoggerInterface::class)
 				)
 			),
 			manifestResolver: $resolver,
-			channelApplier: $this->createMock(originalClassName: AppChannelApplier::class)
+			channelApplier: $this->createMock(type: AppChannelApplier::class)
 		);
 
 		$response = $controller->diffVersions(slug: 'crm', from: self::DELTA_UUID, to: self::BLOB_UUID);

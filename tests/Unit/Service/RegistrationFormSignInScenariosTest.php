@@ -77,7 +77,7 @@ final class RegistrationFormSignInScenariosTest extends TestCase {
 		self::assertSame(expected: 'substantial', actual: $served['minTrust']);
 		self::assertFalse(condition: $served['isPublic']);
 
-		$check = $this->createMock(originalClassName: FormDestinationCheck::class);
+		$check = $this->createMock(type: FormDestinationCheck::class);
 		$check->expects(self::once())
 			->method('check')
 			->with(

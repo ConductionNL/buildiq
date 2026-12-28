@@ -168,10 +168,7 @@ final class FormDestinationDependentsListenerTest extends TestCase {
 	 */
 	private function listenerOver(array $rows): FormDestinationDependentsListener {
 		$this->saved = [];
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturn($rows);

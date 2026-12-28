@@ -90,9 +90,9 @@ class VersionSchemaWriterTest extends TestCase {
 	 * @return void
 	 */
 	public function testARegisterThatIsNoVersionIsNotWritten(): void {
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->expects(self::never())->method('find');
-		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemas = $this->createMock(type: SchemaMapper::class);
 		$schemas->expects(self::never())->method('createFromArray');
 		$writer = new VersionSchemaWriter(
 			registerMapper: $registers,
@@ -120,10 +120,10 @@ class VersionSchemaWriterTest extends TestCase {
 		$register = new \OCA\OpenRegister\Db\Register();
 		$register->setSchemas([5]);
 
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->method('find')->willReturn($register);
 		$registers->expects(self::once())->method('update')->with($register)->willReturnArgument(0);
-		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemas = $this->createMock(type: SchemaMapper::class);
 		$schemas->method('find')->willReturn($existing);
 		$schemas->expects(self::never())->method('createFromArray');
 		$schemas->expects(self::once())->method('update')->with($existing)->willReturn(new \OCA\OpenRegister\Db\Register());

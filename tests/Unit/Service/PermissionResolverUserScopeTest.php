@@ -60,8 +60,8 @@ class PermissionResolverUserScopeTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->groupManager = $this->createMock(originalClassName: IGroupManager::class);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->groupManager = $this->createMock(type: IGroupManager::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$this->resolver = new PermissionResolver(groupManager: $this->groupManager, logger: $logger);
 	}//end setUp()
 
@@ -74,7 +74,7 @@ class PermissionResolverUserScopeTest extends TestCase {
 	 * @return IUser&MockObject
 	 */
 	private function caller(string $uid, bool $isAdmin = false): IUser&MockObject {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		$this->groupManager->method('isAdmin')->willReturn($isAdmin);
 		return $user;

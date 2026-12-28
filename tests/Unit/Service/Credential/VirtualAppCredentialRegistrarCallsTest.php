@@ -70,8 +70,8 @@ final class VirtualAppCredentialRegistrarCallsTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->manifestResolver = $this->createMock(originalClassName: ManifestResolverService::class);
-		$this->logger           = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->manifestResolver = $this->createMock(type: ManifestResolverService::class);
+		$this->logger           = $this->createMock(type: LoggerInterface::class);
 
 		$this->tokenFake = new class {
 			/** @var bool */
@@ -136,7 +136,7 @@ final class VirtualAppCredentialRegistrarCallsTest extends TestCase {
 	 * @return VirtualAppCredentialRegistrar
 	 */
 	private function makeRegistrar(): VirtualAppCredentialRegistrar {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 
 		return new class($this->manifestResolver, $this->logger, $container, $this->tokenFake, $this->registrarFake) extends VirtualAppCredentialRegistrar {
 			/**
@@ -181,7 +181,7 @@ final class VirtualAppCredentialRegistrarCallsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheManifestIsResolvedForTheSlugAndCaller(): void {
-		$caller = $this->createMock(originalClassName: IUser::class);
+		$caller = $this->createMock(type: IUser::class);
 		$this->manifestResolver->expects($this->once())
 			->method('resolve')
 			->with('spectr', null, $caller)

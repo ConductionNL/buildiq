@@ -103,14 +103,14 @@ class ConnectionReporterTest extends TestCase {
 		$this->sent  = [];
 		$this->store = ['registry_url' => 'https://store.gemeente.example/index.php'];
 
-		$this->dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$this->dispatcher = $this->createMock(type: IEventDispatcher::class);
 		$this->dispatcher->method('dispatchTyped')->willReturnCallback(
 			function (Event $event): void {
 				$this->sent[] = $event;
 			}
 		);
 
-		$this->appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$this->appConfig = $this->createMock(type: IAppConfig::class);
 		$this->appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => ($this->store[$key] ?? $default)
 		);
@@ -126,7 +126,7 @@ class ConnectionReporterTest extends TestCase {
 			}
 		);
 
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -138,7 +138,7 @@ class ConnectionReporterTest extends TestCase {
 	 * @return ConnectionReporter
 	 */
 	private function reporter(?IEventDispatcher $dispatcher = null, ?IAppConfig $appConfig = null): ConnectionReporter {
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
 
 		return new ConnectionReporter(
@@ -159,7 +159,7 @@ class ConnectionReporterTest extends TestCase {
 	 * @return ConnectionReporter
 	 */
 	private function reporterWithoutIntegriq(): ConnectionReporter {
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 
 		return new class($this->dispatcher, $this->appConfig, $time, $this->logger) extends ConnectionReporter {
 
@@ -400,7 +400,7 @@ class ConnectionReporterTest extends TestCase {
 	 * @return void
 	 */
 	public function testAThrowingListenerNeverEscapes(): void {
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(type: IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willThrowException(new RuntimeException('registry down'));
 		$this->logger->expects($this->exactly(count: 2))->method('warning')
 			->with($this->stringContains(string: 'could not send'), $this->arrayHasKey(key: 'key'));
@@ -418,7 +418,7 @@ class ConnectionReporterTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingAppConfigNeverEscapes(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willThrowException(new RuntimeException('type conflict'));
 		$this->logger->expects($this->once())->method('warning')
 			->with($this->stringContains(string: 'could not report'), $this->arrayHasKey(key: 'exception'));
@@ -433,7 +433,7 @@ class ConnectionReporterTest extends TestCase {
 	 * @return ConnectionReporter
 	 */
 	private function reporterResolvingANonEvent(): ConnectionReporter {
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
 
 		return new class($this->dispatcher, $this->appConfig, $time, $this->logger) extends ConnectionReporter {
@@ -510,7 +510,7 @@ class ConnectionReporterTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingMemoryClearStillSendsTheRefresh(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->expects($this->once())->method('deleteKey')
 			->with('buildiq', 'connection_report_store')
 			->willThrowException(new RuntimeException('locked'));

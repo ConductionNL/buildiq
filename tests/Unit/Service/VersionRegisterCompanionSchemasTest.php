@@ -98,7 +98,7 @@ final class VersionRegisterCompanionSchemasTest extends TestCase {
 		$register->setSlug($presentRegister);
 		$register->setSchemas([7]);
 
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
+		$registerMapper = $this->createMock(type: RegisterMapper::class);
 		$registerMapper->method('find')->willReturnCallback(
 			function (mixed $slug) use ($presentRegister, $register): Register {
 				$this->asked[] = (string)$slug;
@@ -110,10 +110,10 @@ final class VersionRegisterCompanionSchemasTest extends TestCase {
 			}
 		);
 
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemaMapper = $this->createMock(type: SchemaMapper::class);
 		$schemaMapper->method('find')->willReturn($schema);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$serializer = new AppRepoSerializer(
 			registerMapper: $registerMapper,
 			schemaMapper: $schemaMapper,

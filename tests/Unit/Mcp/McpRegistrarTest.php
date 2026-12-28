@@ -45,7 +45,7 @@ final class McpRegistrarTest extends TestCase {
 	 */
 	private function recordingContext(): array {
 		$calls   = new \ArrayObject();
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->method('registerServiceAlias')
 			->willReturnCallback(
 				static function (string $alias, string $target) use ($calls): void {
@@ -85,7 +85,7 @@ final class McpRegistrarTest extends TestCase {
 	 * @return void
 	 */
 	public function testRegistersNothingButTheListenerAndTheContract(): void {
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->expects($this->once())->method('registerServiceAlias');
 		$context->expects($this->once())->method('registerEventListener');
 		$context->expects($this->never())->method('registerService');
@@ -100,7 +100,7 @@ final class McpRegistrarTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheListenerRegistersTheProvider(): void {
-		$provider = $this->createMock(originalClassName: BuildiqToolProvider::class);
+		$provider = $this->createMock(type: BuildiqToolProvider::class);
 		$event    = new RegisterMcpToolProvidersEvent();
 
 		(new McpProviderListener(provider: $provider))->handle($event);

@@ -86,9 +86,9 @@ final class BuiltAppDeepLinkListenerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->applications = $this->createMock(originalClassName: PublishedApplicationProvider::class);
-		$this->resolver = $this->createMock(originalClassName: ManifestResolverServiceInterface::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->applications = $this->createMock(type: PublishedApplicationProvider::class);
+		$this->resolver = $this->createMock(type: ManifestResolverServiceInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -285,7 +285,7 @@ final class BuiltAppDeepLinkListenerTest extends TestCase {
 	 */
 	private function registered(): array {
 		$calls = [];
-		$event = $this->createMock(originalClassName: DeepLinkRegistrationEvent::class);
+		$event = $this->createMock(type: DeepLinkRegistrationEvent::class);
 		$event->method('register')->willReturnCallback(
 			static function (
 				string $appId,
@@ -310,7 +310,7 @@ final class BuiltAppDeepLinkListenerTest extends TestCase {
 	 * @return BuiltAppDeepLinkListener
 	 */
 	private function listener(): BuiltAppDeepLinkListener {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getAppPath')->willReturn((string)realpath(__DIR__ . '/../../..'));
 
 		return new BuiltAppDeepLinkListener(

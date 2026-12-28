@@ -63,8 +63,8 @@ class ExportJobServiceLookupTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->impersonator = $this->createMock(originalClassName: JobOwnerImpersonator::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
+		$this->impersonator = $this->createMock(type: JobOwnerImpersonator::class);
 	}//end setUp()
 
 	/**
@@ -75,13 +75,13 @@ class ExportJobServiceLookupTest extends TestCase {
 	 * @return ExportJobService
 	 */
 	private function serviceWith(?object $service): ExportJobService {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('has')->willReturn($service !== null);
 		$container->method('get')->willReturn($service);
 
 		return new ExportJobService(
 			container: $container,
-			jobList: $this->createMock(originalClassName: IJobList::class),
+			jobList: $this->createMock(type: IJobList::class),
 			logger: $this->logger,
 			jobOwnerImpersonator: $this->impersonator
 		);
@@ -260,11 +260,11 @@ class ExportJobServiceLookupTest extends TestCase {
 	 * @return void
 	 */
 	public function testMergingNoFieldsIsANoOp(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects(self::never())->method('get');
 		$service = new ExportJobService(
 			container: $container,
-			jobList: $this->createMock(originalClassName: IJobList::class),
+			jobList: $this->createMock(type: IJobList::class),
 			logger: $this->logger,
 			jobOwnerImpersonator: $this->impersonator
 		);

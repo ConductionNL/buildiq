@@ -76,10 +76,7 @@ final class FormDestinationDependentsListenerEdgeTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objects = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objects->method('setSchema')->willReturnSelf();
 		$this->errors = [];
 	}//end setUp()

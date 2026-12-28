@@ -257,7 +257,7 @@ final class ApplicationInsightsServiceEdgesCoverageTest extends TestCase {
 	public function testMalformedChartsCountZero(): void {
 		$this->wireVirtual(version: ['manifest' => ['pages' => ['not-a-page', ['config' => 'x'], ['config' => ['register' => 'reg', 'schema' => 's']]]]]);
 		$this->sources->expects($this->once())->method('resolve')
-			->with($this->isType('array'), 'reg', ['s'])
+			->with($this->isArray(), 'reg', ['s'])
 			->willReturn([['register' => 'reg', 'schemaId' => 1, 'schemaSlug' => 'a'], ['register' => 'reg', 'schemaId' => 2, 'schemaSlug' => 'b']]);
 		$this->objectService->method('count')->willReturn(1);
 		$this->audit->method('getActionChartData')->willReturnCallback(

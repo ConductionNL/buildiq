@@ -116,7 +116,7 @@ class ApplicationRegisterTest extends TestCase {
 				static fn (array $call): bool => ($call['args']['event'] ?? null) === $event
 			);
 			self::assertSame(expected: class_exists($event), actual: count($found) === 1, message: $event);
-			self::assertLessThanOrEqual(expected: 1, actual: count($found), message: $event);
+			self::assertLessThanOrEqual(maximum: 1, actual: count($found), message: $event);
 		}
 	}//end testGuardedListenersFollowTheirEventClass()
 
@@ -150,7 +150,7 @@ class ApplicationRegisterTest extends TestCase {
 	private function runRegister(): void {
 		$this->calls = [];
 
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		foreach ((new ReflectionClass(IRegistrationContext::class))->getMethods() as $method) {
 			$name = $method->getName();
 			$params = $method->getParameters();

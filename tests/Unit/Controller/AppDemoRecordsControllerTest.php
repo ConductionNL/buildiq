@@ -82,7 +82,7 @@ final class AppDemoRecordsControllerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->service = $this->createMock(originalClassName: AppDemoRecordsService::class);
+		$this->service = $this->createMock(type: AppDemoRecordsService::class);
 		$this->service->method('application')->willReturnCallback(
 			static function (string $uuid): ?array {
 				if ($uuid !== self::APP) {
@@ -105,13 +105,13 @@ final class AppDemoRecordsControllerTest extends TestCase {
 	private function controller(?string $uid, bool $visible = true): AppDemoRecordsController {
 		$user = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$permissions = $this->createMock(originalClassName: PermissionResolver::class);
+		$permissions = $this->createMock(type: PermissionResolver::class);
 		$permissions->method('resolveUserGroups')->willReturn([]);
 		$permissions->method('matchesCaller')->willReturnCallback(
 			static function (array $permissions, IUser $caller, array $userGroups, ?bool $allowAdminBypass, array $roles): bool {
@@ -124,19 +124,19 @@ final class AppDemoRecordsControllerTest extends TestCase {
 				return false;
 			}
 		);
-		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$guard = $this->createMock(type: AppOrganisationGuard::class);
 		$guard->method('canSee')->willReturn($visible);
 
 		return new AppDemoRecordsController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			demoRecords: $this->service,
 			caller: new CallerContext(
 				userSession: $session,
-				groupManager: $this->createMock(originalClassName: IGroupManager::class),
+				groupManager: $this->createMock(type: IGroupManager::class),
 				permissionResolver: $permissions,
 				organisationGuard: $guard
 			),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end controller()
 
@@ -237,7 +237,7 @@ final class AppDemoRecordsControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testMalformedPermissionsGrantNoRole(): void {
-		$this->service = $this->createMock(originalClassName: AppDemoRecordsService::class);
+		$this->service = $this->createMock(type: AppDemoRecordsService::class);
 		$this->service->method('application')->willReturn(array_merge(self::APPLICATION, ['permissions' => 'user:sanne']));
 		$this->service->expects($this->never())->method('fill');
 

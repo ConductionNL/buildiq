@@ -47,7 +47,7 @@ class ControllerRegistrarDashboardTest extends TestCase {
 	 */
 	public function testDashboardFactoryPassesTheSettingsService(): void {
 		$factories = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->method('registerService')->willReturnCallback(
 			static function (string $name, callable $factory) use (&$factories): void {
 				$factories[$name] = $factory;
@@ -58,10 +58,10 @@ class ControllerRegistrarDashboardTest extends TestCase {
 		$this->assertArrayHasKey(key: DashboardController::class, array: $factories);
 
 		$services = [];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use (&$services): object {
-				$services[$id] ??= $this->createMock(originalClassName: $id);
+				$services[$id] ??= $this->createMock(type: $id);
 
 				return $services[$id];
 			}
