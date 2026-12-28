@@ -528,11 +528,10 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 */
 	private function runConditionRules(array $rules, RuleSetEvaluation $evaluation): array {
 		$dispatcher = EvaluationTimeBudget::dispatcher(dispatcher: $this->actionDispatcher, startedAt: $evaluation->startedAt);
-		if ($evaluation->options->dryRun === true) {
-			$outcome = $this->conditionExecutor->preview($rules, $evaluation->payload, $dispatcher);
-		} else {
-			$outcome = $this->conditionExecutor->execute($rules, $evaluation->payload, $dispatcher);
-		}
+		$outcome = match ($evaluation->options->dryRun) {
+			true    => $this->conditionExecutor->preview($rules, $evaluation->payload, $dispatcher),
+			default => $this->conditionExecutor->execute($rules, $evaluation->payload, $dispatcher),
+		};
 
 		return [
 			'result' => $outcome['result'],
