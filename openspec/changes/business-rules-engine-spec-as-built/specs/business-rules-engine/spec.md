@@ -28,6 +28,8 @@ Every call to the runtime-evaluation API SHALL produce a `RuleExecutionLog` reco
 
 #### Scenario: Audit trail queryable for compliance
 
+@e2e exclude covered by tests/Unit/BackgroundJob/RuleExecutionLogCleanupTest.php::testPurgesOnlyOldRecords (phpunit; a log inside the 90-day window is left untouched; the date and rule-set filtered read is OpenRegister's)
+
 - **GIVEN** a regulator requests audit of all loan decisions from March 2026
 - **WHEN** the auditor queries `RuleExecutionLog` filtered by date and RuleSet ID
 - **THEN** every logged evaluation (input, output, triggered rules) is visible
