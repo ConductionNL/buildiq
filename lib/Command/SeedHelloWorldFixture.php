@@ -181,6 +181,8 @@ class SeedHelloWorldFixture extends Command {
 	 * @return int Command exit code.
 	 *
 	 * @spec openspec/specs/unified-app-model/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) Symfony's Command::execute() fixes this signature; the seed takes no input.
 	 */
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {

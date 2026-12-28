@@ -44,6 +44,8 @@ use OCP\Http\Client\IResponse;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -54,10 +56,9 @@ use Throwable;
 
 /**
  * Unit tests for the report DocumentGenerationService sends after the Filinq call.
- *
- * @covers \OCA\Buildiq\Service\DocumentGenerationService
- * @uses \OCA\Buildiq\Service\Connection\ConnectionObservations
  */
+#[CoversClass(\OCA\Buildiq\Service\DocumentGenerationService::class)]
+#[UsesClass(\OCA\Buildiq\Service\Connection\ConnectionObservations::class)]
 class DocumentGenerationConnectionReportTest extends TestCase {
 
 	/**

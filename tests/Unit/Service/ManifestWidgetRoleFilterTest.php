@@ -106,8 +106,6 @@ class ManifestWidgetRoleFilterTest extends TestCase {
 	 * @param bool $visible Whether the caller should keep the widget.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider roleMatchProvider
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('roleMatchProvider')]
 	public function testRolesMatchLikeTheDashboard(array $roles, bool $visible): void {

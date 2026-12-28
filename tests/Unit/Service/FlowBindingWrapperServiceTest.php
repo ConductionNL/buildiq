@@ -28,6 +28,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Service\Flow\FlowService;
 use OCA\OpenRegister\Service\Flow\FlowVersionServiceInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -36,10 +38,9 @@ use RuntimeException;
 
 /**
  * Tests the wrapper flows of an application's `runOn` entries.
- *
- * @covers \OCA\Buildiq\Service\FlowBindingWrapperService
- * @uses   \OCA\Buildiq\Service\FlowWrapperPublisher
  */
+#[CoversClass(\OCA\Buildiq\Service\FlowBindingWrapperService::class)]
+#[UsesClass(\OCA\Buildiq\Service\FlowWrapperPublisher::class)]
 class FlowBindingWrapperServiceTest extends TestCase {
 
 	/**

@@ -36,6 +36,8 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -44,11 +46,10 @@ use RuntimeException;
 
 /**
  * Unit tests for ConnectionReporter.
- *
- * @covers \OCA\Buildiq\Service\Connection\ConnectionReporter
- * @uses \OCA\Buildiq\Service\Connection\ConnectionObservations
- * @uses \OCA\Buildiq\AppInfo\OpenRegisterAutoloader
  */
+#[CoversClass(\OCA\Buildiq\Service\Connection\ConnectionReporter::class)]
+#[UsesClass(\OCA\Buildiq\Service\Connection\ConnectionObservations::class)]
+#[UsesClass(\OCA\Buildiq\AppInfo\OpenRegisterAutoloader::class)]
 class ConnectionReporterTest extends TestCase {
 
 	/**

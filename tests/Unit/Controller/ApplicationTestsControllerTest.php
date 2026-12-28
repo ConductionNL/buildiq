@@ -35,16 +35,17 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers the roles and answers of the Tests tab routes.
- *
- * @covers \OCA\Buildiq\Controller\ApplicationTestsController
- * @uses   \OCA\Buildiq\Service\PermissionResolver
  */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationTestsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
 final class ApplicationTestsControllerTest extends TestCase {
 
 	private const APP = [

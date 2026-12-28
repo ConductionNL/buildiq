@@ -26,6 +26,8 @@ use OCA\Buildiq\Kernel\Values\BrokerAccess;
 use OCA\Buildiq\Kernel\Values\PushTarget;
 use OCA\Buildiq\Service\GitHubPushService;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -39,13 +41,12 @@ use Throwable;
  * broker answers are crossed so a mix-up between them shows. A response body
  * carrying a token-shaped string checks that no recorded log or error holds a
  * token. Set GOLDEN_RECORD=1 to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Service\GitHubPushService
- * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
- * @uses   \OCA\Buildiq\Service\GitHub\CredentialBrokerClient
- * @uses   \OCA\Buildiq\Kernel\Values\PushTarget
- * @uses   \OCA\Buildiq\Service\GitHub\TokenScrubber
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHubPushService::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\CredentialBrokerClient::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
 class GitHubPushCredentialRoutingGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/github-push-credential-routing.golden.json';

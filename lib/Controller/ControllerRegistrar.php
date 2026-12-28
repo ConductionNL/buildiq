@@ -84,13 +84,10 @@ final class ControllerRegistrar {
 			static fn ($c): DashboardController => new DashboardController(
 				request: $c->get('OCP\\IRequest'),
 				initialState: $c->get('OCP\\AppFramework\\Services\\IInitialState'),
-				userSession: $c->get('OCP\\IUserSession'),
-				groupManager: $c->get('OCP\\IGroupManager'),
+				publisher: $c->get('OCA\\Buildiq\\Service\\Dashboard\\DashboardInitialStatePublisher'),
 				navigationManager: $c->get('OCP\\INavigationManager'),
 				publishedApps: $c->get(PublishedApplicationProviderInterface::class),
 				deviceFeatures: $c->get(DeviceFeaturesInterface::class),
-				settings: $c->get(SettingsServiceInterface::class),
-				organisationGuard: $c->get('OCA\\Buildiq\\Service\\AppOrganisationGuard'),
 				manifestResolver: $c->get('OCA\\Buildiq\\Kernel\\Contracts\\ManifestResolverServiceInterface'),
 				embedOrigins: $c->get('OCA\\Buildiq\\Service\\EmbedOrigins')
 			)

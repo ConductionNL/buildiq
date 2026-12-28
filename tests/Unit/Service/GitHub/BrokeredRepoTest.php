@@ -19,15 +19,16 @@ namespace OCA\Buildiq\Tests\Unit\Service\GitHub;
 use OCA\Buildiq\Kernel\Values\BrokerAccess;
 use OCA\Buildiq\Kernel\Values\BrokeredRepo;
 use OCA\Buildiq\Kernel\Values\PushTarget;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * ownedBy() and named() return a new repository; the original and the access stay as they were.
- *
- * @covers \OCA\Buildiq\Kernel\Values\BrokeredRepo
- * @uses   \OCA\Buildiq\Kernel\Values\PushTarget
- * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
  */
+#[CoversClass(\OCA\Buildiq\Kernel\Values\BrokeredRepo::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
 class BrokeredRepoTest extends TestCase {
 	/**
 	 * A public repository acme/widgets brokered by credential cred-1 for alice.

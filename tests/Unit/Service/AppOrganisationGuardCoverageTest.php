@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,10 +31,10 @@ use PHPUnit\Framework\TestCase;
  * for the scope. A new reader on neither list fails this test, so a door
  * cannot be added without deciding about the organisation scope.
  *
- * @coversNothing
  *
  * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
  */
+#[CoversNothing]
 class AppOrganisationGuardCoverageTest extends TestCase {
 
 	/**

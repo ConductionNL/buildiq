@@ -22,16 +22,17 @@ use OCA\Buildiq\Kernel\Values\BrokerAccess;
 use OCA\Buildiq\Kernel\Values\BrokeredRepo;
 use OCA\Buildiq\Kernel\Values\PushTarget;
 use OCA\Buildiq\Service\GitHub\FileCommit;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A file commit carries its repository, branch and files as given.
- *
- * @covers \OCA\Buildiq\Service\GitHub\FileCommit
- * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
- * @uses   \OCA\Buildiq\Kernel\Values\BrokeredRepo
- * @uses   \OCA\Buildiq\Kernel\Values\PushTarget
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHub\FileCommit::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokeredRepo::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
 class FileCommitTest extends TestCase {
 	/**
 	 * The repository, branch and file map are kept unchanged.

@@ -36,6 +36,8 @@ use OCA\OpenRegister\Service\Dmn\DecisionTableStore;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -43,15 +45,14 @@ use RuntimeException;
 
 /**
  * Tests for the refusal and degradation paths of {@see MoveDecisionTablesToOpenRegister}.
- *
- * @covers \OCA\Buildiq\Repair\MoveDecisionTablesToOpenRegister
- * @uses   \OCA\Buildiq\Service\StoredDecisionTables
- * @uses   \OCA\Buildiq\Service\DecisionTableShape
- * @uses   \OCA\Buildiq\Service\DecisionTableEvaluator
- * @uses   \OCA\Buildiq\Service\ExpressionEvaluator
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Support\SlugSearch
  */
+#[CoversClass(\OCA\Buildiq\Repair\MoveDecisionTablesToOpenRegister::class)]
+#[UsesClass(\OCA\Buildiq\Service\StoredDecisionTables::class)]
+#[UsesClass(\OCA\Buildiq\Service\DecisionTableShape::class)]
+#[UsesClass(\OCA\Buildiq\Service\DecisionTableEvaluator::class)]
+#[UsesClass(\OCA\Buildiq\Service\ExpressionEvaluator::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 final class MoveDecisionTablesToOpenRegisterFailuresTest extends TestCase {
 
 	/**

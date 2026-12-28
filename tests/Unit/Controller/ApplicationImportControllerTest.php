@@ -29,14 +29,14 @@ use OCA\Buildiq\Kernel\Contracts\AppPackageImportServiceInterface;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the upload route.
- *
- * @covers \OCA\Buildiq\Controller\ApplicationImportController
  */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationImportController::class)]
 class ApplicationImportControllerTest extends TestCase {
 
 	/**

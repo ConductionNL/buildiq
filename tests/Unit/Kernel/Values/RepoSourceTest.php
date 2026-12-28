@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Kernel\Values;
 
 use OCA\Buildiq\Kernel\Values\RepoSource;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Construction and immutability of RepoSource.
- *
- * @covers \OCA\Buildiq\Kernel\Values\RepoSource
  */
+#[CoversClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
 final class RepoSourceTest extends TestCase {
 
 	/**

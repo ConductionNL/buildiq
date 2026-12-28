@@ -29,15 +29,16 @@ use OCA\Buildiq\Kernel\Contracts\JourneyWritesCheckInterface;
 use OCA\Buildiq\Service\RegistrationFormTargetWarnings;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The `journey` schema holds what OpenRegister's journey run service reads.
  *
- * @coversNothing
  *
  * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
  */
+#[CoversNothing]
 final class JourneyFragmentTest extends TestCase {
 
 	/**

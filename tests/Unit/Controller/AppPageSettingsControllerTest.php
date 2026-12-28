@@ -38,18 +38,19 @@ use OCP\IAppConfig;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for the settings page values endpoint.
- *
- * @covers \OCA\Buildiq\Controller\AppPageSettingsController
- * @uses   \OCA\Buildiq\Service\AppChangeHistory
- * @covers \OCA\Buildiq\Service\AppPageSettingsAccess
- * @uses   \OCA\Buildiq\Service\AppPageSettingsStore
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Controller\AppPageSettingsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppChangeHistory::class)]
+#[CoversClass(\OCA\Buildiq\Service\AppPageSettingsAccess::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppPageSettingsStore::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class AppPageSettingsControllerTest extends TestCase {
 	/**
 	 * The app config entries the double holds.

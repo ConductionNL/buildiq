@@ -32,15 +32,15 @@ use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Db\Source;
 use OCA\OpenRegister\Db\SourceMapperInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for ConnectedDatabaseReader.
- *
- * @covers \OCA\Buildiq\Service\ConnectedDatabaseReader
  */
+#[CoversClass(\OCA\Buildiq\Service\ConnectedDatabaseReader::class)]
 class ConnectedDatabaseReaderTest extends TestCase {
 
 	/**

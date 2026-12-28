@@ -24,6 +24,8 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use InvalidArgumentException;
 use OCA\Buildiq\Service\FeelParser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,10 +33,9 @@ use PHPUnit\Framework\TestCase;
  * two- and one-character operators, punctuation, identifiers, keywords,
  * paths) and every comparison and primary branch, for accepted expressions
  * and for each syntax-error message.
- *
- * @covers \OCA\Buildiq\Service\FeelParser
- * @uses \OCA\Buildiq\Service\FeelLexer
  */
+#[CoversClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
 final class FeelParserGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/feel-parser-golden.json';

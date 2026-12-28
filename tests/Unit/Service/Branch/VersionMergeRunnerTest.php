@@ -36,6 +36,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -43,20 +45,20 @@ use PHPUnit\Framework\TestCase;
  * the source, has not moved since the preview, has every conflict decided and,
  * when the merge breaks a schema, has that confirmed.
  *
- * @covers \OCA\Buildiq\Service\Branch\VersionMergeRunner
- * @uses   \OCA\Buildiq\Service\Branch\VersionMergeRequest
- * @uses   \OCA\Buildiq\Service\Branch\VersionBranchRefused
- * @uses   \OCA\Buildiq\Service\Branch\VersionBranchService
- * @uses   \OCA\Buildiq\Service\Branch\VersionSchemaWriter
- * @uses   \OCA\Buildiq\Service\Branch\VersionState
- * @uses   \OCA\Buildiq\Service\VersionMergeService
- * @uses   \OCA\Buildiq\Service\VersionSchemaCarrier
- * @uses   \OCA\Buildiq\Service\ApplicationVersionService
- * @uses   \OCA\Buildiq\Service\RegisterStore
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  *
  * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-merge-only-writes-a-draft-that-has-not-moved-req-bqgb-004
  */
+#[CoversClass(\OCA\Buildiq\Service\Branch\VersionMergeRunner::class)]
+#[UsesClass(\OCA\Buildiq\Service\Branch\VersionMergeRequest::class)]
+#[UsesClass(\OCA\Buildiq\Service\Branch\VersionBranchRefused::class)]
+#[UsesClass(\OCA\Buildiq\Service\Branch\VersionBranchService::class)]
+#[UsesClass(\OCA\Buildiq\Service\Branch\VersionSchemaWriter::class)]
+#[UsesClass(\OCA\Buildiq\Service\Branch\VersionState::class)]
+#[UsesClass(\OCA\Buildiq\Service\VersionMergeService::class)]
+#[UsesClass(\OCA\Buildiq\Service\VersionSchemaCarrier::class)]
+#[UsesClass(\OCA\Buildiq\Service\ApplicationVersionService::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class VersionMergeRunnerTest extends TestCase {
 
 	/**

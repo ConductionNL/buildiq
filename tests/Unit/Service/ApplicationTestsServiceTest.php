@@ -33,15 +33,16 @@ use OCA\Buildiq\Service\ApplicationTestsService;
 use OCA\Buildiq\Service\RuleObjectReader;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers the tab's reads and the record-test writes.
- *
- * @covers \OCA\Buildiq\Service\ApplicationTestsService
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\ApplicationTestsService::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class ApplicationTestsServiceTest extends TestCase {
 
 	private const APP = ['id' => 'uuid-app', 'slug' => 'vergunningen'];

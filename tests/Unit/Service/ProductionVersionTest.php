@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ProductionVersion;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for ProductionVersion.
- *
- * @covers \OCA\Buildiq\Service\ProductionVersion
  */
+#[CoversClass(\OCA\Buildiq\Service\ProductionVersion::class)]
 final class ProductionVersionTest extends TestCase {
 
 	/**

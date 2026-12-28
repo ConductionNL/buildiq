@@ -23,15 +23,16 @@ namespace OCA\Buildiq\Tests\Unit\Kernel\Values;
 use OCA\Buildiq\Kernel\Values\AppPushRequest;
 use OCA\Buildiq\Kernel\Values\BrokerAccess;
 use OCA\Buildiq\Kernel\Values\PushTarget;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Construction, defaults and immutability of AppPushRequest.
- *
- * @covers \OCA\Buildiq\Kernel\Values\AppPushRequest
- * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
- * @uses   \OCA\Buildiq\Kernel\Values\PushTarget
  */
+#[CoversClass(\OCA\Buildiq\Kernel\Values\AppPushRequest::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
 final class AppPushRequestTest extends TestCase {
 
 	/**

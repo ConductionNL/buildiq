@@ -38,6 +38,7 @@ use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Notification\IManager;
 use OCP\Notification\INotification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -243,10 +244,10 @@ final class RuleActionDispatcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider refusedWebhookUrls
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-010
 	 */
+	#[DataProvider('refusedWebhookUrls')]
 	public function testWebhookToANonPublicTargetIsRefusedBeforeAnyRequest(string $url): void {
 		$client = $this->createMock(IClient::class);
 		$client->expects($this->never())->method('post');

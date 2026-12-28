@@ -40,25 +40,27 @@ use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * @covers \OCA\Buildiq\Service\ManifestResolverService
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-4.1
  * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Service\ManifestBaseResolver
- * @uses   \OCA\Buildiq\Service\ManifestDeltaMerger
- * @uses   \OCA\Buildiq\Service\ManifestDeltaShape
- * @uses   \OCA\Buildiq\Service\ManifestWidgetRoleFilter
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Service\RegisterRecordLookup
- * @uses   \OCA\Buildiq\Service\ServedManifestShape
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Support\SlugSearch
  */
+#[CoversClass(\OCA\Buildiq\Service\ManifestResolverService::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestBaseResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaMerger::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaShape::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestWidgetRoleFilter::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterRecordLookup::class)]
+#[UsesClass(\OCA\Buildiq\Service\ServedManifestShape::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 final class ManifestResolverDeltaTest extends TestCase {
 
 	private const TEMPLATE = [

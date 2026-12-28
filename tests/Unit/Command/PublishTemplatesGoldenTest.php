@@ -26,6 +26,9 @@ use OCA\Buildiq\Command\PublishTemplates;
 use OCA\Buildiq\Kernel\Values\BrokeredRepo;
 use OCA\Buildiq\Service\GitHubAppSyncService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -35,15 +38,14 @@ use Symfony\Component\Console\Tester\CommandTester;
  * Pins the command over option sets, template lookups and publish outcomes:
  * the exit code, the printed lines, every publishTemplate call (by parameter
  * name) and the lookup filters. Set GOLDEN_RECORD=1 to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Command\PublishTemplates
- * @uses   \OCA\Buildiq\Command\PublishTarget
- * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
- * @uses   \OCA\Buildiq\Kernel\Values\BrokeredRepo
- * @uses   \OCA\Buildiq\Kernel\Values\PushTarget
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Support\SlugSearch
  */
+#[CoversClass(\OCA\Buildiq\Command\PublishTemplates::class)]
+#[UsesClass(\OCA\Buildiq\Command\PublishTarget::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokeredRepo::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 class PublishTemplatesGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/publish-templates.golden.json';
@@ -112,9 +114,8 @@ class PublishTemplatesGoldenTest extends TestCase {
 	 * @param array<string,mixed> $case The case.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testPublishTemplatesGolden(array $case): void {
 		$key = (string)json_encode($case);
 		$actual = $this->runCase(case: $case);

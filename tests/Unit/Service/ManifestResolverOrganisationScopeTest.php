@@ -34,22 +34,24 @@ use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * A scoped app answers as an unknown slug to anyone outside its organisation.
  *
- * @covers \OCA\Buildiq\Service\ManifestResolverService
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Service\AppOrganisationMembership
- * @uses   \OCA\Buildiq\Service\AppVisibilityResolver
- * @uses   \OCA\Buildiq\Service\ManifestWidgetRoleFilter
- * @uses   \OCA\Buildiq\Service\PermissionResolver
  *
  * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\ManifestResolverService::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationMembership::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppVisibilityResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestWidgetRoleFilter::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class ManifestResolverOrganisationScopeTest extends TestCase {
 
 	private const MANIFEST = ['version' => '1.0.0', 'pages' => []];

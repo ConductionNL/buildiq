@@ -25,13 +25,13 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ListenerSlugContract;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the listener slug contract flag.
- *
- * @covers \OCA\Buildiq\Service\ListenerSlugContract
  */
+#[CoversClass(\OCA\Buildiq\Service\ListenerSlugContract::class)]
 final class ListenerSlugContractTest extends TestCase {
 
 	/**

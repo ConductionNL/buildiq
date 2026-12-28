@@ -28,14 +28,14 @@ use OCA\Buildiq\Mcp\McpProviderListener;
 use OCA\Buildiq\Mcp\McpRegistrar;
 use OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Registration of the MCP tool provider.
- *
- * @covers \OCA\Buildiq\Mcp\McpRegistrar
- * @covers \OCA\Buildiq\Mcp\McpProviderListener
  */
+#[CoversClass(\OCA\Buildiq\Mcp\McpRegistrar::class)]
+#[CoversClass(\OCA\Buildiq\Mcp\McpProviderListener::class)]
 final class McpRegistrarTest extends TestCase {
 
 	/**

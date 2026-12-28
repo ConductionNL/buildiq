@@ -23,14 +23,14 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service\Branch;
 
 use OCA\Buildiq\Service\Branch\VersionMergeRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The resolution a maker sends with a merge: the side picked per conflict, the
  * hash of the target it was read against, and whether breaking changes are accepted.
- *
- * @covers \OCA\Buildiq\Service\Branch\VersionMergeRequest
  */
+#[CoversClass(\OCA\Buildiq\Service\Branch\VersionMergeRequest::class)]
 class VersionMergeRequestTest extends TestCase {
 
 	/**
