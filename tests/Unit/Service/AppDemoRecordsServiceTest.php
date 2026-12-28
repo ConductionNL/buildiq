@@ -31,6 +31,8 @@ use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -38,11 +40,10 @@ use RuntimeException;
 
 /**
  * Demo records are made from the app's schemas, listed on the app, and removed exactly.
- *
- * @covers \OCA\Buildiq\Service\AppDemoRecordsService
- * @uses   \OCA\Buildiq\Service\DemoRecordValues
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\AppDemoRecordsService::class)]
+#[UsesClass(\OCA\Buildiq\Service\DemoRecordValues::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class AppDemoRecordsServiceTest extends TestCase {
 
 	/**

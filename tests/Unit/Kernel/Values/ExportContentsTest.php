@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Kernel\Values;
 
 use OCA\Buildiq\Kernel\Values\ExportContents;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Construction, defaults and immutability of ExportContents.
- *
- * @covers \OCA\Buildiq\Kernel\Values\ExportContents
  */
+#[CoversClass(\OCA\Buildiq\Kernel\Values\ExportContents::class)]
 final class ExportContentsTest extends TestCase {
 
 	/**

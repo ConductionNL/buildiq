@@ -23,15 +23,16 @@ namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 use JsonSerializable;
 use OCA\Buildiq\Service\Automation\AutomationRecords;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Every automation is read unscoped from the buildiq register as an array.
- *
- * @covers \OCA\Buildiq\Service\Automation\AutomationRecords
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class AutomationRecordsTest extends TestCase {
 
 	/**

@@ -43,20 +43,20 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 
-/**
- * @covers \OCA\Buildiq\Controller\ApplicationVersionsController
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\PageCodeGuard
- * @uses   \OCA\Buildiq\Service\ProductionVersion
- * @uses   \OCA\Buildiq\Support\ReleaseOverride
- * @uses   \OCA\Buildiq\Support\ReleaseRequest
- */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationVersionsController::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodeGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\ProductionVersion::class)]
+#[UsesClass(\OCA\Buildiq\Support\ReleaseOverride::class)]
+#[UsesClass(\OCA\Buildiq\Support\ReleaseRequest::class)]
 class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	/**
 	 * The application row every test resolves by default.

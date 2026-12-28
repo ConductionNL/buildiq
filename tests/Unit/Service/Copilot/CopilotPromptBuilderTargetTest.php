@@ -25,11 +25,10 @@ namespace OCA\Buildiq\Tests\Unit\Service\Copilot;
 
 use OCA\Buildiq\Mcp\BuildiqToolProvider;
 use OCA\Buildiq\Service\Copilot\CopilotPromptBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Service\Copilot\CopilotPromptBuilder
- */
+#[CoversClass(\OCA\Buildiq\Service\Copilot\CopilotPromptBuilder::class)]
 class CopilotPromptBuilderTargetTest extends TestCase {
 
 	/**

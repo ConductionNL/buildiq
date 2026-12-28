@@ -52,11 +52,10 @@ class CreateAppHandler extends AbstractToolHandler {
 			return $this->errorResult(error: 'invalid_arguments', message: $argError);
 		}
 
-		// Creating an app requires NC admin privileges (same policy as schema
-		// creation — the app author controls a new register + schemas).
-		$adminError = $this->requireAdminUser();
-		if ($adminError !== null) {
-			return $adminError;
+		// Any signed-in user may create an app and becomes its owner, as in the
+		// wizard; the copilot's approval step guards the write (ai-copilot spec).
+		if ($this->requireAuthenticatedUser() === null) {
+			return $this->errorResult(error: 'forbidden', message: 'You must be signed in.');
 		}
 
 		return $this->create(spec: $spec);

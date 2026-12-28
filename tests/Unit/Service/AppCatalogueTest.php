@@ -26,15 +26,16 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\AppCatalogue;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for reading apps and versions.
- *
- * @covers \OCA\Buildiq\Service\AppCatalogue
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Support\SlugSearch
  */
+#[CoversClass(\OCA\Buildiq\Service\AppCatalogue::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 class AppCatalogueTest extends TestCase {
 
 	/**

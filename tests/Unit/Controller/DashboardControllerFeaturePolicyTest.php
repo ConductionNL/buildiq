@@ -35,12 +35,12 @@ use OCP\IGroupManager;
 use OCP\INavigationManager;
 use OCP\IRequest;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Controller\DashboardController
- * @uses \OCA\Buildiq\Service\DeviceFeatures
- */
+#[CoversClass(\OCA\Buildiq\Controller\DashboardController::class)]
+#[UsesClass(\OCA\Buildiq\Service\DeviceFeatures::class)]
 class DashboardControllerFeaturePolicyTest extends TestCase {
 
 	/**

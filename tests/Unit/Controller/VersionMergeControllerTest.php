@@ -41,6 +41,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -49,22 +51,22 @@ use Psr\Log\NullLogger;
  * production, a moved target, an open conflict and a viewer are refused with
  * nothing written.
  *
- * @covers \OCA\Buildiq\Controller\ApplicationVersionsController
- * @covers \OCA\Buildiq\Service\Branch\VersionMergeRunner
- * @covers \OCA\Buildiq\Service\Branch\VersionSchemaWriter
- * @covers \OCA\Buildiq\Service\Branch\VersionState
- * @uses   \OCA\Buildiq\Service\Branch\VersionBranchRefused
- * @uses   \OCA\Buildiq\Service\Branch\VersionBranchService
- * @uses   \OCA\Buildiq\Service\Branch\VersionMergeRequest
- * @uses   \OCA\Buildiq\Service\VersionMergeService
- * @uses   \OCA\Buildiq\Service\ApplicationVersionService
- * @uses   \OCA\Buildiq\Service\RegisterStore
- * @uses   \OCA\Buildiq\Service\PageCodeGuard
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\ProductionVersion
  *
  * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-merge-only-writes-a-draft-that-has-not-moved-req-bqgb-004
  */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationVersionsController::class)]
+#[CoversClass(\OCA\Buildiq\Service\Branch\VersionMergeRunner::class)]
+#[CoversClass(\OCA\Buildiq\Service\Branch\VersionSchemaWriter::class)]
+#[CoversClass(\OCA\Buildiq\Service\Branch\VersionState::class)]
+#[UsesClass(\OCA\Buildiq\Service\Branch\VersionBranchRefused::class)]
+#[UsesClass(\OCA\Buildiq\Service\Branch\VersionBranchService::class)]
+#[UsesClass(\OCA\Buildiq\Service\Branch\VersionMergeRequest::class)]
+#[UsesClass(\OCA\Buildiq\Service\VersionMergeService::class)]
+#[UsesClass(\OCA\Buildiq\Service\ApplicationVersionService::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodeGuard::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\ProductionVersion::class)]
 final class VersionMergeControllerTest extends TestCase {
 
 	/**

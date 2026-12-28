@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\ObjectRecord;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The fixture holds the recorded inputs and the old extractUuid() answers.
- *
- * @covers \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class ObjectRecordUuidTest extends TestCase {
 
 	/**

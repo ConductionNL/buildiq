@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\SlugValidator;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -54,10 +55,10 @@ class SlugValidatorTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function validAppSlugReturnsEmptyArray(): void {
 		self::assertSame([], $this->validator->validateAppSlug('my-cool-app'));
 		self::assertSame([], $this->validator->validateAppSlug('helloworld'));
@@ -66,20 +67,20 @@ class SlugValidatorTest extends TestCase {
 	}//end validAppSlugReturnsEmptyArray()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function emptyAppSlugReturnsSlugEmptyError(): void {
 		$result = $this->validator->validateAppSlug('');
 		self::assertSame('slug_empty', $result['code']);
 	}//end emptyAppSlugReturnsSlugEmptyError()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function singleCharAppSlugIsRejected(): void {
 		// Pattern requires minimum 2 chars: [a-z0-9][a-z0-9-]*[a-z0-9]
 		$result = $this->validator->validateAppSlug('a');
@@ -88,40 +89,40 @@ class SlugValidatorTest extends TestCase {
 	}//end singleCharAppSlugIsRejected()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function appSlugWithInvalidCharsIsRejected(): void {
 		$result = $this->validator->validateAppSlug('my app!');
 		self::assertSame('slug_invalid', $result['code']);
 	}//end appSlugWithInvalidCharsIsRejected()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function appSlugWithUppercaseIsRejected(): void {
 		$result = $this->validator->validateAppSlug('MyApp');
 		self::assertNotEmpty($result);
 	}//end appSlugWithUppercaseIsRejected()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function appSlugStartingWithHyphenIsRejected(): void {
 		$result = $this->validator->validateAppSlug('-my-app');
 		self::assertNotEmpty($result);
 	}//end appSlugStartingWithHyphenIsRejected()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function appSlugEndingWithHyphenIsRejected(): void {
 		$result = $this->validator->validateAppSlug('my-app-');
 		self::assertNotEmpty($result);
@@ -131,10 +132,10 @@ class SlugValidatorTest extends TestCase {
 	 * An app slug ending in `-dark` is reserved — it collides with the
 	 * dark-variant icon route /icons/{slug}-dark.svg.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function appSlugEndingInDarkIsReserved(): void {
 		$result = $this->validator->validateAppSlug('my-app-dark');
 		self::assertSame('slug_reserved_dark_suffix', $result['code']);
@@ -145,10 +146,10 @@ class SlugValidatorTest extends TestCase {
 	 * Only the exact `-dark` SUFFIX is reserved: 'dark' elsewhere in the slug
 	 * (or as a hyphenless substring) is fine.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function appSlugWithDarkNotAsSuffixIsAllowed(): void {
 		self::assertSame([], $this->validator->validateAppSlug('dark-mode'));
 		self::assertSame([], $this->validator->validateAppSlug('mydark'));
@@ -161,10 +162,10 @@ class SlugValidatorTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function validVersionSlugReturnsEmptyArray(): void {
 		self::assertSame([], $this->validator->validateVersionSlug('production'));
 		self::assertSame([], $this->validator->validateVersionSlug('development'));
@@ -175,19 +176,19 @@ class SlugValidatorTest extends TestCase {
 	 * The `-dark` reservation is APP-slug-specific: version slugs never appear
 	 * in icon routes, so a `-dark`-suffixed version slug stays valid.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function versionSlugEndingInDarkIsAllowed(): void {
 		self::assertSame([], $this->validator->validateVersionSlug('v1-dark'));
 	}//end versionSlugEndingInDarkIsAllowed()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function leadingUnderscoreVersionSlugIsRejected(): void {
 		$result = $this->validator->validateVersionSlug('_internal');
 		self::assertSame('slug_leading_underscore', $result['code']);
@@ -195,40 +196,40 @@ class SlugValidatorTest extends TestCase {
 	}//end leadingUnderscoreVersionSlugIsRejected()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function singleUnderscoreVersionSlugIsRejected(): void {
 		$result = $this->validator->validateVersionSlug('_');
 		self::assertSame('slug_leading_underscore', $result['code']);
 	}//end singleUnderscoreVersionSlugIsRejected()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function invalidCharsVersionSlugIsRejected(): void {
 		$result = $this->validator->validateVersionSlug('my version!');
 		self::assertSame('slug_invalid', $result['code']);
 	}//end invalidCharsVersionSlugIsRejected()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function singleCharVersionSlugIsRejected(): void {
 		$result = $this->validator->validateVersionSlug('a');
 		self::assertNotEmpty($result);
 	}//end singleCharVersionSlugIsRejected()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function emptyVersionSlugReturnsSlugEmptyError(): void {
 		$result = $this->validator->validateVersionSlug('');
 		self::assertSame('slug_empty', $result['code']);
@@ -239,28 +240,28 @@ class SlugValidatorTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function uniqueChainSlugsReturnEmptyArray(): void {
 		self::assertSame([], $this->validator->validateChainSlugs(['development', 'staging', 'production']));
 	}//end uniqueChainSlugsReturnEmptyArray()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function singleItemChainReturnsEmptyArray(): void {
 		self::assertSame([], $this->validator->validateChainSlugs(['production']));
 	}//end singleItemChainReturnsEmptyArray()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function duplicateChainSlugReturnsErrorWithRows(): void {
 		$result = $this->validator->validateChainSlugs(['staging', 'production', 'staging']);
 		self::assertSame('duplicate_version_slug', $result['code']);
@@ -270,10 +271,10 @@ class SlugValidatorTest extends TestCase {
 	}//end duplicateChainSlugReturnsErrorWithRows()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function firstDuplicateIsReportedWhenMultipleDuplicatesExist(): void {
 		$result = $this->validator->validateChainSlugs(['staging', 'production', 'staging', 'production']);
 		self::assertSame('duplicate_version_slug', $result['code']);
@@ -282,10 +283,10 @@ class SlugValidatorTest extends TestCase {
 	}//end firstDuplicateIsReportedWhenMultipleDuplicatesExist()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function duplicateCheckIsCaseInsensitive(): void {
 		// Slugs are normalised to lowercase — 'Staging' and 'staging' collide.
 		$result = $this->validator->validateChainSlugs(['Staging', 'staging']);
@@ -294,10 +295,10 @@ class SlugValidatorTest extends TestCase {
 	}//end duplicateCheckIsCaseInsensitive()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function emptyChainReturnsEmptyArray(): void {
 		self::assertSame([], $this->validator->validateChainSlugs([]));
 	}//end emptyChainReturnsEmptyArray()

@@ -38,6 +38,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -45,15 +47,14 @@ use RuntimeException;
 
 /**
  * Covers the gate step of a promotion.
- *
- * @covers \OCA\Buildiq\Service\VersionPromotionService
- * @uses   \OCA\Buildiq\Exception\ReleaseTestsFailedException
- * @uses   \OCA\Buildiq\Exception\VersionLockedException
- * @uses   \OCA\Buildiq\Exception\VersionPromotionException
- * @uses   \OCA\Buildiq\Service\RegisterRowReader
- * @uses   \OCA\Buildiq\Service\VersionSchemaCarrier
- * @uses   \OCA\Buildiq\Support\ReleaseOverride
  */
+#[CoversClass(\OCA\Buildiq\Service\VersionPromotionService::class)]
+#[UsesClass(\OCA\Buildiq\Exception\ReleaseTestsFailedException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\VersionLockedException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\VersionPromotionException::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterRowReader::class)]
+#[UsesClass(\OCA\Buildiq\Service\VersionSchemaCarrier::class)]
+#[UsesClass(\OCA\Buildiq\Support\ReleaseOverride::class)]
 final class VersionPromotionTestGateTest extends TestCase {
 
 	private const SOURCE = ['id' => 'u-dev', 'application' => 'u-app', 'promotesTo' => 'u-prod', 'manifest' => ['pages' => []]];

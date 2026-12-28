@@ -26,13 +26,13 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Service\RuleSetCacheManager;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the rule-set bundle cache.
- *
- * @covers \OCA\Buildiq\Service\RuleSetCacheManager
  */
+#[CoversClass(\OCA\Buildiq\Service\RuleSetCacheManager::class)]
 final class RuleSetCacheManagerTest extends TestCase {
 
 	/**

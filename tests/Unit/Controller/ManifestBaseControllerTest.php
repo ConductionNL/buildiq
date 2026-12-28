@@ -28,14 +28,15 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * @covers \OCA\Buildiq\Controller\ManifestBaseController
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-5.1
  */
+#[CoversClass(\OCA\Buildiq\Controller\ManifestBaseController::class)]
 final class ManifestBaseControllerTest extends TestCase {
 
 	/**

@@ -36,6 +36,8 @@ use OCA\Buildiq\Support\ReleaseOverride;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -43,13 +45,12 @@ use RuntimeException;
 
 /**
  * Covers the gate's outcomes and the run it stores.
- *
- * @covers \OCA\Buildiq\Service\ReleaseTestGate
- * @uses   \OCA\Buildiq\Exception\ReleaseOverrideRefusedException
- * @uses   \OCA\Buildiq\Exception\ReleaseTestsFailedException
- * @uses   \OCA\Buildiq\Support\ReleaseOverride
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\ReleaseTestGate::class)]
+#[UsesClass(\OCA\Buildiq\Exception\ReleaseOverrideRefusedException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\ReleaseTestsFailedException::class)]
+#[UsesClass(\OCA\Buildiq\Support\ReleaseOverride::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class ReleaseTestGateTest extends TestCase {
 
 	private const APPLICATION = ['id' => 'uuid-app', 'slug' => 'vergunningen'];

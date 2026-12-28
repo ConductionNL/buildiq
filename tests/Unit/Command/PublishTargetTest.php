@@ -25,16 +25,17 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Command;
 
 use OCA\Buildiq\Command\PublishTarget;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for PublishTarget.
- *
- * @covers \OCA\Buildiq\Command\PublishTarget
- * @uses   \OCA\Buildiq\Kernel\Values\BrokeredRepo
- * @uses   \OCA\Buildiq\Kernel\Values\PushTarget
- * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
  */
+#[CoversClass(\OCA\Buildiq\Command\PublishTarget::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokeredRepo::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
 class PublishTargetTest extends TestCase {
 
 	/**

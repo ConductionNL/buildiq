@@ -38,17 +38,18 @@ use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectValidationVerdict;
 use OCP\AppFramework\Db\DoesNotExistException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Covers the three kinds of check.
- *
- * @covers \OCA\Buildiq\Service\AppTestSuiteService
- * @covers \OCA\Buildiq\Service\RecordTestRunner
- * @uses   \OCA\Buildiq\Service\RegistrationFormTargetSchemaReader
  */
+#[CoversClass(\OCA\Buildiq\Service\AppTestSuiteService::class)]
+#[CoversClass(\OCA\Buildiq\Service\RecordTestRunner::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormTargetSchemaReader::class)]
 final class AppTestSuiteServiceTest extends TestCase {
 
 	/**

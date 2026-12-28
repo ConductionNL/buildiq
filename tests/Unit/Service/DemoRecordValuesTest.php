@@ -25,13 +25,13 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Service\DemoRecordValues;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A demo record validates against the schema it was generated from.
- *
- * @covers \OCA\Buildiq\Service\DemoRecordValues
  */
+#[CoversClass(\OCA\Buildiq\Service\DemoRecordValues::class)]
 final class DemoRecordValuesTest extends TestCase {
 
 	/**

@@ -24,14 +24,14 @@ namespace OCA\Buildiq\Tests\Unit\Settings;
 
 use OCA\Buildiq\Service\SettingsService;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Validates `ApplicationVersion.baseRef`, `manifestDelta` and `manifest` against the merged register.
- *
- * @covers \OCA\Buildiq\Service\SettingsService
  */
+#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
 final class ApplicationVersionBaseRefSchemaTest extends TestCase {
 
 	/**

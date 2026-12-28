@@ -32,20 +32,22 @@ use OCA\Buildiq\Service\ManifestBaseResolver;
 use OCA\Buildiq\Service\RegisterRecordLookup;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * @covers \OCA\Buildiq\Service\EditorBaseService
- * @covers \OCA\Buildiq\Service\ManifestBaseResolver
- * @uses \OCA\Buildiq\Service\ManifestDeltaMerger
- * @uses \OCA\Buildiq\Service\ManifestDeltaShape
- * @uses \OCA\Buildiq\Service\RegisterRecordLookup
- * @uses \OCA\Buildiq\Support\ObjectRecord
- * @uses \OCA\Buildiq\Support\SlugSearch
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-5.1
  */
+#[CoversClass(\OCA\Buildiq\Service\EditorBaseService::class)]
+#[CoversClass(\OCA\Buildiq\Service\ManifestBaseResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaMerger::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaShape::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterRecordLookup::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 final class EditorBaseServiceTest extends TestCase {
 
 	private const TEMPLATE = [

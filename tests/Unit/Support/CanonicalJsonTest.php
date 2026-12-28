@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\CanonicalJson;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for CanonicalJson.
- *
- * @covers \OCA\Buildiq\Support\CanonicalJson
  */
+#[CoversClass(\OCA\Buildiq\Support\CanonicalJson::class)]
 final class CanonicalJsonTest extends TestCase {
 
 	/**

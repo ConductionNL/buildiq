@@ -37,17 +37,17 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IAppConfig;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Buildiq\Listener\FormLiveValuesListener
- * @covers \OCA\Buildiq\Service\FormLiveBindingIndex
- * @uses   \OCA\Buildiq\Service\DutchFormatValidator
- * @uses   \OCA\Buildiq\Service\FormLiveValuesRecomputer
- * @uses   \OCA\Buildiq\Service\ObjectSchemaSlugResolver
- */
+#[CoversClass(\OCA\Buildiq\Listener\FormLiveValuesListener::class)]
+#[CoversClass(\OCA\Buildiq\Service\FormLiveBindingIndex::class)]
+#[UsesClass(\OCA\Buildiq\Service\DutchFormatValidator::class)]
+#[UsesClass(\OCA\Buildiq\Service\FormLiveValuesRecomputer::class)]
+#[UsesClass(\OCA\Buildiq\Service\ObjectSchemaSlugResolver::class)]
 final class FormDutchFormatsOnSaveTest extends TestCase {
 
 	/**

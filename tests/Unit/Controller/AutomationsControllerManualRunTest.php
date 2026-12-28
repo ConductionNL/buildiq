@@ -46,6 +46,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -53,16 +55,15 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tests for {@see AutomationsController::run()} and {@see AutomationsController::manual()}.
- *
- * @covers \OCA\Buildiq\Controller\AutomationsController
- * @covers \OCA\Buildiq\Service\Automation\ManualAutomationRun
- * @uses   \OCA\Buildiq\Service\AutomationWriteService
- * @uses   \OCA\Buildiq\Service\CallerContext
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\Automation\AutomationRecords
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
  */
+#[CoversClass(\OCA\Buildiq\Controller\AutomationsController::class)]
+#[CoversClass(\OCA\Buildiq\Service\Automation\ManualAutomationRun::class)]
+#[UsesClass(\OCA\Buildiq\Service\AutomationWriteService::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
 final class AutomationsControllerManualRunTest extends TestCase {
 
 	private const APPLICATION = [

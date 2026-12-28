@@ -26,6 +26,8 @@ use OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -64,16 +66,14 @@ use Psr\Log\LoggerInterface;
  * `testAMigratedInstanceIsReadWithItsNewSlug` did NOT redden, because on a
  * migrated instance the pinned literal happens to be the right answer. That is
  * exactly why this survived every test already written.
- *
- * @covers \OCA\Buildiq\Service\AppRepoSerializer
- *
- * @uses \OCA\Buildiq\Service\AppRepoPayloadSafety
- * @uses \OCA\Buildiq\Service\CompanionSchemaCollector
- * @uses \OCA\Buildiq\Service\TemplateRepoSerializer
- * @uses \OCA\Buildiq\Service\RepoDescriptor
- * @uses \OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver
- * @uses \OCA\Buildiq\Service\ConnectorExportRun
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRepoSerializer::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoPayloadSafety::class)]
+#[UsesClass(\OCA\Buildiq\Service\CompanionSchemaCollector::class)]
+#[UsesClass(\OCA\Buildiq\Service\TemplateRepoSerializer::class)]
+#[UsesClass(\OCA\Buildiq\Service\RepoDescriptor::class)]
+#[UsesClass(\OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\ConnectorExportRun::class)]
 final class OwnRegisterResolutionTest extends TestCase {
 
 	/**

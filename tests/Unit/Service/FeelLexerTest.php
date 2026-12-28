@@ -23,16 +23,17 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use InvalidArgumentException;
 use OCA\Buildiq\Service\FeelLexer;
 use OCA\Buildiq\Service\FeelParser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for FeelLexer.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\FeelLexer
- * @uses \OCA\Buildiq\Service\FeelParser
  */
+#[CoversClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
 class FeelLexerTest extends TestCase {
 
 	/**
