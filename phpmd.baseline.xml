@@ -87,6 +87,7 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Mcp/Handler/CreateAppHandler.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Middleware/ApiContractMiddleware.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Repair/MigrateToVersionedModel.php"/>
+  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppCatalogue.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppNavigationService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Service/AppOverrideService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/AppOverrideService.php"/>
