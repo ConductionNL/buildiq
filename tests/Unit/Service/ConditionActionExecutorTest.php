@@ -119,7 +119,7 @@ final class ConditionActionExecutorTest extends TestCase {
 				'actions' => [['type' => 'send-notification', 'parameters' => ['recipient' => 'x']]],
 			],
 		];
-		$result = $this->executor->execute($rules, [], true, $dispatcher);
+		$result = $this->executor->preview($rules, [], $dispatcher);
 		$this->assertSame(0, $dispatched);
 		$this->assertStringContainsString('dry-run', $result['triggeredRules'][0]['actions_executed'][0]);
 
@@ -142,7 +142,7 @@ final class ConditionActionExecutorTest extends TestCase {
 			],
 		];
 
-		$result = $this->executor->execute($rules, [], true, null);
+		$result = $this->executor->preview($rules, []);
 
 		$this->assertEmpty($result['errors']);
 		$this->assertStringContainsString('dry-run', $result['triggeredRules'][0]['actions_executed'][0]);
@@ -163,7 +163,7 @@ final class ConditionActionExecutorTest extends TestCase {
 		$rules = [
 			['name' => 'notify', 'condition' => '', 'actions' => [['type' => 'send-notification', 'parameters' => []]]],
 		];
-		$this->executor->execute($rules, [], false, $dispatcher);
+		$this->executor->execute($rules, [], $dispatcher);
 		$this->assertSame(['send-notification'], $dispatched);
 
 	}//end testLiveModeDispatches()

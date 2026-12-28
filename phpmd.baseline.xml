@@ -79,7 +79,6 @@
   <violation rule="PHPMD\Rule\Naming\LongClassName" file="lib/Exception/UnsupportedAutomationCombinationException.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/AppOverrideServiceInterface.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/ApplicationDeletionServiceInterface.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/ConditionActionExecutorInterface.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/PermissionResolverInterface.php"/>
   <violation rule="PHPMD\Rule\Naming\LongClassName" file="lib/Kernel/Contracts/RegistrationFormAuthoringServiceInterface.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Values/RuleEvaluationOptions.php"/>

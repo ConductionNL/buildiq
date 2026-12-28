@@ -87,11 +87,10 @@ class ConditionActionExecutor implements ConditionActionExecutorInterface {
 	}//end __construct()
 
 	/**
-	 * Execute a set of condition-action rules.
+	 * Execute a set of condition-action rules, side effects included.
 	 *
 	 * @param array<int,array<string,mixed>> $rules The ConditionActionRule objects.
 	 * @param array<string,mixed> $payload The input payload.
-	 * @param bool $dryRun When true, skip side-effecting actions.
 	 * @param callable|null $dispatcher Optional fn(string $type, array $params, array $payload): mixed.
 	 *
 	 * @return array{triggeredRules:array<int,array<string,mixed>>,result:array<string,mixed>,errors:array<int,string>}
@@ -99,7 +98,39 @@ class ConditionActionExecutor implements ConditionActionExecutorInterface {
 	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#4.1
 	 */
 	#[\Override]
-	public function execute(array $rules, array $payload, bool $dryRun = false, ?callable $dispatcher = null): array {
+	public function execute(array $rules, array $payload, ?callable $dispatcher = null): array {
+		return $this->evaluate(rules: $rules, payload: $payload, dryRun: false, dispatcher: $dispatcher);
+
+	}//end execute()
+
+	/**
+	 * Run a set of condition-action rules without their side effects.
+	 *
+	 * @param array<int,array<string,mixed>> $rules The ConditionActionRule objects.
+	 * @param array<string,mixed> $payload The input payload.
+	 * @param callable|null $dispatcher Optional fn(string $type, array $params, array $payload): mixed.
+	 *
+	 * @return array{triggeredRules:array<int,array<string,mixed>>,result:array<string,mixed>,errors:array<int,string>}
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#4.1
+	 */
+	#[\Override]
+	public function preview(array $rules, array $payload, ?callable $dispatcher = null): array {
+		return $this->evaluate(rules: $rules, payload: $payload, dryRun: true, dispatcher: $dispatcher);
+
+	}//end preview()
+
+	/**
+	 * Order the rules, run each matching one and collect what fired.
+	 *
+	 * @param array<int,array<string,mixed>> $rules The ConditionActionRule objects.
+	 * @param array<string,mixed> $payload The input payload.
+	 * @param bool $dryRun When true, side-effecting actions are skipped.
+	 * @param callable|null $dispatcher Optional action dispatcher.
+	 *
+	 * @return array{triggeredRules:array<int,array<string,mixed>>,result:array<string,mixed>,errors:array<int,string>}
+	 */
+	private function evaluate(array $rules, array $payload, bool $dryRun, ?callable $dispatcher): array {
 		$ordered = $this->sortRules(rules: $rules);
 
 		$triggered = [];
@@ -137,7 +168,7 @@ class ConditionActionExecutor implements ConditionActionExecutorInterface {
 			'errors' => $errors,
 		];
 
-	}//end execute()
+	}//end evaluate()
 
 	/**
 	 * Whether a rule's condition holds on the payload; a condition that cannot be evaluated is an error.
