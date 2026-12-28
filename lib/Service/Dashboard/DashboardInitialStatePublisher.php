@@ -43,7 +43,7 @@ use Throwable;
  *
  * @spec openspec/specs/installable-offline-apps/spec.md#requirement-offline-is-the-administrators-choice-first-req-bqom-002
  */
-final class DashboardInitialStatePublisher {
+class DashboardInitialStatePublisher {
 	/**
 	 * Constructor.
 	 *
