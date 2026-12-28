@@ -292,6 +292,8 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 * @return array<string,mixed> The plan: slug, database, file, name, description, versions and stories
 	 *
 	 * @throws WizardCreationException On validation failure
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ApplicationStories is a pure transformation with no collaborators.
 	 */
 	private function creationPlan(array $payload): array {
 		$database = $this->validatePayload(payload: $payload);
