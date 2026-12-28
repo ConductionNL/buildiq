@@ -212,6 +212,8 @@ SHALL expose:
 
 #### Scenario: Setting submitHandler clears submitEndpoint
 
+@e2e exclude covered in part by tests/components/page-editor/FormPageEditor.spec.js > 'setSubmitHandler clears submitEndpoint (mutex)' (vitest) and tests/components/page-editor/FormPageEditor.spec.js > 'after a handler replaces the endpoint, the picker shows the handler branch' (vitest); that the validator passes is not asserted
+
 - **WHEN** the user enters a `submitEndpoint` and then types a value
   into `submitHandler`
 - **THEN** the editor clears `submitEndpoint` from the manifest
@@ -343,6 +345,8 @@ manifest writes (ADR-022).
 
 #### Scenario: Save persists via OR REST
 
+@e2e exclude covered in part by tests/views/PageDesignerHost.spec.js > 'save() persists onto the ApplicationVersion when one is resolved' (vitest); the code PATCHes the manifest onto the ApplicationVersion, not a PUT of the full Application as written here, and the dirty indicator is not asserted
+
 - **WHEN** the user clicks Save with a valid manifest
 - **THEN** the editor sends a PUT to OR's
   `/api/objects/buildiq/application/{uuid}` endpoint with the full
@@ -351,6 +355,8 @@ manifest writes (ADR-022).
 - **AND** the editor's "dirty" indicator clears
 
 #### Scenario: Save is blocked when validator reports errors
+
+@e2e exclude covered in part by tests/views/PageDesigner.spec.js > 'canSaveAndPreview is false when validator reports errors' (vitest); the tooltip with the error count is not asserted
 
 
 - **WHEN** the validator has at least one open error in the
