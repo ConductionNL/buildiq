@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Kernel\Values\OverrideWriteContext;
 use OCA\Buildiq\Service\AppOverrideService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -160,6 +161,56 @@ class AppOverrideServiceTest extends TestCase {
 		self::assertArrayNotHasKey('@self', $last);
 
 	}//end testCreateLinksProductionVersion()
+
+	/**
+	 * A system-context upsert writes all three records with OR RBAC bypassed.
+	 *
+	 * @return void
+	 */
+	public function testSystemContextUpsertBypassesRbacOnEveryWrite(): void {
+		self::assertSame(expected: [false, false, false], actual: $this->rbacOfCreateWrites(context: OverrideWriteContext::System));
+
+	}//end testSystemContextUpsertBypassesRbacOnEveryWrite()
+
+	/**
+	 * A session-context upsert (the default) keeps OR RBAC on for every write.
+	 *
+	 * @return void
+	 */
+	public function testSessionContextUpsertKeepsRbacOnEveryWrite(): void {
+		self::assertSame(expected: [true, true, true], actual: $this->rbacOfCreateWrites(context: OverrideWriteContext::Session));
+
+	}//end testSessionContextUpsertKeepsRbacOnEveryWrite()
+
+	/**
+	 * Create a hybrid app under a context and return the RBAC flag of each save.
+	 *
+	 * @param OverrideWriteContext $context The context to upsert under.
+	 *
+	 * @return array<int, mixed> The RBAC flag of each saveObject call, in order.
+	 */
+	private function rbacOfCreateWrites(OverrideWriteContext $context): array {
+		$this->objectService->method('searchObjectsBySlug')->willReturn([]);
+		$this->appManager->method('getAppInfo')->willReturn(['name' => 'OpenCatalogi']);
+
+		$flags = [];
+		$appEntity = $this->mockEntity(['id' => 'app-1', 'slug' => 'opencatalogi', 'appType' => 'hybrid']);
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object, ...$rest) use (&$flags, $appEntity) {
+				$rest = array_slice(LegacyObjectArgs::positional(method: 'saveObject', args: [$object, ...$rest]), 1);
+				$flags[] = $rest[4];
+				return $appEntity;
+			}
+		);
+
+		$this->service->upsert(
+			override: ['appId' => 'opencatalogi', 'delta' => ['pages' => []], 'baseRef' => null],
+			updatedBy: 'alice',
+			context: $context
+		);
+
+		return $flags;
+	}//end rbacOfCreateWrites()
 
 	/**
 	 * Re-saving an existing hybrid app updates its production version delta in

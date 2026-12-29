@@ -33,6 +33,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(\OCA\Buildiq\Service\Copilot\CopilotPlanValidator::class)]
 #[UsesClass(\OCA\Buildiq\Service\Copilot\PlanArgument::class)]
+#[UsesClass(\OCA\Buildiq\Service\Copilot\PlanArgumentChecker::class)]
 final class CopilotPlanValidatorConstraintsTest extends TestCase {
 
 	/**

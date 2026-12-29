@@ -16,7 +16,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AiStepPrompt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -31,7 +31,7 @@ use PHPUnit\Framework\TestCase;
  * @link     https://github.com/ConductionNL/buildiq
  */
 #[CoversClass(AiStepPrompt::class)]
-#[UsesClass(UnsupportedAutomationCombinationException::class)]
+#[UsesClass(UnsupportedAutomationShapeException::class)]
 final class AiStepPromptCoverageTest extends TestCase {
 
 	/**
@@ -40,7 +40,7 @@ final class AiStepPromptCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testPlaceholderOutsideSourcesIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('The instruction reads {{bsn}}, which is not a field the AI step sends.');
 
 		(new AiStepPrompt())->prompt(['prompt' => 'Use {{ body }} and {{bsn}}'], 'custom', ['body']);
@@ -53,7 +53,7 @@ final class AiStepPromptCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testTranslateWithoutLanguageIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('Pick the language the AI step translates into.');
 
 		(new AiStepPrompt())->prompt(['language' => '  '], 'translate', ['body']);
@@ -66,7 +66,7 @@ final class AiStepPromptCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testEmptyOwnInstructionIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('Write the instruction the AI step follows.');
 
 		(new AiStepPrompt())->prompt(['prompt' => ''], 'custom', ['body']);

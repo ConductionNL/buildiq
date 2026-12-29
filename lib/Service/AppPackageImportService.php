@@ -293,18 +293,7 @@ class AppPackageImportService implements AppPackageImportServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-the-archive-is-read-and-never-run-req-bqic-002
 	 */
 	public function readPackage(string $archivePath): array {
-		$size = false;
-		if (is_file($archivePath) === true && is_readable($archivePath) === true) {
-			$size = filesize($archivePath);
-		}
-
-		if ($size === false) {
-			throw new AppRepoParseException(errorCode: 'archive_unreadable', message: 'The archive could not be read.');
-		}
-
-		if ($size > self::MAX_ARCHIVE_BYTES) {
-			throw new AppRepoParseException(errorCode: 'archive_too_large', message: 'The archive is larger than 50 MB.');
-		}
+		self::checkArchiveSize(archivePath: $archivePath);
 
 		$zip = new ZipArchive();
 		if ($zip->open($archivePath, ZipArchive::RDONLY) !== true) {
@@ -317,6 +306,32 @@ class AppPackageImportService implements AppPackageImportServiceInterface {
 			$zip->close();
 		}
 	}//end readPackage()
+
+	/**
+	 * Refuse an archive that cannot be read or is larger than the archive limit.
+	 *
+	 * @param string $archivePath The archive.
+	 *
+	 * @return void
+	 *
+	 * @throws AppRepoParseException When the archive is unreadable or too large.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-the-archive-is-read-and-never-run-req-bqic-002
+	 */
+	private static function checkArchiveSize(string $archivePath): void {
+		$readable = (is_file($archivePath) === true && is_readable($archivePath) === true);
+		$size     = match ($readable) {
+			true => filesize($archivePath),
+			false => false,
+		};
+		if ($size === false) {
+			throw new AppRepoParseException(errorCode: 'archive_unreadable', message: 'The archive could not be read.');
+		}
+
+		if ($size > self::MAX_ARCHIVE_BYTES) {
+			throw new AppRepoParseException(errorCode: 'archive_too_large', message: 'The archive is larger than 50 MB.');
+		}
+	}//end checkArchiveSize()
 
 	/**
 	 * Check every entry, then read the package entries within the unpacked-size limit.

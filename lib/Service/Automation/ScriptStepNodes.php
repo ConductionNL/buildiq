@@ -28,7 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Builds and refuses the node of a script step.
@@ -129,18 +129,18 @@ final class ScriptStepNodes {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException Without a code step in the catalogue, or for an empty script.
+	 * @throws UnsupportedAutomationShapeException Without a code step in the catalogue, or for an empty script.
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
 	public function build(array $action, int $index): array {
 		if ($this->catalogueEntry === null) {
-			throw new UnsupportedAutomationCombinationException(message: self::MISSING_NODE_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::MISSING_NODE_REFUSAL);
 		}
 
 		$code = (string)($action['code'] ?? '');
 		if (trim($code) === '') {
-			throw new UnsupportedAutomationCombinationException(message: 'Write the script this step runs.');
+			throw new UnsupportedAutomationShapeException(message: 'Write the script this step runs.');
 		}
 
 		$config = [
@@ -165,12 +165,12 @@ final class ScriptStepNodes {
 	 *
 	 * @return int
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a timeout outside the range.
+	 * @throws UnsupportedAutomationShapeException For a timeout outside the range.
 	 */
 	private static function timeoutSeconds(array $action): int {
 		$timeout = ($action['timeoutSeconds'] ?? ScriptSteps::DEFAULT_TIMEOUT);
 		if (is_int($timeout) === false || $timeout < self::TIMEOUT_RANGE[0] || $timeout > self::TIMEOUT_RANGE[1]) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'A script step times out after 1 to 30 seconds.'
 			);
 		}
@@ -189,7 +189,7 @@ final class ScriptStepNodes {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the code step does not read a required key.
+	 * @throws UnsupportedAutomationShapeException When the code step does not read a required key.
 	 */
 	private function declaredOnly(array $config): array {
 		$declared = ($this->catalogueEntry['configKeys'] ?? null);
@@ -200,7 +200,7 @@ final class ScriptStepNodes {
 		$declared = array_map(static fn (mixed $key): string => (string)$key, $declared);
 		foreach (self::REQUIRED_KEYS as $key) {
 			if (in_array($key, $declared, true) === false) {
-				throw new UnsupportedAutomationCombinationException(
+				throw new UnsupportedAutomationShapeException(
 					message: 'OpenRegister\'s code step does not take "' . $key . '", so this script cannot run. Update OpenRegister.'
 				);
 			}

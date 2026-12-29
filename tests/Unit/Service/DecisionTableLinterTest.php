@@ -34,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Buildiq\Service\DecisionTableLinter
  */
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\DecisionTableEvaluator::class)]
 final class DecisionTableLinterTest extends TestCase {
 
 	/**

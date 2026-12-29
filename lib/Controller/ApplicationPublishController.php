@@ -294,7 +294,7 @@ class ApplicationPublishController extends Controller {
 		// save path expects the bare object data + the uuid (mirrors how
 		// ApplicationCreationService updates the Application).
 		unset($application['@self']);
-		$saved = $this->statusWriter->write(application: $application, appUuid: $appUuid, status: $status, user: $user);
+		$saved = $this->statusWriter->write(application: $application, change: ['appUuid' => $appUuid, 'status' => $status, 'user' => $user]);
 
 		return new JSONResponse(
 			data: [

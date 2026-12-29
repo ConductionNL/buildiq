@@ -73,7 +73,7 @@ class ApplicationStatusWriterTest extends TestCase {
 		$user = $this->createMock(IUser::class);
 		$this->registrar->expects($this->once())->method('onPublish')->with('demo', $user);
 
-		$saved = $this->writer->write(application: ['slug' => 'demo'], appUuid: 'u1', status: 'published', user: $user);
+		$saved = $this->writer->write(application: ['slug' => 'demo'], change: ['appUuid' => 'u1', 'status' => 'published', 'user' => $user]);
 
 		$this->assertSame('published', $saved['status']);
 	}//end testPublishSavesAndOnboards()
@@ -92,7 +92,7 @@ class ApplicationStatusWriterTest extends TestCase {
 		)->willReturn($entity);
 		$this->registrar->expects($this->never())->method('onPublish');
 
-		$saved = $this->writer->write(application: ['slug' => 'demo'], appUuid: 'u1', status: 'draft', user: $this->createMock(IUser::class));
+		$saved = $this->writer->write(application: ['slug' => 'demo'], change: ['appUuid' => 'u1', 'status' => 'draft', 'user' => $this->createMock(IUser::class)]);
 
 		$this->assertSame('draft', $saved['status']);
 	}//end testUnpublishOnlySaves()

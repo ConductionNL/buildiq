@@ -29,7 +29,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Shapes and refuses the config of a record, webhook or notification step.
@@ -50,7 +50,7 @@ final class ActionStepConfig {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the step names nobody a flow can reach.
+	 * @throws UnsupportedAutomationShapeException When the step names nobody a flow can reach.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
 	 */
@@ -105,7 +105,7 @@ final class ActionStepConfig {
 	 *
 	 * @return list<string>
 	 *
-	 * @throws UnsupportedAutomationCombinationException When nobody is named a flow can reach.
+	 * @throws UnsupportedAutomationShapeException When nobody is named a flow can reach.
 	 */
 	private static function notificationRecipients(mixed $recipients): array {
 		$ids = [];
@@ -125,7 +125,7 @@ final class ActionStepConfig {
 		}
 
 		if ($ids === []) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'A notification step in a flow needs users or groups to tell; "the people who can manage the record" cannot be reached from a flow yet.'
 			);
 		}
@@ -146,7 +146,7 @@ final class ActionStepConfig {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a foreign schema, an unknown operation, no field to write or an update without a match.
+	 * @throws UnsupportedAutomationShapeException For a foreign schema, an unknown operation, no field to write or an update without a match.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
 	 */
@@ -158,7 +158,7 @@ final class ActionStepConfig {
 			'fields' => self::templated(mapping: (array)($action['fieldMapping'] ?? [])),
 		];
 		if ($config['fields'] === []) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'A record step needs at least one field to write; map a value onto a field of "' . $config['schema'] . '".'
 			);
 		}
@@ -178,12 +178,12 @@ final class ActionStepConfig {
 	 *
 	 * @return string
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a foreign schema.
+	 * @throws UnsupportedAutomationShapeException For a foreign schema.
 	 */
 	private static function recordSchema(array $action, array $schemas): string {
 		$schema = (string)($action['schema'] ?? '');
 		if (in_array($schema, $schemas, true) === false) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The record step writes to "' . $schema . '", which is not a schema of this app.'
 			);
 		}
@@ -198,12 +198,12 @@ final class ActionStepConfig {
 	 *
 	 * @return string
 	 *
-	 * @throws UnsupportedAutomationCombinationException For an unknown operation.
+	 * @throws UnsupportedAutomationShapeException For an unknown operation.
 	 */
 	private static function recordOperation(array $action): string {
 		$operation = (string)($action['operation'] ?? 'create');
 		if (in_array($operation, ['create', 'update'], true) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'A record step can create or update a record, not "' . $operation . '".');
+			throw new UnsupportedAutomationShapeException(message: 'A record step can create or update a record, not "' . $operation . '".');
 		}
 
 		return $operation;
@@ -216,12 +216,12 @@ final class ActionStepConfig {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For an update without a match.
+	 * @throws UnsupportedAutomationShapeException For an update without a match.
 	 */
 	private static function recordMatch(array $action): array {
 		$match = (array)($action['match'] ?? []);
 		if ($match === []) {
-			throw new UnsupportedAutomationCombinationException(message: 'An update step must say which record it changes.');
+			throw new UnsupportedAutomationShapeException(message: 'An update step must say which record it changes.');
 		}
 
 		return self::templated(mapping: $match);
@@ -234,14 +234,14 @@ final class ActionStepConfig {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a webhook without a source.
+	 * @throws UnsupportedAutomationShapeException For a webhook without a source.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
 	 */
 	public static function sourceCallConfig(array $action): array {
 		$source = trim((string)($action['source'] ?? ''));
 		if ($source === '') {
-			throw new UnsupportedAutomationCombinationException(message: AutomationFlowBuilder::BARE_URL_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: AutomationFlowBuilder::BARE_URL_REFUSAL);
 		}
 
 		return [
