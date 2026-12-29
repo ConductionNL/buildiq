@@ -121,7 +121,7 @@ class SkillChannelDelegate {
 			return;
 		}
 
-		$this->install(installer: $installer, source: $source, actingUserId: $actingUserId, report: $report);
+		$this->install(installer: $installer, run: ['source' => $source, 'actingUserId' => $actingUserId, 'report' => $report]);
 
 	}//end apply()
 
@@ -129,14 +129,15 @@ class SkillChannelDelegate {
 	 * Ask hermiq to install the skills from the repository, and adopt its
 	 * counts; a failed install is logged and reported as a skipped channel.
 	 *
-	 * @param object             $installer    Hermiq's skill installer.
-	 * @param RepoSource         $source       Repo coordinates, git ref and broker credential.
-	 * @param string|null        $actingUserId The session UID.
-	 * @param ChannelApplyReport $report       The report to write into.
+	 * @param object                                                                       $installer Hermiq's skill installer.
+	 * @param array{source: RepoSource, actingUserId: string|null, report: ChannelApplyReport} $run       The repo coordinates, git ref and broker
+	 *                                                                                                    credential, the session UID and the report
+	 *                                                                                                    to write into.
 	 *
 	 * @return void
 	 */
-	private function install(object $installer, RepoSource $source, ?string $actingUserId, ChannelApplyReport $report): void {
+	private function install(object $installer, array $run): void {
+		['source' => $source, 'actingUserId' => $actingUserId, 'report' => $report] = $run;
 		try {
 			$result = $installer->installFromRepo(
 				owner: $source->owner,
