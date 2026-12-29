@@ -32,11 +32,15 @@ entirely rather than writing `steps: []`.
 - **AND** `config.fields[]` itself is unchanged (no field objects are
   moved or duplicated)
 
+@e2e exclude covered by tests/vitest/FormStepsManagerScenarios.spec.js > 'titles a step with a kebab-case id and assigns the chosen field keys', 'does not change or duplicate the field definitions' (vitest)
+
 #### Scenario: Reordering steps reorders the wizard
 
 - **WHEN** the developer moves the second of three steps up
 - **THEN** `config.steps` is rewritten with that step first-swapped into
   position one and all step contents unchanged
+
+@e2e exclude covered by tests/vitest/FormStepsManagerScenarios.spec.js > 'moves the second of three steps to the first position and leaves contents unchanged' (vitest)
 
 #### Scenario: Deleting a step returns its fields to the unassigned pool
 
@@ -51,6 +55,8 @@ entirely rather than writing `steps: []`.
   so the written manifest satisfies the leaf validator's
   complete-partition rule (every declared field in exactly one step)
 
+@e2e exclude partly covered by tests/vitest/FormStepsManagerScenarios.spec.js > 'removes the step and lists its field in the unassigned pool', 'emits null after the last step is deleted, so the steps key is removed' (vitest); the save-time auto-assignment of an unassigned field to the last step belongs to the form page editor and is not tested here
+
 #### Scenario: Absent steps renders the single-step state
 
 - **WHEN** the developer opens a form page whose `config` has no `steps`
@@ -59,6 +65,8 @@ entirely rather than writing `steps: []`.
   an "add step" affordance, no error)
 - **AND** the config round-trips without a `steps` key until a step is
   added
+
+@e2e exclude covered by tests/vitest/FormStepsManagerScenarios.spec.js > 'shows the single-step note and an add affordance without an error', 'emits nothing until a step is added' (vitest)
 
 ### Requirement: Conditions builder authors per-field visibleWhen from the form's own fields (REQ-OBFEL-002)
 
@@ -88,6 +96,8 @@ by the builder.
   `visibleWhen: { "field": "wantsContact", "value": true }` (boolean
   `true`, `op` omitted because it is the default `eq`)
 
+@e2e exclude covered by tests/vitest/VisibleWhenBuilderScenarios.spec.js > 'lists only the sibling fields it is given as the field picker', 'writes the picked field with a boolean true value and no op when the op stays eq', 'offers exactly the six comparison ops once a field is picked' (vitest)
+
 #### Scenario: Ordering op coerces the value to a number
 
 - **WHEN** the developer authors a condition with op `gt` and value `3`
@@ -95,12 +105,16 @@ by the builder.
   `visibleWhen: { "field": "<picked>", "op": "gt", "value": 3 }` with a
   numeric `3`, not the string `"3"`
 
+@e2e exclude covered by tests/vitest/VisibleWhenBuilderScenarios.spec.js > 'writes op gt with the numeric value 3, not the string', 'keeps a non-numeric value as text' (vitest)
+
 #### Scenario: Clearing the condition removes the key
 
 
 - **WHEN** the developer clears an existing condition on a field
 - **THEN** the field object no longer carries a `visibleWhen` key
 - **AND** all other keys on that field are unchanged
+
+@e2e exclude covered by tests/vitest/VisibleWhenBuilderScenarios.spec.js > 'emits null from the Clear button', 'emits null when the field picker goes back to No condition' (vitest) and tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'emitting null from VisibleWhenBuilder deletes the visibleWhen key' (vitest)
 
 #### Scenario: Advanced endpoint or source conditions pass through untouched
 
@@ -110,6 +124,8 @@ by the builder.
   summary instead of the pickers
 - **AND** editing any other property of that field leaves the advanced
   `visibleWhen` object byte-for-byte identical
+
+@e2e exclude covered by tests/vitest/VisibleWhenBuilderScenarios.spec.js > 'shows a read-only summary for a endpoint condition and writes nothing', 'shows a read-only summary for a source condition and writes nothing' (vitest); the field row leaving the object identical on other edits is covered in tests/components/page-editor/FormPageEditor.steps.spec.js
 
 ### Requirement: Validation builder authors the structured validation object (REQ-OBFEL-003)
 
@@ -138,6 +154,8 @@ SHALL be marked invalid inline and not written.
   "min": 5, "max": 254, "pattern": "^[^@]+@[^@]+$", "message":
   "i18n.email-invalid" }`
 
+@e2e exclude covered by tests/vitest/FieldValidationBuilderScenarios.spec.js > 'writes required, min, max, pattern and message together', 'emits null once every rule is cleared, so the validation key can be dropped' (vitest)
+
 #### Scenario: Legacy flat keys prefill and normalise on first edit
 
 
@@ -150,12 +168,16 @@ SHALL be marked invalid inline and not written.
 - **AND** a different field with flat keys that was never edited keeps
   its flat keys byte-for-byte
 
+@e2e exclude covered by tests/vitest/FieldValidationBuilderScenarios.spec.js > 'opens with required on and the legacy pattern shown', 'carries the legacy values inside the written validation object on the first edit' (vitest) and tests/components/page-editor/FormFieldBuilder.logic.spec.js > "writing validation migrates only the edited field's legacy flat keys" (vitest)
+
 #### Scenario: A non-compiling pattern is rejected inline
 
 - **WHEN** the developer enters the pattern `[a-` (an unterminated
   character class)
 - **THEN** the pattern input is marked invalid with an inline message
 - **AND** the invalid pattern is not written to the manifest
+
+@e2e exclude covered by tests/vitest/FieldValidationBuilderScenarios.spec.js > 'marks the pattern input invalid with an alert and writes nothing', 'shows no alert for a pattern that compiles' (vitest)
 
 ### Requirement: Dangling condition and step references warn live and are never auto-deleted (REQ-OBFEL-004)
 
@@ -180,6 +202,8 @@ resolves it.
   Conditions section naming the missing key
 - **AND** the `email` field's `visibleWhen` object is still present and
   unchanged in the manifest
+
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'shows a live dangling-condition warning when the referenced field is removed, without deleting the stale visibleWhen' (vitest)
 
 #### Scenario: A step referencing a removed field warns
 

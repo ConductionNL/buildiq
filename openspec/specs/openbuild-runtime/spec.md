@@ -83,7 +83,7 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: An app without a route entry still resolves
 
-@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestFindsAnAppWithoutARouteEntry and ::testGetManifestFallbackIgnoresAHitWithAnotherSlug (phpunit)
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestFindsAnAppWithoutARouteEntry and ::testGetManifestFallbackIgnoresAHitWithAnotherSlug, and tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAnAppWithoutARouteEntryResolvesBySlug (phpunit)
 
 - **GIVEN** an `Application` with `slug: hello-world` and no `BuiltAppRoute`
 - **WHEN** one of its owners requests its manifest
@@ -805,6 +805,8 @@ tool ids.
   provider
 - **THEN** the provider returns the string `buildiq`
 
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testGetAppIdReturnsOpenbuild (phpunit)
+
 #### Scenario: Catalogue surfaces all Buildiq tools
 
 - **WHEN** OpenRegister's MCP orchestrator calls `getTools()`
@@ -814,6 +816,8 @@ tool ids.
   `buildiq.upsertSchema`, `buildiq.upsertPage`,
   `buildiq.addWidget`, `buildiq.upsertMenuItem`), each with an
   `inputSchema` of `type: object`
+
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testGetToolsCatalogue (phpunit)
 
 #### Scenario: Unknown tool id returns a structured error
 
@@ -852,6 +856,8 @@ admin posture without re-implementing the check.
 - **THEN** the response is `{ isError: true, error: 'forbidden', ... }`
   and no OpenRegister read/write is attempted
 
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testListAppsForbiddenWhenUnauthenticated, ::testGetAppManifestForbiddenWhenUnauthenticated, ::testCreateAppForbiddenWhenUnauthenticated, ::testUpsertSchemaForbiddenWhenUnauthenticated and ::testPromoteVersionForbiddenWhenUnauthenticated (phpunit)
+
 #### Scenario: listApps rejects an out-of-range limit
 
 @e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testListAppsNamesTheOutOfRangeLimitItRefuses (phpunit; limits 0 and 51)
@@ -867,6 +873,8 @@ admin posture without re-implementing the check.
   `statusFilter: 'weird'`
 - **THEN** the response is `{ isError: true, error:
   'invalid_arguments', message: "Invalid statusFilter 'weird'." }`
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/ListAppsHandlerTest.php::testInvalidArgumentsAreRefused (phpunit; the message names the refused value)
 
 #### Scenario: isAdmin reports admin membership
 
@@ -919,6 +927,8 @@ order (`extractUuid`).
   exists
 - **THEN** the helper returns `{ error: 'not_found', message: ... }`
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/GetAppManifestHandlerTest.php::testUnresolvableRoutesAreReported (phpunit)
+
 #### Scenario: Route without Application returns inconsistent_state
 
 - **GIVEN** a `built-app-route` row whose `applicationUuid` points at
@@ -927,12 +937,20 @@ order (`extractUuid`).
 - **THEN** the helper returns `{ error: 'inconsistent_state', message:
   ... }`
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/GetAppManifestHandlerTest.php::testUnresolvableRoutesAreReported (phpunit; a route without applicationUuid and a route whose Application is gone)
+
 #### Scenario: Deep link uses /apps/buildiq/builder/{slug}
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheDeepLink (phpunit)
 
 - **WHEN** the provider calls `buildDeepLink('hello-world')`
 - **THEN** the returned URL is `/apps/buildiq/builder/hello-world`
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheDeepLink (phpunit)
+
 #### Scenario: UUID extraction falls back through @self
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheUuidIsReadFromTheFirstFieldThatCarriesIt (phpunit)
 
 - **GIVEN** an OR object array of shape
   `{ '@self': { uuid: 'abc-123' } }` (no top-level `uuid` or `id`)
@@ -965,6 +983,8 @@ helper SHALL be considered a violation of this requirement.
 - **THEN** the mutation targets the `hello-world-development` version
   row, not any production version
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/UpsertPageHandlerTest.php::testOmittingTheVersionSlugTargetsTheDevelopmentVersion (phpunit; upsertPage, the other authoring tools share its argument handling)
+
 #### Scenario: Unknown version returns not_found
 
 - **WHEN** an authoring tool resolves `loadVersion(_, 'hello-world',
@@ -972,6 +992,8 @@ helper SHALL be considered a violation of this requirement.
   `hello-world-staging`
 - **THEN** the helper returns `{ error: 'not_found', message: ... }`
   and the calling tool surfaces an MCP error envelope
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/UpsertPageHandlerTest.php::testReportsAMissingVersion (phpunit; upsertPage returns the not_found envelope and saves nothing)
 
 #### Scenario: Manifest persistence routes through saveVersionManifest
 
@@ -997,6 +1019,8 @@ items (no regression for apps without permission fields).
 - **GIVEN** the current user is a member of the `vets` group
 - **WHEN** the virtual app is rendered
 - **THEN** the renderer receives a permissions set containing `group:vets`
+
+@e2e exclude partly covered by tests/Unit/Service/ManifestResolverServicePermissionFilterTest.php::testGroupMemberReceivesGatedMenuItemAndPage (phpunit; a member of vets receives the entries gated on group:vets, the permission set handed to the renderer is not asserted)
 
 #### Scenario: Apps without permissions render unchanged
 
@@ -1075,11 +1099,15 @@ A widget on a page MAY declare `roles`, a list of principals that may see it. `M
 - **AND WHEN** a user in `finance` requests the manifest
 - **THEN** both widgets are present
 
+@e2e exclude covered by tests/Unit/Service/ManifestWidgetRoleFilterTest.php::testUniformWidgetsAndTabReferencesAreFiltered, ::testLegacyConfigWidgetsAndLayoutRowsAreFiltered and ::testRolesMatchLikeTheDashboard (phpunit; the widget, its layout row and the tab naming it are removed for a vet, and a matching role keeps it)
+
 #### Scenario: Builders see every widget
 
 - **GIVEN** the same page
 - **WHEN** an owner, an editor or a Nextcloud admin requests the manifest
 - **THEN** both widgets are present, whatever their groups
+
+@e2e exclude partly covered by tests/Unit/Service/ManifestWidgetRoleFilterTest.php::testAdminMatchesAnyRoles (phpunit; a Nextcloud admin sees a widget whatever its roles; the owner and editor roles are not asserted in this test)
 
 ### Requirement: The standalone shell offers builders a way back to the app list
 

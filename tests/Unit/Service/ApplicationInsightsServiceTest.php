@@ -471,6 +471,71 @@ class ApplicationInsightsServiceTest extends TestCase {
 	}//end testAuditEventCountSumsActionChartPerSchema()
 
 	/**
+	 * A 7d window reads the audit trail over the last 168 hours.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#7d-window-translates-to-168-hours
+	 */
+	public function testSevenDayWindowReadsTheLast168Hours(): void {
+		$this->wireVersion(manifest: ['pages' => []], register: 'openbuild-shop-production');
+		$register = new Register();
+		$register->setSchemas([21]);
+		$this->registerMapper->method('find')->willReturn($register);
+		$this->schemaMapper->method('find')->willReturnCallback(
+			static fn (string|int $ref): Schema => self::schema(id: (int)$ref, slug: 'shop-production-order')
+		);
+		$this->countPerRegister(counts: ['openbuild-shop-production#21' => 2]);
+
+		$spans = [];
+		$this->auditTrailMapper->method('getActionChartData')->willReturnCallback(
+			static function (\DateTime $from, \DateTime $till) use (&$spans): array {
+				$spans[] = (($till->getTimestamp() - $from->getTimestamp()) / 3600);
+				return ['labels' => [], 'series' => []];
+			}
+		);
+
+		$this->service->computeInsights(appUuid: 'app-uuid', versionUuid: 'prod-uuid', window: '7d', caller: $this->mockUser(uid: 'alice'));
+
+		self::assertNotEmpty(actual: $spans, message: 'the audit trail is read');
+		foreach ($spans as $span) {
+			self::assertEqualsWithDelta(expected: 168.0, actual: $span, delta: 0.01, message: 'the 7d window spans 168 hours');
+		}
+	}//end testSevenDayWindowReadsTheLast168Hours()
+
+	/**
+	 * The activity array lists the chart buckets as ISO 8601 timestamps with their event counts.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#activity-payload-reflects-getactionchartdata-buckets
+	 */
+	public function testActivityListsTheChartBucketsAsTimestampsAndCounts(): void {
+		$this->wireVersion(manifest: ['pages' => []], register: 'openbuild-shop-production');
+		$register = new Register();
+		$register->setSchemas([21]);
+		$this->registerMapper->method('find')->willReturn($register);
+		$this->schemaMapper->method('find')->willReturnCallback(
+			static fn (string|int $ref): Schema => self::schema(id: (int)$ref, slug: 'shop-production-order')
+		);
+		$this->countPerRegister(counts: ['openbuild-shop-production#21' => 2]);
+		$this->auditTrailMapper->method('getActionChartData')->willReturn(
+			['labels' => ['2026-11-09', '2026-11-10', '2026-11-11'], 'series' => [['name' => 'create', 'data' => [3, 0, 5]]]]
+		);
+
+		$result = $this->service->computeInsights(appUuid: 'app-uuid', versionUuid: 'prod-uuid', window: '7d', caller: $this->mockUser(uid: 'alice'));
+
+		self::assertSame(
+			expected: [
+				['timestamp' => '2026-11-09T00:00:00Z', 'eventCount' => 3],
+				['timestamp' => '2026-11-10T00:00:00Z', 'eventCount' => 0],
+				['timestamp' => '2026-11-11T00:00:00Z', 'eventCount' => 5],
+			],
+			actual: $result['activity']
+		);
+	}//end testActivityListsTheChartBucketsAsTimestampsAndCounts()
+
+	/**
 	 * Wire an app (alice is a viewer) and its production version.
 	 *
 	 * @param array<string, mixed> $manifest The version manifest.

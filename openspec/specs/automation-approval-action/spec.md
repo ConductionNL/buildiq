@@ -112,17 +112,23 @@ carry a form into the task" and MUST NOT compile the approval without it.
 
 #### Scenario: The chain carries the form
 
+@e2e exclude covered by tests/Unit/Service/Automation/ApprovalFormDeclarationTest.php::testTheChainFormKeepsTheDeclaredOrder (phpunit): the chain position's form is kind `fields` with both fields in the declared order
+
 - **GIVEN** OpenRegister accepts a form on a chain position
 - **WHEN** the automation with `bedrag` and `motivering` compiles
 - **THEN** the chain position carries `form.kind` "fields" and both fields in order
 
 #### Scenario: Without OpenRegister support the form is refused, not dropped
 
+@e2e exclude covered by tests/Unit/Service/Automation/ApprovalFormDeclarationTest.php::testAValidFormIsRefusedWhenOpenRegisterCannotCarryIt (phpunit)
+
 - **GIVEN** OpenRegister does not accept a form on a chain position
 - **WHEN** the maker saves an approval with one field in the list
 - **THEN** the save is refused with "Approval forms need OpenRegister to carry a form into the task"
 
 #### Scenario: Changing the fields shows as drift
+
+@e2e exclude covered in part by tests/Unit/Service/Automation/LiveApprovalFormDriftTest.php::testARemovedFieldReadsBackAsADifferentForm (phpunit): the live chain's form is read back in the compiled shape, so a removed field differs from the compiled form; the badge on the Automations page is not run here
 
 - **GIVEN** a compiled automation with a form
 - **WHEN** someone removes `motivering` from the chain position outside buildiq
