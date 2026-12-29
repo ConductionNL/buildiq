@@ -69,6 +69,17 @@ class AppRecordsImporter {
 	public const EXTENSION = '.jsonl';
 
 	/**
+	 * The parts of the target a schema's records need, with the error when one is missing.
+	 *
+	 * @var array<string,string>
+	 */
+	private const REQUIRED_TARGET = [
+		'importer' => 'import_unavailable',
+		'register' => 'unknown_register',
+		'user'     => 'unknown_owner',
+	];
+
+	/**
 	 * Calls OpenRegister's JSON import in the form the installed OpenRegister declares.
 	 *
 	 * @var JsonImportCall
@@ -167,7 +178,7 @@ class AppRecordsImporter {
 		}
 
 		try {
-			$summary = $this->write(objects: $objects, target: $target, schema: $target['schemas'][$slug]);
+			$summary = $this->write(objects: $objects, target: ['schema' => $target['schemas'][$slug]] + $target);
 		} catch (Throwable $exception) {
 			return self::failure(slug: $slug, count: count($objects), error: 'import_failed');
 		}
@@ -185,26 +196,12 @@ class AppRecordsImporter {
 	 * Hand one schema's objects to OpenRegister's register import as a JSON array file.
 	 *
 	 * @param list<array<string,mixed>> $objects The records.
-	 * @param array<string,mixed>       $target  The importer, register and user (see target()).
-	 * @param SchemaInterface           $schema  The schema the records belong to.
+	 * @param array<string,mixed>       $target  The importer, register, user and the records' schema (see target()).
 	 *
 	 * @return array<string,mixed> The import's summary for the schema.
 	 */
-	private function write(array $objects, array $target, SchemaInterface $schema): array {
-		$path = tempnam(sys_get_temp_dir(), 'buildiq-records-');
-		if ($path === false) {
-			throw new RuntimeException('No temporary file for the records.');
-		}
-
-		try {
-			file_put_contents($path, (string)json_encode($objects));
-			$result = $this->call->run(importer: $target['importer'], path: $path, target: $target, schema: $schema);
-		} finally {
-			if (file_exists($path) === true) {
-				unlink($path);
-			}
-		}
-
+	private function write(array $objects, array $target): array {
+		$result  = $this->importFile(json: (string)json_encode($objects), target: $target);
 		$summary = ($result['JSON'] ?? $result);
 		if (is_array($summary) === false) {
 			return [];
@@ -212,6 +209,32 @@ class AppRecordsImporter {
 
 		return $summary;
 	}//end write()
+
+	/**
+	 * Write the records to a temporary JSON file, import it and remove it again.
+	 *
+	 * @param string              $json   The records as a JSON array.
+	 * @param array<string,mixed> $target The importer, register, user and the records' schema.
+	 *
+	 * @return mixed The import's result.
+	 *
+	 * @throws RuntimeException When there is no temporary file for the records.
+	 */
+	private function importFile(string $json, array $target): mixed {
+		$path = tempnam(sys_get_temp_dir(), 'buildiq-records-');
+		if ($path === false) {
+			throw new RuntimeException('No temporary file for the records.');
+		}
+
+		try {
+			file_put_contents($path, $json);
+			return $this->call->run(target: $target, path: $path);
+		} finally {
+			if (file_exists($path) === true) {
+				unlink($path);
+			}
+		}
+	}//end importFile()
 
 	/**
 	 * Resolve where the records go: the importer, the new register, its schemas by slug and the owner.
@@ -298,12 +321,7 @@ class AppRecordsImporter {
 	 * @return string|null The error code.
 	 */
 	private static function missing(array $target, string $slug): ?string {
-		$required = [
-			'importer' => 'import_unavailable',
-			'register' => 'unknown_register',
-			'user'     => 'unknown_owner',
-		];
-		foreach ($required as $key => $error) {
+		foreach (self::REQUIRED_TARGET as $key => $error) {
 			if ($target[$key] === null) {
 				return $error;
 			}

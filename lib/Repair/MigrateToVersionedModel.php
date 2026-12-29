@@ -124,10 +124,7 @@ class MigrateToVersionedModel implements IRepairStep {
 	) {
 		$this->rows    = new SchemaRowReader(objectService: $objectService);
 		$this->dropper = new ApplicationDropper(
-			logger: $logger,
-			objectService: $objectService,
-			registerService: $registerService,
-			registerMapper: $registerMapper
+			logger: $logger, objectService: $objectService, registerService: $registerService, registerMapper: $registerMapper
 		);
 	}//end __construct()
 

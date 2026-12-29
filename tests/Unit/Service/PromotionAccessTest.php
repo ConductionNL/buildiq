@@ -70,9 +70,9 @@ class PromotionAccessTest extends TestCase {
 	public function testReleaseNeedsAnOwnerOnlyOntoProduction(): void {
 		$application = ['productionVersion' => 'v-prod'];
 
-		$this->assertTrue($this->access->releaseNeedsOwner(application: $application, source: ['promotesTo' => 'v-prod'], byOwner: false));
-		$this->assertFalse($this->access->releaseNeedsOwner(application: $application, source: ['promotesTo' => 'v-prod'], byOwner: true));
-		$this->assertFalse($this->access->releaseNeedsOwner(application: $application, source: ['promotesTo' => 'v-other'], byOwner: false));
+		$this->assertTrue($this->access->releaseNeedsOwner(pair: ['application' => $application, 'source' => ['promotesTo' => 'v-prod']], byOwner: false));
+		$this->assertFalse($this->access->releaseNeedsOwner(pair: ['application' => $application, 'source' => ['promotesTo' => 'v-prod']], byOwner: true));
+		$this->assertFalse($this->access->releaseNeedsOwner(pair: ['application' => $application, 'source' => ['promotesTo' => 'v-other']], byOwner: false));
 	}//end testReleaseNeedsAnOwnerOnlyOntoProduction()
 
 	/**

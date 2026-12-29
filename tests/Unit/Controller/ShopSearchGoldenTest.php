@@ -47,7 +47,9 @@ use RuntimeException;
  */
 #[CoversClass(\OCA\Buildiq\Controller\ShopController::class)]
 #[CoversClass(\OCA\Buildiq\Service\GitHubShopSearch::class)]
+#[UsesClass(\OCA\Buildiq\Controller\GitHubShopSearchFlow::class)]
 #[UsesClass(\OCA\Buildiq\Controller\GitHubRequestParams::class)]
+#[UsesClass(\OCA\Buildiq\Controller\GitHubShopSearchFlow::class)]
 #[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
 class ShopSearchGoldenTest extends TestCase {
 

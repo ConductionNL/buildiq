@@ -160,11 +160,13 @@ function pathsOf(document, register, schema) {
  * use, from one register's document.
  *
  * @param {object} components - the schemas collected so far; extended in place.
- * @param {object} available - the register document's schemas.
- * @param {object} own - the kept paths.
+ * @param {object} from - where the schemas come from.
+ * @param {object} from.available - the register document's schemas.
+ * @param {object} from.own - the kept paths.
  * @return {void}
+ * @spec openspec/specs/app-api-docs/spec.md#requirement-an-app-has-an-api-tab-per-version-req-bqad-001
  */
-function addReferencedSchemas(components, available, own) {
+function addReferencedSchemas(components, { available, own }) {
 	const queue = [...schemaRefs(own)]
 	while (queue.length > 0) {
 		const name = queue.shift()
@@ -174,6 +176,73 @@ function addReferencedSchemas(components, available, own) {
 		components[name] = available[name]
 		queue.push(...schemaRefs(available[name]))
 	}
+}
+
+/**
+ * Add one bound schema to the document being built: its calls, the security
+ * its register declares and the schemas those calls use.
+ *
+ * @param {object} built - `{paths, components, securitySchemes, security, schemas}` so far; extended in place.
+ * @param {object} bound - the binding, its register's document and the calls kept from it.
+ * @param {object} bound.binding - `{register, schema, pages}`.
+ * @param {object} [bound.document] - OpenRegister's document for the binding's register.
+ * @param {object} bound.own - the calls of the binding's schema kept from that document.
+ * @return {void}
+ * @spec openspec/specs/app-api-docs/spec.md#requirement-an-app-has-an-api-tab-per-version-req-bqad-001
+ */
+function addBinding(built, { binding, document, own }) {
+	built.schemas.push({ ...binding, documented: Object.keys(own).length > 0 })
+	if (Object.keys(own).length === 0) {
+		return
+	}
+
+	Object.assign(built.paths, own)
+	addSecurity(built, document)
+
+	// The schemas the kept calls use, and the schemas those use, from this register's document only.
+	addReferencedSchemas(built.components, { available: document.components?.schemas || {}, own })
+}
+
+/**
+ * Add a register document's security schemes, and its security requirement when none was taken yet.
+ *
+ * @param {object} built - `{securitySchemes, security}` so far; extended in place.
+ * @param {object} document - the register's document.
+ * @return {void}
+ * @spec openspec/specs/app-api-docs/spec.md#requirement-an-app-has-an-api-tab-per-version-req-bqad-001
+ */
+function addSecurity(built, document) {
+	Object.assign(built.securitySchemes, document.components?.securitySchemes || {})
+	if (built.security === null && Array.isArray(document.security)) {
+		built.security = document.security
+	}
+}
+
+/**
+ * The OpenAPI 3 document of what was built.
+ *
+ * @param {object} built - `{paths, components, securitySchemes, security}`.
+ * @param {object} meta - the document's title, version and server.
+ * @param {string} meta.appName - the app's name, the document's title.
+ * @param {string} meta.version - the version's semver.
+ * @param {string} meta.apiBase - this instance's OpenRegister API base address.
+ * @return {object} The document.
+ * @spec openspec/specs/app-api-docs/spec.md#requirement-an-app-has-an-api-tab-per-version-req-bqad-001
+ */
+function openApiDocument(built, { appName, version, apiBase }) {
+	const document = {
+		openapi: '3.0.0',
+		info: { title: text(appName), version: text(version) },
+		servers: [{ url: text(apiBase) }],
+		paths: built.paths,
+		components: Object.keys(built.securitySchemes).length > 0
+			? { schemas: built.components, securitySchemes: built.securitySchemes }
+			: { schemas: built.components },
+	}
+	if (built.security !== null) {
+		document.security = built.security
+	}
+	return document
 }
 
 /**
@@ -190,47 +259,18 @@ function addReferencedSchemas(components, available, own) {
  * @spec openspec/specs/app-api-docs/spec.md#requirement-an-app-has-an-api-tab-per-version-req-bqad-001
  */
 export function buildAppOpenApi({ manifest, documents, appName, version, apiBase }) {
-	const paths = {}
-	const components = {}
-	const securitySchemes = {}
-	let security = null
-	const schemas = []
-
+	const built = { paths: {}, components: {}, securitySchemes: {}, security: null, schemas: [] }
 	for (const binding of boundSchemas(manifest)) {
 		const document = documents?.[binding.register]
-		const own = document
-			? pathsOf(document, binding.register, binding.schema)
-			: {}
-		schemas.push({ ...binding, documented: Object.keys(own).length > 0 })
-		if (Object.keys(own).length === 0) {
-			continue
-		}
-
-		Object.assign(paths, own)
-		Object.assign(securitySchemes, document.components?.securitySchemes || {})
-		if (security === null && Array.isArray(document.security)) {
-			security = document.security
-		}
-
-		// The schemas the kept calls use, and the schemas those use, from this register's document only.
-		addReferencedSchemas(components, document.components?.schemas || {}, own)
+		const own = document ? pathsOf(document, binding.register, binding.schema) : {}
+		addBinding(built, { binding, document, own })
 	}
 
-	const document = {
-		openapi: '3.0.0',
-		info: { title: text(appName), version: text(version) },
-		servers: [{ url: text(apiBase) }],
-		paths,
-		components: { schemas: components },
+	return {
+		document: openApiDocument(built, { appName, version, apiBase }),
+		schemas: built.schemas,
+		notDocumented: connectorPages(manifest),
 	}
-	if (Object.keys(securitySchemes).length > 0) {
-		document.components.securitySchemes = securitySchemes
-	}
-	if (security !== null) {
-		document.security = security
-	}
-
-	return { document, schemas, notDocumented: connectorPages(manifest) }
 }
 
 /**

@@ -2150,7 +2150,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				$id = (string)($existingRuleSet['id'] ?? $existingRuleSet['uuid'] ?? '');
 			}
 
-			$this->saveRow(row: $ruleSet, schema: RuleEngineService::RULE_SET_SCHEMA, uuid: $id);
+			$this->saveRow(row: $ruleSet, location: ['schema' => RuleEngineService::RULE_SET_SCHEMA, 'uuid' => $id]);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: AutomationCompilerService failed to save RuleSet "' . $ruleSet['slug'] . '": ' . $e->getMessage());
 		}
@@ -2159,16 +2159,16 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	/**
 	 * Save one row of the compiler's register, updating the object with the given uuid or creating it when there is none.
 	 *
-	 * @param array<string,mixed> $row    The row to save.
-	 * @param string              $schema The schema slug the row belongs to.
-	 * @param string|null         $uuid   The uuid of the row to update, or null to create a new one.
+	 * @param array<string,mixed>                       $row The row to save.
+	 * @param array{schema: string, uuid: string|null} $location The schema slug the row belongs to and the uuid of the row to update,
+	 *                                                          or null to create a new one.
 	 *
 	 * @return void
 	 */
-	private function saveRow(array $row, string $schema, ?string $uuid): void {
-		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $schema);
-		if ($uuid !== null) {
-			$this->objectService->saveObject(object: $row, options: new ObjectSaveOptions(target: $target, uuid: $uuid));
+	private function saveRow(array $row, array $location): void {
+		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $location['schema']);
+		if ($location['uuid'] !== null) {
+			$this->objectService->saveObject(object: $row, options: new ObjectSaveOptions(target: $target, uuid: $location['uuid']));
 			return;
 		}
 
@@ -2193,7 +2193,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				$id = (string)($existingRule['id'] ?? $existingRule['uuid'] ?? '');
 			}
 
-			$this->saveRow(row: $conditionActionRule, schema: RuleEngineService::CONDITION_RULE_SCHEMA, uuid: $id);
+			$this->saveRow(row: $conditionActionRule, location: ['schema' => RuleEngineService::CONDITION_RULE_SCHEMA, 'uuid' => $id]);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: AutomationCompilerService failed to save ConditionActionRule for "' . $ruleSetSlug . '": ' . $e->getMessage()

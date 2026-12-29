@@ -55,11 +55,10 @@ interface ConditionActionExecutorInterface {
 	 *
 	 * @param array<int,array<string,mixed>> $rules The ConditionActionRule objects.
 	 * @param array<string,mixed> $payload The input payload.
-	 * @param callable|null $dispatcher Optional fn(string $type, array $params, array $payload): mixed.
 	 *
 	 * @return array{triggeredRules:array<int,array<string,mixed>>,result:array<string,mixed>,errors:array<int,string>}
 	 *
 	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#4.1
 	 */
-	public function preview(array $rules, array $payload, ?callable $dispatcher = null): array;
+	public function preview(array $rules, array $payload): array;
 }//end interface
