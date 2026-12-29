@@ -26,7 +26,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Repair;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Repair\MoveStuckAutomationsToFlows;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
@@ -43,7 +43,7 @@ use RuntimeException;
  * Moves, disables and leaves alone.
  */
 #[CoversClass(\OCA\Buildiq\Repair\MoveStuckAutomationsToFlows::class)]
-#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
 final class MoveStuckAutomationsToFlowsTest extends TestCase {
@@ -155,7 +155,7 @@ final class MoveStuckAutomationsToFlowsTest extends TestCase {
 		$this->compiler->method('compile')->willReturnCallback(
 			static function (array $automation): array {
 				if ($automation['id'] === 'auto-transition') {
-					throw new UnsupportedAutomationCombinationException(message: 'Record and webhook steps cannot run on a lifecycle transition yet.');
+					throw new UnsupportedAutomationShapeException(message: 'Record and webhook steps cannot run on a lifecycle transition yet.');
 				}
 
 				return ['flow' => ['name' => 'aut-send-claim'], 'hash' => 'sha256:a'];

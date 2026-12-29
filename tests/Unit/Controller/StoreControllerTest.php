@@ -32,6 +32,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationsController;
 use OCA\Buildiq\Controller\StoreController;
+use OCA\Buildiq\Service\StoreCatalogue;
 use OCA\Buildiq\Service\StoreClient;
 use OCA\Buildiq\Service\TemplateInstall;
 use OCA\OpenRegister\AppHost\Service\GenericStoreService;
@@ -454,7 +455,7 @@ class StoreControllerTest extends TestCase {
 			userSession: $this->userSession,
 			store: new StoreClient(storeService: $this->storeService, actionAuthorizer: $this->actionAuthorizer),
 			appsController: $this->appsController,
-			appConfig: $appConfig
+			catalogue: new StoreCatalogue(appConfig: $appConfig)
 		);
 
 		$ok = $controller->search()->getData();

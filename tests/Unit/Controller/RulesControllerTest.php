@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\RulesController;
+use OCA\Buildiq\Kernel\Values\EvaluationMode;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\DecisionTableEvaluator;
@@ -213,7 +214,7 @@ final class RulesControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn(['payload' => ['x' => 1], 'mode' => 'preview']);
 		$this->ruleEngine->expects($this->once())
 			->method('evaluate')
-			->with('fee', ['x' => 1], new RuleEvaluationOptions(preview: true))
+			->with('fee', ['x' => 1], new RuleEvaluationOptions(mode: EvaluationMode::Preview))
 			->willReturn(['result' => ['fee' => 40], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]);
 
 		$response = $this->controller()->evaluate('fee');
@@ -361,7 +362,7 @@ final class RulesControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn(['payload' => ['x' => 1], 'dryRun' => 1, 'version' => 3]);
 		$this->ruleEngine->expects($this->once())
 			->method('evaluate')
-			->with('fee', ['x' => 1], new RuleEvaluationOptions(version: '3', dryRun: true))
+			->with('fee', ['x' => 1], new RuleEvaluationOptions(version: '3', mode: EvaluationMode::DryRun))
 			->willReturn(['result' => [], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => ['a rule did not match']]);
 
 		$response = $this->controller()->evaluate('fee');

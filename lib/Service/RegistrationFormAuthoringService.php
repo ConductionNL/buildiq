@@ -47,7 +47,7 @@ namespace OCA\Buildiq\Service;
 
 use InvalidArgumentException;
 use OCA\Buildiq\Exception\FormDestinationRefusedException;
-use OCA\Buildiq\Kernel\Contracts\RegistrationFormAuthoringServiceInterface;
+use OCA\Buildiq\Kernel\Contracts\RegistrationFormAuthorInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Exception\ValidationException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -59,7 +59,7 @@ use OCP\IAppConfig;
  *
  * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-004)
  */
-class RegistrationFormAuthoringService implements RegistrationFormAuthoringServiceInterface {
+class RegistrationFormAuthoringService implements RegistrationFormAuthorInterface {
 	/**
 	 * The schema holding registration forms, equal to the leaf provider's.
 	 *

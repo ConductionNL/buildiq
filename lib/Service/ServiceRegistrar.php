@@ -24,21 +24,13 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
-use OCA\Buildiq\Dashboard\VirtualAppWidgetContext;
 use OCA\Buildiq\Service\Connection\ConnectionReporter;
-use OCA\Buildiq\Service\Dashboard\WidgetItemProjector;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Contract\RegisterSlugResolverInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
-use OCP\AppFramework\Services\IInitialState;
-use OCP\Dashboard\IManager as IDashboardManager;
-use OCP\INavigationManager;
-use OCP\IURLGenerator;
-use Psr\Container\ContainerInterface;
 
 /**
- * Registers the service bindings and hand-built service factories, and boots
- * the services that hook into Nextcloud's navigation and dashboard.
+ * Registers the service bindings and hand-built service factories.
  *
  * @category Service
  * @package  OCA\Buildiq\Service
@@ -172,48 +164,4 @@ final class ServiceRegistrar {
 			)
 		);
 	}//end registerSettingsService()
-
-	/**
-	 * Register the per-published-app top-bar navigation entries.
-	 *
-	 * @param ContainerInterface $container The app container
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/app-nav-entries/spec.md
-	 */
-	public function registerNavEntries(ContainerInterface $container): void {
-		$container->get(AppNavigationService::class)
-			->registerNavEntries($container->get(INavigationManager::class));
-	}//end registerNavEntries()
-
-	/**
-	 * Register the promoted virtual-app dashboard widgets.
-	 *
-	 * Never throws. An instance without OpenRegister, a failing object
-	 * service, or a Nextcloud without the Dashboard app all land here as a
-	 * warning and zero registered widgets, and the dashboard renders its other
-	 * widgets normally.
-	 *
-	 * @param ContainerInterface $container The app container.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-publish-widgets-to-nc-dashboard/specs/nc-dashboard-widgets/spec.md#requirement-promoted-widgets-are-registered-with-the-nextcloud-dashboard
-	 */
-	public function registerDashboardWidgets(ContainerInterface $container): void {
-		$widgetContext = new VirtualAppWidgetContext(
-			urlGenerator: $container->get(IURLGenerator::class),
-			caller: $container->get(CallerContext::class),
-			visibility: $container->get(AppVisibilityResolver::class),
-			projector: $container->get(WidgetItemProjector::class),
-			initialState: $container->get(IInitialState::class)
-		);
-
-		$container->get(DashboardWidgetRegistrar::class)->registerWidgets(
-			container: $container,
-			dashboardManager: $container->get(IDashboardManager::class),
-			context: $widgetContext
-		);
-	}//end registerDashboardWidgets()
 }//end class

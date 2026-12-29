@@ -37,14 +37,22 @@ use OCP\IRequest;
 final class GitHubRequestParams {
 
 	/**
-	 * The `q` search parameter, or null when it is not a string.
+	 * Read the shared parameters of one request.
 	 *
 	 * @param IRequest $request The current HTTP request.
+	 */
+	public function __construct(private readonly IRequest $request) {
+	}//end __construct()
+
+	/**
+	 * The `q` search parameter, or null when it is not a string.
 	 *
 	 * @return string|null The search query.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
-	public static function searchQuery(IRequest $request): ?string {
-		$query = $request->getParam('q');
+	public function searchQuery(): ?string {
+		$query = $this->request->getParam('q');
 		if (is_string($query) === false) {
 			return null;
 		}
@@ -55,12 +63,12 @@ final class GitHubRequestParams {
 	/**
 	 * The optional `credentialId` parameter (broker upgrade), or null when absent or empty.
 	 *
-	 * @param IRequest $request The current HTTP request.
-	 *
 	 * @return string|null The credential UUID.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
-	public static function credentialId(IRequest $request): ?string {
-		$credentialId = $request->getParam('credentialId');
+	public function credentialId(): ?string {
+		$credentialId = $this->request->getParam('credentialId');
 		if (is_string($credentialId) === true && $credentialId !== '') {
 			return $credentialId;
 		}

@@ -70,7 +70,7 @@ use OCA\Buildiq\Kernel\Contracts\PageLayoutLayerStackInterface;
 use OCA\Buildiq\Kernel\Contracts\PageLayoutPresenterInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Kernel\Contracts\PublishedApplicationProviderInterface;
-use OCA\Buildiq\Kernel\Contracts\RegistrationFormAuthoringServiceInterface;
+use OCA\Buildiq\Kernel\Contracts\RegistrationFormAuthorInterface;
 use OCA\Buildiq\Kernel\Contracts\RegistrationFormTargetWarningsInterface;
 use OCA\Buildiq\Kernel\Contracts\RuleActionDispatcherInterface;
 use OCA\Buildiq\Kernel\Contracts\RuleEngineServiceInterface;
@@ -238,7 +238,7 @@ final class ContractBindings {
 		$context->registerServiceAlias(PageLayoutPresenterInterface::class, PageLayoutPresenter::class);
 		$context->registerServiceAlias(PermissionResolverInterface::class, PermissionResolver::class);
 		$context->registerServiceAlias(PublishedApplicationProviderInterface::class, PublishedApplicationProvider::class);
-		$context->registerServiceAlias(RegistrationFormAuthoringServiceInterface::class, RegistrationFormAuthoringService::class);
+		$context->registerServiceAlias(RegistrationFormAuthorInterface::class, RegistrationFormAuthoringService::class);
 	}//end registerLToR()
 
 	/**

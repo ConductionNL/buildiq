@@ -27,6 +27,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationVersionsController;
+use OCA\Buildiq\Service\CallerGroups;
+use OCA\Buildiq\Service\PageCodePolicy;
+use OCA\Buildiq\Service\RegisterSchemaIds;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrail;
@@ -57,6 +60,9 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 #[UsesClass(\OCA\Buildiq\Service\ProductionVersion::class)]
 #[UsesClass(\OCA\Buildiq\Support\ReleaseOverride::class)]
 #[UsesClass(\OCA\Buildiq\Support\ReleaseRequest::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerGroups::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodePolicy::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterSchemaIds::class)]
 class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	/**
 	 * The application row every test resolves by default.
@@ -210,10 +216,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 			request: $this->request,
 			logger: $this->logger,
 			objectService: $this->objectService,
-			registerMapper: $this->registerMapper,
-			schemaMapper: $this->schemaMapper,
-			userSession: $this->userSession,
-			groupManager: $this->groupManager,
+			ids: new RegisterSchemaIds(registerMapper: $this->registerMapper, schemaMapper: $this->schemaMapper),
+			caller: new CallerGroups(userSession: $this->userSession, groupManager: $this->groupManager),
 			versionService: $this->versionService,
 			auditTrailMapper: $audit,
 		);

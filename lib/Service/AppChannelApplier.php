@@ -453,11 +453,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	 * @spec openspec/specs/app-channel-application/spec.md#requirement-an-existing-connector-is-skipped-and-never-overwritten
 	 */
 	private function applyConnectors(array $connectors, ChannelApplyReport $report): void {
-		$declared = 0;
-		foreach (self::CONNECTOR_KINDS as $kind) {
-			$declared += count((array)($connectors[$kind] ?? []));
-		}
-
+		$declared = self::declaredConnectors(connectors: $connectors);
 		$report->declareChannel(channel: 'connectors', declared: $declared);
 
 		if ($declared === 0) {
@@ -479,31 +475,55 @@ class AppChannelApplier implements AppChannelApplierInterface {
 		}
 
 		foreach (self::CONNECTOR_KINDS as $kind) {
-			$applied = 0;
-			foreach ((array)($connectors[$kind] ?? []) as $name => $blob) {
-				$item = $kind . '/' . (string)$name;
-
-				if ($applied >= self::MAX_CONNECTORS_PER_KIND) {
-					$this->logTruncation(
-						channel: 'connectors/' . $kind,
-						declared: count((array)($connectors[$kind] ?? [])),
-						bound: self::MAX_CONNECTORS_PER_KIND
-					);
-					$report->recordTruncated(channel: 'connectors', item: $item);
-					continue;
-				}
-
-				$applied++;
-				$this->applyOneConnector(
-					target: new ObjectFindTarget(register: $registerSlug, schema: $kind),
-					item: $item,
-					blob: (array)$blob,
-					report: $report
-				);
-			}
-		}//end foreach
-
+			$this->applyConnectorKind(
+				kind: ['name' => $kind, 'register' => $registerSlug, 'blobs' => (array)($connectors[$kind] ?? [])],
+				report: $report
+			);
+		}
 	}//end applyConnectors()
+
+	/**
+	 * How many connectors the channel declares across the known kinds.
+	 *
+	 * @param array<string,mixed> $connectors The channel (kind → name → blob).
+	 *
+	 * @return int
+	 */
+	private static function declaredConnectors(array $connectors): int {
+		$declared = 0;
+		foreach (self::CONNECTOR_KINDS as $kind) {
+			$declared += count((array)($connectors[$kind] ?? []));
+		}
+
+		return $declared;
+	}//end declaredConnectors()
+
+	/**
+	 * Apply the connectors of one kind, up to the per-kind bound; the rest are
+	 * logged once per item and reported as truncated.
+	 *
+	 * @param array{name: string, register: string, blobs: array<mixed, mixed>} $kind   The connector kind (also its schema),
+	 *                                                                          the connector register's slug and the
+	 *                                                                          kind's connectors (name → blob).
+	 * @param ChannelApplyReport                                                $report The report to write into.
+	 *
+	 * @return void
+	 */
+	private function applyConnectorKind(array $kind, ChannelApplyReport $report): void {
+		$target  = new ObjectFindTarget(register: $kind['register'], schema: $kind['name']);
+		$applied = 0;
+		foreach ($kind['blobs'] as $name => $blob) {
+			$item = $kind['name'] . '/' . (string)$name;
+			if ($applied >= self::MAX_CONNECTORS_PER_KIND) {
+				$this->logTruncation(channel: 'connectors/' . $kind['name'], declared: count($kind['blobs']), bound: self::MAX_CONNECTORS_PER_KIND);
+				$report->recordTruncated(channel: 'connectors', item: $item);
+				continue;
+			}
+
+			$applied++;
+			$this->applyOneConnector(target: $target, item: $item, blob: (array)$blob, report: $report);
+		}
+	}//end applyConnectorKind()
 
 	/**
 	 * Apply a single connector at its published uuid.

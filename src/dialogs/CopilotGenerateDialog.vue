@@ -521,13 +521,9 @@ export default {
 				await this.copilot.generatePlan(this.brief.trim())
 				return
 			}
-			await this.copilot.generatePlan(
-				this.brief.trim(),
-				undefined,
-				undefined,
-				undefined,
-				this.document.id,
-			)
+			await this.copilot.generatePlan(this.brief.trim(), {
+				documentFileId: this.document.id,
+			})
 		},
 
 		/**

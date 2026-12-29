@@ -32,7 +32,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use Psr\Container\ContainerInterface;
 use Throwable;
 
@@ -112,13 +112,13 @@ class IntegriqObjectStore {
 	 *
 	 * @return string The stored object's uuid.
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the write cannot be made.
+	 * @throws UnsupportedAutomationShapeException When the write cannot be made.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-email-and-webhook-triggers/specs/automation-inbound-triggers/spec.md#requirement-mail-starts-the-automations-flow-req-bqtr-002
 	 */
 	public function save(string $schema, array $object, ?string $uuid): string {
 		if ($this->available() === false) {
-			throw new UnsupportedAutomationCombinationException(message: self::UNAVAILABLE_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::UNAVAILABLE_REFUSAL);
 		}
 
 		$targetClass = self::FIND_TARGET;
@@ -128,12 +128,12 @@ class IntegriqObjectStore {
 		try {
 			$saved = $this->container->get(self::OBJECT_SERVICE)->saveObject(object: $object, options: $options);
 		} catch (Throwable $e) {
-			throw new UnsupportedAutomationCombinationException(message: self::UNAVAILABLE_REFUSAL . ' (' . $schema . ': ' . $e->getMessage() . ')');
+			throw new UnsupportedAutomationShapeException(message: self::UNAVAILABLE_REFUSAL . ' (' . $schema . ': ' . $e->getMessage() . ')');
 		}
 
 		$stored = (string)$saved->getUuid();
 		if ($stored === '') {
-			throw new UnsupportedAutomationCombinationException(message: self::UNAVAILABLE_REFUSAL . ' (' . $schema . ' has no uuid)');
+			throw new UnsupportedAutomationShapeException(message: self::UNAVAILABLE_REFUSAL . ' (' . $schema . ' has no uuid)');
 		}
 
 		return $stored;

@@ -332,12 +332,11 @@ export default {
 			this.messages.push({ id: this.nextMessageId++, role: 'user', text })
 			this.draft = ''
 
-			await this.copilot.generatePlan(
-				text,
-				this.appSlug,
-				this.agentId || undefined,
-				this.versionSlug || undefined,
-			)
+			await this.copilot.generatePlan(text, {
+				appSlug: this.appSlug,
+				agentId: this.agentId || undefined,
+				versionSlug: this.versionSlug || undefined,
+			})
 
 			this.appendPlanOutcome()
 		},
