@@ -135,7 +135,7 @@ final class ApplicationVersionReleaseScenariosTest extends TestCase {
 			request: $this->createMock(type: IRequest::class),
 			logger: $this->createMock(type: LoggerInterface::class),
 			objectService: $objects,
-			ids: new RegisterSchemaIds(registerMapper: $this->createMock(type: RegisterMapper::class), schemaMapper: $this->createMock(originalClassName: SchemaMapper::class)),
+			ids: new RegisterSchemaIds(registerMapper: $this->createMock(type: RegisterMapper::class), schemaMapper: $this->createMock(type: SchemaMapper::class)),
 			caller: new CallerGroups(userSession: $session, groupManager: $groups),
 			versionService: $this->versionService,
 			auditTrailMapper: null,
