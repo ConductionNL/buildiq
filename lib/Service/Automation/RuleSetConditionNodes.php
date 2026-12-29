@@ -28,7 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Builds and refuses the nodes of a rule-set condition.
@@ -62,7 +62,7 @@ final class RuleSetConditionNodes {
 	 *
 	 * @return list<array<string, mixed>> The two nodes, table first.
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the rule set is missing, not a table or decides more than one outcome.
+	 * @throws UnsupportedAutomationShapeException When the rule set is missing, not a table or decides more than one outcome.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-a-condition-gates-the-actions-req-bqar-004
 	 */
@@ -70,7 +70,7 @@ final class RuleSetConditionNodes {
 		$slug    = trim((string)($condition['ruleSetSlug'] ?? ''));
 		$ruleSet = ($this->ruleSets[$slug] ?? null);
 		if ($slug === '' || is_array($ruleSet) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick the rule set the condition runs.');
+			throw new UnsupportedAutomationShapeException(message: 'Pick the rule set the condition runs.');
 		}
 
 		$output = self::output(slug: $slug, ruleSet: $ruleSet);
@@ -102,18 +102,18 @@ final class RuleSetConditionNodes {
 	 *
 	 * @return string The table's key.
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a condition-action rule set or one without a table.
+	 * @throws UnsupportedAutomationShapeException For a condition-action rule set or one without a table.
 	 */
 	private static function tableRef(string $slug, array $ruleSet): string {
 		if ((string)($ruleSet['ruleType'] ?? '') !== 'decision-table') {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The rule set "' . $slug . '" is not a decision table; a condition can only run a decision table.'
 			);
 		}
 
 		$tableRef = (string)($ruleSet['tableRef'] ?? '');
 		if ($tableRef === '') {
-			throw new UnsupportedAutomationCombinationException(message: 'The rule set "' . $slug . '" has no decision table to run.');
+			throw new UnsupportedAutomationShapeException(message: 'The rule set "' . $slug . '" has no decision table to run.');
 		}
 
 		return $tableRef;
@@ -127,13 +127,13 @@ final class RuleSetConditionNodes {
 	 *
 	 * @return string The output column's name.
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the table decides no outcome or more than one.
+	 * @throws UnsupportedAutomationShapeException When the table decides no outcome or more than one.
 	 */
 	private static function output(string $slug, array $ruleSet): string {
 		$outputs = array_values(array_filter(array_map('strval', (array)($ruleSet['outputs'] ?? [])), static fn (string $name): bool => $name !== ''));
 		if (count($outputs) !== 1) {
 			self::tableRef(slug: $slug, ruleSet: $ruleSet);
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The rule set "' . $slug . '" decides ' . count($outputs) . ' outputs; a condition needs a table that decides one, true or false.'
 			);
 		}

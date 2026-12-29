@@ -31,13 +31,9 @@ use OCA\Buildiq\Exception\InsufficientPermissionException;
 use OCA\Buildiq\Kernel\Contracts\ManifestFormDestinationsInterface;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
-use OCA\Buildiq\Kernel\Contracts\VersionPromotionServiceInterface;
-use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Loads, checks and writes the Application a publish or unpublish works on.
@@ -53,6 +49,13 @@ final class ApplicationPublication {
 	private const PUBLISH_ROLES = ['owners'];
 
 	/**
+	 * Loads the Application the way a promotion does.
+	 *
+	 * @var PromotionAccess
+	 */
+	private readonly PromotionAccess $access;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param LoggerInterface $logger PSR logger
@@ -64,12 +67,17 @@ final class ApplicationPublication {
 	 * @return void
 	 */
 	public function __construct(
-		private readonly LoggerInterface $logger,
-		private readonly ObjectServiceInterface $objectService,
+		LoggerInterface $logger,
+		ObjectServiceInterface $objectService,
 		private readonly PermissionResolverInterface $permissionResolver,
 		private readonly ?ManifestResolverServiceInterface $manifests = null,
 		private readonly ?ManifestFormDestinationsInterface $formDestinations = null,
 	) {
+		$this->access = new PromotionAccess(
+			logger: $logger,
+			objectService: $objectService,
+			permissionResolver: $permissionResolver
+		);
 	}//end __construct()
 
 	/**
@@ -107,48 +115,17 @@ final class ApplicationPublication {
 	/**
 	 * Load the Application object by UUID.
 	 *
-	 * OpenRegister's `ObjectService::find()` documents `@throws Exception If
-	 * the object is not found` — it does NOT return null on a miss. So the
-	 * `$entity === null` branch below could never be the thing that made this
-	 * method return null, and every caller's `if ($application === null)`
-	 * 404 branch was unreachable: a missing Application escaped as an
-	 * exception and surfaced as a 500 `internal_error` from the outer
-	 * `catch (Throwable)` instead of the intended 404.
-	 *
-	 * Catching here is what makes the declared `?array` contract true. The
-	 * cause is logged at debug level so a genuine provisioning fault (no
-	 * `buildiq` register at all) is still traceable rather than silently
-	 * flattened into "not found".
+	 * Delegates to {@see PromotionAccess::loadApplication()}, which turns a miss on OpenRegister's
+	 * `ObjectService::find()` (it throws rather than returning null) into null and logs the cause.
 	 *
 	 * @param string $uuid Application UUID.
 	 *
 	 * @return array<string,mixed>|null Normalised application array, or null when absent.
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 *
 	 * @spec openspec/changes/forms-are-valid-against-their-destination/specs/form-destination-authoring/spec.md#requirement-every-buildiq-form-must-be-valid-against-its-destination-before-it-is-published
 	 */
 	public function loadApplication(string $uuid): ?array {
-		try {
-			$entity = $this->objectService->find(
-				id: $uuid,
-				options: new ObjectFindOptions(
-					register: VersionPromotionServiceInterface::REGISTER_SLUG,
-					schema: VersionPromotionServiceInterface::APPLICATION_SCHEMA
-				)
-			);
-		} catch (Throwable $e) {
-			$this->logger->debug(
-				'Buildiq: Application {uuid} could not be loaded: {message}',
-				['uuid' => $uuid, 'message' => $e->getMessage(), 'exception' => $e]
-			);
-			return null;
-		}//end try
-
-		if ($entity === null) {
-			return null;
-		}
-
-		return ObjectRecord::toArray(object: $entity);
+		return $this->access->loadApplication(uuid: $uuid);
 	}//end loadApplication()
 
 	/**
@@ -169,11 +146,10 @@ final class ApplicationPublication {
 			$permissions = [];
 		}
 
-		$userGroups = $this->permissionResolver->resolveUserGroups($user);
 		$allowed = $this->permissionResolver->matchesCaller(
 			permissions: $permissions,
 			caller: $user,
-			userGroups: $userGroups,
+			userGroups: $this->permissionResolver->resolveUserGroups($user),
 			allowAdminBypass: true,
 			roles: self::PUBLISH_ROLES
 		);

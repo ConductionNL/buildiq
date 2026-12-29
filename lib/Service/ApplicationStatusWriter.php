@@ -62,16 +62,15 @@ final class ApplicationStatusWriter {
 	/**
 	 * Save the new status and, when the app goes live, onboard it.
 	 *
-	 * @param array<string,mixed> $application The bare Application data, envelope stripped.
-	 * @param string              $appUuid     The Application UUID.
-	 * @param string              $status      The new status.
-	 * @param IUser               $user        The caller.
+	 * @param array<string,mixed>                                $application The bare Application data, envelope stripped.
+	 * @param array{appUuid: string, status: string, user: IUser} $change      The Application UUID, the new status and the caller.
 	 *
 	 * @return array<string,mixed> The saved Application.
 	 *
 	 * @spec openspec/changes/forms-are-valid-against-their-destination/specs/form-destination-authoring/spec.md#requirement-every-buildiq-form-must-be-valid-against-its-destination-before-it-is-published
 	 */
-	public function write(array $application, string $appUuid, string $status, IUser $user): array {
+	public function write(array $application, array $change): array {
+		['appUuid' => $appUuid, 'status' => $status, 'user' => $user] = $change;
 		$application['status'] = $status;
 		$saved = $this->saveApplication(application: $application, appUuid: $appUuid);
 

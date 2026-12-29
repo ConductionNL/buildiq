@@ -52,6 +52,7 @@ use RuntimeException;
 #[UsesClass(RuleEvaluationOptions::class)]
 #[UsesClass(RuleSetEvaluation::class)]
 #[UsesClass(EvaluationTimeBudget::class)]
+#[UsesClass(\OCA\Buildiq\Service\RuleExecutionLogWriter::class)]
 final class RuleEngineServiceBundleCoverageTest extends TestCase {
 
 	/** @var ObjectServiceInterface&MockObject */
@@ -106,7 +107,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$this->tables->method('forRuleSet')->willReturn([]);
 		$this->executor->expects($this->once())
 			->method('preview')
-			->with([$kept], ['a' => 1], $this->anything())
+			->with([$kept], ['a' => 1])
 			->willReturn(['triggeredRules' => [['name' => 'kept']], 'result' => ['ok' => true], 'errors' => []]);
 
 		$outcome = $this->service->evaluateForApp(
@@ -204,7 +205,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$this->dispatcher->expects($this->never())->method('__invoke');
 
 		$refusal = null;
-		$this->executor->method('preview')->willReturnCallback(
+		$this->executor->method('execute')->willReturnCallback(
 			static function (array $rules, array $payload, callable $dispatch) use (&$refusal): array {
 				usleep(520000);
 				try {
@@ -217,7 +218,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			}
 		);
 
-		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(mode: EvaluationMode::Preview));
+		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(mode: EvaluationMode::Live));
 
 		$this->assertInstanceOf(\RuntimeException::class, $refusal);
 		$this->assertSame(408, $refusal->getCode());
@@ -236,14 +237,14 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			->willReturn('sent');
 
 		$answer = null;
-		$this->executor->method('preview')->willReturnCallback(
+		$this->executor->method('execute')->willReturnCallback(
 			static function (array $rules, array $payload, callable $dispatch) use (&$answer): array {
 				$answer = $dispatch('send-notification', ['to' => 'x'], $payload);
 				return ['triggeredRules' => [], 'result' => [], 'errors' => []];
 			}
 		);
 
-		$outcome = $this->service->evaluate('rs', ['a' => 1], new RuleEvaluationOptions(mode: EvaluationMode::Preview));
+		$outcome = $this->service->evaluate('rs', ['a' => 1], new RuleEvaluationOptions(mode: EvaluationMode::Live));
 
 		$this->assertSame('sent', $answer);
 		$this->assertSame([], $outcome['errors']);

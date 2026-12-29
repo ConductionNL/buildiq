@@ -21,7 +21,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AutomationFlowBackend;
 use OCA\Buildiq\Service\Automation\AutomationRecords;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -47,7 +47,7 @@ use RuntimeException;
 #[CoversClass(AutomationFlowBackend::class)]
 #[UsesClass(AutomationRecords::class)]
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
-#[UsesClass(UnsupportedAutomationCombinationException::class)]
+#[UsesClass(UnsupportedAutomationShapeException::class)]
 final class AutomationFlowBackendBindingCoverageTest extends TestCase {
 
 	private ObjectServiceInterface&MockObject $objects;
@@ -152,7 +152,7 @@ final class AutomationFlowBackendBindingCoverageTest extends TestCase {
 		try {
 			$this->backend()->scope('v-1');
 			self::fail('Expected a refusal.');
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			self::assertSame('The register "claims-main" of this automation\'s app version could not be read.', $e->getMessage());
 			self::assertSame($cause, $e->getPrevious());
 		}
@@ -165,7 +165,7 @@ final class AutomationFlowBackendBindingCoverageTest extends TestCase {
 	 */
 	public function testScopeRefusesAMissingVersionUuid(): void {
 		$this->objects->expects(self::never())->method('find');
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('This automation belongs to no app version, so its steps cannot be compiled.');
 
 		$this->backend()->scope('');
@@ -180,7 +180,7 @@ final class AutomationFlowBackendBindingCoverageTest extends TestCase {
 		$this->version = new RuntimeException('db down');
 		$this->logger->expects(self::once())->method('warning')
 			->with('Buildiq: AutomationFlowBackend could not load version "v-1": db down');
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('The app version of this automation could not be read.');
 
 		$this->backend()->scope('v-1');

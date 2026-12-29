@@ -40,6 +40,7 @@ namespace OCA\Buildiq\Service;
 use InvalidArgumentException;
 use OCA\Buildiq\BackgroundJob\RunExportJob;
 use OCA\Buildiq\Kernel\Contracts\ExportJobServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCP\BackgroundJob\IJobList;
 use Override;
 use Psr\Container\ContainerInterface;
@@ -219,7 +220,7 @@ class ExportJobService implements ExportJobServiceInterface {
 
 				$service->saveObject(
 					$job,
-					$this->fields->saveOptions(uuid: $explicitUuid, register: self::REGISTER_SLUG, schema: self::EXPORT_JOB_SCHEMA)
+					$this->fields->saveOptions(uuid: $explicitUuid, target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::EXPORT_JOB_SCHEMA))
 				);
 			}
 		} catch (\Throwable $e) {
@@ -386,7 +387,7 @@ class ExportJobService implements ExportJobServiceInterface {
 				// existing record.
 				$service->saveObject(
 					$merged,
-					$this->fields->saveOptions(uuid: $jobUuid, register: self::REGISTER_SLUG, schema: self::EXPORT_JOB_SCHEMA)
+					$this->fields->saveOptions(uuid: $jobUuid, target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::EXPORT_JOB_SCHEMA))
 				);
 			}
 		} catch (\Throwable $e) {

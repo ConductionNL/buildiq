@@ -30,7 +30,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Writes the prompt of an AI step: a fixed English instruction per preset and
@@ -51,7 +51,7 @@ final class AiStepPrompt {
 	 *
 	 * @return string
 	 *
-	 * @throws UnsupportedAutomationCombinationException For an empty instruction or one that reads another field.
+	 * @throws UnsupportedAutomationShapeException For an empty instruction or one that reads another field.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-an-ai-step-compiles-to-a-flow-that-writes-the-answer-back-req-bqls-002
 	 */
@@ -88,7 +88,7 @@ final class AiStepPrompt {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a placeholder outside the sources.
+	 * @throws UnsupportedAutomationShapeException For a placeholder outside the sources.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-an-ai-step-compiles-to-a-flow-that-writes-the-answer-back-req-bqls-002
 	 */
@@ -96,7 +96,7 @@ final class AiStepPrompt {
 		preg_match_all('/\{\{\s*([^}]*?)\s*\}\}/', $text, $matches);
 		foreach ($matches[1] as $name) {
 			if (in_array($name, $sources, true) === false) {
-				throw new UnsupportedAutomationCombinationException(
+				throw new UnsupportedAutomationShapeException(
 					message: 'The instruction reads {{' . $name . '}}, which is not a field the AI step sends.'
 				);
 			}
@@ -110,12 +110,12 @@ final class AiStepPrompt {
 	 *
 	 * @return string
 	 *
-	 * @throws UnsupportedAutomationCombinationException Without a language.
+	 * @throws UnsupportedAutomationShapeException Without a language.
 	 */
 	private static function translateInstruction(array $action): string {
 		$language = trim((string)($action['language'] ?? ''));
 		if ($language === '') {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick the language the AI step translates into.');
+			throw new UnsupportedAutomationShapeException(message: 'Pick the language the AI step translates into.');
 		}
 
 		return 'Translate the text below into ' . $language . '. Answer with the translation only.';
@@ -128,12 +128,12 @@ final class AiStepPrompt {
 	 *
 	 * @return string
 	 *
-	 * @throws UnsupportedAutomationCombinationException For an empty prompt.
+	 * @throws UnsupportedAutomationShapeException For an empty prompt.
 	 */
 	private static function ownInstruction(array $action): string {
 		$prompt = trim((string)($action['prompt'] ?? ''));
 		if ($prompt === '') {
-			throw new UnsupportedAutomationCombinationException(message: 'Write the instruction the AI step follows.');
+			throw new UnsupportedAutomationShapeException(message: 'Write the instruction the AI step follows.');
 		}
 
 		return $prompt;

@@ -26,7 +26,7 @@
  *
  * The v1 compilation matrix (design.md Decision 2, extended by design.md
  * Decision 1 of the automation-approval-steps change) is enforced fail-closed
- * — {@see compile()} throws {@see UnsupportedAutomationCombinationException}
+ * — {@see compile()} throws {@see UnsupportedAutomationShapeException}
  * naming the unsupported trigger/action/condition combination; nothing is
  * ever stubbed, silently dropped, or partially compiled.
  *
@@ -53,7 +53,7 @@
  *     validates the action's config (`templateId` present, `output` a
  *     known, non-empty set, `notify` never alone) and, when Docudesk is
  *     absent at compile time, throws
- *     {@see UnsupportedAutomationCombinationException} naming the missing
+ *     {@see UnsupportedAutomationShapeException} naming the missing
  *     dependency (mirrors `docudesk-document-templates` REQ-DDT-005's
  *     editor-side degradation). Dispatching the actual owner-impersonated
  *     Docudesk call against a concretely fired object is an imperative,
@@ -111,7 +111,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AiStepNodes;
 use OCA\Buildiq\Service\Automation\ApprovalFormDeclaration;
 use OCA\Buildiq\Service\Automation\ApprovalHoldDeclaration;
@@ -361,7 +361,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 *
 	 * @return array{notifications:array<int,array<string,mixed>>,lifecycleActions:array<int,array<string,mixed>>,schedules:array<int,array<string,mixed>>,ruleSet:?array<string,mixed>,conditionActionRule:?array<string,mixed>,approvalChain:?array<string,mixed>,hash:string}
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the matrix (or condition placement) rejects the shape.
+	 * @throws UnsupportedAutomationShapeException When the matrix (or condition placement) rejects the shape.
 	 *
 	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.1
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
@@ -427,7 +427,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 *
 	 * @return array<string,mixed> The plan, with `flow` the flow document.
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the shape cannot run in a flow.
+	 * @throws UnsupportedAutomationShapeException When the shape cannot run in a flow.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
 	 *
@@ -599,7 +599,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 *
 	 * @return array<string,mixed> The new `provenance` block.
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the plan runs an AI step and the engine lacks Hermiq's node.
+	 * @throws UnsupportedAutomationShapeException When the plan runs an AI step and the engine lacks Hermiq's node.
 	 *
 	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.2
 	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-ai-steps-need-the-hermiq-node-req-bqls-005
@@ -758,7 +758,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException When a node is missing.
+	 * @throws UnsupportedAutomationShapeException When a node is missing.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-ai-steps-need-the-hermiq-node-req-bqls-005
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
@@ -772,7 +772,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		if (AiStepNodes::flowRunsAgent(flow: $this->orArray(value: $plan['flow'] ?? null)) === true
 			&& $flowNodes->has(type: AiStepNodes::AGENT_NODE) === false
 		) {
-			throw new UnsupportedAutomationCombinationException(message: AiStepNodes::MISSING_NODE_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: AiStepNodes::MISSING_NODE_REFUSAL);
 		}
 
 		// Logic-script-step D2: the code runner can go away between compile and
@@ -780,7 +780,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		if (ScriptStepNodes::flowRunsCode(flow: $this->orArray(value: $plan['flow'] ?? null)) === true
 			&& $flowNodes->catalogueEntry(type: ScriptStepNodes::CODE_NODE) === null
 		) {
-			throw new UnsupportedAutomationCombinationException(message: ScriptStepNodes::MISSING_NODE_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: ScriptStepNodes::MISSING_NODE_REFUSAL);
 		}
 	}//end assertFlowNodesPresent()
 
@@ -1085,12 +1085,12 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException
+	 * @throws UnsupportedAutomationShapeException
 	 */
 	private function assertMatrix(string $triggerType, mixed $condition, array $actions): void {
 		$allowedActions = (self::MATRIX[$triggerType] ?? null);
 		if ($allowedActions === null) {
-			throw new UnsupportedAutomationCombinationException(message: 'Unknown or unsupported trigger type "' . $triggerType . '".');
+			throw new UnsupportedAutomationShapeException(message: 'Unknown or unsupported trigger type "' . $triggerType . '".');
 		}
 
 		foreach ($actions as $action) {
@@ -1100,14 +1100,14 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 			}
 
 			if (in_array($type, $allowedActions, true) === false) {
-				throw new UnsupportedAutomationCombinationException(
+				throw new UnsupportedAutomationShapeException(
 					message: 'Trigger "' . $triggerType . '" + action "' . $type . '" is not yet expressible declaratively.'
 				);
 			}
 		}
 
 		if (is_array($condition) === true && in_array($triggerType, self::CONDITION_ALLOWED_TRIGGERS, true) === false) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'A condition is only supported on the "manual" trigger in v1 (trigger "' . $triggerType . '" given).'
 			);
 		}
@@ -1125,7 +1125,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException On any invalid `generateDocument` config
+	 * @throws UnsupportedAutomationShapeException On any invalid `generateDocument` config
 	 *                                                   or when Docudesk is absent.
 	 *
 	 * @spec openspec/changes/archive/2026-07-24-automation-document-action/tasks.md#1.2
@@ -1149,7 +1149,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		}
 
 		if (FleetAppId::isEnabledForUser(appManager: $this->appManager, canonical: self::DOCUDESK_APP_ID) === false) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The "generateDocument" action requires the "' . self::DOCUDESK_APP_ID . '" app, '
 				. 'which is not installed or enabled on this instance.'
 			);
@@ -1168,7 +1168,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException On a missing template or output, or `notify` alone.
+	 * @throws UnsupportedAutomationShapeException On a missing template or output, or `notify` alone.
 	 *
 	 * @spec openspec/changes/archive/2026-07-24-automation-document-action/tasks.md#1.2
 	 * @spec openspec/changes/archive/2026-07-24-automation-document-action/tasks.md#1.3
@@ -1176,14 +1176,14 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	private function assertGenerateDocumentAction(array $action): void {
 		$templateId = (string)($action['templateId'] ?? '');
 		if ($templateId === '') {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'A "generateDocument" action is missing a required "templateId".'
 			);
 		}
 
 		$outputModes = $this->normaliseGenerateDocumentOutput(raw: $action['output'] ?? null);
 		if ($outputModes === []) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'A "generateDocument" action must set "output" to one or more of "'
 				. implode('", "', self::GENERATE_DOCUMENT_OUTPUT_MODES) . '".'
 			);
@@ -1199,7 +1199,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException When `notify` is set without `attach` or `download-link`.
+	 * @throws UnsupportedAutomationShapeException When `notify` is set without `attach` or `download-link`.
 	 *
 	 * @spec openspec/changes/archive/2026-07-24-automation-document-action/tasks.md#1.2
 	 * @spec openspec/changes/archive/2026-07-24-automation-document-action/tasks.md#1.3
@@ -1208,7 +1208,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 		$hasNotify = in_array('notify', $outputModes, true);
 		$hasDeliveryMode = in_array('attach', $outputModes, true) === true || in_array('download-link', $outputModes, true) === true;
 		if ($hasNotify === true && $hasDeliveryMode === false) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'A "generateDocument" action with "output: notify" must also set "attach" '
 				. 'and/or "download-link" — "notify" alone is incomplete.'
 			);
@@ -2150,7 +2150,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				$id = (string)($existingRuleSet['id'] ?? $existingRuleSet['uuid'] ?? '');
 			}
 
-			$this->saveRow(row: $ruleSet, schema: RuleEngineService::RULE_SET_SCHEMA, uuid: $id);
+			$this->saveRow(row: $ruleSet, location: ['schema' => RuleEngineService::RULE_SET_SCHEMA, 'uuid' => $id]);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: AutomationCompilerService failed to save RuleSet "' . $ruleSet['slug'] . '": ' . $e->getMessage());
 		}
@@ -2159,16 +2159,16 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	/**
 	 * Save one row of the compiler's register, updating the object with the given uuid or creating it when there is none.
 	 *
-	 * @param array<string,mixed> $row    The row to save.
-	 * @param string              $schema The schema slug the row belongs to.
-	 * @param string|null         $uuid   The uuid of the row to update, or null to create a new one.
+	 * @param array<string,mixed>                       $row The row to save.
+	 * @param array{schema: string, uuid: string|null} $location The schema slug the row belongs to and the uuid of the row to update,
+	 *                                                          or null to create a new one.
 	 *
 	 * @return void
 	 */
-	private function saveRow(array $row, string $schema, ?string $uuid): void {
-		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $schema);
-		if ($uuid !== null) {
-			$this->objectService->saveObject(object: $row, options: new ObjectSaveOptions(target: $target, uuid: $uuid));
+	private function saveRow(array $row, array $location): void {
+		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $location['schema']);
+		if ($location['uuid'] !== null) {
+			$this->objectService->saveObject(object: $row, options: new ObjectSaveOptions(target: $target, uuid: $location['uuid']));
 			return;
 		}
 
@@ -2193,7 +2193,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				$id = (string)($existingRule['id'] ?? $existingRule['uuid'] ?? '');
 			}
 
-			$this->saveRow(row: $conditionActionRule, schema: RuleEngineService::CONDITION_RULE_SCHEMA, uuid: $id);
+			$this->saveRow(row: $conditionActionRule, location: ['schema' => RuleEngineService::CONDITION_RULE_SCHEMA, 'uuid' => $id]);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: AutomationCompilerService failed to save ConditionActionRule for "' . $ruleSetSlug . '": ' . $e->getMessage()

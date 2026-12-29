@@ -48,6 +48,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DashboardController::class)]
 #[UsesClass(EmbedOrigins::class)]
 #[UsesClass(PageFramingPolicy::class)]
+#[UsesClass(\OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher::class)]
 final class DashboardControllerEmbedTest extends TestCase {
 
 	/**

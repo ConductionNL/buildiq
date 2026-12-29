@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\RunAutomationNodes;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
  * A missing or malformed provenance block is refused as "no flow yet", named after the target.
  */
 #[CoversClass(RunAutomationNodes::class)]
-#[UsesClass(UnsupportedAutomationCombinationException::class)]
+#[UsesClass(UnsupportedAutomationShapeException::class)]
 class RunAutomationNodesProvenanceCoverageTest extends TestCase {
 
 	/**
@@ -50,7 +50,7 @@ class RunAutomationNodesProvenanceCoverageTest extends TestCase {
 			try {
 				$nodes->build(action: ['type' => 'run-automation', 'automation' => 't-1'], index: 0);
 				self::fail('Expected a refusal.');
-			} catch (UnsupportedAutomationCombinationException $e) {
+			} catch (UnsupportedAutomationShapeException $e) {
 				self::assertSame('The automation "check-address" has no flow yet; compile it before another automation runs it.', $e->getMessage());
 			}
 		}

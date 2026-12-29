@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
 use OCA\Buildiq\Service\Automation\RuleDecisionNodes;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
  * Pins the nodes a rule decision compiles to and the messages it refuses with.
  */
 #[CoversClass(RuleDecisionNodes::class)]
-#[UsesClass(UnsupportedAutomationCombinationException::class)]
+#[UsesClass(UnsupportedAutomationShapeException::class)]
 #[UsesClass(AutomationFlowBuilder::class)]
 final class RuleDecisionNodesCoverageTest extends TestCase
 {
@@ -130,7 +130,7 @@ final class RuleDecisionNodesCoverageTest extends TestCase
     #[DataProvider('refusals')]
     public function testRefusals(string $schema, array $action, string $message): void
     {
-        $this->expectException(UnsupportedAutomationCombinationException::class);
+        $this->expectException(UnsupportedAutomationShapeException::class);
         $this->expectExceptionMessage($message);
 
         (new RuleDecisionNodes(register: 'reg', schema: $schema, ruleSets: self::RULE_SETS))->build(action: $action, index: 0);

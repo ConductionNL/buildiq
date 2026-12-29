@@ -44,6 +44,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(\OCA\Buildiq\Controller\DashboardController::class)]
 #[UsesClass(\OCA\Buildiq\Service\DeviceFeatures::class)]
 #[UsesClass(PageFramingPolicy::class)]
+#[UsesClass(\OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher::class)]
 class DashboardControllerFeaturePolicyTest extends TestCase {
 
 	/**

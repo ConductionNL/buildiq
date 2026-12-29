@@ -603,7 +603,7 @@ function smartPasteErrors(config, ctx) {
 	const keys = Array.isArray(smartPaste.fields) ? smartPaste.fields : []
 	return [
 		...shapeErrors,
-		...smartPasteEnabledErrors(config, keys, path),
+		...smartPasteEnabledErrors(config, { keys, path }),
 		...keys.flatMap((key, index) => smartPasteFieldErrors(key, {
 			path: `${path}/fields/${index}`,
 			fieldList: ctx.fieldList,
@@ -638,26 +638,19 @@ function smartPasteShapeErrors(smartPaste, path) {
  * enabled with no fields.
  *
  * @param {object} config - the form page config.
- * @param {Array} keys - the listed field keys.
- * @param {string} path - the `<pathBase>/smartPaste` pointer.
+ * @param {{keys: Array, path: string}} paste - the listed field keys and the `<pathBase>/smartPaste` pointer.
  * @return {string[]}
  */
-function smartPasteEnabledErrors(config, keys, path) {
+function smartPasteEnabledErrors(config, { keys, path }) {
 	if (config.smartPaste.enabled !== true) {
 		return []
 	}
-	const errors = []
-	if (formMode(config) === 'public') {
-		errors.push(
-			`${path}/enabled: buildiq.formLogic.error.smart-paste-public-form`,
-		)
-	}
-	if (keys.length === 0) {
-		errors.push(
-			`${path}/fields: buildiq.formLogic.error.smart-paste-no-fields`,
-		)
-	}
-	return errors
+	return [
+		formMode(config) === 'public'
+			&& `${path}/enabled: buildiq.formLogic.error.smart-paste-public-form`,
+		keys.length === 0
+			&& `${path}/fields: buildiq.formLogic.error.smart-paste-no-fields`,
+	].filter(Boolean)
 }
 
 /**

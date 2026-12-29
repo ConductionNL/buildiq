@@ -48,6 +48,13 @@ final class RegistrationFormStore {
 	private const SCHEMA = 'registrationForm';
 
 	/**
+	 * Reads buildiq's own register slug.
+	 *
+	 * @var AuthoredRowReader
+	 */
+	private readonly AuthoredRowReader $rows;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectServiceInterface $objectService OpenRegister's object service.
@@ -58,9 +65,10 @@ final class RegistrationFormStore {
 	 */
 	public function __construct(
 		private readonly ObjectServiceInterface $objectService,
-		private readonly IAppConfig $appConfig,
+		IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->rows = new AuthoredRowReader(objectService: $objectService, appConfig: $appConfig, schema: self::SCHEMA);
 	}//end __construct()
 
 	/**
@@ -77,28 +85,35 @@ final class RegistrationFormStore {
 	 * @spec openspec/changes/forms-are-valid-against-their-destination/specs/form-destination-authoring/spec.md#requirement-every-buildiq-form-must-be-valid-against-its-destination-before-it-is-published
 	 */
 	public function publishedFor(string $schemaSlug): array {
+		$forms = [];
+		foreach ($this->publishedRows() as $row) {
+			$form = $this->asArray(row: $row);
+			if (self::isPublishedFor(form: $form, schemaSlug: $schemaSlug) === true) {
+				$forms[] = $form;
+			}
+		}
+
+		return $forms;
+	}//end publishedFor()
+
+	/**
+	 * The stored published registration forms, or none when they cannot be listed (the miss is logged).
+	 *
+	 * @return array<int|string, mixed> The rows as findAll returned them.
+	 *
+	 * @spec openspec/changes/forms-are-valid-against-their-destination/specs/form-destination-authoring/spec.md#requirement-every-buildiq-form-must-be-valid-against-its-destination-before-it-is-published
+	 */
+	private function publishedRows(): array {
 		try {
-			$rows = $this->objectService
-				->setRegister($this->registerSlug())
+			return (array)$this->objectService
+				->setRegister($this->rows->registerSlug())
 				->setSchema(self::SCHEMA)
 				->findAll(['filters' => ['status' => 'published'], 'limit' => 1000], _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: could not list registration forms for a schema change: ' . $e->getMessage(), ['exception' => $e]);
 			return [];
 		}
-
-		$forms = [];
-		foreach ((array)$rows as $row) {
-			$form = $this->asArray(row: $row);
-			if (self::isPublishedFor(form: $form, schemaSlug: $schemaSlug) === false) {
-				continue;
-			}
-
-			$forms[] = $form;
-		}
-
-		return $forms;
-	}//end publishedFor()
+	}//end publishedRows()
 
 	/**
 	 * Set a form back to draft, so its author fixes it before it is served again.
@@ -115,7 +130,7 @@ final class RegistrationFormStore {
 		$this->objectService->saveObject(
 			object: $form,
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $this->registerSlug(), schema: self::SCHEMA),
+				target: new ObjectFindTarget(register: $this->rows->registerSlug(), schema: self::SCHEMA),
 				uuid: (string)($form['id'] ?? '')
 			),
 			_rbac: false,
@@ -157,18 +172,4 @@ final class RegistrationFormStore {
 
 		return $row;
 	}//end asArray()
-
-	/**
-	 * The register slug holding buildiq's own objects.
-	 *
-	 * @return string The slug.
-	 */
-	private function registerSlug(): string {
-		$slug = $this->appConfig->getValueString('buildiq', 'register', 'buildiq');
-		if ($slug === '') {
-			return 'buildiq';
-		}
-
-		return $slug;
-	}//end registerSlug()
 }//end class
