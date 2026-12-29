@@ -33,6 +33,15 @@ namespace OCA\Buildiq\Service;
  * Converts a decision table between the authoring and the stored shape.
  *
  * @spec openspec/changes/decision-tables-live-in-openregister/specs/business-rules-engine/spec.md
+ *
+ * @phpstan-type RuleSlot array{
+ *     id: string,
+ *     columns: array{inputs: list<array<string,mixed>>, outputs: list<array<string,mixed>>}
+ * }
+ * @psalm-type RuleSlot = array{
+ *     id: string,
+ *     columns: array{inputs: list<array<string,mixed>>, outputs: list<array<string,mixed>>}
+ * }
  */
 class DecisionTableShape {
 
@@ -98,8 +107,8 @@ class DecisionTableShape {
 	 * in the stored cell dialect, an output entry per output column, its
 	 * priority, and its label when it has one.
 	 *
-	 * @param array<string,mixed>                                                                                $rule The rule in authoring shape.
-	 * @param array{id: string, columns: array{inputs: list<array<string,mixed>>, outputs: list<array<string,mixed>>}} $slot The stored rule id and the table's input and output columns.
+	 * @param array<string,mixed> $rule The rule in authoring shape.
+	 * @param RuleSlot            $slot The stored rule id and the table's input and output columns.
 	 *
 	 * @return array<string,mixed>
 	 */
@@ -107,7 +116,9 @@ class DecisionTableShape {
 		$storedRule = [
 			'id' => $slot['id'],
 			'inputEntries' => $this->inputEntries(rule: $rule, inputs: $slot['columns']['inputs']),
-			'outputEntries' => array_values(array_map(static fn (array $column): mixed => ($rule['values'][$column['name']] ?? null), $slot['columns']['outputs'])),
+			'outputEntries' => array_values(
+				array_map(static fn (array $column): mixed => ($rule['values'][$column['name']] ?? null), $slot['columns']['outputs'])
+			),
 			'priority' => (int)($rule['priority'] ?? 0),
 		];
 		$label = trim((string)($rule['label'] ?? ''));

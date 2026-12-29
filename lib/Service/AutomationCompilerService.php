@@ -2160,7 +2160,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * Save one row of the compiler's register, updating the object with the given uuid or creating it when there is none.
 	 *
 	 * @param array<string,mixed>                       $row The row to save.
-	 * @param array{schema: string, uuid: string|null} $at  The schema slug the row belongs to and the uuid of the row to update, or null to create a new one.
+	 * @param array{schema: string, uuid: string|null} $at  The schema slug the row belongs to and the uuid of the row to update,
+	 *                                                      or null to create a new one.
 	 *
 	 * @return void
 	 */

@@ -52,6 +52,15 @@ use Throwable;
  * The test gate in front of a release and a promotion onto production.
  *
  * @spec openspec/specs/app-release-test-gate/spec.md#requirement-release-waits-for-a-green-suite-req-bqrt-004
+ *
+ * @phpstan-type RunParts array{
+ *     subject: array{application: string, version: string, trigger: string},
+ *     report: array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>}
+ * }
+ * @psalm-type RunParts = array{
+ *     subject: array{application: string, version: string, trigger: string},
+ *     report: array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>}
+ * }
  */
 class ReleaseTestGate {
 
@@ -196,7 +205,7 @@ class ReleaseTestGate {
 	 * The stored row of one run: subject, time, counts, checks and, when one
 	 * was accepted, the override.
 	 *
-	 * @param array{subject: array{application: string, version: string, trigger: string}, report: array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>}} $parts The run's subject (which app, version and trigger it belongs to) and the suite's report.
+	 * @param RunParts             $parts    The run's subject (which app, version and trigger it belongs to) and the suite's report.
 	 * @param ReleaseOverride|null $override The accepted override.
 	 *
 	 * @return array<string, mixed> The row, without an id.
