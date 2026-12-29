@@ -8,8 +8,8 @@
  *
  * The Dashboard is a `type: "dashboard"` manifest page (declarative-pages,
  * buildiq#2875): three stat widgets plus a "Recent apps" table widget. The
- * heading assertions below were written for the old custom view and have not
- * been re-run against the manifest page yet:
+ * widget assertions below follow the rendered widgets (a stat widget's label is
+ * a span, not a heading); not run on a stack by the reviewer:
  *   - Apps
  *   - Hybrid apps
  *   - Published versions
@@ -86,20 +86,23 @@ test.describe('Buildiq Dashboard', () => {
 		await page.goto(DashboardIndex)
 		await expect(page).toHaveTitle(/buildiq/i)
 
-		// Widget titles come from the Dashboard page's `widgets` in the manifest and are
-		// independent of the data. They render as headings, which distinguishes
-		// the "Apps" KPI card from the same word in the nav entry / app rows.
-		for (const title of [
-			'Apps',
-			'Hybrid apps',
-			'Published versions',
-			'Recent apps',
-		]) {
+		// Widget labels come from the Dashboard page's `widgets` in the manifest and are
+		// independent of the data. A stat widget draws its label in a span, not a
+		// heading (CnStatWidget), so match its label element: that tells the
+		// "Apps" stat from the same word in the nav entry / app rows.
+		for (const title of ['Apps', 'Hybrid apps', 'Published versions']) {
 			await expect(
-				page.getByRole('heading', { name: title, exact: true }),
-				`dashboard must render the "${title}" widget title`,
+				page
+					.locator('.cn-stat-widget__label')
+					.filter({ hasText: new RegExp(`^\\s*${title}\\s*$`) })
+					.first(),
+				`dashboard must render the "${title}" stat widget`,
 			).toBeVisible({ timeout: 15_000 })
 		}
+		await expect(
+			page.getByText('Recent apps', { exact: true }).first(),
+			'dashboard must render the "Recent apps" table widget title',
+		).toBeVisible({ timeout: 15_000 })
 	})
 
 	test('exposes the in-app navigation entries (Dashboard, Apps, Store, Features & roadmap)', async ({
@@ -167,7 +170,7 @@ test.describe('Buildiq Dashboard', () => {
 
 		await page.goto(DashboardIndex)
 		await expect(
-			page.getByRole('heading', { name: 'Apps', exact: true }),
+			page.locator('.cn-stat-widget__label').filter({ hasText: /^\s*Apps\s*$/ }).first(),
 		).toBeVisible({ timeout: 15_000 })
 		await page.waitForTimeout(2000)
 
