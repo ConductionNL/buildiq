@@ -467,6 +467,7 @@
 								"dir": "desc"
 							},
 							"limit": 8,
+							"rowRoute": "VirtualAppOpenById",
 							"emptyText": "No apps yet",
 							"viewAllRoute": {
 								"name": "VirtualApps"

@@ -17,6 +17,15 @@ const manifest = JSON.parse(read('src/manifest.json'))
 const dashboard = manifest.pages.find((page) => page.id === 'Dashboard')
 
 describe('the Dashboard page', () => {
+	it('opens an app from a recent-apps row through the by-id route that main.js registers', () => {
+		const table = dashboard.config.widgets.find((w) => w.id === 'recent-apps')
+		expect(table.content.rowRoute).toBe('VirtualAppOpenById')
+		const main = read('src/main.js')
+		expect(main).toContain("name: 'VirtualAppOpenById'")
+		expect(main).toContain("params: { objectId: to.params.id }")
+		expect(manifest.pages.find((p) => p.id === 'VirtualAppDetail').route).toBe('/applications/:objectId')
+	})
+
 	it('is a dashboard page at the app root, not a custom page', () => {
 		expect(dashboard.route).toBe('/')
 		expect(dashboard.type).toBe('dashboard')
