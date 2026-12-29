@@ -32,11 +32,15 @@ entirely rather than writing `steps: []`.
 - **AND** `config.fields[]` itself is unchanged (no field objects are
   moved or duplicated)
 
+@e2e exclude covered by tests/vitest/FormStepsManagerScenarios.spec.js > 'titles a step with a kebab-case id and assigns the chosen field keys', 'does not change or duplicate the field definitions' (vitest)
+
 #### Scenario: Reordering steps reorders the wizard
 
 - **WHEN** the developer moves the second of three steps up
 - **THEN** `config.steps` is rewritten with that step first-swapped into
   position one and all step contents unchanged
+
+@e2e exclude covered by tests/vitest/FormStepsManagerScenarios.spec.js > 'moves the second of three steps to the first position and leaves contents unchanged' (vitest)
 
 #### Scenario: Deleting a step returns its fields to the unassigned pool
 
@@ -51,6 +55,8 @@ entirely rather than writing `steps: []`.
   so the written manifest satisfies the leaf validator's
   complete-partition rule (every declared field in exactly one step)
 
+@e2e exclude partly covered by tests/vitest/FormStepsManagerScenarios.spec.js > 'removes the step and lists its field in the unassigned pool', 'emits null after the last step is deleted, so the steps key is removed' (vitest); the save-time auto-assignment of an unassigned field to the last step belongs to the form page editor and is not tested here
+
 #### Scenario: Absent steps renders the single-step state
 
 - **WHEN** the developer opens a form page whose `config` has no `steps`
@@ -59,6 +65,8 @@ entirely rather than writing `steps: []`.
   an "add step" affordance, no error)
 - **AND** the config round-trips without a `steps` key until a step is
   added
+
+@e2e exclude covered by tests/vitest/FormStepsManagerScenarios.spec.js > 'shows the single-step note and an add affordance without an error', 'emits nothing until a step is added' (vitest)
 
 ### Requirement: Conditions builder authors per-field visibleWhen from the form's own fields (REQ-OBFEL-002)
 
