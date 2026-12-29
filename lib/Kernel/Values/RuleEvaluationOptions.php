@@ -76,4 +76,28 @@ final class RuleEvaluationOptions {
 		$this->maskPii = ($pii === PiiMasking::Masked);
 		$this->preview = ($mode === EvaluationMode::Preview);
 	}//end __construct()
+
+	/**
+	 * The evaluation options a request asks for: preview or dry-run mode, and a pinned version.
+	 *
+	 * @param array<string,mixed> $params The request parameters (`mode`, `dryRun`, `version`).
+	 *
+	 * @return self The options.
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#9.1
+	 */
+	public static function fromRequest(array $params): self {
+		$mode = match (true) {
+			($params['mode'] ?? null) === 'preview' => EvaluationMode::Preview,
+			(bool)($params['dryRun'] ?? false) === true => EvaluationMode::DryRun,
+			default => EvaluationMode::Live,
+		};
+
+		$version = null;
+		if (isset($params['version']) === true) {
+			$version = (string)$params['version'];
+		}
+
+		return new self(version: $version, mode: $mode);
+	}//end fromRequest()
 }//end class
