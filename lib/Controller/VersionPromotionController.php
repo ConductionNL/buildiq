@@ -196,7 +196,7 @@ class VersionPromotionController extends Controller {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) The flag is the caller's ownership, already resolved.
 	 */
 	private function ownerRequired(array $pair, bool $byOwner): ?JSONResponse {
-		if ($this->access->releaseNeedsOwner(application: $pair['application'], source: $pair['source'], byOwner: $byOwner) === false) {
+		if ($this->access->releaseNeedsOwner(pair: $pair, byOwner: $byOwner) === false) {
 			return null;
 		}
 
