@@ -65,7 +65,7 @@ class GitHubShopSearchFlow {
 	 *
 	 * @return JSONResponse 200 with `{outcome, cards, brokerCredentialAvailable, rateLimited}`; 401 anonymous.
 	 *
- * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
 	public function search(?IUser $user): JSONResponse {
 		if ($user === null) {
@@ -75,11 +75,7 @@ class GitHubShopSearchFlow {
 		$params = new GitHubRequestParams(request: $this->request);
 
 		try {
-			$result = $this->catalogService->search(
-				query: $params->searchQuery(),
-				actingUserId: $user->getUID(),
-				credentialId: $params->credentialId()
-			);
+			$result = $this->catalogService->search(query: $params->searchQuery(), actingUserId: $user->getUID(), credentialId: $params->credentialId());
 		} catch (Throwable $e) {
 			return new JSONResponse(data: $this->shopSearch->failed(error: $e), statusCode: Http::STATUS_OK);
 		}
