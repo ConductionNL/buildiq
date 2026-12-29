@@ -154,6 +154,8 @@ SHALL be marked invalid inline and not written.
   "min": 5, "max": 254, "pattern": "^[^@]+@[^@]+$", "message":
   "i18n.email-invalid" }`
 
+@e2e exclude covered by tests/vitest/FieldValidationBuilderScenarios.spec.js > 'writes required, min, max, pattern and message together', 'emits null once every rule is cleared, so the validation key can be dropped' (vitest)
+
 #### Scenario: Legacy flat keys prefill and normalise on first edit
 
 
@@ -166,12 +168,16 @@ SHALL be marked invalid inline and not written.
 - **AND** a different field with flat keys that was never edited keeps
   its flat keys byte-for-byte
 
+@e2e exclude partly covered by tests/vitest/FieldValidationBuilderScenarios.spec.js > 'opens with required on and the legacy pattern shown', 'carries the legacy values inside the written validation object on the first edit' (vitest); removing the flat keys from the field and leaving other fields alone is the field row's job and is not tested here
+
 #### Scenario: A non-compiling pattern is rejected inline
 
 - **WHEN** the developer enters the pattern `[a-` (an unterminated
   character class)
 - **THEN** the pattern input is marked invalid with an inline message
 - **AND** the invalid pattern is not written to the manifest
+
+@e2e exclude covered by tests/vitest/FieldValidationBuilderScenarios.spec.js > 'marks the pattern input invalid with an alert and writes nothing', 'shows no alert for a pattern that compiles' (vitest)
 
 ### Requirement: Dangling condition and step references warn live and are never auto-deleted (REQ-OBFEL-004)
 
