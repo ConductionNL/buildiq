@@ -33,6 +33,8 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationPublishController;
 use OCA\Buildiq\Service\ApplicationDeletionService;
+use OCA\Buildiq\Service\ApplicationPublication;
+use OCA\Buildiq\Service\ApplicationStatusWriter;
 use OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar;
 use OCA\Buildiq\Service\ManifestFormDestinations;
 use OCA\Buildiq\Service\ManifestResolverService;
@@ -110,11 +112,18 @@ class ApplicationPublishControllerTest extends TestCase {
 		$this->controller = new ApplicationPublishController(
 			request: $this->request,
 			logger: $this->createMock(LoggerInterface::class),
-			objectService: $this->objectService,
 			userSession: $this->userSession,
-			permissionResolver: $permissionResolver,
 			deletionService: $this->deletionService,
-			credentialRegistrar: $this->credentialRegistrar,
+			publication: new ApplicationPublication(
+				logger: $this->createMock(LoggerInterface::class),
+				objectService: $this->objectService,
+				permissionResolver: $permissionResolver
+			),
+			statusWriter: new ApplicationStatusWriter(
+				logger: $this->createMock(LoggerInterface::class),
+				objectService: $this->objectService,
+				credentialRegistrar: $this->credentialRegistrar
+			)
 		);
 	}//end setUp()
 
@@ -247,13 +256,20 @@ class ApplicationPublishControllerTest extends TestCase {
 		$controller = new ApplicationPublishController(
 			request: $this->request,
 			logger: $this->createMock(LoggerInterface::class),
-			objectService: $this->objectService,
 			userSession: $this->userSession,
-			permissionResolver: new PermissionResolver($this->groupManager, $this->createMock(LoggerInterface::class)),
 			deletionService: $this->deletionService,
-			credentialRegistrar: $this->credentialRegistrar,
-			manifests: $resolver,
-			formDestinations: $destinations,
+			publication: new ApplicationPublication(
+				logger: $this->createMock(LoggerInterface::class),
+				objectService: $this->objectService,
+				permissionResolver: new PermissionResolver($this->groupManager, $this->createMock(LoggerInterface::class)),
+				manifests: $resolver,
+				formDestinations: $destinations
+			),
+			statusWriter: new ApplicationStatusWriter(
+				logger: $this->createMock(LoggerInterface::class),
+				objectService: $this->objectService,
+				credentialRegistrar: $this->credentialRegistrar
+			)
 		);
 
 		$response = $controller->publish('u-app');

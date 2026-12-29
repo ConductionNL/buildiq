@@ -462,7 +462,7 @@ with the combination named, until OpenRegister can start a flow on a transition.
 - **WHEN** an automation with trigger "lifecycle transition" and an
   `object-op` action is compiled
 - **THEN** `AutomationCompilerService` throws
-  `UnsupportedAutomationCombinationException` naming the combination, and no
+  `UnsupportedAutomationShapeException` naming the combination, and no
   lifecycle action record is written
 
 ### Requirement: Approval actions compile to an OpenRegister approval chain (REQ-BQAR-001c)
@@ -531,7 +531,7 @@ the Application owner's session, never a Docudesk PHP class import (see
 - **WHEN** an automation carrying a `generateDocument` action is compiled on
   an instance where Docudesk is absent
 - **THEN** `AutomationCompilerService` throws
-  `UnsupportedAutomationCombinationException` naming the missing `docudesk`
+  `UnsupportedAutomationShapeException` naming the missing `docudesk`
   dependency
 
 ### Requirement: A record step runs outside an approval (REQ-BQAR-002)

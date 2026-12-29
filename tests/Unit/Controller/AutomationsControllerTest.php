@@ -366,7 +366,7 @@ final class AutomationsControllerTest extends TestCase {
 		);
 
 		$this->compiler->method('compile')->willThrowException(
-			new \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException('bad combination')
+			new \OCA\Buildiq\Exception\UnsupportedAutomationShapeException('bad combination')
 		);
 
 		$response = $this->controller->compile(uuid: 'a-1');
@@ -393,7 +393,7 @@ final class AutomationsControllerTest extends TestCase {
 
 		$this->compiler->method('compile')->willReturn(['hash' => 'h', 'flow' => ['nodes' => [['type' => 'hermiq.agent-step']]]]);
 		$this->compiler->method('apply')->willThrowException(
-			new \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException('Install Hermiq to use AI steps.')
+			new \OCA\Buildiq\Exception\UnsupportedAutomationShapeException('Install Hermiq to use AI steps.')
 		);
 		$this->objectService->expects($this->never())->method('saveObject');
 
