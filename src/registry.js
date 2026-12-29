@@ -47,6 +47,8 @@ import ApplicationDetailHeader from './components/applicationDetail/ApplicationD
 // virtual app.
 import ApplicationDetailActions from './components/ApplicationDetailActions.vue'
 import AppsEmptyState from './components/AppsEmptyState.vue'
+// Dashboard page actions bar — "Create app", opens the creation wizard.
+import CreateAppAction from './components/dashboard/CreateAppAction.vue'
 // VirtualApps index actions bar — "Add application" button that opens the
 // four-step CreateApplicationWizard (buildiq-app-creation-wizard).
 import VirtualAppsActions from './components/VirtualAppsActions.vue'
@@ -264,6 +266,7 @@ export default {
 
 	// Actions bar components (kind "actions" — resolved via slot-override path).
 	VirtualAppsActions: actions(VirtualAppsActions),
+	CreateAppAction: actions(CreateAppAction),
 	ApplicationDetailActions: actions(ApplicationDetailActions),
 
 	// Header component for the maintainer dashboard (kind "header" — slot-override).
