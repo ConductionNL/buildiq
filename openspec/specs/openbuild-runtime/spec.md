@@ -84,6 +84,8 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: Manifest name always reflects the Application's authoritative display name
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAStaleManifestNameIsReplacedByTheApplicationName and ::testAManifestWithoutANameGetsTheApplicationName (phpunit)
+
 - **WHEN** an authenticated user requests the manifest for a published Application whose
   `name` field is `"Pet Store"` but whose stored manifest blob has a `name` of `"pet-store"`
   (or has no `name` field at all)
@@ -92,6 +94,8 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 - **AND** the name is injected into the resolved manifest before it is returned, following the same additive-projection pattern as `runtime.user.isOwner` (`injectOwnerSignal`)
 
 #### Scenario: Manifest name matches an already-consistent manifest blob
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAnAlreadyConsistentManifestNameIsUnchanged (phpunit)
 
 - **WHEN** an authenticated user requests the manifest for a published Application whose
   `name` field and stored manifest blob `name` are already identical
