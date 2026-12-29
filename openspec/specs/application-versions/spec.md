@@ -549,6 +549,8 @@ caller (cross-user rows are never returned).
 
 #### Scenario: Legacy version with no scope reads as admin
 
+@e2e exclude covered in part by tests/Unit/Lifecycle/ApplicationVersionOwnerGuardTest.php::testOwnerMayPublish and ::testEditorIsDenied (phpunit): a version payload with no `scope` is authorised by the parent Application's owner role, as an admin-scope row is; the unchanged semver behaviour is not asserted there
+
 - **GIVEN** an existing `ApplicationVersion` row persisted before this change with
   no `scope` field
 - **WHEN** the row is read
