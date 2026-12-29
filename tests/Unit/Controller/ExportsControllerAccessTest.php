@@ -51,6 +51,8 @@ use RuntimeException;
  */
 final class ExportsControllerAccessTest extends TestCase {
 
+	use BuildsExportsController;
+
 	/**
 	 * The export job service double.
 	 *
@@ -331,7 +333,7 @@ final class ExportsControllerAccessTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParams')->willReturn(['target' => 'zip', 'applicationVersion' => '1.0.0']);
 
-		return new ExportsController($request, $this->jobs, $session, $container, new NullLogger(), $groupManager, null, $this->guard);
+		return $this->exportsController($request, $this->jobs, $session, $container, $groupManager, null, $this->guard);
 	}//end controller()
 
 	/**

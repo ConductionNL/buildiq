@@ -495,9 +495,8 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	/**
 	 * Execute the condition-action rules of a RuleSet.
 	 *
-	 * Pass the wired dispatcher (spec REQ-AUTD-010) — the executor itself
-	 * suppresses dispatch when dry-run is set, so it is always safe to hand the
-	 * real dispatcher through here.
+	 * A live run gets the wired dispatcher (spec REQ-AUTD-010); a dry run is a
+	 * preview, which dispatches nothing and so takes no dispatcher.
 	 *
 	 * @param array<int,mixed>  $rules      The condition-action rules.
 	 * @param RuleSetEvaluation $evaluation The rule set, payload, options and start time.
@@ -509,7 +508,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	private function runConditionRules(array $rules, RuleSetEvaluation $evaluation): array {
 		$dispatcher = EvaluationTimeBudget::dispatcher(dispatcher: $this->actionDispatcher, startedAt: $evaluation->startedAt);
 		$outcome = match ($evaluation->options->dryRun) {
-			true    => $this->conditionExecutor->preview($rules, $evaluation->payload, $dispatcher),
+			true    => $this->conditionExecutor->preview($rules, $evaluation->payload),
 			default => $this->conditionExecutor->execute($rules, $evaluation->payload, $dispatcher),
 		};
 

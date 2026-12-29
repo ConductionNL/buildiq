@@ -81,20 +81,14 @@ class RuleExecutionLogWriter {
 	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#5.3
 	 */
 	public function persist(array $run, array $outcome): void {
 		$log = $this->logRecord(run: $run, outcome: $outcome);
 
 		try {
-			$this->objectService->saveObject(
-				object: $log,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-						register: RuleEngineServiceInterface::REGISTER_SLUG,
-						schema: RuleEngineServiceInterface::EXECUTION_LOG_SCHEMA
-					)
-				)
-			);
+			$this->objectService->saveObject(object: $log, options: self::logTarget());
 		} catch (Throwable $e) {
 			// A failed audit write must not abort the evaluation response, but
 			// it is a compliance gap — log at error so ops alerting catches it.
@@ -105,6 +99,22 @@ class RuleExecutionLogWriter {
 		}
 
 	}//end persist()
+
+	/**
+	 * Where RuleExecutionLog records are saved.
+	 *
+	 * @return ObjectSaveOptions The register and schema of the execution log.
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#5.3
+	 */
+	private static function logTarget(): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(
+				register: RuleEngineServiceInterface::REGISTER_SLUG,
+				schema: RuleEngineServiceInterface::EXECUTION_LOG_SCHEMA
+			)
+		);
+	}//end logTarget()
 
 	/**
 	 * The RuleExecutionLog record of a run.
