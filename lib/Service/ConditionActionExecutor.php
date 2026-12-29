@@ -123,15 +123,14 @@ class ConditionActionExecutor implements ConditionActionExecutorInterface {
 	 *
 	 * @param array<int,array<string,mixed>> $rules The ConditionActionRule objects.
 	 * @param array<string,mixed> $payload The input payload.
-	 * @param callable|null $dispatcher Optional fn(string $type, array $params, array $payload): mixed.
 	 *
 	 * @return array{triggeredRules:array<int,array<string,mixed>>,result:array<string,mixed>,errors:array<int,string>}
 	 *
 	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#4.1
 	 */
 	#[\Override]
-	public function preview(array $rules, array $payload, ?callable $dispatcher = null): array {
-		return $this->evaluate(rules: $rules, run: ['payload' => $payload, 'dryRun' => true, 'dispatcher' => $dispatcher]);
+	public function preview(array $rules, array $payload): array {
+		return $this->evaluate(rules: $rules, run: ['payload' => $payload, 'dryRun' => true, 'dispatcher' => null]);
 
 	}//end preview()
 
