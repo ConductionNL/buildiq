@@ -44,6 +44,8 @@ export default {
 		/**
 		 * After the wizard creates an app, open it.
 		 *
+		 * @spec openspec/specs/unified-app-model/spec.md
+		 *
 		 * @param {string} applicationUuid The new application UUID (empty for hybrid).
 		 *
 		 * @return {void}
