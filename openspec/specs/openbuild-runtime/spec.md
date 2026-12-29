@@ -787,6 +787,8 @@ tool ids.
   provider
 - **THEN** the provider returns the string `buildiq`
 
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testGetAppIdReturnsOpenbuild (phpunit)
+
 #### Scenario: Catalogue surfaces all Buildiq tools
 
 - **WHEN** OpenRegister's MCP orchestrator calls `getTools()`
@@ -796,6 +798,8 @@ tool ids.
   `buildiq.upsertSchema`, `buildiq.upsertPage`,
   `buildiq.addWidget`, `buildiq.upsertMenuItem`), each with an
   `inputSchema` of `type: object`
+
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testGetToolsCatalogue (phpunit)
 
 #### Scenario: Unknown tool id returns a structured error
 
@@ -834,6 +838,8 @@ admin posture without re-implementing the check.
 - **THEN** the response is `{ isError: true, error: 'forbidden', ... }`
   and no OpenRegister read/write is attempted
 
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testListAppsForbiddenWhenUnauthenticated, ::testGetAppManifestForbiddenWhenUnauthenticated, ::testCreateAppForbiddenWhenUnauthenticated, ::testUpsertSchemaForbiddenWhenUnauthenticated and ::testPromoteVersionForbiddenWhenUnauthenticated (phpunit)
+
 #### Scenario: listApps rejects an out-of-range limit
 
 @e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testListAppsNamesTheOutOfRangeLimitItRefuses (phpunit; limits 0 and 51)
@@ -849,6 +855,8 @@ admin posture without re-implementing the check.
   `statusFilter: 'weird'`
 - **THEN** the response is `{ isError: true, error:
   'invalid_arguments', message: "Invalid statusFilter 'weird'." }`
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/ListAppsHandlerTest.php::testInvalidArgumentsAreRefused (phpunit; the message names the refused value)
 
 #### Scenario: isAdmin reports admin membership
 
@@ -901,6 +909,8 @@ order (`extractUuid`).
   exists
 - **THEN** the helper returns `{ error: 'not_found', message: ... }`
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/GetAppManifestHandlerTest.php::testUnresolvableRoutesAreReported (phpunit)
+
 #### Scenario: Route without Application returns inconsistent_state
 
 - **GIVEN** a `built-app-route` row whose `applicationUuid` points at
@@ -909,10 +919,14 @@ order (`extractUuid`).
 - **THEN** the helper returns `{ error: 'inconsistent_state', message:
   ... }`
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/GetAppManifestHandlerTest.php::testUnresolvableRoutesAreReported (phpunit; a route without applicationUuid and a route whose Application is gone)
+
 #### Scenario: Deep link uses /apps/buildiq/builder/{slug}
 
 - **WHEN** the provider calls `buildDeepLink('hello-world')`
 - **THEN** the returned URL is `/apps/buildiq/builder/hello-world`
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheDeepLink (phpunit)
 
 #### Scenario: UUID extraction falls back through @self
 
