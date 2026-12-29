@@ -30,6 +30,8 @@ half of the `buildiq-template-catalogue` backend capability.
 
 #### Scenario: Filter by category
 
+@e2e exclude covered by tests/views/TemplateGallery.categories.spec.js > 'narrows templates and GitHub apps to the picked category and keeps it in ?category=' (vitest)
+
 
 - **WHEN** the user selects a category
 - **THEN** the gallery narrows the visible templates to that category
@@ -41,12 +43,16 @@ half of the `buildiq-template-catalogue` backend capability.
 
 #### Scenario: The Templates tab lists the built-in templates above the GitHub search
 
+@e2e exclude covered by tests/views/TemplateGalleryBuiltin.spec.js > 'lists the seeded templates first within their category, each with its category badge and a Use this template action' and 'keeps the GitHub cards below the built-in section' (vitest)
+
 
 - **WHEN** the Templates tab loads on an instance with the four seeded templates
 - **THEN** the Built-in templates section lists Permit Tracker, Stakeholder Consultation, Employee Onboarding and Incident Reporter, each with its category badge and a "Use this template" action
 - **AND** the GitHub search field and card grid render below the built-in section
 
 #### Scenario: Seeded templates come before organisation templates
+
+@e2e exclude covered in part by tests/views/TemplateGalleryBuiltin.spec.js > 'lists the seeded templates first within their category, each with its category badge and a Use this template action' and 'badges organisation templates, and only those' (vitest); the order is asserted within a category, not across the whole list
 
 
 - **WHEN** the register holds seeded templates and organisation templates
@@ -55,11 +61,15 @@ half of the `buildiq-template-catalogue` backend capability.
 
 #### Scenario: No built-in template is seeded
 
+@e2e exclude covered in part by tests/views/TemplateGalleryBuiltin.spec.js > 'says so when no template is seeded' (vitest); the pointer to the Buildiq admin settings is not asserted
+
 
 - **WHEN** the register holds no application template
 - **THEN** the section shows "No built-in templates yet" with a pointer to the Buildiq admin settings instead of an empty grid
 
 #### Scenario: Use this template creates a draft application
+
+@e2e exclude covered by tests/views/TemplateGalleryBuiltin.spec.js > 'creates the app from the template and opens it' (vitest)
 
 
 - **WHEN** the user clicks "Use this template" on Permit Tracker, enters the name "My permits" and an optional description, and clicks Create
@@ -75,6 +85,8 @@ In local mode (neither `remote` nor `github`) the dialog SHALL also show an opti
 
 #### Scenario: Reject an empty target
 
+@e2e exclude covered by tests/modals/CloneTemplateDialogFlows.spec.js > 'refuses an incomplete form with the validation message' (vitest)
+
 
 - **WHEN** the clone target is incomplete
 - **THEN** `canSubmit` is false and submission is blocked
@@ -86,6 +98,8 @@ In local mode (neither `remote` nor `github`) the dialog SHALL also show an opti
 
 #### Scenario: The slug follows the name until edited
 
+@e2e exclude covered by tests/modals/CloneTemplateDialogLocal.spec.js > 'lets the slug follow the name' and 'keeps a slug the user typed when the name changes again' (vitest)
+
 
 - **WHEN** the user types "Bouwvergunningen Noord" in the name field
 - **THEN** the slug field reads `bouwvergunningen-noord`
@@ -93,6 +107,8 @@ In local mode (neither `remote` nor `github`) the dialog SHALL also show an opti
 - **THEN** the slug field still reads `permits-north`
 
 #### Scenario: Description is offered for a built-in template only
+
+@e2e exclude covered by tests/modals/CloneTemplateDialogLocal.spec.js > 'offers a description and submits it with the name and slug' and 'offers no description for a GitHub app' (vitest)
 
 
 - **WHEN** the dialog opens for a built-in template
@@ -154,6 +170,8 @@ be kept in the `category` query parameter.
 - **THEN** only field work templates and field work GitHub apps show, and the address ends in `?category=field-work`
 
 #### Scenario: A shared link opens the same view
+
+@e2e exclude covered by tests/views/TemplateGallery.categories.spec.js > 'opens a shared link on the category it names' (vitest)
 
 
 - **GIVEN** a colleague who receives a link to the app store ending in `?category=citizen-engagement`
@@ -260,6 +278,8 @@ the integration is covered by the buildiq-template-catalogue Playwright tests.
 
 #### Scenario: A malformed-repo install error is surfaced in the dialog
 
+@e2e exclude covered by tests/modals/CloneTemplateDialogGithub.spec.js > 'surfaces a strict-parse failure naming the offending file, creating nothing' (vitest)
+
 - **WHEN** the endpoint returns a strict-parse failure for the chosen repo
 - **THEN** the dialog shows an actionable error naming the offending file
 - **AND** nothing is created
@@ -285,6 +305,8 @@ indistinguishable from "no repositories matched".
 
 #### Scenario: A credential pointer is shown when it would help
 
+@e2e exclude covered in part by tests/views/TemplateGalleryGithub.spec.js > 'shows a rate-limit hint with a credential pointer when none is present' (vitest); that anonymous browsing stays possible is not asserted
+
 
 - **WHEN** the GitHub tab is rate-limited and the user has no allowed github
   credential
@@ -303,6 +325,8 @@ SHALL NOT render when the outcome is `not_configured`.
 
 #### Scenario: A configured catalogue shows its templates
 
+@e2e exclude covered by tests/components/store/SharedCatalogueSection.spec.js > 'shows the catalogue host and one card per template' and tests/views/TemplateGallery.categories.spec.js > 'sits between the built-in templates and the apps on GitHub' (vitest)
+
 - **GIVEN** an admin connected the catalogue `store.example.nl` in the Buildiq setup
 - **AND** the catalogue holds the templates "Vergunningen volgen" and "Meldingen openbare ruimte"
 - **WHEN** a maker opens the app store
@@ -311,6 +335,8 @@ SHALL NOT render when the outcome is `not_configured`.
 - **AND** it shows both templates, each with an "Install" button
 
 #### Scenario: A catalogue card shows what a maker needs to choose
+
+@e2e exclude covered by tests/components/store/SharedCatalogueSection.spec.js > 'shows the catalogue host and one card per template' (title, category, use case, description, version and the Install button) (vitest)
 
 - **GIVEN** the catalogue returns a template with a title, category, use case, description and version
 - **WHEN** a maker opens the app store
@@ -339,6 +365,8 @@ their `category`, as it narrows the GitHub cards. An empty result SHALL show
 
 #### Scenario: A maker searches the catalogue
 
+@e2e exclude covered by tests/components/store/SharedCatalogueSection.spec.js > 'searches 300 ms after typing stops, with q' and 'shows the matching template after a search' (vitest)
+
 - **GIVEN** a configured catalogue with a template "Vergunningen volgen"
 - **WHEN** a maker types "vergunning" in "Search the catalogue"
 - **THEN** the page calls the marketplace search with `q=vergunning`
@@ -362,6 +390,8 @@ the underlying error. The built-in and GitHub sections SHALL keep working.
 @e2e exclude no live remote catalogue in CI; covered by Vitest on SharedCatalogueSection with a mocked store response
 
 #### Scenario: The catalogue is down
+
+@e2e exclude covered in part by tests/components/store/SharedCatalogueSection.spec.js > 'treats a failed request as unreachable' (vitest); that the built-in templates stay usable is asserted for a failing template list only, not for an unreachable catalogue
 
 - **GIVEN** a configured catalogue that does not answer
 - **WHEN** a maker opens the app store
@@ -406,6 +436,8 @@ the step `store`. Non-admin users SHALL NOT see the note.
 
 #### Scenario: An admin sees the setup hint
 
+@e2e exclude covered by tests/views/TemplateGallery.categories.spec.js > 'shows an admin the note, and its button opens the setup at the store step' (vitest)
+
 
 - **GIVEN** no catalogue is configured
 - **WHEN** an admin opens the app store
@@ -413,6 +445,8 @@ the step `store`. Non-admin users SHALL NOT see the note.
 - **AND** its button opens the setup wizard at "Remote template marketplace"
 
 #### Scenario: A maker does not see the setup hint
+
+@e2e exclude covered by tests/views/TemplateGallery.categories.spec.js > 'shows a non-admin no note' (vitest)
 
 
 - **GIVEN** no catalogue is configured
