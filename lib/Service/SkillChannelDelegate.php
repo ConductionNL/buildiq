@@ -149,10 +149,22 @@ class SkillChannelDelegate {
 
 			$this->adoptCounts(result: $result, report: $report);
 		} catch (Throwable $e) {
-			$this->logger->warning('Buildiq channel apply: hermiq skill install failed: ' . $e->getMessage());
-			$report->skipChannel(channel: self::CHANNEL, reason: 'hermiq-install-failed');
+			$this->installFailed(error: $e, report: $report);
 		}//end try
 	}//end install()
+
+	/**
+	 * Log a failed hermiq skill install and report the channel as skipped.
+	 *
+	 * @param Throwable          $error  What the install threw.
+	 * @param ChannelApplyReport $report The report to write into.
+	 *
+	 * @return void
+	 */
+	private function installFailed(Throwable $error, ChannelApplyReport $report): void {
+		$this->logger->warning('Buildiq channel apply: hermiq skill install failed: ' . $error->getMessage());
+		$report->skipChannel(channel: self::CHANNEL, reason: 'hermiq-install-failed');
+	}//end installFailed()
 
 	/**
 	 * Hermiq's skill installer, or null after logging and reporting the
