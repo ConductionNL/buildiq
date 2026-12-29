@@ -161,10 +161,9 @@ class GitHubInstallFlow {
 		$name = (string)($this->request->getParam('name') ?? '');
 		$newSlug = (string)($this->request->getParam('slug') ?? '');
 		if ($name === '' || preg_match(self::SLUG_PATTERN, $newSlug) !== 1) {
-			return $this->error(
-				code: 'invalid_request',
-				status: Http::STATUS_BAD_REQUEST,
-				detail: 'name and kebab-case slug required'
+			return new JSONResponse(
+				data: ['error' => 'invalid_request', 'detail' => 'name and kebab-case slug required'],
+				statusCode: Http::STATUS_BAD_REQUEST
 			);
 		}
 
@@ -223,16 +222,12 @@ class GitHubInstallFlow {
 	 *
 	 * @param string $code The error code.
 	 * @param int $status The HTTP status code.
-	 * @param string|null $detail Optional detail message.
 	 *
 	 * @return JSONResponse
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
-	private function error(string $code, int $status, ?string $detail = null): JSONResponse {
-		$body = ['error' => $code];
-		if ($detail !== null) {
-			$body['detail'] = $detail;
-		}
-
-		return new JSONResponse(data: $body, statusCode: $status);
+	private function error(string $code, int $status): JSONResponse {
+		return new JSONResponse(data: ['error' => $code], statusCode: $status);
 	}//end error()
 }//end class

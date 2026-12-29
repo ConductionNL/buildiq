@@ -476,9 +476,7 @@ class AppChannelApplier implements AppChannelApplierInterface {
 
 		foreach (self::CONNECTOR_KINDS as $kind) {
 			$this->applyConnectorKind(
-				registerSlug: $registerSlug,
-				kind: $kind,
-				blobs: (array)($connectors[$kind] ?? []),
+				kind: ['name' => $kind, 'register' => $registerSlug, 'blobs' => (array)($connectors[$kind] ?? [])],
 				report: $report
 			);
 		}
@@ -504,25 +502,20 @@ class AppChannelApplier implements AppChannelApplierInterface {
 	 * Apply the connectors of one kind, up to the per-kind bound; the rest are
 	 * logged once per item and reported as truncated.
 	 *
-	 * @param string              $registerSlug The connector register's slug.
-	 * @param string              $kind         The connector kind, also its schema.
-	 * @param array<mixed, mixed> $blobs        The kind's connectors (name → blob).
-	 * @param ChannelApplyReport  $report       The report to write into.
+	 * @param array{name: string, register: string, blobs: array<mixed, mixed>} $kind   The connector kind (also its schema),
+	 *                                                                          the connector register's slug and the
+	 *                                                                          kind's connectors (name → blob).
+	 * @param ChannelApplyReport                                                $report The report to write into.
 	 *
 	 * @return void
 	 */
-	private function applyConnectorKind(string $registerSlug, string $kind, array $blobs, ChannelApplyReport $report): void {
-		$target = new ObjectFindTarget(register: $registerSlug, schema: $kind);
+	private function applyConnectorKind(array $kind, ChannelApplyReport $report): void {
+		$target  = new ObjectFindTarget(register: $kind['register'], schema: $kind['name']);
 		$applied = 0;
-		foreach ($blobs as $name => $blob) {
-			$item = $kind . '/' . (string)$name;
-
+		foreach ($kind['blobs'] as $name => $blob) {
+			$item = $kind['name'] . '/' . (string)$name;
 			if ($applied >= self::MAX_CONNECTORS_PER_KIND) {
-				$this->logTruncation(
-					channel: 'connectors/' . $kind,
-					declared: count($blobs),
-					bound: self::MAX_CONNECTORS_PER_KIND
-				);
+				$this->logTruncation(channel: 'connectors/' . $kind['name'], declared: count($kind['blobs']), bound: self::MAX_CONNECTORS_PER_KIND);
 				$report->recordTruncated(channel: 'connectors', item: $item);
 				continue;
 			}

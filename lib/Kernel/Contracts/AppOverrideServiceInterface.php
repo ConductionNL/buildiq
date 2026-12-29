@@ -24,6 +24,8 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Kernel\Contracts;
 
+use OCA\Buildiq\Kernel\Values\OverrideWriteContext;
+
 /**
  * Contract of AppOverrideService.
  *
@@ -181,16 +183,16 @@ interface AppOverrideServiceInterface {
 	 * (natural key), the keyed manifest delta (already shape-validated by the caller) and an optional
 	 * JSON-encoded provenance note of the diffed-against base.
 	 * @param string $updatedBy The UID of the saving user (provenance).
-	 * @param bool $systemContext When true, write with OR RBAC + multitenancy bypassed — used by the
-	 *                            migration repair step which runs as the Anonymous system user and so
-	 *                            cannot satisfy the Application schema's create:[admin] guard. The HTTP
-	 *                            shim leaves this false so the session user's RBAC applies.
+	 * @param OverrideWriteContext $context System writes bypass OR RBAC + multitenancy — used by the
+	 *                                      migration repair step which runs as the Anonymous system user and so
+	 *                                      cannot satisfy the Application schema's create:[admin] guard. The HTTP
+	 *                                      shim uses the session context so the session user's RBAC applies.
 	 *
 	 * @return array<string, mixed> A normalised summary: appId, updatedBy, updatedAt, applicationUuid.
 	 *
 	 * @spec openspec/specs/app-override-persistence/spec.md
 	 */
-	public function upsert(array $override, string $updatedBy, bool $systemContext = false): array;
+	public function upsert(array $override, string $updatedBy, OverrideWriteContext $context = OverrideWriteContext::Session): array;
 
 	/**
 	 * Create or update the caller's own user-scoped delta for a fleet app.

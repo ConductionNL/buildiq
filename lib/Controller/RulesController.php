@@ -48,7 +48,6 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\RuleEngineServiceInterface;
 use OCA\Buildiq\Service\CallerContext;
-use OCA\Buildiq\Kernel\Values\EvaluationMode;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\RuleStorage;
 use OCP\AppFramework\Controller;
@@ -175,23 +174,16 @@ class RulesController extends Controller {
 	 * @return array<string,mixed> The engine outcome.
 	 *
 	 * @throws Throwable When the engine fails; a 404 code means the RuleSet is missing.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEvaluationOptions::fromRequest() is a pure value factory.
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#9.1
 	 */
 	private function engineOutcome(string $ruleSetSlug, array $params): array {
-		$mode = match (true) {
-			($params['mode'] ?? null) === 'preview' => EvaluationMode::Preview,
-			(bool)($params['dryRun'] ?? false) === true => EvaluationMode::DryRun,
-			default => EvaluationMode::Live,
-		};
-
-		$version = null;
-		if (isset($params['version']) === true) {
-			$version = (string)$params['version'];
-		}
-
 		return $this->ruleEngine->evaluate(
 			ruleSetSlug: $ruleSetSlug,
 			payload: (array)($params['payload'] ?? []),
-			options: new RuleEvaluationOptions(version: $version, mode: $mode)
+			options: RuleEvaluationOptions::fromRequest(params: $params)
 		);
 	}//end engineOutcome()
 
