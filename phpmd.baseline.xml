@@ -65,7 +65,6 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ExportsController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/SetupController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/VersionPromotionController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/AppOverrideServiceInterface.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/ApplicationDeletionServiceInterface.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Values/RuleEvaluationOptions.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Kernel/Contracts/PermissionResolverInterface.php"/>
@@ -83,7 +82,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppCatalogue.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Service/AppOverrideService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/AppOverrideService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/AppOverrideService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/AppPackageImportService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/AppPackageImportService.php" method="readPackage"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/AppRepoSerializer.php"/>
