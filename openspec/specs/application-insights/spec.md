@@ -267,6 +267,8 @@ canonical storage-bytes aggregation is deferred (separate spec).
 
 #### Scenario: 7d window translates to 168 hours
 
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testSevenDayWindowReadsTheLast168Hours (phpunit)
+
 - **WHEN** the caller GETs the insights endpoint with `window=7d`
 - **THEN** `getDistinctActorCount` is called with `hours=168`
 - **AND** `countByRegisterAndWindow` is called with `hours=168`
@@ -292,6 +294,8 @@ match `getActionChartData`'s native granularity (no resampling in this spec).
 **ID:** REQ-OBAI-005
 
 #### Scenario: Activity payload reflects getActionChartData buckets
+
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testActivityListsTheChartBucketsAsTimestampsAndCounts (phpunit)
 
 - **GIVEN** `getActionChartData` returns three daily buckets for the 7d window
 - **WHEN** the caller GETs the insights endpoint with `window=7d`
