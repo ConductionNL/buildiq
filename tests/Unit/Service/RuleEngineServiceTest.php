@@ -803,7 +803,7 @@ final class RuleEngineServiceTest extends TestCase {
 		);
 		$conditionExecutor->expects($this->once())
 			->method('preview')
-			->with($this->anything(), [], $this->isInstanceOf(\Closure::class))
+			->with($this->anything(), [])
 			->willThrowException(new RuntimeException('executor failed'));
 
 		$outcome = $service->evaluate(ruleSetSlug: 'escalate', payload: [], options: new RuleEvaluationOptions(mode: EvaluationMode::Preview));

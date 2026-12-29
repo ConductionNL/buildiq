@@ -122,12 +122,7 @@ class AutomationApprovalTriggerListener implements IEventListener {
 	) {
 		$this->objects = new LazyObjectService(container: $container);
 		$this->runLogs = new LazyRunLog(container: $container, objects: $this->objects, logger: $logger, runLog: $runLog);
-		$this->opener  = new ApprovalSequenceOpener(
-			container: $container,
-			schemaMapper: $schemaMapper,
-			userSession: $userSession,
-			logger: $logger
-		);
+		$this->opener  = new ApprovalSequenceOpener(container: $container, schemaMapper: $schemaMapper, userSession: $userSession, logger: $logger);
 	}//end __construct()
 
 	/**
