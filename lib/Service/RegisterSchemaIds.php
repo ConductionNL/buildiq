@@ -52,6 +52,8 @@ class RegisterSchemaIds {
 	 * @param string $slug The register slug
 	 *
 	 * @return int The register id
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-24
 	 */
 	public function registerId(string $slug): int {
 		return $this->registerMapper->find($slug, _multitenancy: false)->getId();
@@ -63,6 +65,8 @@ class RegisterSchemaIds {
 	 * @param string $slug The schema slug
 	 *
 	 * @return int The schema id
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-24
 	 */
 	public function schemaId(string $slug): int {
 		return $this->schemaMapper->find($slug, _multitenancy: false)->getId();

@@ -47,33 +47,63 @@ class DecisionTableLinter {
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
 	 */
 	public function issues(array $table): array {
-		$rules = array_values(($table['rules'] ?? []));
-		$hitPolicy = (string)($table['hitPolicy'] ?? 'first');
-		$count = count($rules);
+		$conditions  = array_map(static fn (mixed $rule): array => (array)($rule['conditions'] ?? []), array_values(($table['rules'] ?? [])));
+		$overlapping = array_values(
+			array_filter(
+				self::pairs(count: count($conditions)),
+				fn (array $pair): bool => $this->rulesOverlap(a: $conditions[$pair[0]], b: $conditions[$pair[1]])
+			)
+		);
+		$shadowed = [];
+		if (in_array((string)($table['hitPolicy'] ?? 'first'), ['first', 'rule-order'], true) === true) {
+			$shadowed = array_filter($overlapping, fn (array $pair): bool => $this->subsumes(a: $conditions[$pair[0]], b: $conditions[$pair[1]]));
+		}
 
-		$overlaps = [];
-		$unreachable = [];
+		return self::report(overlapping: $overlapping, shadowed: $shadowed);
 
+	}//end issues()
+
+	/**
+	 * The overlap and unreachable messages for the overlapping and the shadowed rule pairs.
+	 *
+	 * @param array<int, array{0: int, 1: int}> $overlapping The pairs of rules that overlap.
+	 * @param array<int, array{0: int, 1: int}> $shadowed    The pairs whose later rule the earlier one shadows.
+	 *
+	 * @return array{overlaps:array<int,string>,unreachable:array<int,string>}
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+	 */
+	private static function report(array $overlapping, array $shadowed): array {
+		$unreachable = array_map(
+			static fn (array $pair): string => 'Rule ' . $pair[1] . ' is unreachable — shadowed by rule ' . $pair[0] . '.',
+			$shadowed
+		);
+
+		return [
+			'overlaps' => array_map(static fn (array $pair): string => 'Rules ' . $pair[0] . ' and ' . $pair[1] . ' overlap.', $overlapping),
+			'unreachable' => array_values(array_unique($unreachable)),
+		];
+	}//end report()
+
+	/**
+	 * Every pair of rule indexes, each earlier index with every later one, in order.
+	 *
+	 * @param int $count The number of rules.
+	 *
+	 * @return array<int, array{0: int, 1: int}> The pairs.
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+	 */
+	private static function pairs(int $count): array {
+		$pairs = [];
 		for ($i = 0; $i < $count; $i++) {
 			for ($j = ($i + 1); $j < $count; $j++) {
-				if ($this->rulesOverlap(a: ($rules[$i]['conditions'] ?? []), b: ($rules[$j]['conditions'] ?? [])) === true) {
-					$overlaps[] = 'Rules ' . $i . ' and ' . $j . ' overlap.';
-
-					if (in_array($hitPolicy, ['first', 'rule-order'], true) === true
-						&& $this->subsumes(a: ($rules[$i]['conditions'] ?? []), b: ($rules[$j]['conditions'] ?? [])) === true
-					) {
-						$unreachable[] = 'Rule ' . $j . ' is unreachable — shadowed by rule ' . $i . '.';
-					}
-				}
+				$pairs[] = [$i, $j];
 			}
 		}
 
-		return [
-			'overlaps' => $overlaps,
-			'unreachable' => array_values(array_unique($unreachable)),
-		];
-
-	}//end issues()
+		return $pairs;
+	}//end pairs()
 
 	/**
 	 * Structural overlap test between two condition sets.

@@ -208,6 +208,8 @@ class PermissionResolver implements PermissionResolverInterface {
 	 * @param AdminBypass $adminBypass Allowed lets an NC admin through regardless of ownership.
 	 *
 	 * @return bool True when the caller owns the user-scoped row (or is an admin under bypass).
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md
 	 */
 	#[\Override]
 	public function matchesUserScopeOwner(array $version, IUser $caller, AdminBypass $adminBypass = AdminBypass::Allowed): bool {

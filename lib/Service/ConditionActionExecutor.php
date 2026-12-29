@@ -47,6 +47,21 @@ use Throwable;
  *
  * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#4.1
  * @spec openspec/changes/archive/2026-07-23-automation-approval-steps/tasks.md#5.2
+ *
+ * @phpstan-type RunState array{
+ *     payload: array<string,mixed>,
+ *     dryRun: bool,
+ *     dispatcher: callable|null,
+ *     triggered: array<int,array<string,mixed>>,
+ *     errors: array<int,string>
+ * }
+ * @psalm-type RunState = array{
+ *     payload: array<string,mixed>,
+ *     dryRun: bool,
+ *     dispatcher: callable|null,
+ *     triggered: array<int,array<string,mixed>>,
+ *     errors: array<int,string>
+ * }
  */
 class ConditionActionExecutor implements ConditionActionExecutorInterface {
 
@@ -99,7 +114,7 @@ class ConditionActionExecutor implements ConditionActionExecutorInterface {
 	 */
 	#[\Override]
 	public function execute(array $rules, array $payload, ?callable $dispatcher = null): array {
-		return $this->evaluate(rules: $rules, payload: $payload, dryRun: false, dispatcher: $dispatcher);
+		return $this->evaluate(rules: $rules, run: ['payload' => $payload, 'dryRun' => false, 'dispatcher' => $dispatcher]);
 
 	}//end execute()
 
@@ -108,67 +123,90 @@ class ConditionActionExecutor implements ConditionActionExecutorInterface {
 	 *
 	 * @param array<int,array<string,mixed>> $rules The ConditionActionRule objects.
 	 * @param array<string,mixed> $payload The input payload.
-	 * @param callable|null $dispatcher Optional fn(string $type, array $params, array $payload): mixed.
 	 *
 	 * @return array{triggeredRules:array<int,array<string,mixed>>,result:array<string,mixed>,errors:array<int,string>}
 	 *
 	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#4.1
 	 */
 	#[\Override]
-	public function preview(array $rules, array $payload, ?callable $dispatcher = null): array {
-		return $this->evaluate(rules: $rules, payload: $payload, dryRun: true, dispatcher: $dispatcher);
+	public function preview(array $rules, array $payload): array {
+		return $this->evaluate(rules: $rules, run: ['payload' => $payload, 'dryRun' => true, 'dispatcher' => null]);
 
 	}//end preview()
 
 	/**
 	 * Order the rules, run each matching one and collect what fired.
 	 *
-	 * @param array<int,array<string,mixed>> $rules The ConditionActionRule objects.
-	 * @param array<string,mixed> $payload The input payload.
-	 * @param bool $dryRun When true, side-effecting actions are skipped.
-	 * @param callable|null $dispatcher Optional action dispatcher.
+	 * @param array<int,array<string,mixed>>                                              $rules The ConditionActionRule objects.
+	 * @param array{payload: array<string,mixed>, dryRun: bool, dispatcher: callable|null} $run   Payload, dry run, dispatcher.
 	 *
 	 * @return array{triggeredRules:array<int,array<string,mixed>>,result:array<string,mixed>,errors:array<int,string>}
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#4.1
 	 */
-	private function evaluate(array $rules, array $payload, bool $dryRun, ?callable $dispatcher): array {
-		$ordered = $this->sortRules(rules: $rules);
-
-		$triggered = [];
-		$errors = [];
-		$working = $payload;
-
-		foreach ($ordered as $rule) {
+	private function evaluate(array $rules, array $run): array {
+		$state = $run + ['triggered' => [], 'errors' => []];
+		foreach ($this->sortRules(rules: $rules) as $rule) {
 			if (($rule['active'] ?? true) === false) {
 				continue;
 			}
 
-			$match = $this->conditionMatch(rule: $rule, payload: $working);
-			if ($match['error'] !== null) {
-				$errors[] = $match['error'];
-				continue;
-			}
-
-			if ($match['matches'] === false) {
-				continue;
-			}
-
-			$outcome = $this->runActions(rule: $rule, payload: $working, dryRun: $dryRun, dispatcher: $dispatcher);
-			$working = $outcome['payload'];
-			$errors = array_merge($errors, $outcome['errors']);
-			$triggered[] = [
-				'id' => (string)($rule['name'] ?? ($rule['ruleSetId'] ?? 'rule')),
-				'name' => (string)($rule['name'] ?? ''),
-				'actions_executed' => $outcome['executed'],
-			];
-		}//end foreach
+			$state = $this->evaluateRule(rule: $rule, state: $state);
+		}
 
 		return [
-			'triggeredRules' => $triggered,
-			'result' => $working,
-			'errors' => $errors,
+			'triggeredRules' => $state['triggered'],
+			'result' => $state['payload'],
+			'errors' => $state['errors'],
 		];
 
 	}//end evaluate()
+
+	/**
+	 * Run one active rule when its condition holds, and fold what it did into the run so far.
+	 *
+	 * @param array<string,mixed> $rule  The rule.
+	 * @param RunState            $state The run so far.
+	 *
+	 * @return RunState The run after this rule.
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#4.1
+	 */
+	private function evaluateRule(array $rule, array $state): array {
+		$match = $this->conditionMatch(rule: $rule, payload: $state['payload']);
+		if ($match['error'] !== null) {
+			$state['errors'][] = $match['error'];
+			return $state;
+		}
+
+		if ($match['matches'] === false) {
+			return $state;
+		}
+
+		$outcome = $this->runActions(rule: $rule, payload: $state['payload'], dryRun: $state['dryRun'], dispatcher: $state['dispatcher']);
+		$state['payload'] = $outcome['payload'];
+		$state['errors'] = array_merge($state['errors'], $outcome['errors']);
+		$state['triggered'][] = self::triggered(rule: $rule, executed: $outcome['executed']);
+		return $state;
+	}//end evaluateRule()
+
+	/**
+	 * The entry a fired rule leaves in `triggeredRules`.
+	 *
+	 * @param array<string,mixed> $rule     The rule that fired.
+	 * @param array<int,string>   $executed The actions it ran.
+	 *
+	 * @return array{id: string, name: string, actions_executed: array<int,string>}
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#4.1
+	 */
+	private static function triggered(array $rule, array $executed): array {
+		return [
+			'id' => (string)($rule['name'] ?? ($rule['ruleSetId'] ?? 'rule')),
+			'name' => (string)($rule['name'] ?? ''),
+			'actions_executed' => $executed,
+		];
+	}//end triggered()
 
 	/**
 	 * Whether a rule's condition holds on the payload; a condition that cannot be evaluated is an error.

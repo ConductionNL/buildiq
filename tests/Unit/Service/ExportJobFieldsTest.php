@@ -27,6 +27,7 @@ use OCA\Buildiq\Service\ExportJobFields;
 use OCA\Buildiq\Service\ExportRequestSanitiser;
 use OCA\Buildiq\Service\MobileProjectWriter;
 use OCA\Buildiq\Support\UuidV4;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -124,7 +125,7 @@ final class ExportJobFieldsTest extends TestCase {
 	 * @return void
 	 */
 	public function testSaveOptionsCarryTargetAndUuid(): void {
-		$options = (new ExportJobFields())->saveOptions(uuid: 'job-1', register: 'buildiq', schema: 'export-job');
+		$options = (new ExportJobFields())->saveOptions(uuid: 'job-1', target: new ObjectFindTarget(register: 'buildiq', schema: 'export-job'));
 
 		self::assertSame('job-1', $options->uuid);
 		self::assertSame('buildiq', $options->target->register);

@@ -48,6 +48,8 @@ final class GitHubRequestParams {
 	 * The `q` search parameter, or null when it is not a string.
 	 *
 	 * @return string|null The search query.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
 	public function searchQuery(): ?string {
 		$query = $this->request->getParam('q');
@@ -62,6 +64,8 @@ final class GitHubRequestParams {
 	 * The optional `credentialId` parameter (broker upgrade), or null when absent or empty.
 	 *
 	 * @return string|null The credential UUID.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
 	public function credentialId(): ?string {
 		$credentialId = $this->request->getParam('credentialId');
