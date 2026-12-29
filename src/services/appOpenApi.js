@@ -200,7 +200,10 @@ function addBinding(built, { binding, document, own }) {
 	addSecurity(built, document)
 
 	// The schemas the kept calls use, and the schemas those use, from this register's document only.
-	addReferencedSchemas(built.components, { available: document.components?.schemas || {}, own })
+	addReferencedSchemas(built.components, {
+		available: document.components?.schemas || {},
+		own,
+	})
 }
 
 /**
@@ -235,9 +238,13 @@ function openApiDocument(built, { appName, version, apiBase }) {
 		info: { title: text(appName), version: text(version) },
 		servers: [{ url: text(apiBase) }],
 		paths: built.paths,
-		components: Object.keys(built.securitySchemes).length > 0
-			? { schemas: built.components, securitySchemes: built.securitySchemes }
-			: { schemas: built.components },
+		components:
+			Object.keys(built.securitySchemes).length > 0
+				? {
+						schemas: built.components,
+						securitySchemes: built.securitySchemes,
+					}
+				: { schemas: built.components },
 	}
 	if (built.security !== null) {
 		document.security = built.security
@@ -259,10 +266,18 @@ function openApiDocument(built, { appName, version, apiBase }) {
  * @spec openspec/specs/app-api-docs/spec.md#requirement-an-app-has-an-api-tab-per-version-req-bqad-001
  */
 export function buildAppOpenApi({ manifest, documents, appName, version, apiBase }) {
-	const built = { paths: {}, components: {}, securitySchemes: {}, security: null, schemas: [] }
+	const built = {
+		paths: {},
+		components: {},
+		securitySchemes: {},
+		security: null,
+		schemas: [],
+	}
 	for (const binding of boundSchemas(manifest)) {
 		const document = documents?.[binding.register]
-		const own = document ? pathsOf(document, binding.register, binding.schema) : {}
+		const own = document
+			? pathsOf(document, binding.register, binding.schema)
+			: {}
 		addBinding(built, { binding, document, own })
 	}
 

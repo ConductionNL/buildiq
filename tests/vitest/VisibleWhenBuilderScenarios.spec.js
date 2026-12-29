@@ -29,7 +29,9 @@ const SIBLINGS = ['wantsContact', 'name']
  * @return {object} The wrapper.
  */
 function mountBuilder(modelValue = null) {
-	return mount(VisibleWhenBuilder, { props: { modelValue, fieldOptions: SIBLINGS } })
+	return mount(VisibleWhenBuilder, {
+		props: { modelValue, fieldOptions: SIBLINGS },
+	})
 }
 
 /**
@@ -46,25 +48,36 @@ function lastEmit(wrapper) {
 describe('VisibleWhenBuilder: authoring a condition with the field, op and value pickers', () => {
 	it('lists only the sibling fields it is given as the field picker', () => {
 		const wrapper = mountBuilder()
-		const options = wrapper.find('select[aria-label="Condition field"]').findAll('option').map((o) => o.text())
+		const options = wrapper
+			.find('select[aria-label="Condition field"]')
+			.findAll('option')
+			.map((o) => o.text())
 
 		expect(options).toEqual(['No condition', 'wantsContact', 'name'])
 	})
 
 	it('writes the picked field with a boolean true value and no op when the op stays eq', async () => {
 		const wrapper = mountBuilder()
-		await wrapper.find('select[aria-label="Condition field"]').setValue('wantsContact')
+		await wrapper
+			.find('select[aria-label="Condition field"]')
+			.setValue('wantsContact')
 		expect(lastEmit(wrapper)).toEqual({ field: 'wantsContact', value: '' })
 
 		await wrapper.setProps({ modelValue: lastEmit(wrapper) })
 		await wrapper.find('input[aria-label="Condition value"]').setValue('true')
 
-		expect(lastEmit(wrapper)).toStrictEqual({ field: 'wantsContact', value: true })
+		expect(lastEmit(wrapper)).toStrictEqual({
+			field: 'wantsContact',
+			value: true,
+		})
 	})
 
 	it('offers exactly the six comparison ops once a field is picked', () => {
 		const wrapper = mountBuilder({ field: 'wantsContact', value: true })
-		const ops = wrapper.find('select[aria-label="Condition operator"]').findAll('option').map((o) => o.text())
+		const ops = wrapper
+			.find('select[aria-label="Condition operator"]')
+			.findAll('option')
+			.map((o) => o.text())
 
 		expect(ops).toEqual(['eq', 'neq', 'gt', 'gte', 'lt', 'lte'])
 	})
@@ -77,12 +90,18 @@ describe('VisibleWhenBuilder: an ordering op coerces the value to a number', () 
 		await wrapper.setProps({ modelValue: lastEmit(wrapper) })
 		await wrapper.find('input[aria-label="Condition value"]').setValue('3')
 
-		expect(lastEmit(wrapper)).toStrictEqual({ field: 'name', op: 'gt', value: 3 })
+		expect(lastEmit(wrapper)).toStrictEqual({
+			field: 'name',
+			op: 'gt',
+			value: 3,
+		})
 	})
 
 	it('keeps a non-numeric value as text', async () => {
 		const wrapper = mountBuilder({ field: 'name', value: '' })
-		await wrapper.find('input[aria-label="Condition value"]').setValue('3 apples')
+		await wrapper
+			.find('input[aria-label="Condition value"]')
+			.setValue('3 apples')
 
 		expect(lastEmit(wrapper)).toStrictEqual({ field: 'name', value: '3 apples' })
 	})
@@ -108,12 +127,17 @@ describe('VisibleWhenBuilder: advanced endpoint or source conditions pass throug
 	it.each([
 		['endpoint', { endpoint: '/apps/x/api/check', field: 'wantsContact' }],
 		['source', { source: 'user.groups', value: 'staff' }],
-	])('shows a read-only summary for a %s condition and writes nothing', (_mode, condition) => {
-		const wrapper = mountBuilder(condition)
+	])(
+		'shows a read-only summary for a %s condition and writes nothing',
+		(_mode, condition) => {
+			const wrapper = mountBuilder(condition)
 
-		expect(wrapper.find('.visible-when-builder__advanced').exists()).toBe(true)
-		expect(wrapper.find('select').exists()).toBe(false)
-		expect(wrapper.find('input').exists()).toBe(false)
-		expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-	})
+			expect(wrapper.find('.visible-when-builder__advanced').exists()).toBe(
+				true,
+			)
+			expect(wrapper.find('select').exists()).toBe(false)
+			expect(wrapper.find('input').exists()).toBe(false)
+			expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+		},
+	)
 })

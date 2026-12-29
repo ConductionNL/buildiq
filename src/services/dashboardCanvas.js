@@ -114,7 +114,10 @@ function placeWidget(widget, context) {
 	if (!def) {
 		return {}
 	}
-	return { def, item: { id: context.nextLayoutId++, widgetId: def.id, ...geometry } }
+	return {
+		def,
+		item: { id: context.nextLayoutId++, widgetId: def.id, ...geometry },
+	}
 }
 
 /**
@@ -127,9 +130,15 @@ function placeWidget(widget, context) {
 function placeCanvasWidgets(canvasWidgets, { defs, layout }) {
 	const context = {
 		defs,
-		byCanvasId: new Map(layout.map((item, index) => [canvasIdOf(item, index), item])),
+		byCanvasId: new Map(
+			layout.map((item, index) => [canvasIdOf(item, index), item]),
+		),
 		usedDefIds: new Set(defs.map((def) => def && def.id)),
-		nextLayoutId: layout.reduce((max, item) => Math.max(max, Number(item && item.id) || 0), 0) + 1,
+		nextLayoutId:
+			layout.reduce(
+				(max, item) => Math.max(max, Number(item && item.id) || 0),
+				0,
+			) + 1,
 	}
 	const placed = canvasWidgets.map((widget) => placeWidget(widget, context))
 	return {

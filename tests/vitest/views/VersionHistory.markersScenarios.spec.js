@@ -30,8 +30,20 @@ vi.mock('@nextcloud/router', async (importOriginal) => ({
 import VersionHistory from '../../../src/views/VersionHistory.vue'
 
 const ROWS = [
-	{ id: 'v1', slug: 'production', application: 'app-1', semver: '1.0.0', status: 'published' },
-	{ id: 'v2', slug: 'draft-2', application: 'app-1', semver: '1.1.0', status: 'draft' },
+	{
+		id: 'v1',
+		slug: 'production',
+		application: 'app-1',
+		semver: '1.0.0',
+		status: 'published',
+	},
+	{
+		id: 'v2',
+		slug: 'draft-2',
+		application: 'app-1',
+		semver: '1.1.0',
+		status: 'draft',
+	},
 ]
 
 /** A router link that keeps the location it was given as a data attribute. */
@@ -73,8 +85,12 @@ describe('version-lifecycle-ui: version list scenarios', () => {
 	it('Edit on draft-2 opens the designer with the version param', async () => {
 		const wrapper = await listFor({ canEdit: true, canRelease: false })
 
-		const targets = wrapper.findAll('a.rl').map((a) => JSON.parse(a.attributes('data-to')))
-		const draft = targets.find((to) => to.query && to.query._version === 'draft-2')
+		const targets = wrapper
+			.findAll('a.rl')
+			.map((a) => JSON.parse(a.attributes('data-to')))
+		const draft = targets.find(
+			(to) => to.query && to.query._version === 'draft-2',
+		)
 
 		expect(draft).toBeDefined()
 		expect(draft.params).toEqual({ slug: 'permits' })
@@ -86,7 +102,9 @@ describe('version-lifecycle-ui: version list scenarios', () => {
 		const wrapper = await listFor({ canEdit: false, canRelease: false })
 
 		expect(wrapper.findAll('a.rl')).toHaveLength(0)
-		expect(wrapper.findAll('button').filter((b) => b.text() === 'Edit')).toHaveLength(0)
+		expect(
+			wrapper.findAll('button').filter((b) => b.text() === 'Edit'),
+		).toHaveLength(0)
 	})
 
 	it('marks only the production row as Production', async () => {
@@ -103,7 +121,9 @@ describe('version-lifecycle-ui: version list scenarios', () => {
 		axiosMock.post.mockRejectedValue(new Error('release refused'))
 		const wrapper = await listFor({ canEdit: true, canRelease: true })
 
-		const release = wrapper.findAll('button').filter((b) => b.text() === 'Release')
+		const release = wrapper
+			.findAll('button')
+			.filter((b) => b.text() === 'Release')
 		expect(release).toHaveLength(1)
 		await release[0].trigger('click')
 		await vi.waitFor(() => expect(dialogs.showError).toHaveBeenCalledTimes(1))

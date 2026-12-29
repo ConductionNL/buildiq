@@ -294,7 +294,18 @@ export function useCopilot() {
 	}
 
 	return {
-		state, health, isAvailable, plan, manifestErrors, errorMessage, errorDetail, executeResult, canApprove,
-		checkHealth, generatePlan, approve, discard,
+		state,
+		health,
+		isAvailable,
+		plan,
+		manifestErrors,
+		errorMessage,
+		errorDetail,
+		executeResult,
+		canApprove,
+		checkHealth,
+		generatePlan,
+		approve,
+		discard,
 	}
 }

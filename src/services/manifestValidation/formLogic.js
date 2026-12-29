@@ -604,10 +604,12 @@ function smartPasteErrors(config, ctx) {
 	return [
 		...shapeErrors,
 		...smartPasteEnabledErrors(config, { keys, path }),
-		...keys.flatMap((key, index) => smartPasteFieldErrors(key, {
-			path: `${path}/fields/${index}`,
-			fieldList: ctx.fieldList,
-		})),
+		...keys.flatMap((key, index) =>
+			smartPasteFieldErrors(key, {
+				path: `${path}/fields/${index}`,
+				fieldList: ctx.fieldList,
+			}),
+		),
 	]
 }
 
