@@ -340,7 +340,7 @@ final class AiStepNodesTest extends TestCase {
 
 		$this->assertSame(['step-2', 'step-2-write'], [$nodes[0]['id'], $nodes[1]['id']]);
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('not on "schedule"');
 		self::nodes()->stepNodes(action: self::classify(), index: 0, triggerType: 'schedule');
 	}//end testStepNodesRefuseATriggerTheStepCannotRunOn()
