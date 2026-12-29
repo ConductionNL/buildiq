@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\ScriptStepNodes;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -31,7 +31,7 @@ use PHPUnit\Framework\TestCase;
  * A script step becomes one code node named by the catalogue, or is refused.
  */
 #[CoversClass(ScriptStepNodes::class)]
-#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 final class ScriptStepNodesTest extends TestCase {
 
 	/**
@@ -70,7 +70,7 @@ final class ScriptStepNodesTest extends TestCase {
 	 * @return void
 	 */
 	public function testRefusesWithoutTheCatalogueEntry(): void {
-		$this->expectException(exception: UnsupportedAutomationCombinationException::class);
+		$this->expectException(exception: UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(message: 'flow-code-runner');
 		(new ScriptStepNodes(catalogueEntry: null))->build(action: ['code' => 'return items;'], index: 0);
 	}//end testRefusesWithoutTheCatalogueEntry()
@@ -81,7 +81,7 @@ final class ScriptStepNodesTest extends TestCase {
 	 * @return void
 	 */
 	public function testRefusesATimeoutThatIsNoWholeNumber(): void {
-		$this->expectException(exception: UnsupportedAutomationCombinationException::class);
+		$this->expectException(exception: UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(message: '1 to 30 seconds');
 		$nodes = new ScriptStepNodes(catalogueEntry: ['id' => 'openregister.code']);
 		$nodes->build(action: ['code' => 'return items;', 'timeoutSeconds' => '10'], index: 0);

@@ -89,13 +89,13 @@ class FormLibraryController extends Controller {
 			return $this->error(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$query = GitHubRequestParams::searchQuery(request: $this->request);
+		$query = (new GitHubRequestParams(request: $this->request))->searchQuery();
 
 		try {
 			$result = $this->formCatalog->searchForms(
 				query: $query,
 				actingUserId: $user->getUID(),
-				credentialId: GitHubRequestParams::credentialId(request: $this->request)
+				credentialId: (new GitHubRequestParams(request: $this->request))->credentialId()
 			);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq shop: GitHub form search failed: ' . $e->getMessage());

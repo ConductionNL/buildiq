@@ -196,17 +196,32 @@ export function missingFor(action) {
 	if (!action || !action.id || !action.label) {
 		return 'An action needs an id and a label.'
 	}
-	if (action.type === 'run-node' && (!action.flowId || !action.nodeId)) {
-		return 'Pick the flow and the node to start.'
+	return missingForType(action)
+}
+
+/**
+ * The fields each action type needs, and the message when one is missing.
+ *
+ * @type {Object<string, {fields: Array<string>, message: string}>}
+ */
+const TYPE_NEEDS = {
+	'run-node': { fields: ['flowId', 'nodeId'], message: 'Pick the flow and the node to start.' },
+	'open-form': { fields: ['schema'], message: 'Pick the schema the form creates.' },
+	'open-page': { fields: ['target'], message: 'Pick where the button goes.' },
+	navigate: { fields: ['target'], message: 'Pick where the button goes.' },
+}
+
+/**
+ * What the action's own type still needs, as a short message, or ''.
+ *
+ * @param {object} action - The action.
+ * @return {string}
+ * @spec openspec/specs/page-action-authoring/spec.md#requirement-the-action-editor-authors-typed-actions-req-bqab-001
+ */
+function missingForType(action) {
+	const need = TYPE_NEEDS[action.type]
+	if (!need || need.fields.every((field) => action[field])) {
+		return ''
 	}
-	if (action.type === 'open-form' && !action.schema) {
-		return 'Pick the schema the form creates.'
-	}
-	if (
-		(action.type === 'open-page' || action.type === 'navigate')
-		&& !action.target
-	) {
-		return 'Pick where the button goes.'
-	}
-	return ''
+	return need.message
 }

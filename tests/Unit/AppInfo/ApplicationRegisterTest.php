@@ -48,11 +48,16 @@ use ReflectionNamedType;
 #[UsesClass(\OCA\Buildiq\Integration\IntegrationRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Lifecycle\LifecycleRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Listener\ListenerRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Listener\ObjectGuardListenerRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Listener\ApprovalListenerRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Listener\DocumentListenerRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Listener\ViewListenerRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Mcp\McpRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Middleware\MiddlewareRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Repair\RepairRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Service\ContractBindings::class)]
 #[UsesClass(\OCA\Buildiq\Service\ServiceRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Service\NavigationAndWidgetBooter::class)]
 #[UsesClass(\OCA\Buildiq\Settings\SettingsRegistrar::class)]
 class ApplicationRegisterTest extends TestCase {
 	private const FIXTURE = __DIR__ . '/fixtures/application-register.golden.json';

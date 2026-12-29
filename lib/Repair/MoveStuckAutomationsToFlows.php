@@ -34,7 +34,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Repair;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Service\Automation\AutomationRecords;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -224,7 +224,7 @@ class MoveStuckAutomationsToFlows implements IRepairStep {
 			$automation['provenance'] = $this->compiler->apply(automation: $automation, plan: $plan, priorProvenance: []);
 			unset($automation['disabledReason']);
 			return [$automation, 'moved'];
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			return [self::disabled(automation: $automation, reason: $e->getMessage()), 'disabled'];
 		} catch (Throwable $e) {
 			$this->logger->warning('MoveStuckAutomationsToFlows: could not recompile "' . self::uuidOf(automation: $automation) . '": ' . $e->getMessage());

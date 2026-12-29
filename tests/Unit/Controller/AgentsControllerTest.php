@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\AgentsController;
+use OCA\Buildiq\Service\AgentRunReader;
 use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -126,10 +127,12 @@ class AgentsControllerTest extends TestCase {
 		$this->controller = new AgentsController(
 			request: $this->request,
 			logger: $this->createMock(LoggerInterface::class),
-			store: new RegisterStore(
-				objectService: $this->objectService,
-				registerMapper: $this->registerMapper,
-				schemaMapper: $this->schemaMapper
+			reader: new AgentRunReader(
+				store: new RegisterStore(
+					objectService: $this->objectService,
+					registerMapper: $this->registerMapper,
+					schemaMapper: $this->schemaMapper
+				)
 			),
 			caller: new CallerContext(
 				userSession: $this->userSession,
@@ -318,10 +321,12 @@ class AgentsControllerTest extends TestCase {
 		$this->controller = new AgentsController(
 			request: $this->request,
 			logger: $this->createMock(LoggerInterface::class),
-			store: new RegisterStore(
-				objectService: $this->objectService,
-				registerMapper: $this->registerMapper,
-				schemaMapper: $this->schemaMapper
+			reader: new AgentRunReader(
+				store: new RegisterStore(
+					objectService: $this->objectService,
+					registerMapper: $this->registerMapper,
+					schemaMapper: $this->schemaMapper
+				)
 			),
 			caller: new CallerContext(
 				userSession: $this->userSession,
@@ -354,10 +359,12 @@ class AgentsControllerTest extends TestCase {
 		$this->controller = new AgentsController(
 			request: $this->request,
 			logger: $this->createMock(type: LoggerInterface::class),
-			store: new RegisterStore(
-				objectService: $this->objectService,
-				registerMapper: $this->registerMapper,
-				schemaMapper: $this->schemaMapper
+			reader: new AgentRunReader(
+				store: new RegisterStore(
+					objectService: $this->objectService,
+					registerMapper: $this->registerMapper,
+					schemaMapper: $this->schemaMapper
+				)
 			),
 			caller: new CallerContext(
 				userSession: $this->userSession,

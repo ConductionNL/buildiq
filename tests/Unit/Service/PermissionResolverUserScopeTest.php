@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\AdminBypass;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCP\IGroupManager;
 use OCP\IUser;
@@ -136,7 +137,7 @@ class PermissionResolverUserScopeTest extends TestCase {
 		$result = $this->resolver->matchesUserScopeOwner(
 			version: ['scope' => 'user', 'owner' => 'alice'],
 			caller: $caller,
-			allowAdminBypass: false
+			adminBypass: AdminBypass::Denied
 		);
 		self::assertFalse(condition: $result);
 	}//end testAdminDeniedWhenBypassDisabled()

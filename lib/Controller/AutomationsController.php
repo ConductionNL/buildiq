@@ -76,7 +76,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Controller;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
@@ -381,7 +381,7 @@ class AutomationsController extends Controller {
 				$startedAt = microtime(true);
 
 				try {
-					$outcome = $this->conditionExecutor->execute([$rule], $payload, true, null);
+					$outcome = $this->conditionExecutor->preview([$rule], $payload);
 				} catch (Throwable $e) {
 					$this->logger->error('Buildiq: automation dry-run failed for ' . $uuid . ': ' . $e->getMessage());
 					return $this->error(code: 'dry_run_failed', detail: 'Dry-run evaluation failed', status: Http::STATUS_UNPROCESSABLE_ENTITY);
@@ -725,7 +725,7 @@ class AutomationsController extends Controller {
 		try {
 			$plan = $this->compiler->compile(automation: $automation);
 			$provenance = $this->compiler->apply(automation: $automation, plan: $plan, priorProvenance: $priorProvenance);
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			return $this->error(code: $e->getErrorCode(), detail: $e->getMessage(), status: Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
 
@@ -761,10 +761,10 @@ class AutomationsController extends Controller {
 
 		$productionVersion = ($application['productionVersion'] ?? null);
 		if (is_array($productionVersion) === true) {
-			$productionUuid = (string)($productionVersion['id'] ?? $productionVersion['uuid'] ?? '');
-		} else {
-			$productionUuid = (string)($productionVersion ?? '');
+			$productionVersion = ($productionVersion['id'] ?? $productionVersion['uuid'] ?? '');
 		}
+
+		$productionUuid = (string)($productionVersion ?? '');
 
 		// $versionUuid is non-empty here, so an equal $productionUuid is too.
 		return $productionUuid === $versionUuid;

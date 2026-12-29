@@ -32,7 +32,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCP\App\IAppManager;
 use OCP\IUserSession;
 
@@ -155,13 +155,13 @@ class InboundTriggerDeclarations {
 	 *
 	 * @return string
 	 *
-	 * @throws UnsupportedAutomationCombinationException When either slug is missing.
+	 * @throws UnsupportedAutomationShapeException When either slug is missing.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-email-and-webhook-triggers/specs/automation-inbound-triggers/spec.md#requirement-a-webhook-starts-the-automations-flow-req-bqtr-003
 	 */
 	public static function endpointPath(string $appSlug, string $automationSlug): string {
 		if ($appSlug === '' || $automationSlug === '') {
-			throw new UnsupportedAutomationCombinationException(message: self::NO_ADDRESS_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::NO_ADDRESS_REFUSAL);
 		}
 
 		return 'buildiq/' . $appSlug . '/' . $automationSlug;
@@ -174,18 +174,18 @@ class InboundTriggerDeclarations {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException When a setting is missing or not supported.
+	 * @throws UnsupportedAutomationShapeException When a setting is missing or not supported.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-email-and-webhook-triggers/specs/automation-inbound-triggers/spec.md#requirement-the-composer-offers-email-and-webhook-triggers-req-bqtr-001
 	 */
 	public static function check(array $trigger): void {
 		$type = (string)($trigger['type'] ?? '');
 		if ($type === self::EMAIL && trim((string)($trigger['source'] ?? '')) === '') {
-			throw new UnsupportedAutomationCombinationException(message: self::NO_MAILBOX_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::NO_MAILBOX_REFUSAL);
 		}
 
 		if ($type === self::WEBHOOK && isset(self::AUTHORIZATIONS[(string)($trigger['authorization'] ?? 'api-key')]) === false) {
-			throw new UnsupportedAutomationCombinationException(message: self::AUTHORIZATION_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::AUTHORIZATION_REFUSAL);
 		}
 	}//end check()
 
@@ -201,7 +201,7 @@ class InboundTriggerDeclarations {
 	 *
 	 * @return array<string, string> The new `inbound` provenance: schema slug => uuid; [] when not inbound.
 	 *
-	 * @throws UnsupportedAutomationCombinationException When integriq is absent or refuses a write (fail closed).
+	 * @throws UnsupportedAutomationShapeException When integriq is absent or refuses a write (fail closed).
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-email-and-webhook-triggers/specs/automation-inbound-triggers/spec.md#requirement-mail-starts-the-automations-flow-req-bqtr-002
 	 */
@@ -236,7 +236,7 @@ class InboundTriggerDeclarations {
 	 *
 	 * @return array<string, string> Schema slug => uuid.
 	 *
-	 * @throws UnsupportedAutomationCombinationException When integriq refuses a write (fail closed).
+	 * @throws UnsupportedAutomationShapeException When integriq refuses a write (fail closed).
 	 */
 	private function applyWebhook(array $automation, array $applied): array {
 		$prior = (array)$applied['prior'];
@@ -307,17 +307,17 @@ class InboundTriggerDeclarations {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the trigger cannot be applied.
+	 * @throws UnsupportedAutomationShapeException When the trigger cannot be applied.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-email-and-webhook-triggers/specs/automation-inbound-triggers/spec.md#requirement-the-composer-offers-email-and-webhook-triggers-req-bqtr-001
 	 */
 	public function assertReady(array $trigger): void {
 		if ($this->appManager->isEnabledForUser('integriq') === false) {
-			throw new UnsupportedAutomationCombinationException(message: self::NO_INTEGRIQ_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::NO_INTEGRIQ_REFUSAL);
 		}
 
 		if ($this->store->available() === false) {
-			throw new UnsupportedAutomationCombinationException(message: IntegriqObjectStore::UNAVAILABLE_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: IntegriqObjectStore::UNAVAILABLE_REFUSAL);
 		}
 
 		self::check(trigger: $trigger);
@@ -448,13 +448,13 @@ class InboundTriggerDeclarations {
 	 *
 	 * @return string
 	 *
-	 * @throws UnsupportedAutomationCombinationException Without a signed-in maker: a run
+	 * @throws UnsupportedAutomationShapeException Without a signed-in maker: a run
 	 *                                                  must never act as nobody.
 	 */
 	private function makerId(): string {
 		$user = $this->userSession->getUser();
 		if ($user === null || $user->getUID() === '') {
-			throw new UnsupportedAutomationCombinationException(message: self::NO_MAKER_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::NO_MAKER_REFUSAL);
 		}
 
 		return $user->getUID();
