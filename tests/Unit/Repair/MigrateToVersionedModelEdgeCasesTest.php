@@ -49,6 +49,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 #[CoversClass(\OCA\Buildiq\Repair\MigrateToVersionedModel::class)]
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 #[UsesClass(\OCA\Buildiq\Repair\SchemaRowReader::class)]
+#[UsesClass(\OCA\Buildiq\Repair\ApplicationDropper::class)]
 class MigrateToVersionedModelEdgeCasesTest extends TestCase {
 	/**
 	 * Mock logger.

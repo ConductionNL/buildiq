@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AutomationFlowBackend;
 use OCA\Buildiq\Service\Automation\InboundTriggerDeclarations;
 use OCA\Buildiq\Service\AutomationCompilerService;
@@ -47,7 +47,7 @@ use RuntimeException;
  * Tests for the rule-set / approval-chain / inbound / status paths of {@see AutomationCompilerService}.
  */
 #[CoversClass(AutomationCompilerService::class)]
-#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AiStepNodes::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AutomationFlowBuilder::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\CompileInput::class)]
@@ -637,7 +637,7 @@ final class AutomationCompilerServiceRulesAndChainsCoverageTest extends TestCase
 	 * @return void
 	 */
 	public function testCompileRefusesAnUnknownTrigger(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('Unknown or unsupported trigger type "object-archived".');
 
 		$this->compiler()->compile([

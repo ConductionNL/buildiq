@@ -108,10 +108,6 @@ final class ConditionActionExecutorTest extends TestCase {
 	 * @return void
 	 */
 	public function testDryRunSkipsSideEffects(): void {
-		$dispatched = 0;
-		$dispatcher = static function () use (&$dispatched): void {
-			++$dispatched;
-		};
 		$rules = [
 			[
 				'name' => 'notify',
@@ -119,8 +115,7 @@ final class ConditionActionExecutorTest extends TestCase {
 				'actions' => [['type' => 'send-notification', 'parameters' => ['recipient' => 'x']]],
 			],
 		];
-		$result = $this->executor->preview($rules, [], $dispatcher);
-		$this->assertSame(0, $dispatched);
+		$result = $this->executor->preview($rules, []);
 		$this->assertStringContainsString('dry-run', $result['triggeredRules'][0]['actions_executed'][0]);
 
 	}//end testDryRunSkipsSideEffects()

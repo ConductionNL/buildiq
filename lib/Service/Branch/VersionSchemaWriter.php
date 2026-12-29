@@ -120,6 +120,8 @@ class VersionSchemaWriter {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-maker-merges-a-branch-and-picks-a-side-per-conflict-req-bqgb-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) VersionState is a pure naming helper with no collaborators.
 	 */
 	public function write(array $version, array $schemas): void {
 		$registerSlug = (string)($version['register'] ?? '');

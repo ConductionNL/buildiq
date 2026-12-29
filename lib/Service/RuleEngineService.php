@@ -40,9 +40,6 @@ namespace OCA\Buildiq\Service;
 use OCA\Buildiq\Kernel\Contracts\RuleEngineServiceInterface;
 use OCA\Buildiq\Kernel\Values\EvaluationMode;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -65,19 +62,6 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * nesting is shallow, so 10 is generous.
 	 */
 	private const MAX_CALL_DEPTH = 10;
-
-	/**
-	 * Maximum recursion depth of {@see maskPii()} (defence-in-depth against a
-	 * deeply-nested payload; primary bound is the controller's payload cap).
-	 */
-	private const MAX_MASK_DEPTH = 64;
-
-	/**
-	 * Fields masked in RuleExecutionLog input when masking is enabled.
-	 *
-	 * @var array<int,string>
-	 */
-	private const PII_FIELDS = ['bsn', 'ssn', 'email', 'phone', 'iban'];
 
 	/**
 	 * Current `call-rule-set` chain depth (re-entry guard, harden-xss-dos-csrf).
@@ -125,7 +109,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectServiceInterface $objectService OpenRegister object service.
+	 * @param RuleExecutionLogWriter $logWriter Writes the RuleExecutionLog audit record of a run.
 	 * @param RuleEvaluators $evaluators The decision table evaluator, condition executor, action dispatcher and rule cache.
 	 * @param IUserSession $userSession Current user session.
 	 * @param LoggerInterface $logger PSR logger.
@@ -138,7 +122,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-007-per-tenant-isolation-and-multitenancy
 	 */
 	public function __construct(
-		private readonly ObjectServiceInterface $objectService,
+		private readonly RuleExecutionLogWriter $logWriter,
 		RuleEvaluators $evaluators,
 		private readonly IUserSession $userSession,
 		private readonly LoggerInterface $logger,
@@ -425,7 +409,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 		$outcome = EvaluationTimeBudget::outcome(answer: $answer, startedAt: $evaluation->startedAt);
 
 		if ($evaluation->options->preview === false) {
-			$this->persistLog(run: $this->runRecord(evaluation: $evaluation, bundle: $bundle), outcome: $outcome);
+			$this->logWriter->persist(run: $this->runRecord(evaluation: $evaluation, bundle: $bundle), outcome: $outcome);
 		}
 
 		if ($evaluation->options->dryRun === false) {
@@ -511,9 +495,8 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	/**
 	 * Execute the condition-action rules of a RuleSet.
 	 *
-	 * Pass the wired dispatcher (spec REQ-AUTD-010) — the executor itself
-	 * suppresses dispatch when dry-run is set, so it is always safe to hand the
-	 * real dispatcher through here.
+	 * A live run gets the wired dispatcher (spec REQ-AUTD-010); a dry run is a
+	 * preview, which dispatches nothing and so takes no dispatcher.
 	 *
 	 * @param array<int,mixed>  $rules      The condition-action rules.
 	 * @param RuleSetEvaluation $evaluation The rule set, payload, options and start time.
@@ -525,7 +508,7 @@ class RuleEngineService implements RuleEngineServiceInterface {
 	private function runConditionRules(array $rules, RuleSetEvaluation $evaluation): array {
 		$dispatcher = EvaluationTimeBudget::dispatcher(dispatcher: $this->actionDispatcher, startedAt: $evaluation->startedAt);
 		$outcome = match ($evaluation->options->dryRun) {
-			true    => $this->conditionExecutor->preview($rules, $evaluation->payload, $dispatcher),
+			true    => $this->conditionExecutor->preview($rules, $evaluation->payload),
 			default => $this->conditionExecutor->execute($rules, $evaluation->payload, $dispatcher),
 		};
 
@@ -632,143 +615,6 @@ class RuleEngineService implements RuleEngineServiceInterface {
 			]
 		);
 	}//end identityOf()
-
-	/**
-	 * Persist a RuleExecutionLog audit record.
-	 *
-	 * @param array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string,dryRun:bool} $run The run:
-	 *        the RuleSet slug and version, the raw input payload, whether to mask PII in the log,
-	 *        the app that asked (empty for the API), and whether it was a dry run.
-	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
-	 *
-	 * @return void
-	 */
-	private function persistLog(array $run, array $outcome): void {
-		$log = $this->logRecord(run: $run, outcome: $outcome);
-
-		try {
-			$this->objectService->saveObject(
-				object: $log,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::EXECUTION_LOG_SCHEMA))
-			);
-		} catch (Throwable $e) {
-			// A failed audit write must not abort the evaluation response, but
-			// it is a compliance gap — log at error so ops alerting catches it.
-			$this->logger->error(
-				'Buildiq: failed to persist RuleExecutionLog',
-				['ruleSet' => $run['ruleSetSlug'], 'exception' => $e->getMessage()]
-			);
-		}
-
-	}//end persistLog()
-
-	/**
-	 * The RuleExecutionLog record of a run.
-	 *
-	 * @param array{ruleSetSlug:string,version:string,payload:array<string,mixed>,maskPii:bool,callerApp:string,dryRun:bool} $run     The run.
-	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function logRecord(array $run, array $outcome): array {
-		$log = [
-			'ruleSetId' => $run['ruleSetSlug'],
-			'ruleSetVersion' => $run['version'],
-			'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
-			'triggerContext' => 'api',
-			'inputPayload' => $this->loggedInput(run: $run),
-			...self::outcomeFields(outcome: $outcome),
-			'userId' => ($this->userSession->getUser()?->getUID() ?? ''),
-			'dryRun' => $run['dryRun'],
-			'archived' => false,
-		];
-
-		return $this->withCallerApp(log: $log, callerApp: $run['callerApp']);
-	}//end logRecord()
-
-	/**
-	 * The log fields that come from the evaluation outcome.
-	 *
-	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
-	 *
-	 * @return array<string,mixed>
-	 */
-	private static function outcomeFields(array $outcome): array {
-		return [
-			'outputResult' => $outcome['result'],
-			'triggeredRules' => array_map('strval', $outcome['triggeredRules']),
-			'executionDurationMs' => $outcome['executionTime'],
-			'errors' => $outcome['errors'],
-		];
-	}//end outcomeFields()
-
-	/**
-	 * The input payload as logged: masked when the run asks for it.
-	 *
-	 * @param array{payload:array<string,mixed>,maskPii:bool} $run The run.
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function loggedInput(array $run): array {
-		if ($run['maskPii'] === true) {
-			return $this->maskPii(payload: $run['payload']);
-		}
-
-		return $run['payload'];
-	}//end loggedInput()
-
-	/**
-	 * Tag the log with the app that asked, so an auditor sees which app used which rule set version (REQ-BQRX-002).
-	 *
-	 * @param array<string,mixed> $log       The log record.
-	 * @param string              $callerApp The asking app, empty for the API.
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function withCallerApp(array $log, string $callerApp): array {
-		if ($callerApp === '') {
-			return $log;
-		}
-
-		$log['triggerContext'] = 'app';
-		$log['callerApp'] = $callerApp;
-
-		return $log;
-	}//end withCallerApp()
-
-	/**
-	 * Recursively mask configured PII fields in a payload.
-	 *
-	 * @param array<string,mixed> $payload The payload to mask.
-	 * @param int $depth Current recursion depth (guards against a deeply-nested payload).
-	 *
-	 * @return array<string,mixed> A masked copy.
-	 */
-	private function maskPii(array $payload, int $depth = 0): array {
-		// Defence-in-depth: a payload nested beyond the cap is redacted wholesale
-		// rather than recursed into, so a pathological structure cannot exhaust
-		// the stack while building the audit record.
-		if ($depth >= self::MAX_MASK_DEPTH) {
-			return ['***' => '***'];
-		}
-
-		$masked = [];
-		foreach ($payload as $key => $value) {
-			if (is_array($value) === true) {
-				$masked[$key] = $this->maskPii(payload: $value, depth: ($depth + 1));
-				continue;
-			}
-
-			if (in_array(strtolower((string)$key), self::PII_FIELDS, true) === true) {
-				$masked[$key] = '***';
-				continue;
-			}
-
-			$masked[$key] = $value;
-		}
-
-		return $masked;
-	}//end maskPii()
 
 	/**
 	 * Find a single object by schema + filters in the shared register.

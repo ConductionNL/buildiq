@@ -225,9 +225,8 @@ final class PromotionAccess {
 	/**
 	 * Whether a release onto production needs an owner the caller is not.
 	 *
-	 * @param array<string,mixed> $application The Application.
-	 * @param array<string,mixed> $source      The source version.
-	 * @param bool                $byOwner     Whether the caller owns the app.
+	 * @param array{application: array<string,mixed>, source: array<string,mixed>} $pair    The Application and the source version.
+	 * @param bool                                                                 $byOwner Whether the caller owns the app.
 	 *
 	 * @return bool True when the caller may not release this version.
 	 *
@@ -236,8 +235,8 @@ final class PromotionAccess {
 	 *
 	 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-release-waits-for-a-green-suite-req-bqrt-004
 	 */
-	public function releaseNeedsOwner(array $application, array $source, bool $byOwner): bool {
-		$toProduction = ProductionVersion::isProduction(application: $application, version: ($source['promotesTo'] ?? null));
+	public function releaseNeedsOwner(array $pair, bool $byOwner): bool {
+		$toProduction = ProductionVersion::isProduction(application: $pair['application'], version: ($pair['source']['promotesTo'] ?? null));
 
 		return $byOwner === false && $toProduction === true;
 	}//end releaseNeedsOwner()

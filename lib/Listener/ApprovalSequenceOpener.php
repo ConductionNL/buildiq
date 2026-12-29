@@ -157,40 +157,66 @@ class ApprovalSequenceOpener {
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
 	 */
 	public function open(array $automation, string $objectUuid): bool {
+		$toOpen = $this->sequenceToOpen(automation: $automation, objectUuid: $objectUuid);
+		if ($toOpen === null) {
+			return false;
+		}
+
+		return $this->provision(toOpen: $toOpen);
+	}//end open()
+
+	/**
+	 * The chain and template to open a sequence with for the object, or null when there is nothing to open.
+	 *
+	 * Nothing opens when the automation names no chain, its template is unusable, or a sequence
+	 * already exists for this object (v1 has no resubmission-cycle handling; that is the
+	 * gate-listener's job for the BLOCKING approval-chains flow).
+	 *
+	 * @param array<string,mixed> $automation The matching Automation object.
+	 * @param string              $objectUuid The fired object's uuid.
+	 *
+	 * @return array{chainName: string, template: array<string,mixed>, objectUuid: string}|null
+	 *
+	 * @spec openspec/changes/archive/2026-07-23-automation-approval-steps/tasks.md#1.3
+	 */
+	private function sequenceToOpen(array $automation, string $objectUuid): ?array {
 		$chainName = $this->chainNameOf(automation: $automation);
 		if ($chainName === '') {
-			return false;
+			return null;
 		}
 
 		$template = $this->usableTemplate(automation: $automation, chainName: $chainName);
-		if ($template === null) {
-			return false;
+		if ($template === null || $this->alreadyInitialised(objectUuid: $objectUuid, templateId: (string)$template['templateId']) === true) {
+			return null;
 		}
 
-		// Already initialised for this object — do not open a second
-		// sequence (v1 has no resubmission-cycle handling; that is the
-		// gate-listener's job for the BLOCKING approval-chains flow,
-		// out of this change's scope).
-		if ($this->alreadyInitialised(objectUuid: $objectUuid, templateId: (string)$template['templateId']) === true) {
-			return false;
-		}
+		return ['chainName' => $chainName, 'template' => $template, 'objectUuid' => $objectUuid];
+	}//end sequenceToOpen()
 
-		$requesterId = $this->userSession->getUser()?->getUID();
-
+	/**
+	 * Provision the task sequence; a failure is logged and leaves nothing waiting.
+	 *
+	 * @param array{chainName: string, template: array<string,mixed>, objectUuid: string} $toOpen The chain, template and object.
+	 *
+	 * @return bool True when the sequence was opened.
+	 *
+	 * @spec openspec/changes/archive/2026-07-23-automation-approval-steps/tasks.md#1.3
+	 */
+	private function provision(array $toOpen): bool {
 		try {
 			$this->sequenceService()->provision(
-				chain: new ResolvedChain(template: $template),
-				anchor: new SequenceAnchor(objectUuid: $objectUuid, requesterId: $requesterId)
+				chain: new ResolvedChain(template: $toOpen['template']),
+				anchor: new SequenceAnchor(objectUuid: $toOpen['objectUuid'], requesterId: $this->userSession->getUser()?->getUID())
 			);
 			return true;
 		} catch (Throwable $e) {
-			$message = 'Buildiq: AutomationApprovalTriggerListener failed to open a task sequence for chain "' . $chainName . '"'
-				. ' on object "' . $objectUuid . '": ' . $e->getMessage();
+			$message = 'Buildiq: AutomationApprovalTriggerListener failed to open a task sequence for chain "' . $toOpen['chainName'] . '"'
+				. ' on object "' . $toOpen['objectUuid'] . '": ' . $e->getMessage();
 			$this->logger->error($message, ['exception' => $e]);
 		}
 
 		return false;
-	}//end open()
+	}//end provision()
 
 	/**
 	 * The approval chain name an automation was compiled from, empty when none.

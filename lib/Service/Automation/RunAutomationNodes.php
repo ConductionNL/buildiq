@@ -28,7 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Builds and refuses the node of a step that runs another automation.
@@ -120,14 +120,14 @@ final class RunAutomationNodes {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a missing, self, unknown, unshared or uncompiled automation.
+	 * @throws UnsupportedAutomationShapeException For a missing, self, unknown, unshared or uncompiled automation.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-an-automation-can-call-another-req-bqsf-004
 	 */
 	public function build(array $action, int $index): array {
 		$uuid = trim((string)($action['automation'] ?? ''));
 		if ($uuid === '') {
-			throw new UnsupportedAutomationCombinationException(message: self::MISSING_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::MISSING_REFUSAL);
 		}
 
 		$target = $this->callableTarget(uuid: $uuid);
@@ -146,16 +146,16 @@ final class RunAutomationNodes {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a self, unknown or unshared automation.
+	 * @throws UnsupportedAutomationShapeException For a self, unknown or unshared automation.
 	 */
 	private function callableTarget(string $uuid): array {
 		if (in_array($uuid, self::identities(automation: $this->automation), true) === true) {
-			throw new UnsupportedAutomationCombinationException(message: self::SELF_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::SELF_REFUSAL);
 		}
 
 		$target = ($this->targets[$uuid] ?? null);
 		if (is_array($target) === false) {
-			throw new UnsupportedAutomationCombinationException(message: self::UNKNOWN_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::UNKNOWN_REFUSAL);
 		}
 
 		$this->assertReachable(target: $target);
@@ -169,11 +169,11 @@ final class RunAutomationNodes {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException When it cannot be called from here.
+	 * @throws UnsupportedAutomationShapeException When it cannot be called from here.
 	 */
 	private function assertReachable(array $target): void {
 		if ($this->sameApp(target: $target) === false && ($target['shared'] ?? false) !== true) {
-			throw new UnsupportedAutomationCombinationException(message: self::NOT_SHARED_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::NOT_SHARED_REFUSAL);
 		}
 	}//end assertReachable()
 
@@ -185,13 +185,13 @@ final class RunAutomationNodes {
 	 *
 	 * @return string
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the automation has not been compiled yet.
+	 * @throws UnsupportedAutomationShapeException When the automation has not been compiled yet.
 	 */
 	private function compiledFlow(array $target, string $uuid): string {
 		$flowUuid = self::flowUuidOf(target: $target);
 		if ($flowUuid === '') {
 			$name = (string)($target['name'] ?? ($target['slug'] ?? $uuid));
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The automation "' . $name . '" has no flow yet; compile it before another automation runs it.'
 			);
 		}

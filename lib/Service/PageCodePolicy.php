@@ -54,6 +54,8 @@ class PageCodePolicy {
 	 * @param array<mixed>      $after  The manifest being written
 	 *
 	 * @return bool True when code changes
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-pages-custom-code/specs/page-custom-code/spec.md#requirement-only-owners-write-code-and-only-when-allowed-req-bqcc-005
 	 */
 	public function changesCode(array|null $before, array $after): bool {
 		return $this->guard->changesCode(before: $before, after: $after);

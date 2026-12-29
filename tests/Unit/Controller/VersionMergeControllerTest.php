@@ -70,6 +70,9 @@ use Psr\Log\NullLogger;
 #[UsesClass(\OCA\Buildiq\Service\PageCodeGuard::class)]
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 #[UsesClass(\OCA\Buildiq\Service\ProductionVersion::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerGroups::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodePolicy::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterSchemaIds::class)]
 final class VersionMergeControllerTest extends TestCase {
 
 	/**
