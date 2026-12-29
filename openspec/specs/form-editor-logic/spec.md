@@ -114,7 +114,7 @@ by the builder.
 - **THEN** the field object no longer carries a `visibleWhen` key
 - **AND** all other keys on that field are unchanged
 
-@e2e exclude partly covered by tests/vitest/VisibleWhenBuilderScenarios.spec.js > 'emits null from the Clear button', 'emits null when the field picker goes back to No condition' (vitest); keeping the field's other keys is the field row's job and is not tested here
+@e2e exclude covered by tests/vitest/VisibleWhenBuilderScenarios.spec.js > 'emits null from the Clear button', 'emits null when the field picker goes back to No condition' (vitest) and tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'emitting null from VisibleWhenBuilder deletes the visibleWhen key' (vitest)
 
 #### Scenario: Advanced endpoint or source conditions pass through untouched
 
@@ -168,7 +168,7 @@ SHALL be marked invalid inline and not written.
 - **AND** a different field with flat keys that was never edited keeps
   its flat keys byte-for-byte
 
-@e2e exclude partly covered by tests/vitest/FieldValidationBuilderScenarios.spec.js > 'opens with required on and the legacy pattern shown', 'carries the legacy values inside the written validation object on the first edit' (vitest); removing the flat keys from the field and leaving other fields alone is the field row's job and is not tested here
+@e2e exclude covered by tests/vitest/FieldValidationBuilderScenarios.spec.js > 'opens with required on and the legacy pattern shown', 'carries the legacy values inside the written validation object on the first edit' (vitest) and tests/components/page-editor/FormFieldBuilder.logic.spec.js > "writing validation migrates only the edited field's legacy flat keys" (vitest)
 
 #### Scenario: A non-compiling pattern is rejected inline
 
@@ -202,6 +202,8 @@ resolves it.
   Conditions section naming the missing key
 - **AND** the `email` field's `visibleWhen` object is still present and
   unchanged in the manifest
+
+@e2e exclude covered by tests/components/page-editor/FormFieldBuilder.logic.spec.js > 'shows a live dangling-condition warning when the referenced field is removed, without deleting the stale visibleWhen' (vitest)
 
 #### Scenario: A step referencing a removed field warns
 
