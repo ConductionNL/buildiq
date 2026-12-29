@@ -24,7 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
 use OCP\AppFramework\Http;
@@ -73,7 +73,7 @@ final class AutomationRecompiler {
 		try {
 			$plan       = $this->compiler->compile(automation: $automation);
 			$provenance = $this->compiler->apply(automation: $automation, plan: $plan, priorProvenance: $priorProvenance);
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			return new JSONResponse(
 				data: ['error' => $e->getErrorCode(), 'detail' => $e->getMessage()],
 				statusCode: Http::STATUS_UNPROCESSABLE_ENTITY

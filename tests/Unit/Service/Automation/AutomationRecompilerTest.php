@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
 use OCA\Buildiq\Service\Automation\AutomationRecompiler;
@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
  * A recompile saves the new provenance, keeps the script author, and answers a refused combination as 422.
  */
 #[CoversClass(AutomationRecompiler::class)]
-#[UsesClass(UnsupportedAutomationCombinationException::class)]
+#[UsesClass(UnsupportedAutomationShapeException::class)]
 final class AutomationRecompilerTest extends TestCase {
 
 	/**
@@ -66,7 +66,7 @@ final class AutomationRecompilerTest extends TestCase {
 	 */
 	public function testRefusedCombinationIsA422AndNothingIsSaved(): void {
 		$compiler = $this->createMock(AutomationCompilerServiceInterface::class);
-		$compiler->method('compile')->willThrowException(new UnsupportedAutomationCombinationException('no AI node'));
+		$compiler->method('compile')->willThrowException(new UnsupportedAutomationShapeException('no AI node'));
 		$writes = $this->createMock(AutomationWriteServiceInterface::class);
 		$writes->expects(self::never())->method('saveCompiled');
 
