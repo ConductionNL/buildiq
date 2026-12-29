@@ -96,6 +96,8 @@ by the builder.
   `visibleWhen: { "field": "wantsContact", "value": true }` (boolean
   `true`, `op` omitted because it is the default `eq`)
 
+@e2e exclude covered by tests/vitest/VisibleWhenBuilderScenarios.spec.js > 'lists only the sibling fields it is given as the field picker', 'writes the picked field with a boolean true value and no op when the op stays eq', 'offers exactly the six comparison ops once a field is picked' (vitest)
+
 #### Scenario: Ordering op coerces the value to a number
 
 - **WHEN** the developer authors a condition with op `gt` and value `3`
@@ -103,12 +105,16 @@ by the builder.
   `visibleWhen: { "field": "<picked>", "op": "gt", "value": 3 }` with a
   numeric `3`, not the string `"3"`
 
+@e2e exclude covered by tests/vitest/VisibleWhenBuilderScenarios.spec.js > 'writes op gt with the numeric value 3, not the string', 'keeps a non-numeric value as text' (vitest)
+
 #### Scenario: Clearing the condition removes the key
 
 
 - **WHEN** the developer clears an existing condition on a field
 - **THEN** the field object no longer carries a `visibleWhen` key
 - **AND** all other keys on that field are unchanged
+
+@e2e exclude partly covered by tests/vitest/VisibleWhenBuilderScenarios.spec.js > 'emits null from the Clear button', 'emits null when the field picker goes back to No condition' (vitest); keeping the field's other keys is the field row's job and is not tested here
 
 #### Scenario: Advanced endpoint or source conditions pass through untouched
 
@@ -118,6 +124,8 @@ by the builder.
   summary instead of the pickers
 - **AND** editing any other property of that field leaves the advanced
   `visibleWhen` object byte-for-byte identical
+
+@e2e exclude covered by tests/vitest/VisibleWhenBuilderScenarios.spec.js > 'shows a read-only summary for a endpoint condition and writes nothing', 'shows a read-only summary for a source condition and writes nothing' (vitest); the field row leaving the object identical on other edits is covered in tests/components/page-editor/FormPageEditor.steps.spec.js
 
 ### Requirement: Validation builder authors the structured validation object (REQ-OBFEL-003)
 
