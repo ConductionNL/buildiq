@@ -26,8 +26,9 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\ActionStepConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -101,7 +102,7 @@ class ActionStepConfigTest extends TestCase {
 	 * @return void
 	 */
 	public function testANotificationWithoutReachableRecipientsIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('needs users or groups to tell');
 
 		ActionStepConfig::notificationConfig(action: ['subject' => 'Hi', 'recipients' => [['kind' => 'owner']]]);
@@ -155,12 +156,11 @@ class ActionStepConfigTest extends TestCase {
 	 * @param array<string, mixed> $action  The action.
 	 * @param string               $message A fragment of the refusal.
 	 *
-	 * @dataProvider refusedRecordActions
-	 *
 	 * @return void
 	 */
+	#[DataProvider('refusedRecordActions')]
 	public function testARecordStepThatCannotBeCompiledIsRefused(array $action, string $message): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage($message);
 
 		ActionStepConfig::recordConfig(action: $action, register: 'projects', schemas: ['task']);
@@ -203,7 +203,7 @@ class ActionStepConfigTest extends TestCase {
 	 * @return void
 	 */
 	public function testASourceCallWithoutASourceIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('Pick a source for this webhook.');
 
 		ActionStepConfig::sourceCallConfig(action: ['source' => '  ', 'path' => '/x']);

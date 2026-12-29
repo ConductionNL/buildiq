@@ -43,7 +43,6 @@ use ReflectionProperty;
 #[UsesClass(\OCA\Buildiq\Controller\DashboardController::class)]
 #[UsesClass(\OCA\Buildiq\Service\Dashboard\PageFramingPolicy::class)]
 #[UsesClass(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)]
-#[UsesClass(\OCA\Buildiq\Service\Dashboard\PageFramingPolicy::class)]
 class ControllerRegistrarDashboardTest extends TestCase {
 	/**
 	 * The registered DashboardController factory passes the initial state
