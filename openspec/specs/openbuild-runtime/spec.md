@@ -925,12 +925,16 @@ order (`extractUuid`).
 
 #### Scenario: Deep link uses /apps/buildiq/builder/{slug}
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheDeepLink (phpunit)
+
 - **WHEN** the provider calls `buildDeepLink('hello-world')`
 - **THEN** the returned URL is `/apps/buildiq/builder/hello-world`
 
 @e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheDeepLink (phpunit)
 
 #### Scenario: UUID extraction falls back through @self
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheUuidIsReadFromTheFirstFieldThatCarriesIt (phpunit)
 
 - **GIVEN** an OR object array of shape
   `{ '@self': { uuid: 'abc-123' } }` (no top-level `uuid` or `id`)
