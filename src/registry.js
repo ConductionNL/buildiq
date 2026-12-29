@@ -52,10 +52,6 @@ import CreateAppAction from './components/dashboard/CreateAppAction.vue'
 // VirtualApps index actions bar — "Add application" button that opens the
 // four-step CreateApplicationWizard (buildiq-app-creation-wizard).
 import VirtualAppsActions from './components/VirtualAppsActions.vue'
-// DashboardIndex — custom dashboard view (KPI cards + Recent apps + Quick start),
-// modelled on the DocuDesk dashboard pattern; mounted via the type:"custom"
-// Dashboard manifest page to avoid the dashboard-in-dashboard antipattern.
-import DashboardIndex from './views/DashboardIndex.vue'
 
 // ── Loaded on first use ──────────────────────────────────────────────────────
 //
@@ -281,7 +277,6 @@ export default {
 	JourneyDesignerView: page(JourneyDesignerView),
 	WalkthroughDesignerView: page(WalkthroughDesignerView),
 	BuilderHostView: page(BuilderHostView),
-	DashboardIndex: page(DashboardIndex),
 	TemplateGallery: page(TemplateGalleryView),
 
 	// NOTE: no `audit-trail` entry. VirtualAppDetail's `audit` sidebar tab
