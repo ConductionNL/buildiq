@@ -980,6 +980,8 @@ items (no regression for apps without permission fields).
 - **WHEN** the virtual app is rendered
 - **THEN** the renderer receives a permissions set containing `group:vets`
 
+@e2e exclude partly covered by tests/Unit/Service/ManifestResolverServicePermissionFilterTest.php::testGroupMemberReceivesGatedMenuItemAndPage (phpunit; a member of vets receives the entries gated on group:vets, the permission set handed to the renderer is not asserted)
+
 #### Scenario: Apps without permissions render unchanged
 
 - **GIVEN** a manifest whose menu items and pages declare no `permission`
@@ -1057,11 +1059,15 @@ A widget on a page MAY declare `roles`, a list of principals that may see it. `M
 - **AND WHEN** a user in `finance` requests the manifest
 - **THEN** both widgets are present
 
+@e2e exclude covered by tests/Unit/Service/ManifestWidgetRoleFilterTest.php::testUniformWidgetsAndTabReferencesAreFiltered, ::testLegacyConfigWidgetsAndLayoutRowsAreFiltered and ::testRolesMatchLikeTheDashboard (phpunit; the widget, its layout row and the tab naming it are removed for a vet, and a matching role keeps it)
+
 #### Scenario: Builders see every widget
 
 - **GIVEN** the same page
 - **WHEN** an owner, an editor or a Nextcloud admin requests the manifest
 - **THEN** both widgets are present, whatever their groups
+
+@e2e exclude partly covered by tests/Unit/Service/ManifestWidgetRoleFilterTest.php::testAdminMatchesAnyRoles (phpunit; a Nextcloud admin sees a widget whatever its roles; the owner and editor roles are not asserted in this test)
 
 ### Requirement: The standalone shell offers builders a way back to the app list
 
