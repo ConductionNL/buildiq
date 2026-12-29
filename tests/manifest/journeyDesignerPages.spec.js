@@ -9,10 +9,11 @@
  */
 
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const fragment = JSON.parse(
-	readFileSync(new URL('../../src/manifest.d/84-journey-designer.json', import.meta.url), 'utf8'),
+	readFileSync(resolve(__dirname, '../../src/manifest.d/84-journey-designer.json'), 'utf8'),
 )
 const pages = fragment.pages
 
