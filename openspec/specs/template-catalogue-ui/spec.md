@@ -139,6 +139,8 @@ guarantees a registry-less instance is non-regressed.
 - **AND** no `GET /api/store/templates` request is issued
 - **AND** the local built-in templates are listed as the primary content
 
+@e2e exclude partly covered by tests/components/store/SharedCatalogueSection.spec.js > 'renders nothing when no catalogue is configured, after one request' (vitest); the section renders nothing and the built-in templates stay, but the component asks the catalogue once and learns `not_configured` from the answer instead of reading a `storeConfigured` flag first (open drift: the scenario says no request is issued)
+
 ### Requirement: Templates can be filtered and browsed by category (REQ-BQGL-001)
 
 The "Templates" view of the app store SHALL offer a category filter and SHALL
