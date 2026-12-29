@@ -32,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Buildiq\Service\Copilot\PlanArgumentChecker
  */
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\Copilot\PlanArgument::class)]
 final class PlanArgumentCheckerTest extends TestCase {
 
 	/**

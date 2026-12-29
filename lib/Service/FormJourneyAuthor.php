@@ -163,7 +163,7 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 *
 	 * @param array<string, mixed>                                                                     $form   The registration form.
 	 * @param string                                                                                   $formId Its uuid.
-	 * @param array{register: string, schema: string, fields: array<string, string>, fixed: array<string, mixed>} $target The destination (targetOf()).
+	 * @param array{register: string, schema: string, fields: array<string, string>, fixed: array<string, mixed>} $target The destination.
 	 *
 	 * @return array<string, mixed>
 	 */

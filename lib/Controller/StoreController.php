@@ -65,16 +65,13 @@ namespace OCA\Buildiq\Controller;
 
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\ConnectionReporterInterface;
+use OCA\Buildiq\Service\StoreCatalogue;
 use OCA\Buildiq\Service\StoreClient;
 use OCA\Buildiq\Service\TemplateInstall;
-use OCA\OpenRegister\AppHost\Service\GenericStoreService;
-use OCA\OpenRegister\AppHost\Service\StoreDescriptor;
-use OCA\OpenRegister\AppHost\Service\StoreListing;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IAppConfig;
 use OCP\IRequest;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
@@ -86,23 +83,18 @@ use Throwable;
  * @spec openspec/specs/openbuild-remote-template-store/spec.md
  */
 class StoreController extends Controller {
+
 	/**
 	 * Kebab-case slug pattern shared by store item slugs.
 	 */
 	private const SLUG_PATTERN = '/^[a-z0-9][a-z0-9-]*[a-z0-9]$/';
 
 	/**
-	 * The template fields a store card shows, by card slot.
+	 * The store descriptor and the shape of its search answers.
+	 *
+	 * @var StoreCatalogue
 	 */
-	private const CARD_FIELDS = [
-		'slug' => 'slug',
-		'title' => 'title',
-		'description' => 'description',
-		'useCase' => 'useCase',
-		'category' => 'category',
-		'version' => 'version',
-		'screenshotUrl' => 'screenshotUrl',
-	];
+	private readonly StoreCatalogue $catalogue;
 
 	/**
 	 * Constructor.
@@ -113,7 +105,7 @@ class StoreController extends Controller {
 	 * @param StoreClient $store OpenRegister's store client and the authorizer that decides who may publish.
 	 * @param ApplicationsController $appsController Shared clone/install seam.
 	 * @param ConnectionReporterInterface|null $connectionReporter Tells integriq what a search met, or nothing when absent.
-	 * @param IAppConfig|null $appConfig Reads the catalogue address, for its host name only.
+	 * @param StoreCatalogue|null $catalogue Describes the store and reads the catalogue host; defaults to one without app config.
 	 *
 	 * @return void
 	 *
@@ -126,34 +118,11 @@ class StoreController extends Controller {
 		private readonly StoreClient $store,
 		private readonly ApplicationsController $appsController,
 		private readonly ?ConnectionReporterInterface $connectionReporter = null,
-		private readonly ?IAppConfig $appConfig = null,
+		?StoreCatalogue $catalogue = null,
 	) {
+		$this->catalogue = $catalogue ?? new StoreCatalogue();
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
-
-	/**
-	 * Buildiq's store parameters: `application-template` objects in the
-	 * `buildiq` register of the configured remote catalogue.
-	 *
-	 * OpenRegister builds a descriptor from its read side, a StoreListing
-	 * (openregister 793afd3d). The flat constructor it replaced made every
-	 * search fail with "Unknown named parameter $appId", so the App store
-	 * showed the unreachable state against any catalogue.
-	 *
-	 * @return StoreDescriptor
-	 *
-	 * @spec openspec/specs/openbuild-remote-template-store/spec.md
-	 */
-	private function descriptor(): StoreDescriptor {
-		return new StoreDescriptor(
-			listing: new StoreListing(
-				appId: AppIdentity::APP_ID,
-				schema: 'application-template',
-				defaultRegister: 'buildiq',
-				cardFields: self::CARD_FIELDS
-			)
-		);
-	}//end descriptor()
 
 	/**
 	 * Search the remote template store.
@@ -191,7 +160,7 @@ class StoreController extends Controller {
 		}
 
 		$this->connectionReporter?->reportStoreSearch(outcome: (string)$result['outcome']);
-		return new JSONResponse(data: $this->searchData(result: $result), statusCode: Http::STATUS_OK);
+		return new JSONResponse(data: $this->catalogue->searchData(result: $result), statusCode: Http::STATUS_OK);
 	}//end search()
 
 	/**
@@ -205,7 +174,7 @@ class StoreController extends Controller {
 	private function runSearch(): ?array {
 		try {
 			return $this->store->storeService->search(
-				descriptor: $this->descriptor(),
+				descriptor: $this->catalogue->descriptor(),
 				query: $this->stringParam(name: 'q'),
 				kind: $this->stringParam(name: 'kind')
 			);
@@ -222,11 +191,9 @@ class StoreController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function unreachableSearch(): JSONResponse {
-		$this->connectionReporter?->reportStoreSearch(outcome: GenericStoreService::OUTCOME_UNREACHABLE);
-		return new JSONResponse(
-			data: ['outcome' => GenericStoreService::OUTCOME_UNREACHABLE, 'cards' => [], 'source' => $this->catalogueHost()],
-			statusCode: Http::STATUS_OK
-		);
+		$data = $this->catalogue->unreachableData();
+		$this->connectionReporter?->reportStoreSearch(outcome: $data['outcome']);
+		return new JSONResponse(data: $data, statusCode: Http::STATUS_OK);
 	}//end unreachableSearch()
 
 	/**
@@ -246,43 +213,6 @@ class StoreController extends Controller {
 	}//end stringParam()
 
 	/**
-	 * The search response body: outcome and cards, plus the catalogue host unless
-	 * no catalogue is configured.
-	 *
-	 * @param array<string, mixed> $result The store service's search result.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function searchData(array $result): array {
-		$data = ['outcome' => $result['outcome'], 'cards' => $result['cards']];
-		if ($result['outcome'] !== GenericStoreService::OUTCOME_NOT_CONFIGURED) {
-			$data['source'] = $this->catalogueHost();
-		}
-
-		return $data;
-	}//end searchData()
-
-	/**
-	 * The host name of the configured catalogue, for the section's lead line.
-	 *
-	 * Only the host: never the scheme, path, query or token of `registry_url`
-	 * (design D5). Empty when no address is configured or it has no host.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-reuse-remote-store-section/specs/template-catalogue-ui/spec.md#requirement-the-app-store-shows-the-shared-catalogue-as-a-section-req-bqrs-001
-	 */
-	private function catalogueHost(): string {
-		$url = trim((string)$this->appConfig?->getValueString(AppIdentity::APP_ID, 'registry_url', ''));
-		$host = parse_url($url, PHP_URL_HOST);
-		if (is_string($host) === false) {
-			return '';
-		}
-
-		return $host;
-	}//end catalogueHost()
-
-	/**
 	 * Validate a remote slug and resolve its FULL payload for install.
 	 *
 	 * @param string $slug The remote item slug.
@@ -295,7 +225,7 @@ class StoreController extends Controller {
 		}
 
 		try {
-			return $this->store->storeService->resolve(descriptor: $this->descriptor(), slug: $slug);
+			return $this->store->storeService->resolve(descriptor: $this->catalogue->descriptor(), slug: $slug);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq store: resolve failed for ' . $slug . ': ' . $e->getMessage());
 			return null;
@@ -340,7 +270,7 @@ class StoreController extends Controller {
 			return $this->publishRefusal(outcome: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$descriptor = $this->descriptor();
+		$descriptor = $this->catalogue->descriptor();
 		if ($this->store->actionAuthorizer === null
 			|| $this->store->actionAuthorizer->canPublish(descriptor: $descriptor, user: $user) === false
 		) {
@@ -349,7 +279,7 @@ class StoreController extends Controller {
 
 		$item = $this->request->getParam('item');
 		if (is_array($item) === false) {
-			return $this->publishRefusal(outcome: GenericStoreService::OUTCOME_NOT_PUBLISHABLE, status: Http::STATUS_BAD_REQUEST);
+			return $this->publishRefusal(outcome: $this->catalogue->notPublishableOutcome(), status: Http::STATUS_BAD_REQUEST);
 		}
 
 		return new JSONResponse(

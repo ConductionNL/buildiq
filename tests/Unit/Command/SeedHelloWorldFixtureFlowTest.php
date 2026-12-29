@@ -45,6 +45,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[CoversClass(\OCA\Buildiq\Command\SeedHelloWorldFixture::class)]
 #[UsesClass(\OCA\Buildiq\Command\HelloWorldMessagePages::class)]
 #[UsesClass(\OCA\Buildiq\Support\UuidV4::class)]
+#[UsesClass(\OCA\Buildiq\Command\FixtureObjectWriter::class)]
 final class SeedHelloWorldFixtureFlowTest extends TestCase {
 
 	/**

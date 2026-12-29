@@ -34,6 +34,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -44,6 +45,7 @@ use OCA\Buildiq\Tests\Support\FunctionShadow;
  * Tests for writing an imported archive's records, schema by schema.
  */
 #[CoversClass(\OCA\Buildiq\Service\AppRecordsImporter::class)]
+#[UsesClass(\OCA\Buildiq\Service\JsonImportCall::class)]
 class AppRecordsImporterTest extends TestCase {
 
 	/**
