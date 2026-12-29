@@ -61,7 +61,7 @@ final class ApplicationVersionReleaseScenariosTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->versionService = $this->createMock(originalClassName: ApplicationVersionService::class);
+		$this->versionService = $this->createMock(type: ApplicationVersionService::class);
 	}//end setUp()
 
 	/**
@@ -109,11 +109,11 @@ final class ApplicationVersionReleaseScenariosTest extends TestCase {
 	 * @return ApplicationVersionsController
 	 */
 	private function controllerFor(string $uid): ApplicationVersionsController {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([]);
 
 		$app = [
@@ -126,16 +126,16 @@ final class ApplicationVersionReleaseScenariosTest extends TestCase {
 			['id' => 'v120', 'slug' => 'production', 'application' => 'app-uuid', 'semver' => '1.2.0', 'status' => 'published'],
 			['id' => 'v130', 'slug' => 'draft-130', 'application' => 'app-uuid', 'semver' => '1.3.0', 'status' => 'draft'],
 		];
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			static fn (array $query): array => self::rowsFor(query: $query, app: $app, versions: $versions)
 		);
 
 		return new ApplicationVersionsController(
-			request: $this->createMock(originalClassName: IRequest::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			request: $this->createMock(type: IRequest::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			objectService: $objects,
-			ids: new RegisterSchemaIds(registerMapper: $this->createMock(originalClassName: RegisterMapper::class), schemaMapper: $this->createMock(originalClassName: SchemaMapper::class)),
+			ids: new RegisterSchemaIds(registerMapper: $this->createMock(type: RegisterMapper::class), schemaMapper: $this->createMock(type: SchemaMapper::class)),
 			caller: new CallerGroups(userSession: $session, groupManager: $groups),
 			versionService: $this->versionService,
 			auditTrailMapper: null,

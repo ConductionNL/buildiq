@@ -50,10 +50,7 @@ final class RegistrationFormStoreTest extends TestCase {
 	 * @return RegistrationFormStore The store.
 	 */
 	private function store(string $slug = 'buildiq'): RegistrationFormStore {
-		$this->objects = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$this->objects = $this->createMock(ObjectServiceInterface::class);
 		$this->logger  = $this->createMock(LoggerInterface::class);
 		$appConfig     = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn($slug);

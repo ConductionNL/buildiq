@@ -55,7 +55,7 @@ class SetupControllerReportTest extends TestCase {
 	 * @return SetupController
 	 */
 	private function controller(array $values, array &$writes): SetupController {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default='') => $values[$key] ?? $default
 		);
@@ -66,29 +66,29 @@ class SetupControllerReportTest extends TestCase {
 			}
 		);
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('admin');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn(true);
-		$seed = $this->createMock(originalClassName: TemplateSeedService::class);
+		$seed = $this->createMock(type: TemplateSeedService::class);
 		$seed->method('countSeeded')->willReturn(2);
-		$demo = $this->createMock(originalClassName: DemoDataService::class);
+		$demo = $this->createMock(type: DemoDataService::class);
 		$demo->method('listChoices')->willReturn([]);
 
 		return new SetupController(
-			request: $this->createMock(originalClassName: IRequest::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			request: $this->createMock(type: IRequest::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			appConfig: $appConfig,
 			caller: new CallerContext(
 				userSession: $session,
 				groupManager: $groups,
-				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
+				permissionResolver: $this->createMock(type: PermissionResolver::class)
 			),
 			setup: new SetupServices(
 				demoDataService: $demo,
-				settings: $this->createMock(originalClassName: SettingsService::class),
+				settings: $this->createMock(type: SettingsService::class),
 				seedService: $seed
 			)
 		);

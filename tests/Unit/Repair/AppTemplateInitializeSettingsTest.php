@@ -46,7 +46,6 @@ use RuntimeException;
  * carry on to the settings import: outside a Nextcloud container resolving the
  * flow mapper fails, inside one the mocked seeder throws.
  */
-#[CoversClass(InitializeSettings::class)]
 final class AppTemplateInitializeSettingsTest extends TestCase {
 	/**
 	 * Mock settings service.

@@ -75,10 +75,10 @@ final class ManualRunReconcilerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->runs     = $this->createMock(originalClassName: AutomationRunRecorderInterface::class);
-		$this->objects  = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->flowRuns = $this->createMock(originalClassName: FlowRunMapper::class);
-		$this->logger   = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->runs     = $this->createMock(type: AutomationRunRecorderInterface::class);
+		$this->objects  = $this->createMock(type: ObjectServiceInterface::class);
+		$this->flowRuns = $this->createMock(type: FlowRunMapper::class);
+		$this->logger   = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -87,7 +87,7 @@ final class ManualRunReconcilerTest extends TestCase {
 	 * @return ManualRunReconciler
 	 */
 	private function reconciler(): ManualRunReconciler {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with(FlowRunMapper::class)->willReturn($this->flowRuns);
 		return new ManualRunReconciler(container: $container, runs: $this->runs, objectService: $this->objects, logger: $this->logger);
 	}//end reconciler()

@@ -302,7 +302,7 @@ final class ExporterEndToEndTest extends TestCase {
 				flowAndAgentBundler: new \OCA\Buildiq\Service\FlowAndAgentExportBundler(
 					$this->createMock(\OCA\OpenRegister\Db\FlowMapper::class),
 					$this->createMock(\OCA\OpenRegister\Service\ObjectService::class),
-					appManager: $this->createMock(originalClassName: \OCP\App\IAppManager::class),
+					appManager: $this->createMock(type: \OCP\App\IAppManager::class),
 					logger: new NullLogger()
 				)
 			)

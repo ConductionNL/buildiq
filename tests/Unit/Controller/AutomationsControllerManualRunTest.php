@@ -124,7 +124,7 @@ final class AutomationsControllerManualRunTest extends TestCase {
 		$this->objectService = $this->createMock(ObjectServiceInterface::class);
 		$this->userSession   = $this->createMock(IUserSession::class);
 		$this->flows         = $this->createMock(FlowService::class);
-		$this->recorder      = $this->createMock(originalClassName: AutomationRunRecorderInterface::class);
+		$this->recorder      = $this->createMock(type: AutomationRunRecorderInterface::class);
 		$groupManager        = $this->createMock(IGroupManager::class);
 		$groupManager->method('getUserGroups')->willReturn([]);
 		$groupManager->method('isAdmin')->willReturn(false);
@@ -132,7 +132,7 @@ final class AutomationsControllerManualRunTest extends TestCase {
 		$compiler           = $this->createMock(AutomationCompilerService::class);
 		$container          = $this->createMock(ContainerInterface::class);
 		// OpenRegister stores a record's schema as its id: schema 43 is `vergunning`.
-		$slugs = $this->createMock(originalClassName: ObjectSchemaSlugResolverInterface::class);
+		$slugs = $this->createMock(type: ObjectSchemaSlugResolverInterface::class);
 		$slugs->method('schemaSlug')->willReturnCallback(
 			static fn (object $entity): string => match ((string)$entity->getSchema()) {
 				'43' => 'vergunning',
@@ -273,7 +273,7 @@ final class AutomationsControllerManualRunTest extends TestCase {
 	 */
 	public function testTheRecordSchemaIdIsMatchedOnItsSlug(): void {
 		$this->signIn(uid: 'clerk');
-		$run = $this->createMock(originalClassName: FlowRun::class);
+		$run = $this->createMock(type: FlowRun::class);
 		$run->method('jsonSerialize')->willReturn(['uuid' => 'run-6']);
 		$this->flows->expects($this->once())->method('runForAction')->willReturn($run);
 
@@ -303,7 +303,7 @@ final class AutomationsControllerManualRunTest extends TestCase {
 	public function testAStartedRunIsRecordedWaitingWithItsFlowRun(): void {
 		$this->signIn(uid: 'clerk');
 		$this->wireObjects(automation: self::AUTOMATION, record: $this->record(schema: 'vergunning'));
-		$run = $this->createMock(originalClassName: FlowRun::class);
+		$run = $this->createMock(type: FlowRun::class);
 		$run->method('jsonSerialize')->willReturn(['uuid' => 'run-5']);
 		$this->flows->method('runForAction')->willReturn($run);
 		$this->recorder->expects($this->once())->method('start')

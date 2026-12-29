@@ -79,9 +79,9 @@ class DataRegisterProvisionerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
-		$this->schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->registerMapper = $this->createMock(type: RegisterMapper::class);
+		$this->schemaMapper = $this->createMock(type: SchemaMapper::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 		$this->provisioner = new DataRegisterProvisioner(
 			registerMapper: $this->registerMapper,
 			schemaMapper: $this->schemaMapper,

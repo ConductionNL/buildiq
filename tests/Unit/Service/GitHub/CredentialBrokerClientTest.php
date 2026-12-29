@@ -66,7 +66,7 @@ class CredentialBrokerClientTest extends TestCase {
 	 * @return CredentialBrokerClient
 	 */
 	private function client(object $broker): CredentialBrokerClient {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->once())->method('get')
 			->with('OCA\\OpenRegister\\Service\\Credential\\CredentialBrokerService')
 			->willReturn($broker);

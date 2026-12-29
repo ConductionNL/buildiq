@@ -146,7 +146,7 @@ final class AppPageSettingsStoreTest extends TestCase {
 	 * @return AppPageSettingsStore The store.
 	 */
 	private function store(): AppPageSettingsStore {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default=''): string => ($this->config[$key] ?? $default)
 		);

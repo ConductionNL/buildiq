@@ -111,14 +111,14 @@ final class AutomationsControllerRunHistoryTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->request     = $this->createMock(originalClassName: IRequest::class);
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
-		$this->runs        = $this->createMock(originalClassName: AutomationRunRecorderInterface::class);
-		$groupManager      = $this->createMock(originalClassName: IGroupManager::class);
+		$this->request     = $this->createMock(type: IRequest::class);
+		$this->userSession = $this->createMock(type: IUserSession::class);
+		$this->runs        = $this->createMock(type: AutomationRunRecorderInterface::class);
+		$groupManager      = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('getUserGroups')->willReturn([]);
 		$groupManager->method('isAdmin')->willReturn(false);
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function (int|string $id): ?ObjectEntity {
 				if (isset(self::OBJECTS[$id]) === false) {
@@ -129,13 +129,13 @@ final class AutomationsControllerRunHistoryTest extends TestCase {
 			}
 		);
 
-		$reader = $this->createMock(originalClassName: OpenRegisterAutomationOutcomeReader::class);
+		$reader = $this->createMock(type: OpenRegisterAutomationOutcomeReader::class);
 		$reader->method('outcomes')->willReturnCallback(fn (): array => $this->outcomes);
 
-		$compiler           = $this->createMock(originalClassName: AutomationCompilerService::class);
-		$permissionResolver = new PermissionResolver(groupManager: $groupManager, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$compiler           = $this->createMock(type: AutomationCompilerService::class);
+		$permissionResolver = new PermissionResolver(groupManager: $groupManager, logger: $this->createMock(type: LoggerInterface::class));
 		$writeService       = new AutomationWriteService(
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			objectService: $objects,
 			compiler: $compiler,
 			permissionResolver: $permissionResolver,
@@ -144,9 +144,9 @@ final class AutomationsControllerRunHistoryTest extends TestCase {
 
 		$this->controller = new AutomationsController(
 			request: $this->request,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			compiler: $compiler,
-			conditionExecutor: $this->createMock(originalClassName: ConditionActionExecutor::class),
+			conditionExecutor: $this->createMock(type: ConditionActionExecutor::class),
 			caller: new CallerContext(userSession: $this->userSession, groupManager: $groupManager, permissionResolver: $permissionResolver),
 			writeService: $writeService,
 			runs: new AutomationRunHistory(recorder: $this->runs, reader: $reader)
@@ -186,7 +186,7 @@ final class AutomationsControllerRunHistoryTest extends TestCase {
 	 * @return void
 	 */
 	private function signIn(string $uid): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		$this->userSession->method('getUser')->willReturn($user);
 	}//end signIn()

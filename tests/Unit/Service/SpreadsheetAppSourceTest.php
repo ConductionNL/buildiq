@@ -66,8 +66,8 @@ class SpreadsheetAppSourceTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->importer = $this->createMock(originalClassName: ObjectImporterInterface::class);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->importer = $this->createMock(type: ObjectImporterInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('has')->willReturnCallback(static fn (string $id): bool => $id === ObjectImporterInterface::class);
 		$container->method('get')->willReturnCallback(fn (): object => $this->importer);
 		$this->source = new SpreadsheetAppSource(container: $container);
@@ -265,7 +265,7 @@ class SpreadsheetAppSourceTest extends TestCase {
 	#[Test]
 	public function importWithoutTheImporterFails(): void {
 		$file = $this->source->read(block: self::block(name: 'permits.csv', bytes: self::permitsCsv()));
-		$source = new SpreadsheetAppSource(container: $this->createMock(originalClassName: ContainerInterface::class));
+		$source = new SpreadsheetAppSource(container: $this->createMock(type: ContainerInterface::class));
 
 		$this->expectException(exception: RuntimeException::class);
 		$this->expectExceptionMessage(message: 'OpenRegister\'s import is not available on this instance.');
@@ -283,7 +283,7 @@ class SpreadsheetAppSourceTest extends TestCase {
 	#[Test]
 	public function importFindsTheImporterWhenHasSaysNo(): void {
 		$file = $this->source->read(block: self::block(name: 'permits.csv', bytes: self::permitsCsv()));
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('has')->willReturn(false);
 		$container->method('get')->willReturnCallback(fn (): object => $this->importer);
 		$this->importer->expects(self::once())->method('importFromCsv')->willReturn(['created' => [['id' => 1]], 'errors' => []]);

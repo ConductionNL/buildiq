@@ -49,10 +49,10 @@ final class PublishedApplicationCacheListenerTest extends TestCase {
 	 * @return PublishedApplicationCacheListener The listener.
 	 */
 	private function listener(bool $isApplication, int $invalidations): PublishedApplicationCacheListener {
-		$applications = $this->createMock(originalClassName: PublishedApplicationProviderInterface::class);
+		$applications = $this->createMock(type: PublishedApplicationProviderInterface::class);
 		$applications->expects($this->exactly(count: $invalidations))->method('invalidate');
 
-		$slugs = $this->createMock(originalClassName: ObjectSchemaSlugResolverInterface::class);
+		$slugs = $this->createMock(type: ObjectSchemaSlugResolverInterface::class);
 		$slugs->method('isBuildiqSchema')
 			->with($this->isInstanceOf(className: ObjectEntity::class), PublishedApplicationProvider::APPLICATION_SCHEMA)
 			->willReturn($isApplication);

@@ -78,7 +78,7 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-write-without-an-approved-plan-is-refused
 	 */
 	#[DataProvider('writeCalls')]
-	public function testWithoutAPlanStoreEveryWriteIsRefused(string $tool, array $arguments): void {
+	public function testWithoutAPlanStoreEveryWriteIsRefused(string $tool, array $arguments, string ...$app): void {
 		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->expects(self::never())->method(self::anything());
 
@@ -127,7 +127,7 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('writeCalls')]
-	public function testARefusedStepWritesNothing(string $tool, array $arguments): void {
+	public function testARefusedStepWritesNothing(string $tool, array $arguments, string ...$app): void {
 		$refusal = ['isError' => true, 'error' => 'plan_step_mismatch', 'message' => 'no'];
 		$plans = $this->createMock(AgentPlanService::class);
 		$plans->expects(self::once())->method('authorizeStep')

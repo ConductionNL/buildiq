@@ -300,7 +300,7 @@ class IconServiceTest extends TestCase {
 	public function testAnAppTheCallerMayNotSeeIsServedAsAnUnknownOne(): void {
 		$application = ['slug' => 'hello-world', 'uuid' => 'app-uuid-1', 'organisationScope' => 'holder', 'icon' => ['ref' => 'app-icon.svg']];
 		$this->objectService->method('findAll')->willReturn([$application]);
-		$fileMock = $this->createMock(originalClassName: File::class);
+		$fileMock = $this->createMock(type: File::class);
 		$fileMock->method('getContent')->willReturn('<svg/>');
 		$this->fileService->expects($this->once())->method('getFile')->willReturn($fileMock);
 		$seen = [];

@@ -37,7 +37,6 @@ use RuntimeException;
 /**
  * Tests for the template's OpenRegisterAutoloader.
  */
-#[CoversClass(OpenRegisterAutoloader::class)]
 #[UsesClass(\OCA\Buildiq\AppInfo\OpenRegisterAutoloader::class)]
 final class AppTemplateOpenRegisterAutoloaderTest extends TestCase {
 	/**

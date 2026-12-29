@@ -1827,7 +1827,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 				return $this->entries;
 			}
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id): object => match ($id) {
 				FlowNodeAvailability::REGISTRY => $registry,
@@ -2090,11 +2090,11 @@ final class AutomationCompilerServiceTest extends TestCase {
 	 * @return AutomationCompilerService
 	 */
 	private function compilerWithSubFlowTargets(array $targets): AutomationCompilerService {
-		$resolver = $this->createMock(originalClassName: AutomationSubFlowTargets::class);
+		$resolver = $this->createMock(type: AutomationSubFlowTargets::class);
 		$resolver->method('targets')->willReturnCallback(
 			callback: static fn (array $uuids): array => array_intersect_key($targets, array_flip(array: $uuids))
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			callback: fn (string $id): object => match ($id) {
 				AutomationSubFlowTargets::class => $resolver,

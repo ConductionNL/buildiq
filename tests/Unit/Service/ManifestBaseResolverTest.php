@@ -65,7 +65,7 @@ final class ManifestBaseResolverTest extends TestCase {
 	 * @return ManifestBaseResolver
 	 */
 	private function resolver(?IAppManager $appManager = null): ManifestBaseResolver {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjectsBySlug')->willReturnCallback(
 			function (string $register, string $schema, array $filters = []): array {
 				$this->assertSame(expected: 'buildiq', actual: $register);
@@ -90,7 +90,7 @@ final class ManifestBaseResolverTest extends TestCase {
 			}
 		);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$bundles = null;
 		if ($appManager !== null) {
 			$bundles = new BundledManifestReader(appManager: $appManager, logger: $logger);
@@ -126,9 +126,9 @@ final class ManifestBaseResolverTest extends TestCase {
 	 */
 	public function testALegacyBlobIsServedUnchanged(): void {
 		$blob = self::manifest(pages: [['id' => 'home', 'title' => 'Home']]);
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->never())->method('searchObjectsBySlug');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$resolver = new ManifestBaseResolver(records: new RegisterRecordLookup(objectService: $objects, logger: $logger), logger: $logger);
 
 		$result = $resolver->resolveVersion(version: ['manifest' => $blob, 'manifestDelta' => ['pages' => []]]);
@@ -394,7 +394,7 @@ final class ManifestBaseResolverTest extends TestCase {
 		$dir = sys_get_temp_dir() . '/bq-fleet-' . uniqid();
 		mkdir($dir . '/src', 0777, true);
 		file_put_contents($dir . '/src/manifest.json', json_encode(self::manifest(pages: [['id' => 'cases', 'title' => 'Cases']], version: '3.1.0')));
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getAppPath')->willReturnCallback(static function (string $appId) use ($dir): string {
 			if ($appId !== 'caseapp') {
 				throw new \OCP\App\AppPathNotFoundException($appId);
@@ -450,9 +450,9 @@ final class ManifestBaseResolverTest extends TestCase {
 			actual: $this->resolver()->manifestOf(version: ['manifest' => $blob, 'baseRef' => ['kind' => 'elsewhere', 'id' => 'x']])
 		);
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjectsBySlug')->willThrowException(new \RuntimeException('register down'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$resolver = new ManifestBaseResolver(records: new RegisterRecordLookup(objectService: $objects, logger: $logger), logger: $logger);
 		$this->assertSame(
 			expected: $blob,

@@ -91,16 +91,16 @@ class CreateAppHandlerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$this->session = $this->createMock(originalClassName: IUserSession::class);
+		$this->session = $this->createMock(type: IUserSession::class);
 		$this->session->method('getUser')->willReturn($user);
-		$this->groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$this->groupManager = $this->createMock(type: IGroupManager::class);
 
-		$this->creation = $this->createMock(originalClassName: ApplicationCreationService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->creation = $this->createMock(type: ApplicationCreationService::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with('OCA\Buildiq\Kernel\Contracts\ApplicationCreationServiceInterface')->willReturn($this->creation);
 
 		$this->handler = new CreateAppHandler(
@@ -108,7 +108,7 @@ class CreateAppHandlerTest extends TestCase {
 			container: $container,
 			logger: $this->logger,
 			groupManager: $this->groupManager,
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class)
+			objectService: $this->createMock(type: ObjectServiceInterface::class)
 		);
 	}//end setUp()
 
@@ -253,15 +253,15 @@ class CreateAppHandlerTest extends TestCase {
 	 * @return void
 	 */
 	public function testASignedOutCallerIsRefused(): void {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn(null);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$handler = new CreateAppHandler(
 			userSession: $session,
 			container: $container,
 			logger: $this->logger,
 			groupManager: $this->groupManager,
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class)
+			objectService: $this->createMock(type: ObjectServiceInterface::class)
 		);
 		$this->creation->expects($this->never())->method('createApplication');
 
