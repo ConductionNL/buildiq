@@ -43,11 +43,15 @@ rejected at editor-save time as incomplete).
 
 #### Scenario: Download-link mode does not persist a file
 
+@e2e exclude covered in part by tests/Unit/Service/DocumentGenerationServiceTest.php::testDownloadLinkModeNeverTouchesUserFiles (phpunit): the run succeeds without ever opening the user's Files tree; the form of the signed URL is not asserted there
+
 - **WHEN** a `generateDocument` action with `output: "download-link"` fires
 - **THEN** a short-lived signed download URL is generated
 - **AND** no file is written to Nextcloud Files
 
 #### Scenario: Notify-only with no attach or download-link is rejected
+
+@e2e exclude covered in part by tests/Unit/Service/DocumentGenerationServiceTest.php::testNotifyAloneFailsClosed (phpunit): a notify-only action makes no Docudesk call and the run is refused; the editor's save-time rejection is not run here
 
 - **WHEN** an editor configures a `generateDocument` action with only
   `output: "notify"` and no attach/download-link mode
@@ -64,6 +68,8 @@ identical to the existing manual-generation path in
 `docudesk-document-templates`.
 
 #### Scenario: Triggering object is passed as a single dataRef
+
+@e2e exclude covered by tests/Unit/Service/DocumentGenerationServiceTest.php::testDataRefsContainsExactlyOneEntryNamingTheObject (phpunit): the Docudesk call carries exactly one dataRefs entry with the object's register, schema and id
 
 - **WHEN** an object matching a `generateDocument` trigger fires
 - **THEN** the Docudesk call's `dataRefs` contains exactly one entry naming
