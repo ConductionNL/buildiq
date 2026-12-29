@@ -168,7 +168,7 @@ class ReleaseTestGate {
 	 * @return array<string, mixed> The run; `id` set when stored.
 	 */
 	private function record(array $subject, array $report, ?ReleaseOverride $override): array {
-		$run = $this->runRow(subject: $subject, report: $report, override: $override);
+		$run = $this->runRow(parts: ['subject' => $subject, 'report' => $report], override: $override);
 
 		try {
 			$saved = $this->objectService->saveObject(
@@ -196,29 +196,40 @@ class ReleaseTestGate {
 	 * The stored row of one run: subject, time, counts, checks and, when one
 	 * was accepted, the override.
 	 *
-	 * @param array{application: string, version: string, trigger: string}          $subject     Which app, version and trigger the run belongs to.
-	 * @param array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>} $report The suite's report.
-	 * @param ReleaseOverride|null                                                  $override    The accepted override.
+	 * @param array{subject: array{application: string, version: string, trigger: string}, report: array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>}} $parts The run's subject (which app, version and trigger it belongs to) and the suite's report.
+	 * @param ReleaseOverride|null $override The accepted override.
 	 *
 	 * @return array<string, mixed> The row, without an id.
 	 */
-	private function runRow(array $subject, array $report, ?ReleaseOverride $override): array {
+	private function runRow(array $parts, ?ReleaseOverride $override): array {
 		$run = [
-			'application' => $subject['application'],
-			'version' => $subject['version'],
+			'application' => $parts['subject']['application'],
+			'version' => $parts['subject']['version'],
 			'ranAt' => $this->time->getDateTime()->format(DATE_ATOM),
-			'trigger' => $subject['trigger'],
-			'passed' => $report['passed'],
-			'failed' => $report['failed'],
-			'skipped' => $report['skipped'],
-			'report' => $report['checks'],
-		];
+			'trigger' => $parts['subject']['trigger'],
+		] + self::counts(report: $parts['report']);
 		if ($override !== null) {
 			$run['override'] = ['user' => $override->userId, 'reason' => $override->reason];
 		}
 
 		return $run;
 	}//end runRow()
+
+	/**
+	 * The counts and the checks of a run's report, as the stored row keeps them.
+	 *
+	 * @param array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>} $report The suite's report.
+	 *
+	 * @return array{passed: int, failed: int, skipped: int, report: list<array<string, string>>}
+	 */
+	private static function counts(array $report): array {
+		return [
+			'passed' => $report['passed'],
+			'failed' => $report['failed'],
+			'skipped' => $report['skipped'],
+			'report' => $report['checks'],
+		];
+	}//end counts()
 
 	/**
 	 * The ids a run is recorded against.
