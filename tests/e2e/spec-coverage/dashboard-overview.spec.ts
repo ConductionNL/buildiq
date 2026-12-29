@@ -6,9 +6,10 @@
  * `Dashboard`, route `/`). This is the default landing surface and was
  * previously only smoke-touched by the rbac / chat-companion specs.
  *
- * The Dashboard is a `type: "custom"` manifest page rendering the
- * self-contained `DashboardIndex` view — one `CnDashboardPage` with three
- * KPI cards plus a "Recent apps" table:
+ * The Dashboard is a `type: "dashboard"` manifest page (declarative-pages,
+ * buildiq#2875): three stat widgets plus a "Recent apps" table widget. The
+ * heading assertions below were written for the old custom view and have not
+ * been re-run against the manifest page yet:
  *   - Apps
  *   - Hybrid apps
  *   - Published versions
@@ -46,10 +47,7 @@ import { expect, test } from '@playwright/test'
 import { E2E_BASE_URL as BASE } from '../support/baseUrl.ts'
 import { dismissWalkthrough } from '../support/overlays.ts'
 
-// The view this spec drives, named after the component file it renders
-// (src/views/DashboardIndex.vue, the manifest's `Dashboard` page at `/`).
-// The name was only ever in the prose above, so nothing reading executable
-// code could tell this view was covered — it is, by every test below.
+// The page this spec drives: the manifest's `Dashboard` page at `/`.
 const DashboardIndex = `${BASE}/apps/buildiq/`
 
 // In-app nav link scoped by its buildiq href (avoids the NC top-bar).
@@ -88,7 +86,7 @@ test.describe('Buildiq Dashboard', () => {
 		await page.goto(DashboardIndex)
 		await expect(page).toHaveTitle(/buildiq/i)
 
-		// Widget titles come from DashboardIndex's `widgets` definition and are
+		// Widget titles come from the Dashboard page's `widgets` in the manifest and are
 		// independent of the data. They render as headings, which distinguishes
 		// the "Apps" KPI card from the same word in the nav entry / app rows.
 		for (const title of [
