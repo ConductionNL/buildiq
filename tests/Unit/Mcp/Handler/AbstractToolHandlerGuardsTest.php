@@ -318,6 +318,23 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	}//end testTheDeepLink()
 
 	/**
+	 * A UUID is read from uuid, then id, then @self.uuid, then @self.id; an item with none gives an empty string.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-uuid-extraction-falls-back-through-self
+	 */
+	public function testTheUuidIsReadFromTheFirstFieldThatCarriesIt(): void {
+		$handler = $this->handler(uid: 'admin');
+
+		$this->assertSame(expected: 'top', actual: $handler->call('extractUuid', [['uuid' => 'top', 'id' => 'id', '@self' => ['uuid' => 'self']]]));
+		$this->assertSame(expected: 'id', actual: $handler->call('extractUuid', [['id' => 'id', '@self' => ['uuid' => 'self']]]));
+		$this->assertSame(expected: 'abc-123', actual: $handler->call('extractUuid', [['@self' => ['uuid' => 'abc-123', 'id' => 'other']]]));
+		$this->assertSame(expected: 'self-id', actual: $handler->call('extractUuid', [['@self' => ['id' => 'self-id']]]));
+		$this->assertSame(expected: '', actual: $handler->call('extractUuid', [['name' => 'none']]));
+	}//end testTheUuidIsReadFromTheFirstFieldThatCarriesIt()
+
+	/**
 	 * The first refusal names an empty or malformed app slug before any missing argument.
 	 *
 	 * @return void

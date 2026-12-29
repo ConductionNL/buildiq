@@ -204,6 +204,33 @@ class UpsertPageHandlerTest extends TestCase {
 	}//end testReportsAMissingVersion()
 
 	/**
+	 * Without a versionSlug the version lookup asks for the development version, never production.
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#authoring-tools-default-versionslug-to-development
+	 *
+	 * @return void
+	 */
+	public function testOmittingTheVersionSlugTargetsTheDevelopmentVersion(): void {
+		$versionFilters = null;
+		$this->objectService->method('searchObjectsBySlug')->willReturnCallback(
+			function (string $register, string $schema, array $filters) use (&$versionFilters): array {
+				if ($schema === 'built-app') {
+					return [$this->entity(data: ['id' => 'app-uuid', 'slug' => 'demo', 'name' => 'Demo', 'permissions' => ['owners' => ['user:alice']]])];
+				}
+
+				$versionFilters = $filters;
+				return [];
+			}
+		);
+
+		$result = $this->handler->handle(args: $this->args());
+
+		self::assertSame(expected: 'development', actual: $versionFilters['slug'] ?? null);
+		self::assertSame(expected: 'app-uuid', actual: $versionFilters['application'] ?? null);
+		self::assertSame(expected: "No version 'development' found for app 'demo'.", actual: $result['message']);
+	}//end testOmittingTheVersionSlugTargetsTheDevelopmentVersion()
+
+	/**
 	 * A new page is appended and saved under the version lock.
 	 *
 	 * @return void

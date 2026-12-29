@@ -36,12 +36,16 @@ slug for a given application (`registerSlugForApp`).
 
 #### Scenario: Open a schema
 
+@e2e exclude covered by tests/components/schema-editor/SchemaListPanel.spec.js > 'REQ-OBSD-001: clicking the row main button emits @open with the schema slug' (the open event) and tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-003: detail mount loads via store.fetchObject and stages the body via schemaToFields' (the designer loads the detail) (vitest)
+
 
 - **WHEN** the user activates a schema row
 - **THEN** the panel emits an open event carrying the schema identity
 - **AND** the designer loads that schema's detail
 
 #### Scenario: Guarded delete
+
+@e2e exclude covered by tests/components/schema-editor/SchemaListPanel.spec.js > 'REQ-OBSD-008: delete action surfaces the confirm dialog first and only fires @delete on confirmation' and tests/components/schema-editor/FieldEditor.spec.js > 'REQ-OBSD-003 + REQ-OBSD-008: requestRemove opens the dialog; only confirm fires the removal' (vitest)
 
 
 - **WHEN** the user requests schema or field deletion
@@ -60,12 +64,16 @@ flow.
 
 #### Scenario: Add and edit a field
 
+@e2e exclude covered in part by tests/components/schema-editor/FieldEditor.spec.js > 'REQ-OBSD-003 + REQ-BQFT-001: addField emits update:fields with a new text row' and 'REQ-OBSD-003: type-change resets validation map (no leftover string format on a number)' (vitest); the coercion of numeric validation inputs to numbers or null is not asserted by a unit test
+
 
 - **WHEN** the user adds a field and sets its type and validation
 - **THEN** the editor emits the updated fields array
 - **AND** numeric validation inputs are coerced to numbers or null
 
 #### Scenario: Reorder fields
+
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.spec.js > 'REQ-OBSD-003: moveUp swaps adjacent fields in the emitted order' and 'REQ-OBSD-003: moveDown swaps adjacent fields and is a no-op at the tail' (vitest)
 
 
 - **WHEN** the user moves a field up or down
@@ -81,6 +89,8 @@ state via `setInitial`, and emit updated states and transitions upward.
 
 
 #### Scenario: Define a state machine
+
+@e2e exclude covered by tests/components/schema-editor/LifecycleEditor.spec.js > 'REQ-OBSD-004: addState — first state is flagged initial', 'REQ-OBSD-004: setInitial — only the chosen state is marked initial' and 'REQ-OBSD-004: addTransition wires from/to to the first two states' (vitest)
 
 
 - **WHEN** the user adds states, marks one initial, and adds
@@ -101,11 +111,15 @@ of their respective derived-value blocks.
 
 #### Scenario: Author a relation
 
+@e2e exclude covered by tests/components/schema-editor/RelationEditor.spec.js > 'adds a blank relation targeting the first schema' and 'maps a picked target and cardinality option to its value, with fallbacks on clear' (vitest)
+
 
 - **WHEN** the user adds a relation with a target schema and cardinality
 - **THEN** the editor emits the updated relations array
 
 #### Scenario: Invalid widget config blocks
+
+@e2e exclude covered by tests/components/schema-editor/WidgetEditor.spec.js > 'flags invalid JSON config and clears the flag once it parses' (vitest)
 
 
 - **WHEN** a widget's config JSON is malformed
@@ -129,11 +143,15 @@ the staged body.
 
 #### Scenario: Save a valid edit
 
+@e2e exclude covered by tests/views/SchemaDesigner.spec.js > 'REQ-OBSD-006: save() composes a JSON-Schema body and calls store.saveObject with id' (vitest)
+
 
 - **WHEN** the staged schema is dirty and passes all validation gates
 - **THEN** Save is enabled and persists the composed body via the store
 
 #### Scenario: Validation blocks save
+
+@e2e exclude covered by tests/views/SchemaDesigner.methods.spec.js > 'canSave is false while saving, on a lifecycle or name error, or on a widget config error' (vitest)
 
 
 - **WHEN** field names collide or no initial lifecycle state is set
@@ -155,6 +173,8 @@ remove the key.
 
 #### Scenario: A KvK-backed field is declared
 
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.registrySource.spec.js > 'declares a KvK field, live, with an empty config' (vitest)
+
 
 - **GIVEN** integriq is installed and publishes the provider `kvk` labelled "KvK organisation", keyed on `kvkNummer`
 - **WHEN** a maker edits the field `kvkNummer` of type `string`, chooses "From a registry", picks "KvK organisation" and "Look it up every time", and saves the schema
@@ -162,11 +182,15 @@ remove the key.
 
 #### Scenario: The section is not offered for a number
 
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.registrySource.spec.js > 'offers no section for a number, and changing to integer drops the declaration' (vitest)
+
 
 - **WHEN** a maker edits a field of type `integer`
 - **THEN** no "Value source" section is shown
 
 #### Scenario: Going back to typed in removes the declaration
+
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.registrySource.spec.js > 'going back to typed in removes the declaration' (vitest)
 
 
 - **GIVEN** a field with a `kvk` declaration
