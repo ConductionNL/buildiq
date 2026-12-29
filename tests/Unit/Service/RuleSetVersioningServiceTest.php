@@ -167,6 +167,31 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	}//end testPromotionAfterAColumnAdditionBumpsTheMinorVersion()
 
 	/**
+	 * A test case whose output equals its expected result passes: the run lists
+	 * no failure and the gate lets the promotion through (REQ-BRE-004).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#testcase-passes
+	 */
+	public function testATestCaseThatMatchesItsExpectedResultPasses(): void {
+		$this->ruleEngine->method('evaluate')->willReturn(
+			['result' => ['decision' => 'approve'], 'triggeredRules' => [], 'executionTime' => 1, 'errors' => []]
+		);
+		$tests = [
+			[
+				'name'           => 'adult',
+				'inputPayload'   => ['applicant' => ['age' => 25, 'income' => 3000, 'creditScore' => 650]],
+				'expectedResult' => ['decision' => 'approve'],
+			],
+		];
+
+		$this->assertSame(expected: [], actual: $this->service->runTestCases(slug: 'loan-eligibility', testCases: $tests));
+		$this->assertSame(expected: [], actual: $this->service->runTestGate(slug: 'loan-eligibility', testCases: $tests));
+
+	}//end testATestCaseThatMatchesItsExpectedResultPasses()
+
+	/**
 	 * A failing test blocks promotion with an exception naming the case.
 	 *
 	 * @return void

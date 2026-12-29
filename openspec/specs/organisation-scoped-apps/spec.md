@@ -41,6 +41,7 @@ the role check and SHALL fail closed when the scope cannot be read.
 
 #### Scenario: A link to another organisation's app finds nothing
 
+
 - **GIVEN** the scoped app `toezicht` of "Omgevingsdienst Noord", and a user of "Gemeente Zuid"
 - **WHEN** that user opens `/apps/buildiq/builder/toezicht`
 - **THEN** they see the not-found page, `toezicht` is not in their app list or navigation, and the manifest endpoint answers 404

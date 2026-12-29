@@ -47,6 +47,7 @@ Every AI feature in buildiq (copilot, generate with AI, agents) SHALL reach a la
 Every builder and built-app route SHALL require a Nextcloud session, so the sign-in the instance uses (local accounts, `user_oidc`, `user_saml`, LDAP) applies unchanged. A controller method SHALL carry `#[PublicPage]` only when it is on an allow-list in the route protection test together with the check that replaces the login, such as the random token of a generated document download link.
 
 #### Scenario: Single sign-on
+@e2e exclude needs a SAML identity provider in front of the instance, which the test stack does not have; the sign-in is Nextcloud's own and buildiq adds only the rule that every built-app route needs a session, covered by tests/Unit/Platform/RouteProtectionTest.php (phpunit)
 - GIVEN a Nextcloud instance that signs users in through SAML
 - WHEN a user opens `/apps/buildiq/builder/vergunningen/` without a session
 - THEN Nextcloud sends the user through the SAML login and then shows the built app
@@ -157,6 +158,7 @@ buildiq SHALL keep no state on a single web server that another request needs: a
 buildiq SHALL take users and groups only from Nextcloud's user and group managers (`IUserManager`, `IGroupManager`), so users and departments synchronised from LDAP or Active Directory by `user_ldap` appear in every buildiq group picker and access rule without buildiq-specific setup. buildiq SHALL NOT keep its own user or group list.
 
 #### Scenario: A department from Active Directory
+@e2e exclude needs `user_ldap` synchronising a directory, which the test stack does not have; the group list a maker picks from is Nextcloud's group manager and holds no buildiq logic
 - GIVEN `user_ldap` synchronises the group "Vergunningen" from Active Directory
 - WHEN a maker grants a built app's page to a group
 - THEN "Vergunningen" is offered, and its members get access as soon as they sign in
@@ -166,6 +168,7 @@ buildiq SHALL take users and groups only from Nextcloud's user and group manager
 Because every built-app route requires a Nextcloud session (REQ-PLAT-003), a second factor that Nextcloud enforces for a user or group SHALL be challenged before any built app opens. buildiq SHALL NOT offer an app password, token or link that opens a built app around that challenge, other than the allow-listed public methods of REQ-PLAT-003.
 
 #### Scenario: Enforced two-factor
+@e2e exclude needs the two-factor app with an enforced group and a second-factor device, which the test stack does not have; the challenge is Nextcloud's own and rests on the same session rule as single sign-on (REQ-PLAT-003, tests/Unit/Platform/RouteProtectionTest.php) (phpunit)
 - GIVEN an administrator enforces two-factor authentication for the group "Medewerkers"
 - WHEN a member signs in and opens a built app
 - THEN Nextcloud asks for the second factor before the app shows

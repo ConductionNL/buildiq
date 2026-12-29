@@ -317,6 +317,27 @@ final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
     }
 
     /**
+     * A slug with no route and no Application of that name is a 404 with a JSON error
+     * body, and no manifest is resolved.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#unknown-slug-returns-404
+     */
+    public function testAnUnknownSlugIsNotFound(): void
+    {
+        $this->searches(routes: [], apps: []);
+        $this->resolver->expects($this->never())->method('resolveServed');
+
+        $response = $this->controller()->getManifest(slug: 'no-such-app');
+
+        self::assertSame(404, $response->getStatus());
+        self::assertIsArray($response->getData());
+        self::assertArrayHasKey('error', $response->getData());
+        self::assertNotSame('', (string)$response->getData()['error']);
+    }
+
+    /**
      * Without a signed-in user the manifest is refused 403.
      *
      * @return void
@@ -333,6 +354,31 @@ final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
 
         self::assertSame(403, $response->getStatus());
         self::assertSame(['error' => 'forbidden', 'code' => 'buildiq.rbac.no_role'], $response->getData());
+    }
+
+    /**
+     * A signed-in user the Application's permissions do not admit is refused 403 before either
+     * resolution branch runs, and the answer carries no manifest.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#the-permissions-gate-answers-before-any-manifest-is-emitted
+     */
+    public function testAUserTheApplicationDoesNotAdmitGetsNoManifest(): void
+    {
+        $this->searches(routes: [['applicationUuid' => 'a1']], apps: []);
+        $this->finds(apps: ['a1' => self::app(uuid: 'a1', extra: ['manifest' => ['version' => '1', 'pages' => [['id' => 'secret']]]])]);
+        $this->resolver->expects($this->never())->method('resolveServed');
+        $stranger = $this->createMock(IUser::class);
+        $stranger->method('getUID')->willReturn('eve');
+        $session = $this->createMock(IUserSession::class);
+        $session->method('getUser')->willReturn($stranger);
+
+        $response = $this->controller(session: $session)->getManifest(slug: 'permits');
+
+        self::assertSame(403, $response->getStatus());
+        self::assertStringNotContainsString('secret', (string)json_encode($response->getData()));
+        self::assertArrayNotHasKey('pages', (array)$response->getData());
     }
 
     /**

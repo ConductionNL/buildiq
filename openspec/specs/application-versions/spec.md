@@ -214,6 +214,8 @@ Application pre-save path (per ADR-031 §Exceptions(1) — cross-row).
 
 #### Scenario: Setting productionVersion to a foreign version is rejected
 
+@e2e exclude covered in part by tests/Unit/Service/ApplicationVersionServiceTest.php::testGuardProductionVersionOwnershipRejectsForeignVersion (the guard refuses with "back-reference mismatch") and tests/Unit/Listener/ProductionVersionGuardListenerTest.php::testStopsPropagationOnGuardFailure (the listener stops the save when the guard fails); the 422 itself is OpenRegister's answer to the stopped save and is not asserted here (phpunit)
+
 - **GIVEN** an Application X and an ApplicationVersion V whose `application` points
   at a different Application Y
 - **WHEN** a client sets `X.productionVersion = V`
@@ -243,6 +245,8 @@ is per-version under the new model.
 
 #### Scenario: Publishing an ApplicationVersion upserts BuiltAppRoute
 
+@e2e exclude covered in part by tests/Unit/ApplicationVersionLifecycleSchemaTest.php::testPublishUpsertsBuiltAppRoute (phpunit): the publish transition declares the upsert of the BuiltAppRoute keyed on the slug, with the application uuid in its payload; the row itself is written by OpenRegister and no test here runs the transition
+
 - **GIVEN** an Application `<slug>` with at least one ApplicationVersion in
   `draft`
 - **WHEN** an authorised user transitions that ApplicationVersion from `draft` to
@@ -251,6 +255,8 @@ is per-version under the new model.
   matching the parent Application's `uuid`
 
 #### Scenario: Disallowed transition is rejected
+
+@e2e exclude covered in part by tests/Unit/ApplicationVersionLifecycleSchemaTest.php::testDisallowedTransitionIsAbsent and ::testThreeTransitionsAreDeclared (phpunit): the lifecycle declares only draft to published, published to archived and the reopen, so draft to archived does not exist; OpenRegister enforces the refusal and no test here attempts it
 
 - **WHEN** a client attempts a transition not declared on the lifecycle (e.g.
   `draft → archived` directly)
@@ -542,6 +548,8 @@ caller (cross-user rows are never returned).
 **ID:** REQ-OBV-109
 
 #### Scenario: Legacy version with no scope reads as admin
+
+@e2e exclude covered in part by tests/Unit/Lifecycle/ApplicationVersionOwnerGuardTest.php::testOwnerMayPublish and ::testEditorIsDenied (phpunit): a version payload with no `scope` is authorised by the parent Application's owner role, as an admin-scope row is; the unchanged semver behaviour is not asserted there
 
 - **GIVEN** an existing `ApplicationVersion` row persisted before this change with
   no `scope` field

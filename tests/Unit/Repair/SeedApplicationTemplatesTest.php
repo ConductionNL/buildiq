@@ -195,8 +195,15 @@ class SeedApplicationTemplatesTest extends TestCase {
 		// No existing records — findAll returns empty for every slug.
 		$this->objectService->method('findAll')->willReturn([]);
 
+		$saved = [];
 		$this->objectService->expects(self::exactly(4))
-			->method('saveObject');
+			->method('saveObject')
+			->willReturnCallback(
+				function (array $object, ...$rest) use (&$saved): \OCA\OpenRegister\Db\ObjectEntity {
+					$saved[] = $object;
+					return new \OCA\OpenRegister\Db\ObjectEntity();
+				}
+			);
 
 		$step = new SeedApplicationTemplates(
 			seedService: new TemplateSeedService(
@@ -207,7 +214,30 @@ class SeedApplicationTemplatesTest extends TestCase {
 		);
 
 		$step->run($this->output);
+
+		$this->assertEqualsCanonicalizing(self::EXPECTED_SLUGS, array_column($saved, 'slug'));
 	}//end testSeedsFourTemplatesOnFreshInstall()
+
+	/**
+	 * The four templates the app ships are the expected slugs and each is marked seeded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-template-catalogue/spec.md#fresh-install-seeds-four-templates
+	 */
+	public function testTheShippedFixturesAreTheFourSeededTemplates(): void {
+		$files = glob(dirname(__DIR__, 3) . '/lib/Settings/templates/*.json');
+		$this->assertIsArray($files);
+		$slugs = [];
+		foreach ($files as $file) {
+			$fixture = json_decode((string) file_get_contents($file), true);
+			$this->assertIsArray($fixture, basename($file));
+			$this->assertTrue($fixture['isSeeded'] ?? false, basename($file) . ' is marked seeded');
+			$slugs[] = $fixture['slug'] ?? null;
+		}
+
+		$this->assertEqualsCanonicalizing(self::EXPECTED_SLUGS, $slugs);
+	}//end testTheShippedFixturesAreTheFourSeededTemplates()
 
 	/**
 	 * Test 2 — idempotent re-run: when all four slugs already exist, no
