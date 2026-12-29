@@ -299,6 +299,32 @@ final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
     }
 
     /**
+     * An Application with no route entry resolves by its own slug: the owner gets 200 with the
+     * production manifest, and only the Application whose slug matches exactly is read.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#scenario-an-app-without-a-route-entry-still-resolves
+     */
+    public function testAnAppWithoutARouteEntryResolvesBySlug(): void
+    {
+        $this->searches(
+            routes: [],
+            apps: [['slug' => 'hello-world-2', 'uuid' => 'other'], ['slug' => 'hello-world', 'uuid' => 'a1']]
+        );
+        $asked = [];
+        $this->finds(apps: ['a1' => self::app(uuid: 'a1', extra: ['slug' => 'hello-world'])], asked: $asked);
+        $this->resolver->method('resolveServed')->willReturn(['version' => '1', 'pages' => []]);
+
+        $response = $this->controller()->getManifest(slug: 'hello-world');
+
+        self::assertSame(200, $response->getStatus());
+        self::assertSame(['a1'], $asked);
+        self::assertIsArray($response->getData());
+        self::assertArrayHasKey('runtime', $response->getData());
+    }
+
+    /**
      * A permitted app with no resolvable and no stored manifest is 404 no_manifest.
      *
      * @return void

@@ -77,6 +77,8 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: An app without a route entry still resolves
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAnAppWithoutARouteEntryResolvesBySlug (phpunit; the owner gets 200 and only the Application whose slug matches exactly is read)
+
 - **GIVEN** an `Application` with `slug: hello-world` and no `BuiltAppRoute`
 - **WHEN** one of its owners requests its manifest
 - **THEN** the response is `200` with the production manifest
