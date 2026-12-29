@@ -961,6 +961,8 @@ helper SHALL be considered a violation of this requirement.
 - **THEN** the mutation targets the `hello-world-development` version
   row, not any production version
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/UpsertPageHandlerTest.php::testOmittingTheVersionSlugTargetsTheDevelopmentVersion (phpunit; upsertPage, the other authoring tools share its argument handling)
+
 #### Scenario: Unknown version returns not_found
 
 - **WHEN** an authoring tool resolves `loadVersion(_, 'hello-world',
@@ -968,6 +970,8 @@ helper SHALL be considered a violation of this requirement.
   `hello-world-staging`
 - **THEN** the helper returns `{ error: 'not_found', message: ... }`
   and the calling tool surfaces an MCP error envelope
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/UpsertPageHandlerTest.php::testReportsAMissingVersion (phpunit; upsertPage returns the not_found envelope and saves nothing)
 
 #### Scenario: Manifest persistence routes through saveVersionManifest
 
