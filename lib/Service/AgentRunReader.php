@@ -159,22 +159,11 @@ final class AgentRunReader {
 	 * @param string $uuid The Agent object uuid.
 	 *
 	 * @return array<string,mixed>|null
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 *
 	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/agent-workspace/spec.md
 	 */
 	public function loadAgent(string $uuid): ?array {
-		try {
-			$entity = $this->store->objectService->find(id: $uuid, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA));
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if ($entity === null) {
-			return null;
-		}
-
-		return ObjectRecord::toArray(object: $entity);
+		return $this->find(id: $uuid, schema: self::AGENT_SCHEMA);
 	}//end loadAgent()
 
 	/**
@@ -183,7 +172,6 @@ final class AgentRunReader {
 	 * @param string $slug The Application slug.
 	 *
 	 * @return array<string,mixed>|null
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 *
 	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/agent-workspace/spec.md
 	 */
@@ -192,16 +180,30 @@ final class AgentRunReader {
 			return null;
 		}
 
+		return $this->find(id: $slug, schema: 'built-app');
+	}//end loadApplication()
+
+	/**
+	 * Find one object in buildiq's register, or null when it is missing or cannot be read.
+	 *
+	 * @param string $id     The object's uuid or slug.
+	 * @param string $schema The schema slug.
+	 *
+	 * @return array<string,mixed>|null
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 *
+	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/agent-workspace/spec.md
+	 */
+	private function find(string $id, string $schema): ?array {
 		try {
-			$entity = $this->store->objectService->find(id: $slug, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: 'built-app'));
+			$entity = $this->store->objectService->find(id: $id, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: $schema));
 		} catch (Throwable $e) {
 			return null;
 		}
 
-		if ($entity === null) {
-			return null;
-		}
-
-		return ObjectRecord::toArray(object: $entity);
-	}//end loadApplication()
+		return match ($entity) {
+			null => null,
+			default => ObjectRecord::toArray(object: $entity),
+		};
+	}//end find()
 }//end class
