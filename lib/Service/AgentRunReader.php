@@ -95,6 +95,8 @@ final class AgentRunReader {
 	 * @throws \OCP\AppFramework\Db\DoesNotExistException When the buildiq register or the agentRun schema is absent.
 	 * @throws \Exception When the register/schema RBAC check refuses, or the object search fails.
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 *
+	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/agent-workspace/spec.md
 	 */
 	public function runsForAgent(string $agentUuid): array {
 		return $this->runsOfAgent(rows: $this->agentRunRows(), agentUuid: $agentUuid);

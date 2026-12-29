@@ -81,6 +81,8 @@ class RuleExecutionLogWriter {
 	 * @param array{result:array<string,mixed>,triggeredRules:array<int,mixed>,executionTime:int,errors:array<int,string>} $outcome The answer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#5.3
 	 */
 	public function persist(array $run, array $outcome): void {
 		$log = $this->logRecord(run: $run, outcome: $outcome);

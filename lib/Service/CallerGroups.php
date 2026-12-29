@@ -48,6 +48,8 @@ class CallerGroups {
 	 * The signed-in user, or null for an anonymous request.
 	 *
 	 * @return IUser|null The user
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-24
 	 */
 	public function user(): ?IUser {
 		return $this->userSession->getUser();
@@ -71,6 +73,8 @@ class CallerGroups {
 	 * @param IUser $user The user
 	 *
 	 * @return array<int,string> The group ids
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-24
 	 */
 	public function groupIds(IUser $user): array {
 		$ids = [];

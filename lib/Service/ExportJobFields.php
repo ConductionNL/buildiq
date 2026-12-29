@@ -72,6 +72,8 @@ final class ExportJobFields {
 	 * Generate a UUIDv4.
 	 *
 	 * @return string UUIDv4 in canonical 8-4-4-4-12 form.
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-33
 	 */
 	public function uuid(): string {
 		return $this->uuids->generate();
@@ -85,6 +87,8 @@ final class ExportJobFields {
 	 * @param string $schema The export job schema slug.
 	 *
 	 * @return ObjectSaveOptions
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-33
 	 */
 	public function saveOptions(?string $uuid, string $register, string $schema): ObjectSaveOptions {
 		return new ObjectSaveOptions(
@@ -99,6 +103,8 @@ final class ExportJobFields {
 	 * @param array<string, mixed> $payload The request payload.
 	 *
 	 * @return array<string, string>
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-33
 	 */
 	public function applicationFields(array $payload): array {
 		return [
@@ -116,6 +122,8 @@ final class ExportJobFields {
 	 * @param array<string, mixed> $payload The request payload.
 	 *
 	 * @return array<string, string|null>
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-33
 	 */
 	public function githubFields(array $payload): array {
 		$fields = ['githubOrg' => null, 'githubRepo' => null, 'githubVisibility' => 'private'];
@@ -139,6 +147,8 @@ final class ExportJobFields {
 	 * @param array<string, mixed> $payload The request payload.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-33
 	 */
 	public function contentFields(array $payload): array {
 		$mobile = $this->mobileProjectChoice(payload: $payload);
