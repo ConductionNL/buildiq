@@ -52,9 +52,12 @@ namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Exception\WizardCreationException;
 use OCA\Buildiq\Kernel\Contracts\ApplicationCreationServiceInterface;
+use OCA\Buildiq\Service\Creation\CreationPayloadValidator;
+use OCA\Buildiq\Service\Creation\VersionManifestContext;
+use OCA\Buildiq\Service\Creation\VersionRegisterProvisioner;
+use OCA\Buildiq\Service\Creation\WizardFixtures;
 use OCA\Buildiq\Support\ApplicationStories;
 use OCA\Buildiq\Support\ObjectRecord;
-use OCA\Buildiq\Support\PageRegisterBinding;
 use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -63,7 +66,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
 use OCA\OpenRegister\Service\RegisterService;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
-use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -75,28 +77,6 @@ use Throwable;
  * + reverse-delete rollback strategy.
  */
 class ApplicationCreationService implements ApplicationCreationServiceInterface {
-	/**
-	 * Four canonical presets and their hardcoded version chains.
-	 * Each entry is [name => string, slug => string] in chain order
-	 * (upstream → downstream).
-	 *
-	 * @var array<string,array<int,array<string,string>>>
-	 */
-	private const PRESET_CHAINS = [
-		'single' => [
-			['name' => 'Production', 'slug' => 'production'],
-		],
-		'dev-prod' => [
-			['name' => 'Development', 'slug' => 'development'],
-			['name' => 'Production',  'slug' => 'production'],
-		],
-		'dev-staging-prod' => [
-			['name' => 'Development', 'slug' => 'development'],
-			['name' => 'Staging',     'slug' => 'staging'],
-			['name' => 'Production',  'slug' => 'production'],
-		],
-	];
-
 	/**
 	 * Default semver for every wizard-provisioned ApplicationVersion.
 	 */
@@ -122,6 +102,34 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	public const SLUG_TAKEN = 'This slug is taken. Choose another.';
 
 	/**
+	 * The wizard's default manifest and schema fixtures.
+	 *
+	 * @var WizardFixtures
+	 */
+	private readonly WizardFixtures $fixtures;
+
+	/**
+	 * Validates the payload and resolves its version chain.
+	 *
+	 * @var CreationPayloadValidator
+	 */
+	private readonly CreationPayloadValidator $validator;
+
+	/**
+	 * Writes each version's register and schema context into its manifest.
+	 *
+	 * @var VersionManifestContext
+	 */
+	private readonly VersionManifestContext $manifestContext;
+
+	/**
+	 * Creates and removes the per-version registers.
+	 *
+	 * @var VersionRegisterProvisioner
+	 */
+	private readonly VersionRegisterProvisioner $registers;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param LoggerInterface $logger PSR logger for diagnostics
@@ -143,6 +151,10 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 		private readonly ?AppStartSources $sources = null,
 		private readonly ?AppOrganisationGuard $organisationGuard = null,
 	) {
+		$this->fixtures = new WizardFixtures();
+		$this->validator = new CreationPayloadValidator(store: $store, slugValidator: $slugValidator, fixtures: $this->fixtures, sources: $sources);
+		$this->manifestContext = new VersionManifestContext();
+		$this->registers = new VersionRegisterProvisioner(store: $store, registerService: $registerService, logger: $logger);
 	}//end __construct()
 
 	/**
@@ -296,14 +308,14 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 * @SuppressWarnings(PHPMD.StaticAccess) ApplicationStories is a pure transformation with no collaborators.
 	 */
 	private function creationPlan(array $payload): array {
-		$database = $this->validatePayload(payload: $payload);
+		$database = $this->validator->validate(payload: $payload);
 		$plan = [
 			'slug' => (string)($payload['slug'] ?? ''),
 			'database' => $database,
-			'file' => $this->validateFile(payload: $payload, database: $database),
+			'file' => $this->validator->validateFile(payload: $payload, database: $database),
 			'name' => (string)($payload['name'] ?? ''),
 			'description' => (string)($payload['description'] ?? ''),
-			'versions' => $this->resolveVersionChain(payload: $payload),
+			'versions' => $this->validator->resolveVersionChain(payload: $payload),
 			'stories' => ApplicationStories::sanitise(stories: ($payload['stories'] ?? [])),
 		];
 
@@ -465,7 +477,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 */
 	private function createVersions(array $plan, array &$state): void {
 		$defaultManifest = $this->versionManifest(plan: $plan, state: $state);
-		$defaultSchemas = $this->loadWizardFixture(fixture: ['name' => 'schemas', 'shape' => 'array']);
+		$defaultSchemas = $this->fixtures->load(fixture: ['name' => 'schemas', 'shape' => 'array']);
 		$dataRegisters = [];
 		if ($plan['database'] !== null) {
 			$dataRegisters[] = $plan['database']['register'];
@@ -518,7 +530,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 		}
 
 		if ($plan['database'] === null) {
-			return $this->loadWizardFixture(fixture: ['name' => 'manifest', 'shape' => 'object']);
+			return $this->fixtures->load(fixture: ['name' => 'manifest', 'shape' => 'object']);
 		}
 
 		$builder = ($this->sources ?? new AppStartSources())->manifests();
@@ -629,7 +641,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	private function createVersionRecord(array $version, array &$state): void {
 		$versionSlug = $version['slug'];
 		$registerSlug = $version['registerSlug'];
-		$versionManifest = $this->substituteVersionContext(
+		$versionManifest = $this->manifestContext->substituteVersionContext(
 			manifest: $version['manifest'],
 			registerSlug: $registerSlug,
 			schemaSlugPrefix: $version['appSlug'] . '-' . $versionSlug . '-',
@@ -684,7 +696,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	private function provisionVersionRegister(array $version, array $state): void {
 		$registerSlug = $version['registerSlug'];
 		try {
-			$this->provisionRegister(version: $version);
+			$this->registers->provisionRegister(version: $version);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: wizard register-provision failed for ' . $registerSlug . ': ' . $e->getMessage(),
@@ -845,497 +857,6 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	}//end publishRoute()
 
 	/**
-	 * Validate the wizard payload before any persistence.
-	 *
-	 * @param array<string,mixed> $payload The wizard POST payload
-	 *
-	 * @return array{register: string, label: string, writable: bool, schemas: list<array<string, mixed>>}|null
-	 *         The connected database to build from (`fromDatabase`), or null for the default path
-	 *
-	 * @throws WizardCreationException With failedAtStep=validate on any failure
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-10
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-11
-	 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-generate-an-app-from-a-connected-database-req-bqdb-003
-	 */
-	private function validatePayload(array $payload): ?array {
-		$appSlug = $this->assertNameAndSlug(payload: $payload);
-
-		// Validate preset or custom versions.
-		$versions = $this->resolveVersionChain(payload: $payload);
-
-		if ($versions === []) {
-			throw self::validationFailure(message: 'At least one version is required.');
-		}
-
-		// Validate each version slug.
-		foreach ($versions as $versionDef) {
-			$this->validateVersionDef(versionDef: $versionDef);
-		}
-
-		// Validate no duplicate version slugs in chain.
-		$this->validateChainSlugs(versions: $versions);
-
-		// Check app slug uniqueness across existing Applications.
-		$this->assertAppSlugFree(appSlug: $appSlug);
-
-		return $this->validateDatabase(payload: $payload);
-	}//end validatePayload()
-
-	/**
-	 * Check the wizard payload's name and slug and answer the slug.
-	 *
-	 * @param array<string,mixed> $payload The wizard POST payload
-	 *
-	 * @return string The application slug
-	 *
-	 * @throws WizardCreationException With failedAtStep=validate when the name is empty or the slug is invalid
-	 */
-	private function assertNameAndSlug(array $payload): string {
-		$appSlug = (string)($payload['slug'] ?? '');
-		if ((string)($payload['name'] ?? '') === '') {
-			throw self::validationFailure(message: 'Application name must not be empty.');
-		}
-
-		$slugError = $this->slugValidator->validateAppSlug(slug: $appSlug);
-		if ($slugError !== []) {
-			throw self::validationFailure(message: (string)($slugError['message'] ?? 'Invalid application slug.'));
-		}
-
-		return $appSlug;
-	}//end assertNameAndSlug()
-
-	/**
-	 * The validation failure of the wizard's validate step.
-	 *
-	 * @param string $message The reason shown to the caller
-	 *
-	 * @return WizardCreationException
-	 */
-	private static function validationFailure(string $message): WizardCreationException {
-		return new WizardCreationException(
-			errorCode: 'validation_error',
-			failedAtStep: 'validate',
-			message: $message,
-			rollbackStatus: 'none'
-		);
-	}//end validationFailure()
-
-	/**
-	 * Check a `fromFile` block (`{name, mime?, content}`) before anything is created.
-	 *
-	 * @param array<string,mixed>       $payload  The wizard POST payload
-	 * @param array<string,mixed>|null  $database The checked `fromDatabase` choice, if any
-	 *
-	 * @return array<string,mixed>|null The read spreadsheet (see SpreadsheetAppSource::read()), or null without one
-	 *
-	 * @throws WizardCreationException With failedAtStep=validate when the file cannot be used
-	 *
-	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
-	 */
-	private function validateFile(array $payload, ?array $database): ?array {
-		if (($payload['fromFile'] ?? null) === null) {
-			return null;
-		}
-
-		$spreadsheets = $this->sources?->spreadsheets;
-		try {
-			if ($database !== null) {
-				throw new InvalidArgumentException('Start from a database or from a spreadsheet, not both.');
-			}
-
-			if ($spreadsheets === null) {
-				throw new InvalidArgumentException('Spreadsheets cannot be imported on this instance.');
-			}
-
-			$reserved = array_values(array_filter(array_map(
-				static fn ($schema): string => (string)($schema['slug'] ?? ''),
-				$this->loadWizardFixture(fixture: ['name' => 'schemas', 'shape' => 'array'])
-			)));
-			return $spreadsheets->read(block: $payload['fromFile'], reservedSlugs: $reserved);
-		} catch (InvalidArgumentException $e) {
-			throw new WizardCreationException(
-				errorCode: 'validation_error',
-				failedAtStep: 'validate',
-				message: $e->getMessage(),
-				rollbackStatus: 'none',
-				previous: $e
-			);
-		}
-	}//end validateFile()
-
-	/**
-	 * Check a `fromDatabase` block (`{register, schemas[]}`) against the live register.
-	 *
-	 * @param array<string,mixed> $payload The wizard POST payload
-	 *
-	 * @return array{register: string, label: string, writable: bool, schemas: list<array<string, mixed>>}|null
-	 *         The database to build from, or null for the default path
-	 *
-	 * @throws WizardCreationException With failedAtStep=validate when the block is malformed, or the
-	 *                                 register is not a connected database the caller can read
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-generate-an-app-from-a-connected-database-req-bqdb-003
-	 */
-	private function validateDatabase(array $payload): ?array {
-		if (array_key_exists('fromDatabase', $payload) === false || $payload['fromDatabase'] === null) {
-			return null;
-		}
-
-		$block = $payload['fromDatabase'];
-		$tables = self::databaseTables(block: $block);
-
-		$databases = $this->sources?->databases;
-		if ($databases === null) {
-			throw new WizardCreationException(
-				errorCode: 'validation_error',
-				failedAtStep: 'validate',
-				message: 'Connected databases cannot be read on this instance.',
-				rollbackStatus: 'none'
-			);
-		}
-
-		try {
-			return $databases->read(register: $block['register'], tables: array_values(array_filter($tables, 'is_string')));
-		} catch (InvalidArgumentException $e) {
-			throw new WizardCreationException(
-				errorCode: 'validation_error',
-				failedAtStep: 'validate',
-				message: $e->getMessage(),
-				rollbackStatus: 'none',
-				previous: $e
-			);
-		}
-	}//end validateDatabase()
-
-	/**
-	 * The ticked tables of a `fromDatabase` block, once its shape is checked.
-	 *
-	 * @param mixed $block The `fromDatabase` block.
-	 *
-	 * @return array<mixed> The block's `schemas` list.
-	 *
-	 * @throws WizardCreationException With failedAtStep=validate when the block has no register or no list of tables
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-generate-an-app-from-a-connected-database-req-bqdb-003
-	 */
-	private static function databaseTables(mixed $block): array {
-		$tables = null;
-		if (is_array($block) === true && is_string($block['register'] ?? null) === true) {
-			$tables = ($block['schemas'] ?? null);
-		}
-
-		if (is_array($tables) === false) {
-			throw new WizardCreationException(
-				errorCode: 'validation_error',
-				failedAtStep: 'validate',
-				message: 'fromDatabase needs a register and a list of tables.',
-				rollbackStatus: 'none'
-			);
-		}
-
-		return $tables;
-	}//end databaseTables()
-
-	/**
-	 * Refuse an app slug that an existing Application already uses.
-	 *
-	 * @param string $appSlug The app slug.
-	 *
-	 * @return void
-	 *
-	 * @throws WizardCreationException With failedAtStep=validate on a conflict
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-11
-	 */
-	private function assertAppSlugFree(string $appSlug): void {
-		if ($this->appSlugExists(slug: $appSlug) === true) {
-			throw new WizardCreationException(
-				errorCode: 'app_slug_conflict',
-				failedAtStep: 'validate',
-				message: self::SLUG_TAKEN,
-				rollbackStatus: 'none'
-			);
-		}
-	}//end assertAppSlugFree()
-
-	/**
-	 * Validate one version definition: a name, and a valid version slug.
-	 *
-	 * @param array<string,mixed> $versionDef The version definition.
-	 *
-	 * @return void
-	 *
-	 * @throws WizardCreationException With failedAtStep=validate on any failure
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-10
-	 */
-	private function validateVersionDef(array $versionDef): void {
-		$versionSlug = (string)($versionDef['slug'] ?? '');
-		$versionName = (string)($versionDef['name'] ?? '');
-
-		if ($versionName === '') {
-			throw new WizardCreationException(
-				errorCode: 'validation_error',
-				failedAtStep: 'validate',
-				message: 'Version name must not be empty.',
-				rollbackStatus: 'none'
-			);
-		}
-
-		$slugError = $this->slugValidator->validateVersionSlug(slug: $versionSlug);
-		if ($slugError !== []) {
-			throw new WizardCreationException(
-				errorCode: (string)($slugError['code'] ?? 'validation_error'),
-				failedAtStep: 'validate',
-				message: (string)($slugError['message'] ?? 'Invalid version slug.'),
-				rollbackStatus: 'none'
-			);
-		}
-	}//end validateVersionDef()
-
-	/**
-	 * Refuse a version chain that repeats a slug.
-	 *
-	 * @param array<int,array<string,mixed>> $versions The version chain.
-	 *
-	 * @return void
-	 *
-	 * @throws WizardCreationException With failedAtStep=validate on a duplicate
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-10
-	 */
-	private function validateChainSlugs(array $versions): void {
-		$slugList = array_column($versions, 'slug');
-		$chainError = $this->slugValidator->validateChainSlugs(slugs: $slugList);
-		if ($chainError !== []) {
-			throw new WizardCreationException(
-				errorCode: 'duplicate_version_slug',
-				failedAtStep: 'validate',
-				message: sprintf(
-					'Duplicate version slug "%s" at rows [%s].',
-					$chainError['slug'] ?? '',
-					implode(', ', (array)($chainError['rows'] ?? []))
-				),
-				rollbackStatus: 'none'
-			);
-		}
-	}//end validateChainSlugs()
-
-	/**
-	 * Resolve the version chain from the payload.
-	 *
-	 * For canned presets, returns the hardcoded chain; for `custom` returns
-	 * the versions array from the payload.
-	 *
-	 * @param array<string,mixed> $payload The wizard POST payload
-	 *
-	 * @return array<int,array<string,string>> Version definitions [{name, slug}, ...]
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-9
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-11
-	 */
-	public function resolveVersionChain(array $payload): array {
-		$preset = (string)($payload['preset'] ?? '');
-
-		if (isset(self::PRESET_CHAINS[$preset]) === true) {
-			return self::PRESET_CHAINS[$preset];
-		}
-
-		// Custom preset — use the versions array.
-		$versions = $payload['versions'] ?? [];
-		if (is_array($versions) === false) {
-			return [];
-		}
-
-		$result = [];
-		foreach ($versions as $v) {
-			if (is_array($v) === false) {
-				continue;
-			}
-
-			$result[] = [
-				'name' => (string)($v['name'] ?? ''),
-				'slug' => (string)($v['slug'] ?? ''),
-			];
-		}
-
-		return $result;
-	}//end resolveVersionChain()
-
-	/**
-	 * Check whether an Application with the given slug already exists.
-	 *
-	 * @param string $slug The slug to check
-	 *
-	 * @return bool True when a conflicting row exists
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-10
-	 */
-	private function appSlugExists(string $slug): bool {
-		try {
-			// Pin _multitenancy: false throughout so all three calls operate in
-			// the same scope and a slug taken in one org cannot appear free to
-			// another (issue #163 — cross-org multitenancy flag mismatch).
-			$registerId = $this->store->registerMapper->find(
-				ApplicationVersionService::REGISTER_SLUG,
-				_multitenancy: false
-			)->getId();
-			$schemaId = $this->store->schemaMapper->find(
-				ApplicationVersionService::APPLICATION_SCHEMA,
-				_multitenancy: false
-			)->getId();
-
-			// `_rbac` and `_multitenancy` are NAMED PARAMETERS of searchObjects
-			// (`searchObjects(array $query, bool $_rbac = true, bool $_multitenancy = true, ...)`),
-			// not query keys. `_multitenancy` used to be passed inside `@self`,
-			// which failed twice over: the real parameter kept its `true`
-			// default, AND `@self._multitenancy` became a filter condition on a
-			// field that does not exist, so the search matched nothing. The
-			// check therefore reported every slug as free and the wizard
-			// answered 201 Created for an already-taken slug instead of 422
-			// app_slug_conflict — which is what littered this instance with
-			// duplicate `hello-world` Applications and made OpenRegister's
-			// find-by-slug 500 on the ambiguous result.
-			//
-			// `_rbac: false` matters just as much here: application slugs are a
-			// GLOBAL namespace (OR resolves objects by slug without an owner
-			// scope), but the seeded `hello-world` is owned by `__system__`, so
-			// an RBAC-filtered search run as `admin` would not see it and would
-			// again report the slug as free. A uniqueness check must see every
-			// row, exactly as AppNavigationService does when it enumerates apps.
-			$rows = $this->store->objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $registerId,
-						'schema' => $schemaId,
-					],
-					'slug' => $slug,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			return is_array($rows) === true && $rows !== [];
-		} catch (Throwable $e) {
-			// M3: Re-throw on driver error so a failing uniqueness check does NOT
-			// silently fall open.  A broken OR/DB connection must never be treated as
-			// "no conflict" — callers must get a clear error rather than a potential
-			// duplicate-creation.
-			throw new WizardCreationException(
-				errorCode: 'slug_check_failed',
-				failedAtStep: 'validate',
-				message: 'Could not verify slug uniqueness: ' . $e->getMessage(),
-				rollbackStatus: 'none',
-				previous: $e
-			);
-		}//end try
-	}//end appSlugExists()
-
-	/**
-	 * Provision a per-version OR register and seed its schema set.
-	 *
-	 * @param array<string,mixed> $version The version plan: `registerSlug` (the register to create), `appSlug` and
-	 *                                     `slug` (for labels and the schema prefix), and `schemas` (seed schema
-	 *                                     blobs from default-schemas.json).
-	 *
-	 * @return void
-	 *
-	 * @throws Throwable When register creation or schema seeding fails
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-13
-	 */
-	private function provisionRegister(array $version): void {
-		$register = $this->store->registerMapper->createFromArray($this->versionRegisterFields(version: $version));
-
-		$createdIds = $this->seedVersionSchemas(version: $version);
-		if ($createdIds === []) {
-			return;
-		}
-
-		$existing = $register->getSchemas();
-		if (is_array($existing) === false) {
-			$existing = [];
-		}
-
-		$register->setSchemas(array_values(array_unique(array_merge($existing, $createdIds))));
-		$this->store->registerMapper->update($register);
-	}//end provisionRegister()
-
-	/**
-	 * The fields a per-version register is created with.
-	 *
-	 * @param array<string,mixed> $version The version plan (`registerSlug`, `appSlug`, `slug`).
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function versionRegisterFields(array $version): array {
-		$appSlug = $version['appSlug'];
-		$versionSlug = $version['slug'];
-		return [
-			'slug' => $version['registerSlug'],
-			'title' => 'Buildiq — ' . $appSlug . ' (' . $versionSlug . ')',
-			'description' => 'Per-version schema namespace for Buildiq app `' . $appSlug . '` version `' . $versionSlug . '`.',
-			'version' => '0.1.0',
-			'schemas' => [],
-		];
-	}//end versionRegisterFields()
-
-	/**
-	 * Seed the default schema set for a freshly-provisioned register.
-	 *
-	 * Schema slugs are unique per organisation, so each seed slug is namespaced
-	 * with the app+version prefix to avoid colliding with the same seed already
-	 * installed in another register (e.g. the global `buildiq` register or
-	 * another wizard-provisioned app's register).
-	 *
-	 * @param array<string,mixed> $version The version plan (`appSlug`, `slug`, `schemas`).
-	 *
-	 * @return array<int,mixed> The created schemas' ids.
-	 */
-	private function seedVersionSchemas(array $version): array {
-		$slugPrefix = $version['appSlug'] . '-' . $version['slug'] . '-';
-		$createdIds = [];
-		foreach ($version['schemas'] as $schemaBlob) {
-			$blob = $schemaBlob;
-			$originalSlug = (string)($blob['slug'] ?? '');
-			if ($originalSlug !== '') {
-				$blob['slug'] = $slugPrefix . $originalSlug;
-			}
-
-			$schema = $this->store->schemaMapper->createFromArray(object: $blob);
-			$createdIds[] = $schema->getId();
-		}
-
-		return $createdIds;
-	}//end seedVersionSchemas()
-
-	/**
-	 * Delete a per-version register as part of rollback.
-	 *
-	 * Returns false on failure so the caller can accumulate orphaned resources.
-	 *
-	 * @param string $registerSlug The OR register slug to drop
-	 *
-	 * @return bool True on success, false on failure
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-12
-	 */
-	private function deleteRegister(string $registerSlug): bool {
-		try {
-			$register = $this->store->registerMapper->find($registerSlug, _multitenancy: false);
-			$this->registerService->delete(register: $register);
-			return true;
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: wizard rollback failed to delete register ' . $registerSlug . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-			return false;
-		}
-	}//end deleteRegister()
-
-	/**
 	 * Roll back everything created so far, in reverse creation order.
 	 *
 	 * Reverse order: registers (last created first), then ApplicationVersion
@@ -1367,7 +888,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 		// 1. Delete registers (reverse order of creation).
 		$registerSlugs = array_reverse(array_values((array)($state['registerSlugs'] ?? [])));
 		foreach ($registerSlugs as $registerSlug) {
-			if ($this->deleteRegister(registerSlug: (string)$registerSlug) === false) {
+			if ($this->registers->deleteRegister(registerSlug: (string)$registerSlug) === false) {
 				$orphaned[] = (string)$registerSlug;
 			}
 		}
@@ -1503,168 +1024,6 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 			}
 		}
 	}//end rollbackObjects()
-
-	/**
-	 * Read and decode one of the wizard's static fixture files
-	 * (`Resources/wizard/default-<name>.json`): the default manifest (a JSON
-	 * object) or the default schema set (a JSON array).
-	 *
-	 * @param array{name: string, shape: string} $fixture The fixture name and the JSON shape named in its error.
-	 *
-	 * @return array<int|string,mixed> The decoded fixture
-	 *
-	 * @throws WizardCreationException When the fixture cannot be found, read or decoded
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-14
-	 */
-	private function loadWizardFixture(array $fixture): array {
-		$name = $fixture['name'];
-		$step = 'load-default-' . $name;
-		$path = __DIR__ . '/../Resources/wizard/default-' . $name . '.json';
-		if (file_exists($path) === false) {
-			throw new WizardCreationException(
-				errorCode: 'wizard_rollback',
-				failedAtStep: $step,
-				message: 'Default ' . $name . ' fixture not found at ' . $path,
-				rollbackStatus: 'none'
-			);
-		}
-
-		$raw = file_get_contents($path);
-		if ($raw === false) {
-			throw new WizardCreationException(
-				errorCode: 'wizard_rollback',
-				failedAtStep: $step,
-				message: 'Could not read default ' . $name . ' fixture.',
-				rollbackStatus: 'none'
-			);
-		}
-
-		$decoded = json_decode($raw, associative: true, flags: JSON_THROW_ON_ERROR);
-		if (is_array($decoded) === false) {
-			throw new WizardCreationException(
-				errorCode: 'wizard_rollback',
-				failedAtStep: $step,
-				message: 'Default ' . $name . ' fixture is not a JSON ' . $fixture['shape'] . '.',
-				rollbackStatus: 'none'
-			);
-		}
-
-		return $decoded;
-	}//end loadWizardFixture()
-
-	/**
-	 * Substitute the `{registerSlug}` placeholder in a manifest template.
-	 *
-	 * Walks through all `pages[*].config.register` fields and replaces the
-	 * template token with the actual per-version register slug.
-	 *
-	 * @param array<string,mixed> $manifest The manifest template blob
-	 * @param string $registerSlug The per-version register slug
-	 *
-	 * @return array<string,mixed> The manifest with the token substituted
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-13
-	 */
-	public function substituteRegisterSlug(array $manifest, string $registerSlug): array {
-		return $this->substituteVersionContext(
-			manifest: $manifest,
-			registerSlug: $registerSlug,
-			schemaSlugPrefix: ''
-		);
-	}//end substituteRegisterSlug()
-
-	/**
-	 * Substitute the per-version context tokens in a manifest template.
-	 *
-	 * Walks all `pages[*].config` blocks. Replaces the `{registerSlug}`
-	 * token in `register` and rewrites every non-empty `config.schema`
-	 * to the namespaced seed slug `{schemaSlugPrefix}{originalSchemaSlug}`
-	 * so the manifest references the actual per-version schemas created
-	 * by {@see provisionRegister()} (buildiq#75 — without this the
-	 * KPI / insights cards aggregated against a non-existent schema and
-	 * leaked the same numbers across all tiers).
-	 *
-	 * @param array<string,mixed> $manifest The manifest template blob
-	 * @param string $registerSlug The per-version register slug
-	 * @param string $schemaSlugPrefix Namespaced prefix for schema slugs (e.g. `permit-flow-development-`)
-	 * @param array<int,string> $dataRegisters Register slugs the Application binds in `dataRegisters`;
-	 *                                         a page on one of them keeps its schema slug
-	 *
-	 * @return array<string,mixed> The manifest with tokens substituted
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-14
-	 * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-generated-pages-keep-the-database-register-req-bqdb-004
-	 */
-	public function substituteVersionContext(
-		array $manifest,
-		string $registerSlug,
-		string $schemaSlugPrefix,
-		array $dataRegisters = [],
-	): array {
-		if (isset($manifest['pages']) === false || is_array($manifest['pages']) === false) {
-			return $manifest;
-		}
-
-		foreach ($manifest['pages'] as $index => $page) {
-			if (is_array($page) === false || is_array($page['config'] ?? null) === false) {
-				continue;
-			}
-
-			$config = $this->withVersionRegister(config: $page['config'], registerSlug: $registerSlug);
-			$manifest['pages'][$index]['config'] = $this->withSchemaPrefix(
-				config: $config,
-				schemaSlugPrefix: $schemaSlugPrefix,
-				dataRegisters: $dataRegisters
-			);
-		}
-
-		return $manifest;
-	}//end substituteVersionContext()
-
-	/**
-	 * Point a page config at the version's own register: replace a register
-	 * token, and give a page that names a schema but no register the
-	 * version's register, where withSchemaPrefix() already puts its schema
-	 * ({@see PageRegisterBinding}).
-	 *
-	 * @param array<string,mixed> $config       The page config.
-	 * @param string              $registerSlug The per-version register slug.
-	 *
-	 * @return array<string,mixed> The config with the register substituted.
-	 *
-	 * @spec openspec/specs/openbuild-template-catalogue/spec.md
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) PageRegisterBinding is a pure rule with no collaborators.
-	 */
-	private function withVersionRegister(array $config, string $registerSlug): array {
-		return PageRegisterBinding::forConfig(config: $config, registerSlug: $registerSlug);
-	}//end withVersionRegister()
-
-	/**
-	 * Prefix a page config's schema slug with the namespaced seed prefix.
-	 *
-	 * A page on a bound data register keeps its schema (REQ-BQDB-004), as
-	 * does an empty schema or one that already carries the prefix.
-	 *
-	 * @param array<string,mixed> $config           The page config.
-	 * @param string              $schemaSlugPrefix Namespaced prefix for schema slugs.
-	 * @param array<int,string>   $dataRegisters    Register slugs bound in `dataRegisters`.
-	 *
-	 * @return array<string,mixed> The config with the schema prefixed where it applies.
-	 */
-	private function withSchemaPrefix(array $config, string $schemaSlugPrefix, array $dataRegisters): array {
-		if ($schemaSlugPrefix === '' || in_array(($config['register'] ?? null), $dataRegisters, true) === true) {
-			return $config;
-		}
-
-		$schema = $config['schema'] ?? null;
-		if (is_string($schema) === true && $schema !== '' && str_starts_with($schema, $schemaSlugPrefix) === false) {
-			$config['schema'] = $schemaSlugPrefix . $schema;
-		}
-
-		return $config;
-	}//end withSchemaPrefix()
 
 	/**
 	 * Get the UID of the currently authenticated user.
