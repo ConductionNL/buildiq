@@ -538,15 +538,49 @@
 		{
 			"id": "Templates",
 			"route": "/templates",
-			"type": "custom",
+			"type": "store",
 			"title": "Marketplace",
-			"component": "TemplateGallery",
 			"config": {
-				"register": "buildiq",
-				"schema": "application-template",
-				"documentationUrl": "https://buildiq.conduction.nl"
+				"app": "buildiq",
+				"description": "Start from a template that ships with Buildiq, or install an app published to GitHub. Either way you get your own copy of the app to change.",
+				"documentationUrl": "https://buildiq.conduction.nl",
+				"sections": [
+					{
+						"id": "builtin",
+						"title": "Built-in templates",
+						"url": "/apps/openregister/api/objects/buildiq/application-template",
+						"params": { "_limit": 200 },
+						"itemsPath": "results",
+						"fields": { "key": "slug" },
+						"emptyLabel": "No templates yet",
+						"actionLabel": "Use this template",
+						"actionRoute": "/templates/{key}/use?source=builtin&title={title}&description={description}"
+					},
+					{
+						"id": "catalogue",
+						"title": "Shared catalogue",
+						"url": "/apps/buildiq/api/store/templates",
+						"itemsPath": "cards",
+						"queryParam": "q",
+						"fields": { "key": "slug", "meta": ["publisher", "version"] },
+						"hideWhenEmpty": true,
+						"actionLabel": "Install",
+						"actionRoute": "/templates/{key}/use?source=catalogue&title={title}&description={description}"
+					},
+					{
+						"id": "github",
+						"title": "Apps on GitHub",
+						"url": "/apps/buildiq/api/shop/github/search",
+						"itemsPath": "cards",
+						"queryParam": "q",
+						"fields": { "key": "repo", "title": "name", "meta": ["owner", "appType", "stars", "credentials"] },
+						"emptyLabel": "No GitHub apps match your search",
+						"actionLabel": "Install",
+						"actionRoute": "/templates/{key}/use?source=github&owner={owner}&repo={repo}&title={name}&description={description}"
+					}
+				]
 			},
-			"_note": "Templates renders the TemplateGallery view: built-in templates first, then the shared catalogue section (reuse-remote-store-section, SharedCatalogueSection) when an administrator configured a remote catalogue, then apps on GitHub. With no catalogue the section is absent. Install opens CloneTemplateDialog: clone for a built-in template, store install for a catalogue template, GitHub install for a GitHub app."
+			"_note": "Store page over three sections (CnStorePage sections, nextcloud-vue#3846): built-in templates, the shared catalogue (left out when no administrator configured one) and apps on GitHub. A card action leads to TemplateUse, which opens CloneTemplateDialog. Needs the nextcloud-vue release that carries sections; until then this branch is not mergeable. Still to place: the card manage menu, the Blocks and Forms tabs, the catalogue setup note, the GitHub credential probe."
 		},
 		{
 			"id": "TemplateUse",
