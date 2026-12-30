@@ -293,6 +293,8 @@ class ExportAccess {
 	 * @param string $jobUuid ExportJob UUID.
 	 *
 	 * @return bool True when the caller is allowed.
+	 *
+	 * @spec openspec/specs/openbuild-exporter/spec.md#requirement-export-download-authorization-must-read-the-persisted-requester-identity
 	 */
 	public function isAuthorisedForJob(string $jobUuid): bool {
 		$user = $this->userSession->getUser();
@@ -332,6 +334,8 @@ class ExportAccess {
 	 * @param string $jobUuid ExportJob UUID.
 	 *
 	 * @return array<string,mixed>|null
+	 *
+	 * @spec openspec/specs/openbuild-exporter/spec.md#requirement-export-download-authorization-must-read-the-persisted-requester-identity
 	 */
 	public function findJob(string $jobUuid): ?array {
 		try {

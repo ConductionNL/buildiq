@@ -88,6 +88,8 @@ class FeelParser {
 	 * @return array<string,mixed> The root AST node.
 	 *
 	 * @throws InvalidArgumentException On any syntax error, with the offending position.
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-011-feel-subset-expression-parsing-and-validation
 	 */
 	public function parse(string $expression): array {
 		$this->stream = new FeelTokenStream(expression: $expression);
