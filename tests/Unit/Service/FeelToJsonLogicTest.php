@@ -42,6 +42,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
 #[UsesClass(\OCA\Buildiq\Service\ExpressionEvaluator::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 final class FeelToJsonLogicTest extends TestCase {
 
 	private FeelToJsonLogic $translator;
