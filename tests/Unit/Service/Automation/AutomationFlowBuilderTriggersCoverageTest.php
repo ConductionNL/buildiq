@@ -25,6 +25,7 @@ use OCA\Buildiq\Service\Automation\RuleDecisionNodes;
 use OCA\Buildiq\Service\Automation\RunAutomationNodes;
 use OCA\Buildiq\Service\Automation\ScriptStepNodes;
 use OCA\Buildiq\Service\FeelParser;
+use OCA\Buildiq\Service\FeelTokenStream;
 use OCA\Buildiq\Service\FeelToJsonLogic;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -43,6 +44,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(AiStepNodes::class)]
 #[UsesClass(CompileInput::class)]
 #[UsesClass(FeelParser::class)]
+#[UsesClass(FeelTokenStream::class)]
 #[UsesClass(FeelToJsonLogic::class)]
 #[UsesClass(RuleDecisionNodes::class)]
 #[UsesClass(RunAutomationNodes::class)]
