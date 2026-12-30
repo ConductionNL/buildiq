@@ -44,7 +44,7 @@ class BootStepsTest extends TestCase {
 		$subscriptions = (new ListenerRegistrar())->filteredObjectListeners();
 		self::assertNotSame(expected: [], actual: $subscriptions);
 
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(type: IEventDispatcher::class);
 		$registered = [];
 		$dispatcher->expects(self::exactly(count($subscriptions)))
 			->method('addServiceListener')
@@ -53,7 +53,7 @@ class BootStepsTest extends TestCase {
 					$registered[] = [$event, $listener];
 				}
 			);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects(self::exactly(count($subscriptions)))
 			->method('warning')
 			->with(self::stringContains('UNFILTERED'));
@@ -67,7 +67,7 @@ class BootStepsTest extends TestCase {
 	}//end testListenersFallBackToUnfilteredRegistrationWithAWarningEach()
 
 	public function testAFailingNavStepIsLoggedNotThrown(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects(self::once())
 			->method('warning')
 			->with(self::stringContains('nav-entry registration failed during boot: no container'));
@@ -76,7 +76,7 @@ class BootStepsTest extends TestCase {
 	}//end testAFailingNavStepIsLoggedNotThrown()
 
 	public function testAFailingWidgetStepIsLoggedNotThrown(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects(self::once())
 			->method('warning')
 			->with(self::stringContains('dashboard-widget registration failed during boot: no container'));
@@ -90,7 +90,7 @@ class BootStepsTest extends TestCase {
 	 * @return IBootContext
 	 */
 	private function brokenContext(): IBootContext {
-		$context = $this->createMock(originalClassName: IBootContext::class);
+		$context = $this->createMock(type: IBootContext::class);
 		$context->method('getAppContainer')->willThrowException(new RuntimeException('no container'));
 
 		return $context;

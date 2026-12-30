@@ -44,7 +44,7 @@ abstract class RegistrationRecorder extends TestCase {
 	 */
 	protected function context(): IRegistrationContext {
 		$this->calls = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		foreach ((new ReflectionClass(IRegistrationContext::class))->getMethods() as $method) {
 			$name = $method->getName();
 			$context->method($name)->willReturnCallback(
