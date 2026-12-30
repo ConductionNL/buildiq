@@ -96,6 +96,7 @@ use OCP\IRequest;
  * Controller serving the automation compile/enable/disable/dry-run/status API.
  *
  * @SuppressWarnings(PHPMD.TooManyPublicMethods) One public method per route of the automation API, the run log's two included.
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The guard, dry run and recompiler are their own classes, so the controller names each.
  *
  * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#3.1
  */

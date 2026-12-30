@@ -69,4 +69,16 @@ final class ImportedMessageTest extends TestCase {
 			(new ImportedMessage())->words(imported: ['objects' => 5])
 		);
 	}//end testAMissingDeclaredCountFallsBackToTheImportedCount()
+
+	/**
+	 * Counts given as numeric strings, as a decoded request can carry them, are read as numbers.
+	 *
+	 * @return void
+	 */
+	public function testNumericStringCountsAreReadAsNumbers(): void {
+		self::assertSame(
+			'Imported 2 of 4 demo object(s). 2 skipped: their schema is not installed on this instance.',
+			(new ImportedMessage())->words(imported: ['objects' => '2', 'declared' => '4', 'skipped' => '2'])
+		);
+	}//end testNumericStringCountsAreReadAsNumbers()
 }//end class
