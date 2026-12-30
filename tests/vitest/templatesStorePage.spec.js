@@ -51,10 +51,13 @@ describe('withCatalogueSetupNote', () => {
 		expect(github.fields.available).toBe('installable')
 		expect(github.unavailableLabel).toBe('Unreadable app descriptor')
 	})
+
 	// The rule nextcloud-vue's CnStoreSection applies to `notes` and `badges`:
-	// the value at `when` equals `equals`, or is truthy without it.
+	// the value at `when` equals `equals`, or is truthy without it, and the
+	// value at `unless` is not truthy.
 	const holds = (source, rule) =>
-		'equals' in rule ? source[rule.when] === rule.equals : Boolean(source[rule.when])
+		('equals' in rule ? source[rule.when] === rule.equals : Boolean(source[rule.when]))
+		&& !(rule.unless && source[rule.unless])
 	const notesFor = (id, body) =>
 		sectionsOf(manifest).find((s) => s.id === id).notes.filter((note) => holds(body, note)).map((note) => note.text)
 
@@ -71,6 +74,9 @@ describe('withCatalogueSetupNote', () => {
 			'GitHub is rate-limiting anonymous browsing right now. Try again shortly.',
 			'Add a GitHub credential in your OpenRegister credentials settings to raise the rate limit and browse private repositories.',
 		])
+		expect(notesFor('github', { outcome: 'github_rate_limited', rateLimited: true, brokerUsed: true })).toEqual([
+			'GitHub is rate-limiting anonymous browsing right now. Try again shortly.',
+		])
 		expect(notesFor('github', { outcome: 'github_unreachable', rateLimited: false })).toEqual([
 			'GitHub could not be reached right now. Try again shortly.',
 		])
@@ -82,5 +88,19 @@ describe('withCatalogueSetupNote', () => {
 		expect(badge.label).toBe('Organisation template')
 		expect(holds({ isSeeded: false }, badge)).toBe(true)
 		expect(holds({ isSeeded: true }, badge)).toBe(false)
+	})
+
+	it('says when GitHub rate-limits or cannot be reached', () => {
+		const github = sectionsOf(manifest).find((s) => s.id === 'github')
+		const notes = github.notes
+		const rateLimit = notes.find((note) => note.when === 'rateLimited' && note.unless === undefined)
+		expect(rateLimit.text).toContain('rate-limiting anonymous browsing')
+		expect(rateLimit.type).toBe('warning')
+		const credential = notes.find((note) => note.unless === 'brokerUsed')
+		expect(credential.when).toBe('rateLimited')
+		expect(credential.text).toContain('GitHub credential')
+		const unreachable = notes.find((note) => note.when === 'outcome')
+		expect(unreachable.equals).toBe('github_unreachable')
+		expect(unreachable.text).toContain('could not be reached')
 	})
 })

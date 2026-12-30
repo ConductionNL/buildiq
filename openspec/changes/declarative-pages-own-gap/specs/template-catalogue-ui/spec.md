@@ -58,6 +58,16 @@ The `/templates` page MUST be declared in the manifest as a `type: "store"` page
 - THEN the search runs with the reader's own credential
 - AND a search that names a credential keeps that one
 
+#### Scenario: a degraded GitHub search says so above its cards
+
+@e2e exclude covered by tests/vitest/templatesStorePage.spec.js > 'says when GitHub rate-limits or cannot be reached' (vitest; drawing the notes is nextcloud-vue's, tested in CnStoreSectionNotes.spec.js)
+
+- GIVEN the GitHub section of the Templates page
+- WHEN its search answers `rateLimited: true` without the reader's own credential (`brokerUsed: false`)
+- THEN the section warns that GitHub is rate-limiting anonymous browsing
+- AND points to the credentials settings to raise the limit
+- AND a search that answers `outcome: "github_unreachable"` warns that GitHub could not be reached
+
 ### Requirement: Blocks and Forms are their own pages under Marketplace
 
 The Blocks and Forms tabs of the old gallery MUST each be a page of their own, children of the Marketplace menu item. `/templates/blocks` MUST be a browse-only index page over `component-block`, with no clone action, because a block is inserted from the page designer's block library. `/templates/forms` MUST show the form library with the template categories, the chosen category kept in `?category=` (REQ-BQGL-003).
@@ -223,7 +233,7 @@ When no catalogue is configured and the user is a Nextcloud admin, the Templates
 
 ### Requirement: GitHub tab degrades clearly when browsing is unavailable
 
-When the GitHub search is rate-limited or unreachable, the GitHub section SHALL show a clear, non-blocking note above its cards WITHOUT affecting the other sections or the Blocks page: "GitHub is rate-limiting anonymous browsing right now. Try again shortly." when the answer says `rateLimited`, with a pointer to add a GitHub credential to raise the limit, and "GitHub could not be reached right now. Try again shortly." for the outcome `github_unreachable` (the section's `notes`, nextcloud-vue#3853). The authoritative gate stays the server-side broker: the search runs with the reader's own GitHub credential when they have one, and still works anonymously without.
+When the GitHub search is rate-limited or unreachable, the GitHub section SHALL show a clear, non-blocking note above its cards WITHOUT affecting the other sections or the Blocks page: "GitHub is rate-limiting anonymous browsing right now. Try again shortly." when the answer says `rateLimited`, with a pointer to add a GitHub credential to raise the limit unless the search already used the reader's own credential (`brokerUsed`), and "GitHub could not be reached right now. Try again shortly." for the outcome `github_unreachable` (the section's `notes`, nextcloud-vue#3852). The authoritative gate stays the server-side broker: the search runs with the reader's own GitHub credential when they have one, and still works anonymously without.
 
 Because "unavailable" must not look like "no repositories matched", the note SHALL be drawn even when the section has no cards.
 
