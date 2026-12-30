@@ -1,30 +1,13 @@
 <?php
 
 /**
- * Buildiq GitHubCatalogService
- *
- * Server-side GitHub source for the shop (github-shop-catalogue). Searches GitHub
- * for Buildiq apps by the `topic:buildiq-app` discovery topic, fetches each
- * hit's root `openbuild-app.json` descriptor for a card, and — on install —
- * fetches the whole repo file map for github-app-repo-format's AppRepoParser.
- *
- * SSRF-safe by construction (design.md Decision 2/9): every outbound host is the
- * compile-time constant `api.github.com` — there is NO admin-configurable URL —
- * and `owner`/`repo`/`ref` are pattern-validated before path interpolation.
- * Browsing is anonymous-first (usable with no credential); when the acting user
- * supplies an allowed broker `github` credential the call is transparently
- * upgraded through OpenRegister's CredentialBrokerService so the token stays
- * broker-side and NEVER enters Buildiq. The broker is resolved lazily
- * (`class_exists` + the injected container, mirroring RemoteTemplateStoreService)
- * so a missing/older OpenRegister falls back to anonymous cleanly. Results + descriptors
- * are cached short-TTL against the tight anonymous rate limit; the raw GitHub body
- * and any token are never returned or logged.
+ * Buildiq GitHubRepoReader
  *
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
  * @category Service
- * @package  OCA\Buildiq\Service
+ * @package  OCA\Buildiq\Service\GitHub
  *
  * @author    Conduction Development Team <dev@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -33,8 +16,6 @@
  * @version GIT: <git-id>
  *
  * @link https://conduction.nl
- *
- * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
  */
 
 declare(strict_types=1);
