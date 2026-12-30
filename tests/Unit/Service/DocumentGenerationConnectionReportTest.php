@@ -30,7 +30,9 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\Connection\ConnectionObservations;
 use OCA\Buildiq\Service\Connection\ConnectionReporter;
+use OCA\Buildiq\Service\DocumentGenerateClient;
 use OCA\Buildiq\Service\DocumentGenerationService;
+use OCA\Buildiq\Service\DocumentOutputWriter;
 use OCA\Buildiq\Service\JobOwnerImpersonator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -50,7 +52,6 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
-use ReflectionMethod;
 use RuntimeException;
 use Throwable;
 
@@ -199,13 +200,22 @@ class DocumentGenerationConnectionReportTest extends TestCase {
 			ownerImpersonator: $this->createMock(type: JobOwnerImpersonator::class),
 			ruleActionDispatcher: $this->createMock(type: RuleActionDispatcher::class),
 			userSession: $session,
-			urlGenerator: $urls,
-			httpClientService: $clients,
-			rootFolder: $this->createMock(type: IRootFolder::class),
-			appDataFactory: $this->createMock(type: IAppDataFactory::class),
-			container: $container,
 			logger: new NullLogger(),
-			connectionReporter: $reporter
+			generateClient: new DocumentGenerateClient(
+				userSession: $session,
+				urlGenerator: $urls,
+				httpClientService: $clients,
+				container: $container,
+				logger: new NullLogger(),
+				connectionReporter: $reporter,
+			),
+			outputWriter: new DocumentOutputWriter(
+				userSession: $session,
+				urlGenerator: $urls,
+				rootFolder: $this->createMock(type: IRootFolder::class),
+				appDataFactory: $this->createMock(type: IAppDataFactory::class),
+				logger: new NullLogger(),
+			),
 		);
 	}//end service()
 
@@ -226,9 +236,10 @@ class DocumentGenerationConnectionReportTest extends TestCase {
 	 * @return array<string, mixed>|null What callGenerate() answered.
 	 */
 	private function call(DocumentGenerationService $service): ?array {
-		$method = new ReflectionMethod(DocumentGenerationService::class, 'callGenerate');
+		$property = new \ReflectionProperty(DocumentGenerationService::class, 'generateClient');
+		$client   = $property->getValue($service);
 
-		return $method->invoke($service, 'tpl-1', [['register' => 'buildiq', 'schema' => 'permit', 'id' => 'obj-1']], 'doc.pdf');
+		return $client->callGenerate('tpl-1', [['register' => 'buildiq', 'schema' => 'permit', 'id' => 'obj-1']], 'doc.pdf');
 	}//end call()
 
 	/**
