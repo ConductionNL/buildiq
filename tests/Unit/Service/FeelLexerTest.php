@@ -34,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(\OCA\Buildiq\Service\FeelLexer::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 class FeelLexerTest extends TestCase {
 
 	/**

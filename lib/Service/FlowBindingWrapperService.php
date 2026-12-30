@@ -282,7 +282,7 @@ class FlowBindingWrapperService {
 			if (isset($target['plan'][$name]) === true && isset($present[$name]) === false) {
 				$present[$name]    = true;
 				$result['flows'][] = $binding;
-				$failure = $this->republishKept(target: $target, binding: $binding, name: $name);
+				$failure = $this->republishKept(target: $target, kept: ['binding' => $binding, 'name' => $name]);
 				if ($failure !== null) {
 					$result['failed'][] = $failure;
 				}
@@ -306,18 +306,17 @@ class FlowBindingWrapperService {
 	/**
 	 * Republish a wrapper that stays, from the plan's current definition.
 	 *
-	 * @param array{slug:string,register:string,plan:array<string,mixed>} $target  The application's slug, register and plan.
-	 * @param array<string,mixed>                                         $binding The wrapper's binding.
-	 * @param string                                                      $name    The wrapper's name, a key of the plan.
+	 * @param array{slug:string,register:string,plan:array<string,mixed>} $target The application's slug, register and plan.
+	 * @param array{binding:array<string,mixed>,name:string}              $kept   The wrapper's binding and its name, a key of the plan.
 	 *
 	 * @return array{name:string,reason:string}|null The failure, or null when it was republished.
 	 */
-	private function republishKept(array $target, array $binding, string $name): ?array {
+	private function republishKept(array $target, array $kept): ?array {
 		return $this->publisher()->republishDraft(
-			uuid: (string)($binding['flow'] ?? ''),
-			name: $name,
+			uuid: (string)($kept['binding']['flow'] ?? ''),
+			name: $kept['name'],
 			appSlug: $target['slug'],
-			definition: self::definition(target: $target, wanted: $target['plan'][$name])
+			definition: self::definition(target: $target, wanted: $target['plan'][$kept['name']])
 		);
 	}//end republishKept()
 

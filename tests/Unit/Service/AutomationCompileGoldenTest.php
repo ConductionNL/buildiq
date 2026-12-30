@@ -46,6 +46,7 @@ use Throwable;
 #[UsesClass(\OCA\Buildiq\Service\Automation\AutomationFlowBuilder::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelToJsonLogic::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 #[UsesClass(\OCA\Buildiq\Service\AutomationOutcomeKeys::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AiStepNodes::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\ApprovalFormDeclaration::class)]

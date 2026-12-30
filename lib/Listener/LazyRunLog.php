@@ -69,12 +69,7 @@ class LazyRunLog {
 		}
 
 		try {
-			$objectService = $this->objects->get();
-			$this->runLog  = new AutomationRunLog(
-				recorder: new AutomationRunRecorder(objectService: $objectService, time: $this->container->get(ITimeFactory::class), logger: $this->logger),
-				objectService: $objectService,
-				logger: $this->logger
-			);
+			$this->runLog = $this->build();
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: automation runs cannot be recorded: ' . $e->getMessage());
 			return null;
@@ -82,4 +77,16 @@ class LazyRunLog {
 
 		return $this->runLog;
 	}//end get()
+
+	/**
+	 * Build the run log on the resolved object service.
+	 *
+	 * @return AutomationRunLog
+	 */
+	private function build(): AutomationRunLog {
+		$objectService = $this->objects->get();
+		$recorder      = new AutomationRunRecorder(objectService: $objectService, time: $this->container->get(ITimeFactory::class), logger: $this->logger);
+
+		return new AutomationRunLog(recorder: $recorder, objectService: $objectService, logger: $this->logger);
+	}//end build()
 }//end class

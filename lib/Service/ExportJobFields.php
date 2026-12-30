@@ -82,19 +82,15 @@ final class ExportJobFields {
 	/**
 	 * The save options that write an export job record under a UUID.
 	 *
-	 * @param string|null $uuid The job UUID the record is saved under, or null to let OpenRegister mint one.
-	 * @param string $register The register slug.
-	 * @param string $schema The export job schema slug.
+	 * @param string|null      $uuid   The job UUID the record is saved under, or null to let OpenRegister mint one.
+	 * @param ObjectFindTarget $target The register and the export job schema the record is saved in.
 	 *
 	 * @return ObjectSaveOptions
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-33
 	 */
-	public function saveOptions(?string $uuid, string $register, string $schema): ObjectSaveOptions {
-		return new ObjectSaveOptions(
-			target: new ObjectFindTarget(register: $register, schema: $schema),
-			uuid: $uuid
-		);
+	public function saveOptions(?string $uuid, ObjectFindTarget $target): ObjectSaveOptions {
+		return new ObjectSaveOptions(target: $target, uuid: $uuid);
 	}//end saveOptions()
 
 	/**

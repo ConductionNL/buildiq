@@ -67,6 +67,8 @@ class CreateAppHandler extends AbstractToolHandler {
 	 * @param array<string, mixed> $spec The validated slug, name, description, preset and raw stories.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ApplicationStories is a pure value reader with no collaborators.
 	 */
 	private function create(array $spec): array {
 		try {
