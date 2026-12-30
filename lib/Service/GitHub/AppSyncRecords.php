@@ -30,9 +30,7 @@ namespace OCA\Buildiq\Service\GitHub;
 
 use OCA\Buildiq\Kernel\Contracts\GitHubAppSyncServiceInterface;
 use OCA\Buildiq\Support\ObjectRecord;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Db\RegisterMapper;
-use OCA\OpenRegister\Db\SchemaMapper;
+use OCA\Buildiq\Service\RegisterStore;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use Psr\Log\LoggerInterface;
@@ -62,17 +60,13 @@ final class AppSyncRecords {
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectServiceInterface $objectService OR object CRUD (load/save Application + versions).
-	 * @param RegisterMapper $registerMapper Resolves the Buildiq register id.
-	 * @param SchemaMapper $schemaMapper Resolves the Application and version schema ids.
+	 * @param RegisterStore   $store  OR object CRUD and the register and schema mappers that resolve the Buildiq ids.
 	 * @param LoggerInterface $logger PSR logger (secret-free diagnostics only).
 	 *
 	 * @return void
 	 */
 	public function __construct(
-		private readonly ObjectServiceInterface $objectService,
-		private readonly RegisterMapper $registerMapper,
-		private readonly SchemaMapper $schemaMapper,
+		private readonly RegisterStore $store,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
@@ -89,18 +83,7 @@ final class AppSyncRecords {
 	 */
 	public function applicationBySlug(string $slug): ?array {
 		try {
-			$registerId = $this->registerMapper->find(self::REGISTER_SLUG, _multitenancy: false)->getId();
-			$schemaId = $this->schemaMapper->find(self::APPLICATION_SCHEMA, _multitenancy: false)->getId();
-
-			$results = $this->objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $registerId,
-						'schema' => $schemaId,
-					],
-					'slug' => $slug,
-				]
-			);
+			$results = $this->searchSchema(schema: self::APPLICATION_SCHEMA, filters: ['slug' => $slug]);
 		} catch (Throwable $e) {
 			$this->logger->warning('Buildiq GitHub sync: application lookup failed: ' . $e->getMessage());
 			return null;
@@ -134,7 +117,7 @@ final class AppSyncRecords {
 			$payload['commitSha'] = $commitSha;
 		}
 
-		$created = $this->objectService->saveObject(
+		$created = $this->store->objectService->saveObject(
 			object: $payload,
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::VERSION_SCHEMA))
 		);
@@ -202,22 +185,12 @@ final class AppSyncRecords {
 	 */
 	private function versionsOfApplication(string $appUuid): array {
 		try {
-			$registerId = $this->registerMapper->find(self::REGISTER_SLUG, _multitenancy: false)->getId();
-			$schemaId = $this->schemaMapper->find(self::VERSION_SCHEMA, _multitenancy: false)->getId();
-
 			// OR's searchObjects does not reliably filter by relation-string
 			// equality on `application` (stored inline AND in @self.relations),
 			// so fetch every version row for the register+schema and filter
 			// client-side by the parent Application UUID — the proven pattern
 			// in ApplicationVersionsController::index. Cheap (~few rows/app).
-			$results = $this->objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $registerId,
-						'schema' => $schemaId,
-					],
-				]
-			);
+			$results = $this->searchSchema(schema: self::VERSION_SCHEMA, filters: []);
 		} catch (Throwable $e) {
 			$this->logger->warning('Buildiq GitHub sync: version lookup failed: ' . $e->getMessage());
 			return [];
@@ -233,6 +206,25 @@ final class AppSyncRecords {
 
 		return $versions;
 	}//end versionsOfApplication()
+
+	/**
+	 * Search one schema of the Buildiq register, org-wide for the register and schema lookup.
+	 *
+	 * @param string              $schema  The schema slug.
+	 * @param array<string,mixed> $filters Equality filters on object fields.
+	 *
+	 * @return mixed The search results.
+	 *
+	 * @throws Throwable When the register or schema cannot be resolved or the search fails.
+	 */
+	private function searchSchema(string $schema, array $filters): mixed {
+		$scope = [
+			'register' => $this->store->registerMapper->find(self::REGISTER_SLUG, _multitenancy: false)->getId(),
+			'schema' => $this->store->schemaMapper->find($schema, _multitenancy: false)->getId(),
+		];
+
+		return $this->store->objectService->searchObjects(query: ['@self' => $scope] + $filters);
+	}//end searchSchema()
 
 	/**
 	 * The first version a predicate accepts.
@@ -269,7 +261,7 @@ final class AppSyncRecords {
 		}
 
 		try {
-			$this->objectService->saveObject(
+			$this->store->objectService->saveObject(
 				object: $version,
 				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::VERSION_SCHEMA))
 			);
@@ -333,7 +325,7 @@ final class AppSyncRecords {
 	 */
 	public function saveApplication(array $application): void {
 		try {
-			$this->objectService->saveObject(
+			$this->store->objectService->saveObject(
 				object: $application,
 				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_SCHEMA))
 			);
@@ -352,12 +344,7 @@ final class AppSyncRecords {
 	 * @spec openspec/changes/github-app-sync/specs/github-app-sync/spec.md
 	 */
 	public function uuidOf(array $object): string {
-		$self = ($object['@self'] ?? null);
-		if (is_array($self) === true && (string)($self['id'] ?? '') !== '') {
-			return (string)$self['id'];
-		}
-
-		return (string)($object['id'] ?? ($object['uuid'] ?? ''));
+		return ObjectRecord::idOf(record: $object);
 	}//end uuidOf()
 
 	/**

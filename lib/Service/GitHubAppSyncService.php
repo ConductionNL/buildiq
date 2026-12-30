@@ -46,6 +46,7 @@ use OCA\Buildiq\Exception\AppRepoParseException;
 use OCA\Buildiq\Kernel\Contracts\GitHubAppSyncServiceInterface;
 use OCA\Buildiq\Kernel\Values\AppPushRequest;
 use OCA\Buildiq\Kernel\Values\BrokeredRepo;
+use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\AppRepoPuller;
 use OCA\Buildiq\Service\GitHub\AppRepoPusher;
 use OCA\Buildiq\Service\GitHub\AppSyncRecords;
@@ -100,20 +101,10 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 		LoggerInterface $logger,
 		ContainerInterface $container,
 	) {
-		$this->records = new AppSyncRecords(
-			objectService: $store->objectService,
-			registerMapper: $store->registerMapper,
-			schemaMapper: $store->schemaMapper,
-			logger: $logger
-		);
-		$this->pusher = new AppRepoPusher(serializer: $codec->serializer, records: $this->records, logger: $logger, container: $container);
-		$this->puller = new AppRepoPuller(
-			catalogService: $catalogService,
-			parser: $codec->parser,
-			channelApplier: $channelApplier,
-			records: $this->records,
-			store: $store,
-			logger: $logger
+		$this->records = new AppSyncRecords(store: $store, logger: $logger);
+		$this->pusher  = new AppRepoPusher(serializer: $codec->serializer, records: $this->records, logger: $logger, container: $container);
+		$this->puller  = new AppRepoPuller(
+			catalogService: $catalogService, parser: $codec->parser, channelApplier: $channelApplier, records: $this->records, store: $store, logger: $logger
 		);
 	}//end __construct()
 
@@ -237,7 +228,8 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			return $linked;
 		}
 
-		return $this->puller->pull(application: $application, linked: $linked, ref: $ref, credentialId: $credentialId, actingUserId: $actingUserId);
+		$source = new RepoSource(owner: $linked['owner'], repo: $linked['name'], ref: $ref, credentialId: $credentialId);
+		return $this->puller->pull(application: $application, request: ['linked' => $linked, 'source' => $source, 'actingUserId' => $actingUserId]);
 	}//end pull()
 
 }//end class

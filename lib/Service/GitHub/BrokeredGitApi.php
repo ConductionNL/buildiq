@@ -305,9 +305,6 @@ final class BrokeredGitApi {
 	 * @spec openspec/changes/github-app-sync/specs/github-app-sync/spec.md
 	 */
 	public function json(array $request, BrokerAccess $access): array {
-		$method = (string)$request['method'];
-		$path = (string)$request['path'];
-
 		try {
 			$response = $this->broker->sendJson(request: $request, access: $access);
 		} catch (Throwable $e) {
@@ -315,36 +312,68 @@ final class BrokeredGitApi {
 			// loglevel, which leaves an operator with a bare 502 and nothing to
 			// go on. The exception message is the whole diagnosis; log it.
 			$this->logger->warning(
-				'Buildiq GitHub sync: broker call failed for ' . $method . ' ' . $path
+				'Buildiq GitHub sync: broker call failed for ' . self::callOf(request: $request)
 				. ' — ' . get_class($e) . ': ' . TokenScrubber::scrub(message: $e->getMessage())
 			);
 			return ['ok' => false, 'denied' => true, 'status' => 0, 'data' => []];
 		}//end try
 
-		$status = (int)($response['status'] ?? 0);
-		$decoded = json_decode((string)($response['body'] ?? ''), true);
-		if (is_array($decoded) === false) {
-			$decoded = [];
-		}
+		return $this->answerOf(request: $request, response: $response);
+	}//end json()
 
-		if ($status < 200 || $status >= 300) {
+	/**
+	 * A broker response as json() returns it; a non-2xx status is logged with GitHub's own message.
+	 *
+	 * @param array{method:string,path:string,body:array<string,mixed>|null} $request  The call that was sent.
+	 * @param array<string,mixed>                                            $response The broker's `status` and raw `body`.
+	 *
+	 * @return array{ok:bool,denied:bool,status:int,data:array<string,mixed>}
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TokenScrubber is a pure text function with no collaborators.
+	 */
+	private function answerOf(array $request, array $response): array {
+		$status = (int)($response['status'] ?? 0);
+		$ok     = ($status >= 200 && $status < 300);
+		if ($ok === false) {
 			// GitHub's own message is precise and actionable ("Resource not
 			// accessible by personal access token", "Not Found", a rate-limit
 			// notice); discarding it and reporting only `github_unreachable`
 			// sends the reader at the network instead of the real cause.
 			$this->logger->warning(
-				'Buildiq GitHub sync: ' . $method . ' ' . $path . ' returned ' . $status
+				'Buildiq GitHub sync: ' . self::callOf(request: $request) . ' returned ' . $status
 				. ' — ' . substr(TokenScrubber::scrub(message: (string)($response['body'] ?? '')), 0, 300)
 			);
 		}
 
-		return [
-			'ok' => ($status >= 200 && $status < 300),
-			'denied' => false,
-			'status' => $status,
-			'data' => $decoded,
-		];
-	}//end json()
+		return ['ok' => $ok, 'denied' => false, 'status' => $status, 'data' => self::bodyOf(response: $response)];
+	}//end answerOf()
+
+	/**
+	 * A call's method and path, for a log line.
+	 *
+	 * @param array{method:string,path:string,body:array<string,mixed>|null} $request The call.
+	 *
+	 * @return string
+	 */
+	private static function callOf(array $request): string {
+		return (string)$request['method'] . ' ' . (string)$request['path'];
+	}//end callOf()
+
+	/**
+	 * A broker response's body decoded as a JSON object, or [] when it is none.
+	 *
+	 * @param array<string,mixed> $response The broker's response.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function bodyOf(array $response): array {
+		$decoded = json_decode((string)($response['body'] ?? ''), true);
+		if (is_array($decoded) === false) {
+			return [];
+		}
+
+		return $decoded;
+	}//end bodyOf()
 
 	/**
 	 * Map a failed broker result to the right generic outcome (denied vs transport).

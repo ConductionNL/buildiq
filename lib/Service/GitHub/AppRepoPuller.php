@@ -80,10 +80,9 @@ final class AppRepoPuller {
 	 * Fetch and strictly parse the linked repo, then create a NEW draft version from it.
 	 *
 	 * @param array<string,mixed> $application The owner-gated Application object.
-	 * @param array{owner:string,name:string,branch:string} $linked The repo the application is linked to.
-	 * @param string $ref The git ref to pull.
-	 * @param string|null $credentialId Optional credential (broker path for private repos).
-	 * @param string|null $actingUserId The session UID (broker identity).
+	 * @param array{linked:array{owner:string,name:string,branch:string},source:RepoSource,actingUserId:?string} $request The pull.
+	 *        `linked` is the repo the application is linked to, `source` the ref and credential to pull it with,
+	 *        `actingUserId` the session UID (broker identity).
 	 *
 	 * @return array<string,mixed> `{outcome, ...}` — outcome `ok` carries the new draft version.
 	 *
@@ -91,44 +90,45 @@ final class AppRepoPuller {
 	 *
 	 * @spec openspec/changes/github-app-sync/specs/github-app-sync/spec.md
 	 */
-	public function pull(
-		array $application,
-		array $linked,
-		string $ref,
-		?string $credentialId,
-		?string $actingUserId,
-	): array {
-		$owner = $linked['owner'];
-		$name = $linked['name'];
-		$source = new RepoSource(owner: $owner, repo: $name, ref: $ref, credentialId: $credentialId);
-		$files = $this->catalogService->fetchRepoFiles(source: $source, actingUserId: $actingUserId);
-		if ($files === []) {
+	public function pull(array $application, array $request): array {
+		$template = $this->fetchTemplate(request: $request);
+		if ($template === null) {
 			return ['outcome' => GitHubAppSyncServiceInterface::OUTCOME_UNREACHABLE];
 		}
 
-		// Strict, all-or-nothing (throws AppRepoParseException, surfaced by the controller).
-		$template = $this->parser->parse(files: $files, repo: ['owner' => $owner, 'name' => $name]);
-
-		$draft = $this->persistDraft(
-			template: $template,
-			pulled: ['application' => $application, 'source' => $source, 'actingUserId' => $actingUserId]
-		);
-
-		$this->records->stampSyncSha(application: $application, stamp: ['repo' => $linked, 'field' => 'lastPulledSha', 'sha' => $draft['commitSha']]);
+		$pulled = ['application' => $application, 'source' => $request['source'], 'actingUserId' => $request['actingUserId']];
+		$draft  = $this->persistDraft(template: $template, pulled: $pulled);
+		$stamp  = ['repo' => $request['linked'], 'field' => 'lastPulledSha', 'sha' => $draft['commitSha']];
+		$this->records->stampSyncSha(application: $application, stamp: $stamp);
 
 		// Apply the app-repo-format-v2 channels through the SAME applier the shop
 		// install path uses. Before this call, pull() persisted the manifest and
 		// discarded the registers, connectors, automations and skills the repo
 		// carried — a complete, silent failure of what the format is for.
-		$channels = $this->channelApplier->apply(
-			template: $template,
-			source: $source,
-			actingUserId: $actingUserId,
-			local: new LocalApplicationRef(uuid: $draft['payload']['application'], slug: $draft['appSlug'])
-		);
+		$local    = new LocalApplicationRef(uuid: $draft['payload']['application'], slug: $draft['appSlug']);
+		$channels = $this->channelApplier->apply(template: $template, source: $request['source'], actingUserId: $request['actingUserId'], local: $local);
 
 		return $this->pullResult(draft: $draft, channels: $channels);
 	}//end pull()
+
+	/**
+	 * Fetch the linked repo and strictly parse it, or null when the repo cannot be reached.
+	 *
+	 * @param array{linked:array{owner:string,name:string,branch:string},source:RepoSource,actingUserId:?string} $request As pull() takes it.
+	 *
+	 * @return array<string,mixed>|null The parsed clone-seam array.
+	 *
+	 * @throws AppRepoParseException On a strict-parse failure (caller surfaces the code + file).
+	 */
+	private function fetchTemplate(array $request): ?array {
+		$files = $this->catalogService->fetchRepoFiles(source: $request['source'], actingUserId: $request['actingUserId']);
+		if ($files === []) {
+			return null;
+		}
+
+		// Strict, all-or-nothing (throws AppRepoParseException, surfaced by the controller).
+		return $this->parser->parse(files: $files, repo: ['owner' => $request['linked']['owner'], 'name' => $request['linked']['name']]);
+	}//end fetchTemplate()
 
 	/**
 	 * Reconcile the companion schemas and save the new draft version of a pulled repo.

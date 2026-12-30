@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service\GitHub;
 
 use OCA\Buildiq\Service\GitHub\AppSyncRecords;
+use OCA\Buildiq\Service\RegisterStore;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
@@ -33,6 +34,7 @@ use Psr\Log\NullLogger;
  */
 #[CoversClass(AppSyncRecords::class)]
 #[UsesClass(ObjectRecord::class)]
+#[UsesClass(RegisterStore::class)]
 class AppSyncRecordsTest extends TestCase {
 	/**
 	 * Records over the given object service, with the register and schemas found.
@@ -47,7 +49,7 @@ class AppSyncRecordsTest extends TestCase {
 		$schemas = $this->createStub(type: SchemaMapper::class);
 		$schemas->method('find')->willReturn($this->createStub(type: Schema::class));
 
-		return new AppSyncRecords(objectService: $objects, registerMapper: $registers, schemaMapper: $schemas, logger: new NullLogger());
+		return new AppSyncRecords(store: new RegisterStore(objectService: $objects, registerMapper: $registers, schemaMapper: $schemas), logger: new NullLogger());
 	}//end records()
 
 	/**
