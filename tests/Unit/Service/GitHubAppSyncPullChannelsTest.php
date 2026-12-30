@@ -83,8 +83,10 @@ class GitHubAppSyncPullChannelsTest extends TestCase {
 			container: $this->createMock(ContainerInterface::class)
 		);
 
-		$this->assertSame($serializer, (new \ReflectionProperty($service, 'serializer'))->getValue($service));
-		$this->assertSame($parser, (new \ReflectionProperty($service, 'parser'))->getValue($service));
+		$pusher = (new \ReflectionProperty($service, 'pusher'))->getValue($service);
+		$puller = (new \ReflectionProperty($service, 'puller'))->getValue($service);
+		$this->assertSame($serializer, (new \ReflectionProperty($pusher, 'serializer'))->getValue($pusher));
+		$this->assertSame($parser, (new \ReflectionProperty($puller, 'parser'))->getValue($puller));
 	}//end testTheCodecIsWhatTheServiceWritesAndReadsWith()
 
 	/**
