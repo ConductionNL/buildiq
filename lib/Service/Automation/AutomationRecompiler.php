@@ -27,6 +27,8 @@ namespace OCA\Buildiq\Service\Automation;
 use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
+use OCA\Buildiq\Service\AgentPlanStore;
+use OCA\Buildiq\Support\ErrorEnvelope;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 
@@ -64,20 +66,14 @@ final class AutomationRecompiler {
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 */
 	public function recompile(array $automation): JSONResponse {
-		$prior = $automation['provenance'] ?? null;
-		$priorProvenance = [];
-		if (is_array($prior) === true) {
-			$priorProvenance = $prior;
-		}
+		$priorProvenance = AgentPlanStore::asArray($automation['provenance'] ?? null);
 
 		try {
 			$plan       = $this->compiler->compile(automation: $automation);
 			$provenance = $this->compiler->apply(automation: $automation, plan: $plan, priorProvenance: $priorProvenance);
 		} catch (UnsupportedAutomationShapeException $e) {
-			return new JSONResponse(
-				data: ['error' => $e->getErrorCode(), 'detail' => $e->getMessage()],
-				statusCode: Http::STATUS_UNPROCESSABLE_ENTITY
-			);
+			$refusal = new ErrorEnvelope(code: $e->getErrorCode(), status: Http::STATUS_UNPROCESSABLE_ENTITY, detail: $e->getMessage());
+			return $refusal->toResponse();
 		}
 
 		// Logic-script-step D6: the author of the last code change outlives a recompile.

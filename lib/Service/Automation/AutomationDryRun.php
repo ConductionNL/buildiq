@@ -26,6 +26,7 @@ namespace OCA\Buildiq\Service\Automation;
 
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ConditionActionExecutorInterface;
+use OCA\Buildiq\Service\AgentPlanStore;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use Psr\Log\LoggerInterface;
@@ -58,15 +59,14 @@ final class AutomationDryRun {
 	/**
 	 * Evaluate the automation against a payload.
 	 *
-	 * @param array<string,mixed> $automation The automation.
-	 * @param string              $uuid       Its uuid, for the log line.
+	 * @param array<string,mixed> $automation The automation; its `id` or `uuid` names it in the log line.
 	 * @param mixed               $payload    The payload to evaluate, an object.
 	 *
 	 * @return JSONResponse The outcome, or a 422 envelope.
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 */
-	public function evaluate(array $automation, string $uuid, mixed $payload): JSONResponse {
+	public function evaluate(array $automation, mixed $payload): JSONResponse {
 		if (is_array($payload) === false) {
 			return $this->refusal(code: 'invalid_payload', detail: 'payload must be an object');
 		}
@@ -77,28 +77,36 @@ final class AutomationDryRun {
 		try {
 			$outcome = $this->executor->preview([$rule], $payload);
 		} catch (Throwable $e) {
-			$this->logger->error('Buildiq: automation dry-run failed for ' . $uuid . ': ' . $e->getMessage());
+			$this->logger->error('Buildiq: automation dry-run failed for ' . ($automation['id'] ?? $automation['uuid'] ?? '') . ': ' . $e->getMessage());
 			return $this->refusal(code: 'dry_run_failed', detail: 'Dry-run evaluation failed');
 		}
 
-		$durationMs = (int)round((microtime(true) - $startedAt) * 1000.0);
-		$provenance = [];
-		if (is_array($automation['provenance'] ?? null) === true) {
-			$provenance = $automation['provenance'];
-		}
+		$outcome['durationMs'] = (int)round((microtime(true) - $startedAt) * 1000.0);
+		return $this->answer(automation: $automation, outcome: $outcome);
+	}//end evaluate()
 
+	/**
+	 * The 200 answer for an evaluated dry run.
+	 *
+	 * @param array<string,mixed> $automation The automation.
+	 * @param array<string,mixed> $outcome    The executor's preview plus `durationMs`.
+	 *
+	 * @return JSONResponse
+	 */
+	private function answer(array $automation, array $outcome): JSONResponse {
+		$provenance = AgentPlanStore::asArray($automation['provenance'] ?? null);
 
 		return new JSONResponse(
 			data: [
 				'conditionMatched' => (count($outcome['triggeredRules']) > 0),
 				'actions'          => ($outcome['triggeredRules'][0]['actions_executed'] ?? []),
 				'errors'           => $outcome['errors'],
-				'durationMs'       => $durationMs,
+				'durationMs'       => $outcome['durationMs'],
 				'approvalState'    => $this->compiler->approvalState(automation: $automation, provenance: $provenance),
 			],
 			statusCode: Http::STATUS_OK
 		);
-	}//end evaluate()
+	}//end answer()
 
 	/**
 	 * A 422 envelope.

@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Support\ObjectRecord;
+use OCA\Buildiq\Support\VersionBranch;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -74,37 +75,51 @@ class AutomationVersionCloner {
 	 * artifact. A per-automation failure is logged and skipped — it must not
 	 * abort the rest of the clone batch or the version-creation flow itself.
 	 *
-	 * @param string $applicationSlug The owning Application's slug.
-	 * @param string $sourceVersionUuid The ApplicationVersion being branched from.
-	 * @param string $newVersionUuid The freshly-created ApplicationVersion's uuid.
+	 * @param string        $applicationSlug The owning Application's slug.
+	 * @param VersionBranch $branch          The source version and the new version.
 	 *
 	 * @return int The number of automations successfully cloned.
 	 *
 	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.6
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-009
 	 */
-	public function cloneToVersion(string $applicationSlug, string $sourceVersionUuid, string $newVersionUuid): int {
-		if ($sourceVersionUuid === '' || $newVersionUuid === '' || $sourceVersionUuid === $newVersionUuid) {
+	public function cloneToVersion(string $applicationSlug, VersionBranch $branch): int {
+		if ($branch->isCopyable() === false) {
 			return 0;
 		}
 
-		$automations = $this->findAutomationsForVersion(applicationSlug: $applicationSlug, versionUuid: $sourceVersionUuid);
+		$automations = $this->findAutomationsForVersion(applicationSlug: $applicationSlug, versionUuid: $branch->sourceVersionUuid);
 
 		$cloned = 0;
 		foreach ($automations as $source) {
-			try {
-				$this->cloneOneAutomation(source: $source, newVersionUuid: $newVersionUuid);
-				$cloned++;
-			} catch (Throwable $e) {
-				$sourceSlug = (string)($source['slug'] ?? '');
-				$this->logger->error(
-					'Buildiq: failed to clone automation "' . $sourceSlug . '" onto new version ' . $newVersionUuid . ': ' . $e->getMessage()
-				);
-			}
+			$cloned += $this->cloneOrLog(source: $source, newVersionUuid: $branch->newVersionUuid);
 		}
 
 		return $cloned;
 	}//end cloneToVersion()
+
+	/**
+	 * Clone one automation, logging a failure instead of throwing it.
+	 *
+	 * @param array<string,mixed> $source         The source automation.
+	 * @param string              $newVersionUuid The new version's uuid.
+	 *
+	 * @return int 1 when cloned, 0 when it failed.
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-009
+	 */
+	private function cloneOrLog(array $source, string $newVersionUuid): int {
+		try {
+			$this->cloneOneAutomation(source: $source, newVersionUuid: $newVersionUuid);
+			return 1;
+		} catch (Throwable $e) {
+			$sourceSlug = (string)($source['slug'] ?? '');
+			$this->logger->error(
+				'Buildiq: failed to clone automation "' . $sourceSlug . '" onto new version ' . $newVersionUuid . ': ' . $e->getMessage()
+			);
+			return 0;
+		}
+	}//end cloneOrLog()
 
 	/**
 	 * Find every `automation` object for an Application scoped to one version.

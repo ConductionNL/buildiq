@@ -58,7 +58,7 @@ final class AutomationDryRunTest extends TestCase {
 		$executor = $this->createMock(ConditionActionExecutorInterface::class);
 		$executor->method('preview')->willReturn(['triggeredRules' => [['actions_executed' => ['notify']]], 'errors' => []]);
 
-		$response = $this->dryRun(executor: $executor)->evaluate(automation: ['provenance' => []], uuid: 'u1', payload: ['a' => 1]);
+		$response = $this->dryRun(executor: $executor)->evaluate(automation: ['provenance' => []], payload: ['a' => 1]);
 		$data     = $response->getData();
 
 		self::assertSame(200, $response->getStatus());
@@ -73,7 +73,7 @@ final class AutomationDryRunTest extends TestCase {
 	 * @return void
 	 */
 	public function testNonObjectPayloadIsRefused(): void {
-		$response = $this->dryRun(executor: $this->createMock(ConditionActionExecutorInterface::class))->evaluate(automation: [], uuid: 'u1', payload: 'text');
+		$response = $this->dryRun(executor: $this->createMock(ConditionActionExecutorInterface::class))->evaluate(automation: [], payload: 'text');
 
 		self::assertSame(422, $response->getStatus());
 		self::assertSame('invalid_payload', $response->getData()['error']);
@@ -88,7 +88,7 @@ final class AutomationDryRunTest extends TestCase {
 		$executor = $this->createMock(ConditionActionExecutorInterface::class);
 		$executor->method('preview')->willThrowException(new RuntimeException('secret'));
 
-		$response = $this->dryRun(executor: $executor)->evaluate(automation: [], uuid: 'u1', payload: []);
+		$response = $this->dryRun(executor: $executor)->evaluate(automation: [], payload: []);
 
 		self::assertSame(422, $response->getStatus());
 		self::assertSame(['error' => 'dry_run_failed', 'detail' => 'Dry-run evaluation failed'], $response->getData());

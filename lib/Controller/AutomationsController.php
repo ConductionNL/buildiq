@@ -81,6 +81,7 @@ use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
 use OCA\Buildiq\Service\Automation\ManualAutomationRun;
 use OCA\Buildiq\Service\AutomationRunHistory;
+use OCA\Buildiq\Service\Automation\AutomationAccess;
 use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
 use OCA\Buildiq\Service\Automation\AutomationDryRun;
 use OCA\Buildiq\Service\Automation\AutomationRecompiler;
@@ -345,12 +346,8 @@ class AutomationsController extends Controller {
 			uuid: $uuid,
 			roles: self::WRITE_ROLES,
 			productionRoles: null,
-			// `use ($uuid)`: the closure logs $uuid on failure, but never captured it —
-			// so the one line that tells you WHICH automation blew up was reading an
-			// undefined variable. Pre-existing; caught by Psalm.
 			action: fn (array $automation): JSONResponse => $this->dryRunner->evaluate(
 				automation: $automation,
-				uuid: $uuid,
 				payload: ($this->request->getParams()['payload'] ?? [])
 			)
 		);
@@ -591,7 +588,7 @@ class AutomationsController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function withAutomation(string $uuid, array $roles, ?array $productionRoles, callable $action): JSONResponse {
-		return $this->guard->guarded(uuid: $uuid, roles: $roles, productionRoles: $productionRoles, action: $action);
+		return $this->guard->guarded(access: new AutomationAccess(uuid: $uuid, roles: $roles, productionRoles: $productionRoles), action: $action);
 	}//end withAutomation()
 
 	/**

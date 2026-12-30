@@ -49,6 +49,7 @@ use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\Buildiq\Support\ReleaseRecords;
 use OCA\Buildiq\Support\ReleaseRequest;
+use OCA\Buildiq\Support\VersionBranch;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
@@ -938,8 +939,7 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 
 		return $cloner->cloneToVersion(
 			applicationSlug: $applicationSlug,
-			sourceVersionUuid: $sourceVersionUuid,
-			newVersionUuid: $newVersionUuid
+			branch: new VersionBranch(sourceVersionUuid: $sourceVersionUuid, newVersionUuid: $newVersionUuid)
 		);
 	}//end cloneAutomationsToVersion()
 
