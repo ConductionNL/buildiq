@@ -22,3 +22,12 @@ The `/templates` page MUST be declared in the manifest as a `type: "store"` page
 - GIVEN no administrator configured a shared catalogue
 - WHEN the page loads
 - THEN no shared catalogue section is drawn
+
+#### Scenario: an organisation template is still manageable
+
+@e2e exclude covered by tests/views/TemplateUsePage.spec.js > 'offers the manage actions for the record of a built-in template' (vitest; the rights gate itself stays in TemplateCardManage and its own tests)
+
+- GIVEN an organisation template owned by the reader, or a reader who is an admin
+- WHEN they open the action of that template on the new page
+- THEN Edit details and Delete show next to Cancel in the clone dialog
+- AND deleting it goes back to the Templates page

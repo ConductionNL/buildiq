@@ -10,7 +10,7 @@
 | Apps on GitHub, server search on `topic:openbuild-app` | Section `github` over `/apps/buildiq/api/shop/github/search` |
 | "Use this template" / Install / GitHub install, all via `CloneTemplateDialog` | `actionRoute` per section to `/templates/{key}/use?source=<section>`, a buildiq page that opens `CloneTemplateDialog` |
 | Category filter kept in `?category=` | The store page's `categoryLenses`, fed by each section's categories |
-| Per-card manage menu (`TemplateCardManage`: rename, recategorise, delete) | Still to place: a registered card action or the template detail page |
+| Per-card manage menu (`TemplateCardManage`: rename, recategorise, delete) | Next to Cancel in the clone dialog on `/templates/{key}/use` for a built-in card: the page reads the template record by slug and mounts `TemplateCardManage`, which still renders only for an organisation template and only for its owner or an admin |
 | Blocks tab | Page `TemplateBlocks` on `/templates/blocks`: a browse-only index over `component-block`, a Marketplace menu child |
 | Forms tab (`FormLibraryView`) | Page `TemplateForms` on `/templates/forms` (`TemplateFormsPage`), the category kept in `?category=`, a Marketplace menu child |
 | GitHub card chips (owner/repo, type, version, stars, needed credentials) | `fields.meta` on the GitHub section; the unreadable-descriptor badge and hiding Install for it are still to place |

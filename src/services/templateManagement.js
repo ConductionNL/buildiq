@@ -124,3 +124,19 @@ export function isSavableMetadata(form) {
 	const patch = templateMetadataPatch(form)
 	return REQUIRED_TEMPLATE_FIELDS.every((field) => patch[field] !== '')
 }
+
+/**
+ * The categories an organisation template can be filed under, as edit
+ * dialog options.
+ *
+ * @spec openspec/specs/save-as-template/spec.md#requirement-req-sat-005-org-local-templates-are-manageable-in-the-gallery-seeded-read-only-contract-preserved
+ * @return {Array<{id: string, label: string}>}
+ */
+export function templateCategoryOptions() {
+	return [
+		{ id: 'government-services', label: t('buildiq', 'Government services') },
+		{ id: 'internal-operations', label: t('buildiq', 'Internal operations') },
+		{ id: 'citizen-engagement', label: t('buildiq', 'Citizen engagement') },
+		{ id: 'field-work', label: t('buildiq', 'Field work') },
+	]
+}

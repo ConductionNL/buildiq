@@ -5,7 +5,8 @@
   from. Built-in templates clone locally, shared-catalogue templates install
   through the store endpoint and GitHub apps through the shop endpoint, all
   with the rights checks of those routes. Closing the dialog goes back to the
-  Templates page.
+  Templates page. An organisation template also offers Edit details and
+  Delete next to Cancel, to its owner and to admins (REQ-SAT-005).
 
   Route: /templates/:key/use?source=builtin|catalogue|github&title=&description=
   (GitHub also passes owner and repo).
@@ -23,13 +24,28 @@
 			@close="backToTemplates"
 			@submit="onCloneSubmit"
 			@installed="onInstalled"
-			@stale="backToTemplates" />
+			@stale="backToTemplates">
+			<template #extraActions>
+				<TemplateCardManage
+					v-if="templateRecord"
+					:template="templateRecord"
+					:categoryOptions="categoryOptions"
+					@updated="templateRecord = $event"
+					@deleted="backToTemplates" />
+			</template>
+		</CloneTemplateDialog>
 	</div>
 </template>
 
 <script>
+import axios from '@nextcloud/axios'
+import { generateUrl } from '@nextcloud/router'
+import TemplateCardManage from '../components/store/TemplateCardManage.vue'
 import CloneTemplateDialog from '../modals/CloneTemplateDialog.vue'
 import cloneTemplateFlow from '../mixins/cloneTemplateFlow.js'
+import { templateCategoryOptions } from '../services/templateManagement.js'
+
+const OR_TEMPLATES = '/apps/openregister/api/objects/buildiq/application-template'
 
 const SOURCES = ['builtin', 'catalogue', 'github']
 
@@ -49,12 +65,16 @@ function queryValue(value) {
 export default {
 	name: 'TemplateUsePage',
 
-	components: { CloneTemplateDialog },
+	components: { CloneTemplateDialog, TemplateCardManage },
 
 	mixins: [cloneTemplateFlow],
 
 	data() {
-		return { cloneOpen: true }
+		return {
+			cloneOpen: true,
+			templateRecord: null,
+			categoryOptions: templateCategoryOptions(),
+		}
 	},
 
 	computed: {
@@ -100,7 +120,37 @@ export default {
 		},
 	},
 
+	created() {
+		this.loadTemplateRecord()
+	},
+
 	methods: {
+		/**
+		 * Read the application-template record of a built-in card, so its
+		 * owner or an admin can manage it from here. A failed read only
+		 * leaves the manage actions out.
+		 *
+		 * @spec openspec/specs/save-as-template/spec.md#management-actions-are-rights-gated
+		 * @return {Promise<void>}
+		 */
+		async loadTemplateRecord() {
+			const slug = this.cloneTarget.slug
+			if (this.source !== 'builtin' || slug === '') {
+				return
+			}
+			try {
+				const { data } = await axios.get(generateUrl(OR_TEMPLATES), {
+					params: { slug, _limit: 1 },
+				})
+				const record = (data?.results || []).find(
+					(item) => item?.slug === slug,
+				)
+				this.templateRecord = record || null
+			} catch {
+				this.templateRecord = null
+			}
+		},
+
 		/**
 		 * Close the dialog and go back to the Templates page.
 		 *

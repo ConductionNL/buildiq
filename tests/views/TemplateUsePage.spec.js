@@ -34,6 +34,16 @@ vi.mock('../../src/modals/CloneTemplateDialog.vue', () => ({
 		emits: ['close', 'submit', 'installed', 'stale'],
 		methods: { setError },
 		render() {
+			return this.$slots.extraActions?.()
+		},
+	},
+}))
+vi.mock('../../src/components/store/TemplateCardManage.vue', () => ({
+	default: {
+		name: 'TemplateCardManage',
+		props: ['template', 'categoryOptions'],
+		emits: ['updated', 'deleted'],
+		render() {
 			return null
 		},
 	},
@@ -63,6 +73,8 @@ function factory(params, query) {
 describe('TemplateUsePage', () => {
 	beforeEach(() => {
 		axiosMock.post.mockReset()
+		axiosMock.get.mockReset()
+		axiosMock.get.mockResolvedValue({ data: { results: [] } })
 		showWarning.mockReset()
 	})
 
@@ -149,5 +161,64 @@ describe('TemplateUsePage', () => {
 		dialog.vm.$emit('submit', { name: 'A', slug: 'taken' })
 		await flushPromises()
 		expect(setError).toHaveBeenCalledWith(expect.stringContaining('slug'))
+	})
+
+	it('offers the manage actions for the record of a built-in template', async () => {
+		const record = { id: 'r1', slug: 'permit-pack', isSeeded: false, owner: 'a' }
+		axiosMock.get.mockResolvedValue({
+			data: { results: [{ id: 'r0', slug: 'other' }, record] },
+		})
+		const { wrapper, push } = factory(
+			{ key: 'permit-pack' },
+			{ source: 'builtin' },
+		)
+		await flushPromises()
+		expect(axiosMock.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/buildiq/application-template',
+			{ params: { slug: 'permit-pack', _limit: 1 } },
+		)
+		const manage = wrapper.findComponent({ name: 'TemplateCardManage' })
+		expect(manage.props('template')).toEqual(record)
+		expect(manage.props('categoryOptions').map((o) => o.id)).toEqual([
+			'government-services',
+			'internal-operations',
+			'citizen-engagement',
+			'field-work',
+		])
+		manage.vm.$emit('updated', { ...record, title: 'Renamed' })
+		await flushPromises()
+		expect(
+			wrapper.findComponent({ name: 'TemplateCardManage' }).props('template')
+				.title,
+		).toBe('Renamed')
+		manage.vm.$emit('deleted', 'r1')
+		await flushPromises()
+		expect(push).toHaveBeenCalledWith({ name: 'Templates' })
+	})
+
+	it('leaves the manage actions out without a matching record or for other sources', async () => {
+		axiosMock.get.mockResolvedValue({ data: { results: [{ slug: 'other' }] } })
+		const builtin = factory({ key: 'permit-pack' }, { source: 'builtin' })
+		await flushPromises()
+		expect(
+			builtin.wrapper.findComponent({ name: 'TemplateCardManage' }).exists(),
+		).toBe(false)
+
+		axiosMock.get.mockReset()
+		const github = factory({ key: 'x' }, { source: 'github', owner: 'o' })
+		await flushPromises()
+		expect(axiosMock.get).not.toHaveBeenCalled()
+		expect(
+			github.wrapper.findComponent({ name: 'TemplateCardManage' }).exists(),
+		).toBe(false)
+	})
+
+	it('leaves the manage actions out when the record cannot be read', async () => {
+		axiosMock.get.mockRejectedValue(new Error('offline'))
+		const { wrapper } = factory({ key: 'permit-pack' }, { source: 'builtin' })
+		await flushPromises()
+		expect(wrapper.findComponent({ name: 'TemplateCardManage' }).exists()).toBe(
+			false,
+		)
 	})
 })
