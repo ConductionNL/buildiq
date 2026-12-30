@@ -58,6 +58,8 @@ use RuntimeException;
  * The GitHub sync paths the scenario tests do not reach.
  */
 #[CoversClass(GitHubAppSyncService::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
 #[UsesClass(AppPushRequest::class)]
 #[UsesClass(BrokerAccess::class)]
 #[UsesClass(BrokeredRepo::class)]
