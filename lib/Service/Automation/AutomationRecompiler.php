@@ -64,11 +64,7 @@ final class AutomationRecompiler {
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 */
 	public function recompile(array $automation): JSONResponse {
-		$prior = $automation['provenance'] ?? null;
-		$priorProvenance = [];
-		if (is_array($prior) === true) {
-			$priorProvenance = $prior;
-		}
+		$priorProvenance = self::priorProvenance(automation: $automation);
 
 		try {
 			$plan       = $this->compiler->compile(automation: $automation);
@@ -82,9 +78,40 @@ final class AutomationRecompiler {
 
 		// Logic-script-step D6: the author of the last code change outlives a recompile.
 		$automation['provenance'] = $provenance + array_intersect_key($priorProvenance, [ScriptSteps::AUTHOR_KEY => true]);
+		return $this->save(automation: $automation);
+	}//end recompile()
+
+	/**
+	 * The automation's provenance before this compile, empty when it has none.
+	 *
+	 * @param array<string,mixed> $automation The automation.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	private static function priorProvenance(array $automation): array {
+		$prior = $automation['provenance'] ?? null;
+		if (is_array($prior) === true) {
+			return $prior;
+		}
+
+		return [];
+	}//end priorProvenance()
+
+	/**
+	 * Persist the compiled automation under its own uuid.
+	 *
+	 * @param array<string,mixed> $automation The compiled automation.
+	 *
+	 * @return JSONResponse The saved automation.
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	private function save(array $automation): JSONResponse {
 		$uuid  = (string)($automation['id'] ?? $automation['uuid'] ?? '');
 		$saved = $this->writeService->saveCompiled(automation: $automation, uuid: $uuid);
 
 		return new JSONResponse(data: $saved, statusCode: Http::STATUS_OK);
-	}//end recompile()
+	}//end save()
 }//end class
