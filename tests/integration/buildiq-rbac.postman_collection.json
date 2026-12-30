@@ -9,7 +9,7 @@
 		"type": "basic",
 		"basic": [
 			{ "key": "username", "value": "{{admin_user}}", "type": "string" },
-			{ "key": "password", "value": "{{admin_password}}", "type": "string" }
+			{ "key": "password", "value": "{{admin_app_password}}", "type": "string" }
 		]
 	},
 	"variable": [
@@ -37,6 +37,11 @@
 			"script": {
 				"type": "text/javascript",
 				"exec": [
+					"// Sign in with an app password: Nextcloud's password hash check adds about 300 ms to every Basic-auth request.",
+					"if (!pm.collectionVariables.get('admin_app_password')) { pm.collectionVariables.set('admin_app_password', pm.variables.get('admin_password')); pm.sendRequest({ url: pm.variables.get('base_url') + '/ocs/v2.php/core/getapppassword', method: 'GET', header: { 'OCS-APIRequest': 'true', Accept: 'application/json', Authorization: 'Basic ' + btoa(pm.variables.get('admin_user') + ':' + pm.variables.get('admin_password')) } }, (err, res) => { try { const token = res.json().ocs.data.apppassword; if (!err && token) { pm.collectionVariables.set('admin_app_password', token); } } catch (e) { /* already an app password: keep it */ } }); }",
+					"// The user and group provisioning calls need the account password and are refused on an app-password session,",
+					"// so they start without the session cookie of an earlier app-password request.",
+					"if (/\\/ocs\\/v[12]\\.php\\/cloud\\//.test(pm.request.url.toString())) { pm.cookies.jar().clear(pm.variables.replaceIn('{{base_url}}'), () => {}); }",
 					"// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
 					"(function () {",
 					"    const auth = pm.request.auth;",
@@ -80,6 +85,7 @@
 				{
 					"name": "1.2 Create viewer group",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "POST",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
@@ -120,6 +126,7 @@
 				{
 					"name": "1.3 Create editor group",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "POST",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
@@ -160,6 +167,7 @@
 				{
 					"name": "1.4 Create viewer user",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "POST",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
@@ -201,6 +209,7 @@
 				{
 					"name": "1.5 Create editor user",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "POST",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
@@ -242,6 +251,7 @@
 				{
 					"name": "1.6 Create outsider user (no roles)",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "POST",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
@@ -283,6 +293,7 @@
 				{
 					"name": "1.7 Assign viewer user to viewer group",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "POST",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
@@ -323,6 +334,7 @@
 				{
 					"name": "1.8 Assign editor user to editor group",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "POST",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
@@ -1007,6 +1019,7 @@
 				{
 					"name": "5.1 Delete viewer user",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "DELETE",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
@@ -1041,6 +1054,7 @@
 				{
 					"name": "5.2 Delete editor user",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "DELETE",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
@@ -1075,6 +1089,7 @@
 				{
 					"name": "5.3 Delete outsider user",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "DELETE",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
@@ -1109,6 +1124,7 @@
 				{
 					"name": "5.4 Delete viewer group",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "DELETE",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
@@ -1143,6 +1159,7 @@
 				{
 					"name": "5.5 Delete editor group",
 					"request": {
+						"auth": { "type": "basic", "basic": [ { "key": "username", "value": "{{admin_user}}", "type": "string" }, { "key": "password", "value": "{{admin_password}}", "type": "string" } ] },
 						"method": "DELETE",
 						"header": [
 							{ "key": "OCS-APIRequest", "value": "true" },
