@@ -81,7 +81,6 @@ use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
 use OCA\Buildiq\Service\Automation\ManualAutomationRun;
 use OCA\Buildiq\Service\AutomationRunHistory;
-use OCA\Buildiq\Service\Automation\AutomationAccess;
 use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
 use OCA\Buildiq\Service\Automation\AutomationDryRun;
 use OCA\Buildiq\Service\Automation\AutomationRecompiler;
@@ -589,7 +588,7 @@ class AutomationsController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function withAutomation(string $uuid, array $roles, ?array $productionRoles, callable $action): JSONResponse {
-		return $this->guard->guarded(access: new AutomationAccess(uuid: $uuid, roles: $roles, productionRoles: $productionRoles), action: $action);
+		return $this->guard->guardedFor(uuid: $uuid, roles: $roles, productionRoles: $productionRoles, action: $action);
 	}//end withAutomation()
 
 	/**
