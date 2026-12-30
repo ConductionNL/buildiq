@@ -87,10 +87,7 @@ final class PageLayoutLeafProviderContractTest extends TestCase {
 	 * @return PageLayoutLeafProvider The provider.
 	 */
 	private function makeProvider(array $layouts, mixed $hostRows = []): PageLayoutLeafProvider {
-		$this->objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'find', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
 
 		$this->objectService->method('find')->willReturnCallback(
 			function () use ($hostRows): ?ObjectEntityInterface {
@@ -103,7 +100,7 @@ final class PageLayoutLeafProviderContractTest extends TestCase {
 					return null;
 				}
 
-				$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('getObject')->willReturn($host);
 				return $entity;
 			}
@@ -223,7 +220,7 @@ final class PageLayoutLeafProviderContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testARenderedLayoutRowIsServed(): void {
-		$row = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$row = $this->createMock(type: ObjectEntityInterface::class);
 		$row->method('getObject')->willReturn($this->layout());
 		$provider = $this->makeProvider(layouts: [$row]);
 

@@ -72,20 +72,20 @@ class UpsertPageHandlerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturn(false);
 		$groupManager->method('getUserGroups')->willReturn([]);
 
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
 		$this->handler = new UpsertPageHandler(
 			userSession: $session,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: $this->logger,
 			groupManager: $groupManager,
 			objectService: $this->objectService
@@ -116,7 +116,7 @@ class UpsertPageHandlerTest extends TestCase {
 	 * @return ObjectEntity&MockObject
 	 */
 	private function entity(array $data): ObjectEntity&MockObject {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('jsonSerialize')->willReturn($data);
 
 		return $entity;
@@ -202,6 +202,33 @@ class UpsertPageHandlerTest extends TestCase {
 		self::assertSame(expected: 'not_found', actual: $result['error']);
 		self::assertSame(expected: "No version 'development' found for app 'demo'.", actual: $result['message']);
 	}//end testReportsAMissingVersion()
+
+	/**
+	 * Without a versionSlug the version lookup asks for the development version, never production.
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#authoring-tools-default-versionslug-to-development
+	 *
+	 * @return void
+	 */
+	public function testOmittingTheVersionSlugTargetsTheDevelopmentVersion(): void {
+		$versionFilters = null;
+		$this->objectService->method('searchObjectsBySlug')->willReturnCallback(
+			function (string $register, string $schema, array $filters) use (&$versionFilters): array {
+				if ($schema === 'built-app') {
+					return [$this->entity(data: ['id' => 'app-uuid', 'slug' => 'demo', 'name' => 'Demo', 'permissions' => ['owners' => ['user:alice']]])];
+				}
+
+				$versionFilters = $filters;
+				return [];
+			}
+		);
+
+		$result = $this->handler->handle(args: $this->args());
+
+		self::assertSame(expected: 'development', actual: $versionFilters['slug'] ?? null);
+		self::assertSame(expected: 'app-uuid', actual: $versionFilters['application'] ?? null);
+		self::assertSame(expected: "No version 'development' found for app 'demo'.", actual: $result['message']);
+	}//end testOmittingTheVersionSlugTargetsTheDevelopmentVersion()
 
 	/**
 	 * A new page is appended and saved under the version lock.

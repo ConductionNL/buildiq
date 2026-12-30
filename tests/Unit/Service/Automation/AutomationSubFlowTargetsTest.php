@@ -71,7 +71,7 @@ final class AutomationSubFlowTargetsTest extends TestCase {
 	 * @return void
 	 */
 	public function testReadableAutomationsAreReturnedAndOthersLeftOut(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			callback: static function (string $id): ?ObjectEntity {
 				return match ($id) {

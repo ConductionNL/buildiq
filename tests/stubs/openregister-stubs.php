@@ -512,6 +512,15 @@ namespace OCA\OpenRegister\Db {
 			protected ?string $source = null;
 
 			/**
+			 * Return the app that owns this register (declared so a mock can configure it; PHPUnit 13 has no addMethods()).
+			 *
+			 * @return string|null
+			 */
+			public function getApplication(): ?string {
+				return null;
+			}//end getApplication()
+
+			/**
 			 * Return the backing source id or uuid.
 			 *
 			 * @return string|null

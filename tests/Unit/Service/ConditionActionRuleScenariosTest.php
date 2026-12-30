@@ -43,6 +43,7 @@ use RuntimeException;
 #[CoversClass(ConditionActionExecutor::class)]
 #[UsesClass(ExpressionEvaluator::class)]
 #[UsesClass(FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 #[UsesClass(FeelParser::class)]
 final class ConditionActionRuleScenariosTest extends TestCase {
 

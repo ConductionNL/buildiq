@@ -49,8 +49,6 @@ use RuntimeException;
 /**
  * Tests for the template's SettingsService.
  */
-#[CoversClass(SettingsService::class)]
-#[UsesClass(Application::class)]
 final class AppTemplateSettingsServiceTest extends TestCase {
 	/**
 	 * Mock app config.

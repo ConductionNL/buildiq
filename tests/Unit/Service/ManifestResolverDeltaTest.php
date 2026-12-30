@@ -94,7 +94,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return ManifestResolverService
 	 */
 	private function service(array $application, array $versions = [], array $baseRows = []): ManifestResolverService {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			static function (array $query) use ($application, $versions): array {
 				if (isset($query['application']) === true) {
@@ -115,15 +115,15 @@ final class ManifestResolverDeltaTest extends TestCase {
 
 		$register = $this->getMockBuilder(className: Register::class)->onlyMethods(['getId'])->getMock();
 		$register->method('getId')->willReturn(1);
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
+		$registerMapper = $this->createMock(type: RegisterMapper::class);
 		$registerMapper->method('find')->willReturn($register);
 		$schema = $this->getMockBuilder(className: Schema::class)->onlyMethods(['getId'])->getMock();
 		$schema->method('getId')->willReturn(2);
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemaMapper = $this->createMock(type: SchemaMapper::class);
 		$schemaMapper->method('find')->willReturn($schema);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('getUserGroups')->willReturn([]);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
 		return new ManifestResolverService(
 			objectService: $objects,
@@ -144,7 +144,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(string $uid): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		return $user;
 	}//end user()
@@ -270,6 +270,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
+	 * @spec openspec/specs/openbuild-runtime/spec.md#delta-mode-app-serves-a-merged-manifest
 	 */
 	public function testTheServingPathServesASoundMergedManifest(): void {
 		$manifest = $this->servedService(delta: ['pages' => [['id' => 'list', 'title' => 'Tickets']]])->resolveServed('crm', null, null);
@@ -283,6 +284,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/app-delta-storage/spec.md#diagnostics-omitted-from-public-response
+	 * @spec openspec/specs/openbuild-runtime/spec.md#delta-mode-app-serves-a-merged-manifest
 	 */
 	public function testTheServedManifestCarriesNoOrphanDiagnostics(): void {
 		$manifest = $this->servedService(delta: ['pages' => [['id' => 'gone', '$op' => 'remove'], ['id' => 'list', 'title' => 'Tickets']]])
@@ -350,6 +352,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
 	 * @spec openspec/specs/app-delta-storage/spec.md#pre-existing-blob-app-serves-verbatim
+	 * @spec openspec/specs/openbuild-runtime/spec.md#legacy-blob-app-serves-unchanged
 	 */
 	public function testTheServingPathLeavesAStoredBlobAlone(): void {
 		$legacy = $this->service(application: ['uuid' => 'app-1', 'slug' => 'crm', 'productionVersion' => [

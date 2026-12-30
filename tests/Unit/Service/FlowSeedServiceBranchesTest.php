@@ -42,7 +42,6 @@ use RuntimeException;
 /**
  * Tests for the remaining branches of the template's FlowSeedService.
  */
-#[CoversClass(FlowSeedService::class)]
 final class FlowSeedServiceBranchesTest extends TestCase {
 	/**
 	 * Directory holding this test's shipped flow files.

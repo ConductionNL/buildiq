@@ -65,12 +65,14 @@ use RuntimeException;
 #[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
 #[UsesClass(\OCA\Buildiq\Service\GitHub\SyncRequestParams::class)]
 #[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
+#[UsesClass(\OCA\Buildiq\Service\StoreCatalogue::class)]
 #[UsesClass(\OCA\Buildiq\Service\StoreClient::class)]
 #[UsesClass(\OCA\Buildiq\Controller\GitHubRequestParams::class)]
 #[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
 #[UsesClass(\OCA\Buildiq\Service\LiveVersionWriteGuard::class)]
 #[UsesClass(\OCA\Buildiq\Service\HelperFactory::class)]
 #[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Controller\GitHubShopSearchFlow::class)]
 class ConnectionReportCallersTest extends TestCase {
 
 	/**
@@ -114,9 +116,9 @@ class ConnectionReportCallersTest extends TestCase {
 			);
 		}
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
+		$this->userSession = $this->createMock(type: IUserSession::class);
 		$this->userSession->method('getUser')->willReturn($user);
 	}//end setUp()
 
@@ -129,7 +131,7 @@ class ConnectionReportCallersTest extends TestCase {
 	 * @return StoreController
 	 */
 	private function storeController(string|RuntimeException $outcome, ?ConnectionReporter $reporter): StoreController {
-		$store = $this->createMock(originalClassName: GenericStoreService::class);
+		$store = $this->createMock(type: GenericStoreService::class);
 		if ($outcome instanceof RuntimeException) {
 			$store->method('search')->willThrowException($outcome);
 		} else {
@@ -137,13 +139,13 @@ class ConnectionReportCallersTest extends TestCase {
 		}
 
 		return new StoreController(
-			request: $this->createMock(originalClassName: IRequest::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			request: $this->createMock(type: IRequest::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			userSession: $this->userSession,
 			store: new StoreClient(
 				storeService: $store
 			),
-			appsController: $this->createMock(originalClassName: ApplicationsController::class),
+			appsController: $this->createMock(type: ApplicationsController::class),
 			connectionReporter: $reporter
 		);
 	}//end storeController()
@@ -157,7 +159,7 @@ class ConnectionReportCallersTest extends TestCase {
 	 * @return ShopController
 	 */
 	private function shopController(string|RuntimeException $outcome, bool $broker): ShopController {
-		$catalog = $this->createMock(originalClassName: GitHubCatalogService::class);
+		$catalog = $this->createMock(type: GitHubCatalogService::class);
 		$catalog->method('isBrokerAvailable')->willReturn($broker);
 		if ($outcome instanceof RuntimeException) {
 			$catalog->method('search')->willThrowException($outcome);
@@ -166,14 +168,14 @@ class ConnectionReportCallersTest extends TestCase {
 		}
 
 		return new ShopController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			userSession: $this->userSession,
 			catalogService: $catalog,
-			repoParser: $this->createMock(originalClassName: AppRepoParser::class),
-			appsController: $this->createMock(originalClassName: ApplicationsController::class),
+			repoParser: $this->createMock(type: AppRepoParser::class),
+			appsController: $this->createMock(type: ApplicationsController::class),
 			shopSearch: new GitHubShopSearch(
 				catalogService: $catalog,
-				logger: $this->createMock(originalClassName: LoggerInterface::class),
+				logger: $this->createMock(type: LoggerInterface::class),
 				connectionReporter: $this->reporter
 			)
 		);
@@ -187,14 +189,14 @@ class ConnectionReportCallersTest extends TestCase {
 	 * @return GitHubSyncController
 	 */
 	private function syncController(string $outcome): GitHubSyncController {
-		$sync = $this->createMock(originalClassName: GitHubAppSyncService::class);
+		$sync = $this->createMock(type: GitHubAppSyncService::class);
 		$sync->method('loadApplicationBySlug')->willReturn(
 			['id' => 'app-1', 'slug' => 'permit-tracker', 'permissions' => ['owners' => ['user:alice']]]
 		);
 		$sync->method('push')->willReturn(['outcome' => $outcome]);
 		$sync->method('pull')->willReturn(['outcome' => $outcome]);
 
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnMap(
 			[
 				['credentialId', null, 'cred-1'],
@@ -205,7 +207,7 @@ class ConnectionReportCallersTest extends TestCase {
 			]
 		);
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([]);
 
 		return new GitHubSyncController(
@@ -214,7 +216,7 @@ class ConnectionReportCallersTest extends TestCase {
 			syncService: $sync,
 			permissionResolver: new PermissionResolver(
 				groupManager: $groups,
-				logger: $this->createMock(originalClassName: LoggerInterface::class)
+				logger: $this->createMock(type: LoggerInterface::class)
 			),
 			connectionReporter: $this->reporter
 		);
@@ -252,7 +254,7 @@ class ConnectionReportCallersTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnAnonymousStoreSearchReportsNothing(): void {
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
+		$this->userSession = $this->createMock(type: IUserSession::class);
 		$this->userSession->method('getUser')->willReturn(null);
 
 		$this->storeController(outcome: 'ok', reporter: $this->reporter)->search();

@@ -72,7 +72,6 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(\OCA\Buildiq\Service\CompanionSchemaCollector::class)]
 #[UsesClass(\OCA\Buildiq\Service\TemplateRepoSerializer::class)]
 #[UsesClass(\OCA\Buildiq\Service\RepoDescriptor::class)]
-#[UsesClass(\OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver::class)]
 #[UsesClass(\OCA\Buildiq\Service\ConnectorExportRun::class)]
 final class OwnRegisterResolutionTest extends TestCase {
 
@@ -102,7 +101,7 @@ final class OwnRegisterResolutionTest extends TestCase {
 		$this->askedRegister = null;
 		$this->reads = 0;
 
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('findAll')->willReturnCallback(
 			function (array $config = [], bool $_rbac = true, bool $_multitenancy = true) use ($present): array {
 				$this->reads++;
@@ -131,13 +130,13 @@ final class OwnRegisterResolutionTest extends TestCase {
 			}
 		);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$serializer = new AppRepoSerializer(
-			registerMapper: $this->createMock(originalClassName: RegisterMapper::class),
-			schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
+			registerMapper: $this->createMock(type: RegisterMapper::class),
+			schemaMapper: $this->createMock(type: SchemaMapper::class),
 			logger: $logger,
 			templateSerializer: new TemplateRepoSerializer(
-				schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
+				schemaMapper: $this->createMock(type: SchemaMapper::class),
 				logger: $logger
 			),
 			slugResolver: new FakeSlugResolver(present: $present),

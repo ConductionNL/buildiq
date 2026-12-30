@@ -21,7 +21,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\ApprovalFormDeclaration;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -31,7 +31,7 @@ use PHPUnit\Framework\TestCase;
  * Tests for ApprovalFormDeclaration.
  */
 #[CoversClass(\OCA\Buildiq\Service\Automation\ApprovalFormDeclaration::class)]
-#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 final class ApprovalFormDeclarationTest extends TestCase {
 
 	/**
@@ -77,7 +77,7 @@ final class ApprovalFormDeclarationTest extends TestCase {
 		try {
 			self::declaration(carried: false, asked: $asked)->check(actions: self::actions(fields: [['field' => 'bedrag', 'required' => true]]));
 			$this->fail('Expected the form to be refused');
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertSame('Approval forms need OpenRegister to carry a form into the task', $e->getMessage());
 		}
 
@@ -112,7 +112,7 @@ final class ApprovalFormDeclarationTest extends TestCase {
 		try {
 			self::declaration(carried: true, asked: $asked)->check(actions: self::actions(fields: [['field' => 'onbekend']]));
 			$this->fail('Expected the field to be refused');
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertSame('The approval form cannot ask for "onbekend": it is not a property in schema "klacht".', $e->getMessage());
 		}
 
@@ -136,7 +136,7 @@ final class ApprovalFormDeclarationTest extends TestCase {
 		try {
 			$declaration->check(actions: self::actions(fields: [['field' => 'zaaknummer']]));
 			$this->fail('Expected the read-only field to be refused');
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertStringContainsString('"zaaknummer"', $e->getMessage());
 		}
 	}//end testAReadOnlyFieldIsRefusedByName()

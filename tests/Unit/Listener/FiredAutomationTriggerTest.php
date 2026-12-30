@@ -57,6 +57,8 @@ use RuntimeException;
 #[CoversClass(\OCA\Buildiq\Listener\AutomationApprovalTriggerListener::class)]
 #[UsesClass(\OCA\Buildiq\Listener\LazyObjectService::class)]
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Listener\ApprovalSequenceOpener::class)]
+#[UsesClass(\OCA\Buildiq\Listener\LazyRunLog::class)]
 class FiredAutomationTriggerTest extends TestCase {
 
 	/**

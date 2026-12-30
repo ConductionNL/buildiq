@@ -202,7 +202,7 @@ final class DocumentGenerationServiceTest extends TestCase {
 	 * @return void
 	 */
 	private function wireSuccessfulDocudeskCall(array &$captured): void {
-		$provider = $this->getMockBuilder(stdClass::class)->addMethods(['generateToken', 'invalidateToken'])->getMock();
+		$provider = $this->createMock(type: \OCA\Buildiq\Tests\Support\TokenProviderDouble::class);
 		$provider->method('generateToken')->willReturn(null);
 		$provider->method('invalidateToken')->willReturn(null);
 
@@ -340,6 +340,32 @@ final class DocumentGenerationServiceTest extends TestCase {
 		$this->assertTrue($result);
 
 	}//end testDownloadLinkModeNeverTouchesUserFiles()
+
+	/**
+	 * When app-data storage cannot be opened, `download-link` writes no
+	 * token folder, the exception does not escape, and the generation
+	 * reports that it did not deliver.
+	 *
+	 * @return void
+	 */
+	public function testDownloadLinkModeSurvivesUnopenableAppData(): void {
+		$captured = [];
+		$this->wireSuccessfulDocudeskCall($captured);
+
+		$this->rootFolder->expects($this->never())->method('getUserFolder');
+		$this->appDataFactory->expects($this->once())->method('get')
+			->willThrowException(new \RuntimeException('app data unavailable'));
+
+		$result = $this->service->generate(
+			self::AUTOMATION,
+			['templateId' => 'tpl-1', 'output' => ['download-link']],
+			'permit',
+			'obj-uuid-9'
+		);
+
+		$this->assertFalse($result);
+
+	}//end testDownloadLinkModeSurvivesUnopenableAppData()
 
 	/**
 	 * `notify` paired with `attach` dispatches through the shared

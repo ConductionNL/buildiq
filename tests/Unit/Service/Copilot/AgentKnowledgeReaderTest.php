@@ -392,7 +392,7 @@ final class AgentKnowledgeReaderTest extends TestCase {
 					throw new RuntimeException('not permitted');
 				}
 
-				$node = $this->createMock(originalClassName: File::class);
+				$node = $this->createMock(type: File::class);
 				$node->method('getId')->willReturn(12);
 				return $node;
 			}
@@ -415,15 +415,15 @@ final class AgentKnowledgeReaderTest extends TestCase {
 				return [['entity_type' => 'file', 'entity_id' => 12, 'chunk_text' => 'Leges per aanvraag.']];
 			}
 		};
-		$facadeContainer = $this->createMock(originalClassName: ContainerInterface::class);
+		$facadeContainer = $this->createMock(type: ContainerInterface::class);
 		$facadeContainer->method('get')->with(KnowledgePassages::FACADE)->willReturn($facade);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects(self::once())->method('warning')
 			->with('Buildiq agent knowledge: could not find "locked.md": not permitted');
 		$reader = new AgentKnowledgeReader(
 			container: $this->container,
 			logger: $logger,
-			passages: new KnowledgePassages(container: $facadeContainer, logger: $this->createMock(originalClassName: LoggerInterface::class))
+			passages: new KnowledgePassages(container: $facadeContainer, logger: $this->createMock(type: LoggerInterface::class))
 		);
 
 		$knowledge = $reader->read(agent: $this->agent(names: ['locked.md', 'beleid.md']), query: 'leges');

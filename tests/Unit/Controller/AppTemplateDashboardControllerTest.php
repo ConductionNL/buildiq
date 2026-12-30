@@ -35,7 +35,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the template's DashboardController.
  */
-#[CoversClass(DashboardController::class)]
 final class AppTemplateDashboardControllerTest extends TestCase {
 	/**
 	 * Subject.

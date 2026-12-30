@@ -100,26 +100,26 @@ class RuleActionDispatcherConnectionReportTest extends TestCase {
 	 * @return RuleActionDispatcher
 	 */
 	private function dispatcher(int|Throwable $answer, ?ConnectionReporter $reporter): RuleActionDispatcher {
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		if ($answer instanceof Throwable) {
 			$client->method('post')->willThrowException($answer);
 		} else {
-			$response = $this->createMock(originalClassName: IResponse::class);
+			$response = $this->createMock(type: IResponse::class);
 			$response->method('getStatusCode')->willReturn($answer);
 			$client->method('post')->willReturn($response);
 		}
 
-		$clients = $this->createMock(originalClassName: IClientService::class);
+		$clients = $this->createMock(type: IClientService::class);
 		$clients->method('newClient')->willReturn($client);
 
 		return new RuleActionDispatcher(
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
-			notificationManager: $this->createMock(originalClassName: IManager::class),
+			objectService: $this->createMock(type: ObjectServiceInterface::class),
+			notificationManager: $this->createMock(type: IManager::class),
 			httpClientService: $clients,
-			userSession: $this->createMock(originalClassName: IUserSession::class),
-			ownerImpersonator: $this->createMock(originalClassName: JobOwnerImpersonator::class),
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			userSession: $this->createMock(type: IUserSession::class),
+			ownerImpersonator: $this->createMock(type: JobOwnerImpersonator::class),
+			container: $this->createMock(type: ContainerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			connectionReporter: $reporter
 		);
 	}//end dispatcher()
@@ -132,7 +132,7 @@ class RuleActionDispatcherConnectionReportTest extends TestCase {
 	 * @return RuntimeException
 	 */
 	private function answeredException(int $status): RuntimeException {
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(type: IResponse::class);
 		$response->method('getStatusCode')->willReturn($status);
 
 		return new class('Server error: 503', $response) extends RuntimeException {

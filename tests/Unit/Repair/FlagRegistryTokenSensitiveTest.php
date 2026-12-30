@@ -73,9 +73,9 @@ final class FlagRegistryTokenSensitiveTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->appConfig = $this->createMock(originalClassName: IAppConfig::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->output = $this->createMock(originalClassName: IOutput::class);
+		$this->appConfig = $this->createMock(type: IAppConfig::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
+		$this->output = $this->createMock(type: IOutput::class);
 		$this->step = new FlagRegistryTokenSensitive(appConfig: $this->appConfig, logger: $this->logger);
 	}//end setUp()
 

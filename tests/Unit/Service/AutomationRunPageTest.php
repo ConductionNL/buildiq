@@ -80,4 +80,18 @@ final class AutomationRunPageTest extends TestCase {
 		$this->assertSame('', $page->expiredRunId(run: ['id' => '', 'startedAt' => '2026-11-13T00:00:00'], cutoff: $cutoff));
 		$this->assertSame('', $page->expiredRunId(run: ['id' => 'r1'], cutoff: $cutoff));
 	}//end testARunIsExpiredOnlyWithAUuidAndAnOldStart()
+
+	/**
+	 * A date or date-time reads as seconds since the epoch in UTC, whatever its offset; text that is no date reads as null.
+	 *
+	 * @return void
+	 */
+	public function testADateReadsAsEpochSeconds(): void {
+		$page = new AutomationRunPage();
+
+		$this->assertSame(1794646800, $page->epochOf(value: '2026-11-14T09:00:00Z'));
+		$this->assertSame(1794646800, $page->epochOf(value: '2026-11-14T11:00:00+02:00'));
+		$this->assertNull($page->epochOf(value: 'not a date'));
+		$this->assertNull($page->epochOf(value: ''));
+	}//end testADateReadsAsEpochSeconds()
 }//end class

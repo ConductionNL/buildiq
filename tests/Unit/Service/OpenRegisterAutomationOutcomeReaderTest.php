@@ -45,7 +45,7 @@ final class OpenRegisterAutomationOutcomeReaderTest extends TestCase {
 	 * @return ContainerInterface
 	 */
 	private function container(mixed $service): ContainerInterface {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with(AutomationRecordService::class)->willReturn($service);
 		return $container;
 	}//end container()
@@ -95,7 +95,7 @@ final class OpenRegisterAutomationOutcomeReaderTest extends TestCase {
 	 */
 	public function testTheOutcomesAreReadByKeyPrefix(): void {
 		[$record, $outcome] = $this->notificationRecord();
-		$service = $this->createMock(originalClassName: AutomationRecordService::class);
+		$service = $this->createMock(type: AutomationRecordService::class);
 		$service->expects($this->once())->method('find')
 			->with(
 				$this->callback(
@@ -107,7 +107,7 @@ final class OpenRegisterAutomationOutcomeReaderTest extends TestCase {
 
 		$reader = new OpenRegisterAutomationOutcomeReader(
 			container: $this->container(service: $service),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$this->assertSame(expected: [$outcome], actual: $reader->outcomes(keyPrefix: 'aut-7f3c'));
@@ -119,10 +119,10 @@ final class OpenRegisterAutomationOutcomeReaderTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEmptyPrefixReadsNothing(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->never())->method('get');
 
-		$reader = new OpenRegisterAutomationOutcomeReader(container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$reader = new OpenRegisterAutomationOutcomeReader(container: $container, logger: $this->createMock(type: LoggerInterface::class));
 
 		$this->assertSame(expected: [], actual: $reader->outcomes(keyPrefix: ''));
 	}//end testAnEmptyPrefixReadsNothing()
@@ -133,9 +133,9 @@ final class OpenRegisterAutomationOutcomeReaderTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedReadAnswersNothing(): void {
-		$service = $this->createMock(originalClassName: AutomationRecordService::class);
+		$service = $this->createMock(type: AutomationRecordService::class);
 		$service->method('find')->willThrowException(new RuntimeException('database gone'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
 
 		$reader = new OpenRegisterAutomationOutcomeReader(container: $this->container(service: $service), logger: $logger);
@@ -151,7 +151,7 @@ final class OpenRegisterAutomationOutcomeReaderTest extends TestCase {
 	public function testAnUnexpectedServiceAnswersNothing(): void {
 		$reader = new OpenRegisterAutomationOutcomeReader(
 			container: $this->container(service: new \stdClass()),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$this->assertSame(expected: [], actual: $reader->outcomes(keyPrefix: 'aut-7f3c'));

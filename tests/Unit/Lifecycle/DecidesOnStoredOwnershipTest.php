@@ -32,7 +32,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * checkTransition() hands check() the payload with the stored object's ownership fields.
  */
-#[CoversClass(\OCA\Buildiq\Lifecycle\DecidesOnStoredOwnership::class)]
 class DecidesOnStoredOwnershipTest extends TestCase {
 
 	/**

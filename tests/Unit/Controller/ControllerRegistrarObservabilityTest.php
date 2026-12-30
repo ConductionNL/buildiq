@@ -55,7 +55,7 @@ final class ControllerRegistrarObservabilityTest extends TestCase {
 	 */
 	private function factories(): array {
 		$factories = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->method('registerService')->willReturnCallback(
 			static function (string $name, callable $factory) use (&$factories): void {
 				$factories[$name] = $factory;
@@ -76,12 +76,12 @@ final class ControllerRegistrarObservabilityTest extends TestCase {
 	 * @return ContainerInterface
 	 */
 	private function container(bool $installed): ContainerInterface {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturnCallback(
 			static fn (string $app): bool => $app === 'openregister' && $installed
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($appManager): object {
 				if ($id === IAppManager::class) {
@@ -154,7 +154,7 @@ final class ControllerRegistrarObservabilityTest extends TestCase {
 	 */
 	private function serviceFor(string $id): object {
 		if (class_exists(class: $id) === true || interface_exists(interface: $id) === true) {
-			return $this->createMock(originalClassName: $id);
+			return $this->createMock(type: $id);
 		}
 
 		return new stdClass();
@@ -173,7 +173,7 @@ final class ControllerRegistrarObservabilityTest extends TestCase {
 		$guard = 'OCA\\OpenRegister\\AppHost\\Observability\\MetricsAccessGuard';
 		$asked = [];
 		$base = $this->container(installed: true);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($base, &$asked): object {
 				$asked[] = $id;

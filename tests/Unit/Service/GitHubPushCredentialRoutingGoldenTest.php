@@ -104,7 +104,7 @@ class GitHubPushCredentialRoutingGoldenTest extends TestCase {
 		$logger = $this->recordingLogger();
 		$service = new GitHubPushService($logger, $this->brokerContainer(script: $case['script'], calls: $calls));
 
-		$outcome = $this->attempt(service: $service, case: $case);
+		$outcome = $this->attemptPush(service: $service, case: $case);
 		$outcome['calls'] = $calls;
 		$outcome['logs'] = $logger->lines;
 		return $outcome;
@@ -126,7 +126,7 @@ class GitHubPushCredentialRoutingGoldenTest extends TestCase {
 		$outcome = ['jobs' => []];
 		foreach ($jobs as $job) {
 			$before = count($calls);
-			$result = $this->attempt(service: $service, case: $job);
+			$result = $this->attemptPush(service: $service, case: $job);
 			$result['calls'] = array_slice($calls, $before);
 			$outcome['jobs'][] = $result;
 		}
@@ -143,7 +143,7 @@ class GitHubPushCredentialRoutingGoldenTest extends TestCase {
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function attempt(GitHubPushService $service, array $case): array {
+	private function attemptPush(GitHubPushService $service, array $case): array {
 		try {
 			return ['result' => $this->push(service: $service, case: $case)];
 		} catch (Throwable $e) {

@@ -79,6 +79,8 @@ import otherwise. The dialect MUST NOT be declared on `RuleSet`, `DecisionTable`
 @e2e exclude covered by tests/Unit/Settings/McpReadDialectTest.php::testTheDerivedCatalogueHasTenReadTools and ::testFiveSchemasDeclareAReadOnlyDialect (status filters on Application and exportJob) (phpunit)
 
 #### Scenario: Declared filters survive the register.d union merge
+
+@e2e exclude covered by tests/Unit/Settings/McpReadDialectTest.php::testTheOverlaysKeepTheDialect and ::testFiveSchemasDeclareAReadOnlyDialect (every declared filter is a real property of the merged schema) (phpunit)
 - GIVEN `register.d/20-data-registers.json` and `register.d/31-export-job-broker-credential.json` re-declare `Application` and `exportJob` to add properties
 - WHEN the register is imported and the overlays are union-merged
 - THEN the `x-openregister-mcp` block MUST still be present on both schemas

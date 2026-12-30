@@ -91,10 +91,10 @@ class ApplicationVersionOwnerGuardTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->groupManager = $this->createMock(originalClassName: IGroupManager::class);
-		$this->userManager = $this->createMock(originalClassName: IUserManager::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->groupManager = $this->createMock(type: IGroupManager::class);
+		$this->userManager = $this->createMock(type: IUserManager::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
 		$resolver = new PermissionResolver(groupManager: $this->groupManager, logger: $this->logger);
 
@@ -336,14 +336,14 @@ class ApplicationVersionOwnerGuardTest extends TestCase {
 	 * @return void
 	 */
 	private function arrangeCaller(string $uid, array $groups, bool $isAdmin): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 
 		$this->userManager->method('get')->with($uid)->willReturn($user);
 
 		$groupObjects = [];
 		foreach ($groups as $gid) {
-			$group = $this->createMock(originalClassName: IGroup::class);
+			$group = $this->createMock(type: IGroup::class);
 			$group->method('getGID')->willReturn($gid);
 			$groupObjects[] = $group;
 		}
@@ -366,7 +366,7 @@ class ApplicationVersionOwnerGuardTest extends TestCase {
 			$data['permissions'] = $permissions;
 		}
 
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('jsonSerialize')->willReturn($data);
 
 		$this->objectService->method('find')->willReturn($entity);

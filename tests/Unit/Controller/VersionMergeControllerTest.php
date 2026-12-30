@@ -24,6 +24,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationVersionsController;
+use OCA\Buildiq\Service\CallerGroups;
+use OCA\Buildiq\Service\PageCodePolicy;
+use OCA\Buildiq\Service\RegisterSchemaIds;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\Buildiq\Service\Branch\VersionBranchService;
 use OCA\Buildiq\Service\Branch\VersionMergeRunner;
@@ -67,6 +70,10 @@ use Psr\Log\NullLogger;
 #[UsesClass(\OCA\Buildiq\Service\PageCodeGuard::class)]
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 #[UsesClass(\OCA\Buildiq\Service\ProductionVersion::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerGroups::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodePolicy::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterSchemaIds::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\Branch\MergeUnitForms::class)]
 final class VersionMergeControllerTest extends TestCase {
 
 	/**
@@ -179,13 +186,11 @@ final class VersionMergeControllerTest extends TestCase {
 			request: $request,
 			logger: new NullLogger(),
 			objectService: $objects,
-			registerMapper: $registers,
-			schemaMapper: $schemas,
-			userSession: $session,
-			groupManager: $groups,
+			ids: new RegisterSchemaIds(registerMapper: $registers, schemaMapper: $schemas),
+			caller: new CallerGroups(userSession: $session, groupManager: $groups),
 			versionService: $versions,
 			merges: new VersionMergeRunner(merger: new VersionMergeService(), schemas: $writer, branches: $branches, objects: $objects),
-			appConfig: $this->appConfig(allowCode: $allowCode)
+			codePolicy: new PageCodePolicy(appConfig: $this->appConfig(allowCode: $allowCode))
 		);
 	}//end controller()
 

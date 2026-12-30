@@ -35,7 +35,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * The listener registers the template's example deep link, and only on its event.
  */
-#[CoversClass(DeepLinkRegistrationListener::class)]
 final class AppTemplateDeepLinkRegistrationListenerTest extends TestCase {
 	/**
 	 * On the registration event the example schema's deep link is registered once.
@@ -60,7 +59,7 @@ final class AppTemplateDeepLinkRegistrationListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testIgnoresOtherEvents(): void {
-		$event = $this->getMockBuilder(Event::class)->addMethods(['register'])->getMock();
+		$event = $this->createMock(type: Event::class);
 		$event->expects($this->never())->method($this->anything());
 
 		(new DeepLinkRegistrationListener())->handle($event);

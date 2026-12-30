@@ -33,7 +33,7 @@ class ShortLivedCacheTest extends TestCase {
 	 * @return void
 	 */
 	public function testAReadAsksTheCache(): void {
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(type: ICache::class);
 		$cache->expects($this->once())->method('get')->with('repo:1')->willReturn(['id' => 1]);
 
 		$this->assertSame(expected: ['id' => 1], actual: (new ShortLivedCache(cache: $cache, ttl: 30))->get(key: 'repo:1'));
@@ -45,7 +45,7 @@ class ShortLivedCacheTest extends TestCase {
 	 * @return void
 	 */
 	public function testAWriteUsesTheConfiguredLifetime(): void {
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(type: ICache::class);
 		$cache->expects($this->once())->method('set')->with('repo:1', 'value-1', 45);
 
 		(new ShortLivedCache(cache: $cache, ttl: 45))->set(key: 'repo:1', value: 'value-1');

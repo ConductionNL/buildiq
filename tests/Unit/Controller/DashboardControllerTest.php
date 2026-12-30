@@ -28,8 +28,10 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
+use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
 use OCA\Buildiq\Controller\DashboardController;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
+use OCA\Buildiq\Service\Dashboard\PageFramingPolicy;
 use OCA\Buildiq\Service\EmbedOrigins;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
@@ -122,12 +124,17 @@ class DashboardControllerTest extends TestCase {
 		return new DashboardController(
 			request: $this->request,
 			initialState: $this->initialState,
-			userSession: $this->userSession,
-			groupManager: $this->groupManager,
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $this->initialState,
+				userSession: $this->userSession,
+				groupManager: $this->groupManager
+			),
 			navigationManager: $this->navigationManager,
 			rasteriser: $rasteriser,
-			manifestResolver: $this->createMock(ManifestResolverServiceInterface::class),
-			embedOrigins: new EmbedOrigins()
+			framing: new PageFramingPolicy(
+				manifestResolver: $this->createMock(ManifestResolverServiceInterface::class),
+				embedOrigins: new EmbedOrigins()
+			)
 		);
 	}//end dashboard()
 
@@ -193,12 +200,15 @@ class DashboardControllerTest extends TestCase {
 			$guard->expects($this->once())->method('multitenancyOn')->willReturn($on);
 			$published = $this->captureInitialState();
 			$controller = new DashboardController(
-				$this->request,
-				$this->initialState,
-				$this->userSession,
-				$this->groupManager,
-				$this->navigationManager,
-				organisationGuard: $guard
+				request: $this->request,
+				initialState: $this->initialState,
+				publisher: new DashboardInitialStatePublisher(
+					initialState: $this->initialState,
+					userSession: $this->userSession,
+					groupManager: $this->groupManager,
+					organisationGuard: $guard
+				),
+				navigationManager: $this->navigationManager
 			);
 
 			$this->assertSame('index', $controller->page()->getTemplateName());
@@ -358,11 +368,14 @@ class DashboardControllerTest extends TestCase {
 		$controller = new DashboardController(
 			request: $this->request,
 			initialState: $this->initialState,
-			userSession: $this->userSession,
-			groupManager: $this->groupManager,
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $this->initialState,
+				userSession: $this->userSession,
+				groupManager: $this->groupManager,
+				settings: $settings
+			),
 			navigationManager: $this->navigationManager,
-			rasteriser: $rasteriser,
-			settings: $settings
+			rasteriser: $rasteriser
 		);
 
 		$controller->page();
@@ -391,11 +404,14 @@ class DashboardControllerTest extends TestCase {
 		$controller = new DashboardController(
 			request: $this->request,
 			initialState: $this->initialState,
-			userSession: $this->userSession,
-			groupManager: $this->groupManager,
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $this->initialState,
+				userSession: $this->userSession,
+				groupManager: $this->groupManager,
+				settings: $settings
+			),
 			navigationManager: $this->navigationManager,
-			rasteriser: $this->createMock(\OCA\Buildiq\Service\Icon\SvgRasteriser::class),
-			settings: $settings
+			rasteriser: $this->createMock(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)
 		);
 		$published['offlineAppsAllowed'] = true;
 		$controller->page();
@@ -411,20 +427,23 @@ class DashboardControllerTest extends TestCase {
 	 */
 	public function testTheScriptStepSettingIsPublished(): void {
 		$published = $this->captureInitialState();
-		$on = $this->createMock(originalClassName: \OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface::class);
+		$on = $this->createMock(type: \OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface::class);
 		$on->method('scriptStepsAllowed')->willReturn(true);
-		$down = $this->createMock(originalClassName: \OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface::class);
+		$down = $this->createMock(type: \OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface::class);
 		$down->method('scriptStepsAllowed')->willThrowException(new \RuntimeException('config down'));
 
 		foreach ([[$on, true], [$down, false], [null, false]] as [$settings, $expected]) {
 			$controller = new DashboardController(
 				request: $this->request,
 				initialState: $this->initialState,
-				userSession: $this->userSession,
-				groupManager: $this->groupManager,
+				publisher: new DashboardInitialStatePublisher(
+					initialState: $this->initialState,
+					userSession: $this->userSession,
+					groupManager: $this->groupManager,
+					settings: $settings
+				),
 				navigationManager: $this->navigationManager,
-				rasteriser: $this->createMock(originalClassName: \OCA\Buildiq\Service\Icon\SvgRasteriser::class),
-				settings: $settings
+				rasteriser: $this->createMock(type: \OCA\Buildiq\Service\Icon\SvgRasteriser::class)
 			);
 			$controller->page();
 			$this->assertSame(expected: $expected, actual: $published['scriptStepsAllowed']);

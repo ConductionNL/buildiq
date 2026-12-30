@@ -84,10 +84,7 @@ final class PageLayoutFoldCacheTest extends TestCase {
 	 * @return PageLayoutLeafProvider
 	 */
 	private function provider(bool $cached = true): PageLayoutLeafProvider {
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturnCallback(fn (): array => $this->layouts);

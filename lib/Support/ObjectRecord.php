@@ -162,6 +162,25 @@ final class ObjectRecord {
 	}//end uuid()
 
 	/**
+	 * A serialised object's id: its non-empty `@self` id, else its own `id`,
+	 * else its `uuid`, else ''.
+	 *
+	 * @param array<string,mixed> $record The serialised object.
+	 *
+	 * @return string
+	 *
+	 * @spec exclude shared coercion helper for OpenRegister result entries, no behaviour of its own
+	 */
+	public static function idOf(array $record): string {
+		$self = ($record['@self'] ?? []);
+		if (is_array($self) === false || (string)($self['id'] ?? '') === '') {
+			return (string)($record['id'] ?? ($record['uuid'] ?? ''));
+		}
+
+		return (string)$self['id'];
+	}//end idOf()
+
+	/**
 	 * The id (or else uuid) in a record's @self block, or null without one.
 	 *
 	 * @param array<string,mixed> $record The record.

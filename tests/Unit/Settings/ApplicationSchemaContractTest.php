@@ -373,6 +373,21 @@ class ApplicationSchemaContractTest extends TestCase {
 	}//end testTheRegisterHasNoAppOverrideSchema()
 
 	/**
+	 * A permissions block with a key other than owners, editors and viewers is
+	 * refused, and the error names the unknown property under permissions.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#saving-with-extra-properties-is-rejected
+	 */
+	public function testAPermissionsBlockWithAnUnknownKeyIsRefused(): void {
+		$errors = self::errors(name: 'Application', object: self::application(['permissions' => ['owners' => ['x'], 'admins' => ['y']]]));
+
+		$this->assertNotSame([], $errors);
+		$this->assertStringContainsString('permissions', implode(' ', array_keys($errors)), json_encode($errors));
+	}//end testAPermissionsBlockWithAnUnknownKeyIsRefused()
+
+	/**
 	 * On the version, baseRef names what the delta extends (a template,
 	 * another Buildiq app or a fleet app) with an optional version pin, and
 	 * manifestDelta is an open object for the keyed delta.

@@ -33,6 +33,8 @@ The `Application` schema SHALL declare an `appType` property — an enum with va
 
 #### Scenario: Hybrid Application is rejected without a baseRef
 
+@e2e exclude covered by tests/Unit/Settings/RegisterValidationsTest.php::testConditionsNameTheViolation, data set "hybrid without baseRef" (phpunit): the register's hybrid-requires-baseRef rule refuses it
+
 - **WHEN** an `Application` is saved with `appType: "hybrid"` and no `baseRef.id`
 - **THEN** the system SHALL reject the save with a 4xx error identifying the missing `baseRef`
 
@@ -42,6 +44,8 @@ The `Application` schema SHALL declare an optional `baseRef` property of shape `
 
 #### Scenario: Hybrid app links to an installed fleet app
 
+@e2e exclude covered by tests/Unit/Service/AppOverrideServiceTest.php::testCreatedHybridAppCarriesABaseRefId and ::testUpsertCreatesHybridAppWhenNone (phpunit)
+
 - **WHEN** a hybrid `Application` is created for the installed app `opencatalogi`
 - **THEN** the stored record SHALL carry `appType: "hybrid"` and `baseRef: { "kind": "fleet-app", "id": "opencatalogi" }`
 
@@ -50,6 +54,8 @@ The `Application` schema SHALL declare an optional `baseRef` property of shape `
 The system SHALL represent a hybrid app as one `Application` (`appType: "hybrid"`) plus one `ApplicationVersion` whose `baseRef.kind` is `"fleet-app"` and whose `manifestDelta` carries the keyed structural delta (consumable by `mergeManifestDelta`), with no full `manifest` blob. The Application's `productionVersion` SHALL point at that version. The system SHALL NOT require a new entity type for hybrid apps — they reuse the existing `Application` + `ApplicationVersion` shapes from ADR-002 and the `baseRef` + `manifestDelta` storage from the `app-delta-override` model.
 
 #### Scenario: Hybrid app stores a delta-only version
+
+@e2e exclude covered by tests/Unit/Service/AppOverrideServiceTest.php::testFirstSaveCreatesOneHybridApplicationAndADeltaVersion (phpunit)
 
 - **WHEN** a hybrid app is created for `opencatalogi` with a delta that hides one widget
 - **THEN** the system SHALL create an `Application(appType:hybrid)` and an `ApplicationVersion` carrying that `manifestDelta` and `baseRef.kind: "fleet-app"`
@@ -64,15 +70,21 @@ The lock SHALL be enforced as a pre-save guard on OR's object-update event that 
 
 #### Scenario: Renaming a hybrid app slug is rejected
 
+@e2e exclude covered by tests/Unit/Listener/HybridMetadataLockListenerTest.php::testRejectsSlugChangeOnHybrid and ::testRejectsNameChangeOnHybrid (phpunit)
+
 - **WHEN** an update changes the `slug` or `name` of an `Application` whose `appType` is `hybrid`
 - **THEN** the backend SHALL reject the update with a 4xx error and SHALL NOT persist the change
 
 #### Scenario: Editing hybrid app content is allowed
 
+@e2e exclude covered by tests/Unit/Listener/HybridMetadataLockListenerTest.php::testAllowsContentEditOnHybrid (phpunit)
+
 - **WHEN** an update changes only the production version's `manifestDelta` (pages/widgets/menus) of a hybrid app, leaving `slug`/`name` unchanged
 - **THEN** the backend SHALL accept and persist the change
 
 #### Scenario: Virtual app metadata stays editable
+
+@e2e exclude covered by tests/Unit/Listener/HybridMetadataLockListenerTest.php::testAllowsSlugChangeOnVirtual (phpunit)
 
 - **WHEN** an update changes the `slug` or `name` of an `Application` whose `appType` is `virtual`
 - **THEN** the backend SHALL accept the change
@@ -87,11 +99,15 @@ The `AppOverride` schema SHALL be removed from the register after the migration 
 
 #### Scenario: First migration run creates a hybrid Application per override
 
+@e2e exclude covered by tests/Unit/Repair/MigrateAppOverridesToHybridTest.php::testMigratesRowDeletesSourceAndDropsSchema and tests/Unit/Service/AppOverrideServiceTest.php::testUpsertCreatesHybridAppWhenNone (phpunit)
+
 - **WHEN** the migration runs and an `AppOverride` exists for `appId` `pipelinq` with no corresponding hybrid Application
 - **THEN** the migration SHALL create one `Application(appType:hybrid, slug:"pipelinq", baseRef.id:"pipelinq")` and one delta-only `ApplicationVersion` carrying the override's `manifestDelta`
 - **AND** after the copy is verified the migration SHALL delete the source `AppOverride` row
 
 #### Scenario: Re-running the migration is a no-op for already-migrated overrides
+
+@e2e exclude covered by tests/Unit/Repair/MigrateAppOverridesToHybridTest.php::testIdempotentWhenNoRowsRemain and tests/Unit/Service/AppOverrideServiceTest.php::testUpsertUpdatesExistingHybridVersionInPlace (phpunit)
 
 - **WHEN** the migration runs a second time and a hybrid Application already exists for `appId` `pipelinq` (its source `AppOverride` row already deleted)
 - **THEN** the migration SHALL NOT create a second hybrid Application
@@ -102,6 +118,8 @@ The `AppOverride` schema SHALL be removed from the register after the migration 
 The apps overview SHALL list every hybrid Application (an installed app the organisation customised) together with the virtual apps it built, SHALL mark each hybrid entry with a visible hybrid label, and SHALL show the number of hybrid apps beside the number of built apps.
 
 #### Scenario: A customised installed app shows in the overview
+
+@e2e exclude covered by tests/views/hybridAppsOverview.spec.js > "lists both apps, labels only the hybrid one Hybrid, and the hybrid count reads 1" (vitest)
 
 - **GIVEN** one virtual app and one hybrid app that customises an installed app
 - **WHEN** a maker opens the apps overview

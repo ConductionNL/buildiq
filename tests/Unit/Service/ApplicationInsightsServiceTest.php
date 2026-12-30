@@ -46,6 +46,7 @@ use OCP\ICacheFactory;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -370,12 +371,12 @@ class ApplicationInsightsServiceTest extends TestCase {
 			->willReturnOnConsecutiveCalls($app, $version);
 
 		// Two registers belong to the installed app; one belongs to another app.
-		$reg = $this->getMockBuilder(Register::class)->disableOriginalConstructor()->onlyMethods(['getSchemas', 'getId'])->addMethods(['getApplication'])->getMock();
+		$reg = $this->getMockBuilder(Register::class)->disableOriginalConstructor()->onlyMethods(['getSchemas', 'getId', 'getApplication'])->getMock();
 		$reg->method('getApplication')->willReturn('pipelinq');
 		$reg->method('getId')->willReturn(16);
 		$reg->method('getSchemas')->willReturn([16, 17]);
 
-		$other = $this->getMockBuilder(Register::class)->disableOriginalConstructor()->onlyMethods(['getSchemas', 'getId'])->addMethods(['getApplication'])->getMock();
+		$other = $this->getMockBuilder(Register::class)->disableOriginalConstructor()->onlyMethods(['getSchemas', 'getId', 'getApplication'])->getMock();
 		$other->method('getApplication')->willReturn('decidesk');
 		$other->method('getId')->willReturn(42);
 		$other->method('getSchemas')->willReturn([99]);
@@ -469,6 +470,109 @@ class ApplicationInsightsServiceTest extends TestCase {
 
 		self::assertSame(expected: 7, actual: $result['kpis']['auditEventCount']);
 	}//end testAuditEventCountSumsActionChartPerSchema()
+
+	/**
+	 * Object count and Files count are current totals: no window shapes them.
+	 *
+	 * @param string $window The window the caller asks for.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#object-count-and-files-count-ignore-the-window
+	 */
+	#[DataProvider('windowProvider')]
+	public function testObjectAndFilesCountIgnoreTheWindow(string $window): void {
+		$this->wireVersion(manifest: ['pages' => []], register: 'openbuild-shop-production');
+		$register = new Register();
+		$register->setSchemas([21]);
+		$this->registerMapper->method('find')->willReturn($register);
+		$this->schemaMapper->method('find')->willReturnCallback(
+			static fn (string|int $ref): Schema => self::schema(id: (int)$ref, slug: 'shop-production-order')
+		);
+		$this->countPerRegister(counts: ['openbuild-shop-production#21' => 2]);
+		$this->auditTrailMapper->expects(self::once())->method('getStatisticsGroupedBySchema')
+			->with([21])
+			->willReturn([['size' => 5], ['size' => 6]]);
+
+		$result = $this->service->computeInsights(appUuid: 'app-uuid', versionUuid: 'prod-uuid', window: $window, caller: $this->mockUser(uid: 'alice'));
+
+		self::assertSame(expected: 2, actual: $result['kpis']['objectCount']);
+		self::assertSame(expected: 11, actual: $result['kpis']['filesCount']);
+	}//end testObjectAndFilesCountIgnoreTheWindow()
+
+	/**
+	 * The windows the insights endpoint accepts.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	public static function windowProvider(): array {
+		return ['7 days' => ['7d'], '30 days' => ['30d'], '90 days' => ['90d']];
+	}//end windowProvider()
+
+	/**
+	 * A 7d window reads the audit trail over the last 168 hours.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#7d-window-translates-to-168-hours
+	 */
+	public function testSevenDayWindowReadsTheLast168Hours(): void {
+		$this->wireVersion(manifest: ['pages' => []], register: 'openbuild-shop-production');
+		$register = new Register();
+		$register->setSchemas([21]);
+		$this->registerMapper->method('find')->willReturn($register);
+		$this->schemaMapper->method('find')->willReturnCallback(
+			static fn (string|int $ref): Schema => self::schema(id: (int)$ref, slug: 'shop-production-order')
+		);
+		$this->countPerRegister(counts: ['openbuild-shop-production#21' => 2]);
+
+		$spans = [];
+		$this->auditTrailMapper->method('getActionChartData')->willReturnCallback(
+			static function (\DateTime $from, \DateTime $till) use (&$spans): array {
+				$spans[] = (($till->getTimestamp() - $from->getTimestamp()) / 3600);
+				return ['labels' => [], 'series' => []];
+			}
+		);
+
+		$this->service->computeInsights(appUuid: 'app-uuid', versionUuid: 'prod-uuid', window: '7d', caller: $this->mockUser(uid: 'alice'));
+
+		self::assertNotEmpty(actual: $spans, message: 'the audit trail is read');
+		foreach ($spans as $span) {
+			self::assertEqualsWithDelta(expected: 168.0, actual: $span, delta: 0.01, message: 'the 7d window spans 168 hours');
+		}
+	}//end testSevenDayWindowReadsTheLast168Hours()
+
+	/**
+	 * The activity array lists the chart buckets as ISO 8601 timestamps with their event counts.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#activity-payload-reflects-getactionchartdata-buckets
+	 */
+	public function testActivityListsTheChartBucketsAsTimestampsAndCounts(): void {
+		$this->wireVersion(manifest: ['pages' => []], register: 'openbuild-shop-production');
+		$register = new Register();
+		$register->setSchemas([21]);
+		$this->registerMapper->method('find')->willReturn($register);
+		$this->schemaMapper->method('find')->willReturnCallback(
+			static fn (string|int $ref): Schema => self::schema(id: (int)$ref, slug: 'shop-production-order')
+		);
+		$this->countPerRegister(counts: ['openbuild-shop-production#21' => 2]);
+		$this->auditTrailMapper->method('getActionChartData')->willReturn(
+			['labels' => ['2026-11-09', '2026-11-10', '2026-11-11'], 'series' => [['name' => 'create', 'data' => [3, 0, 5]]]]
+		);
+
+		$result = $this->service->computeInsights(appUuid: 'app-uuid', versionUuid: 'prod-uuid', window: '7d', caller: $this->mockUser(uid: 'alice'));
+
+		self::assertSame(
+			expected: [
+				['timestamp' => '2026-11-09T00:00:00Z', 'eventCount' => 3],
+				['timestamp' => '2026-11-10T00:00:00Z', 'eventCount' => 0],
+				['timestamp' => '2026-11-11T00:00:00Z', 'eventCount' => 5],
+			],
+			actual: $result['activity']
+		);
+	}//end testActivityListsTheChartBucketsAsTimestampsAndCounts()
 
 	/**
 	 * Wire an app (alice is a viewer) and its production version.

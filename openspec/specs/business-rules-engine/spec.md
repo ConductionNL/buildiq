@@ -153,6 +153,7 @@ When a RuleSet transitions from `test` to `active`, the system SHALL automatical
 - **WHEN** the analyst modifies a DecisionTable row and transitions from `test` to `active`
 - **THEN** the system increments `versie: "1.0.1"` and sets `geactiveerdOp: "2026-05-22T10:15:00Z"`
 - **AND** the previous version `1.0.0` is archived (still queryable by consumers, but no longer the default active version)
+- @e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php testPromotionOfAChangedRuleBumpsThePatchAndStampsTheActivation (the bump to the next patch and the activation stamp; PHPUnit, run green locally)
 
 #### Scenario: Minor-version increment on column addition
 
@@ -169,6 +170,7 @@ When a RuleSet transitions from `test` to `active`, the system SHALL automatical
 The system SHALL provide a PHP runtime service `RuleEngineService` and a controller endpoint `POST /api/rules/{ruleSetSlug}/evaluate` accepting a JSON payload and optional `dryRun: true` flag. The service SHALL load the active RuleSet by slug, evaluate DecisionTables and ConditionActionRules against the payload, execute actions (unless `dryRun: true`), log the execution in `RuleExecutionLog`, and return JSON containing `result` (the output), `triggeredRules` (array of triggered rule IDs), `executionTime` (milliseconds), and `errors` (empty when there are none).
 
 #### Scenario: Synchronous evaluation with output
+<!-- @e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testEvaluateOk and tests/Unit/Service/RuleEngineServiceTest.php::testEvaluateLoanApprove (phpunit) — the route answers 200 with the decision, and the engine returns the approve result with the triggered rules and writes one execution log -->
 
 - **GIVEN** an active RuleSet `loan-eligibility` v1.0.0
 - **WHEN** an integrator POSTs to `/api/rules/loan-eligibility/evaluate` with payload `{ applicant: { age: 25, income: 3000, creditScore: 650 } }`
@@ -253,7 +255,7 @@ Every call to the runtime-evaluation API SHALL produce a `RuleExecutionLog` reco
 
 #### Scenario: Audit trail queryable for compliance
 
-@e2e exclude covered by tests/Unit/BackgroundJob/RuleExecutionLogCleanupTest.php::testPurgesOnlyOldRecords (phpunit; a log inside the 90-day window is left untouched; the date and rule-set filtered read is OpenRegister's)
+@e2e exclude covered in part by tests/Unit/Service/RuleEngineServiceTest.php::testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField (phpunit; every evaluation writes its input, output and triggered rules to RuleExecutionLog) and tests/Unit/BackgroundJob/RuleExecutionLogCleanupTest.php::testPurgesOnlyOldRecords (a log inside the 90-day window is left untouched). The read filtered by date and rule set is OpenRegister's and has no buildiq test yet
 
 - **GIVEN** a regulator requests audit of all loan decisions from March 2026
 - **WHEN** the auditor queries `RuleExecutionLog` filtered by date and RuleSet ID
@@ -368,6 +370,8 @@ table reaches today MUST be the decision it reaches after delegation.
 @e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testTranslatesBuildiqCellDialects (phpunit)
 
 #### Scenario: A decision is unchanged by delegation
+
+@e2e exclude covered in part by tests/Unit/Service/DecisionTableEvaluatorTest.php::testReturnsTheWinningRulesValues, ::testReturnsTheSecondRuleWhenItIsTheWinner, ::testCollectReturnsEveryMatchingRulesValues and ::testUniqueViolationBecomesARuntimeException (the output columns and the triggered rule for each hit policy, with the shared evaluator answering; mutation-checked on `triggeredRuleId`); a service result with no page of its own. No test evaluates the shipped loan-eligibility table before and after delegation (phpunit)
 
 - **GIVEN** the shipped loan-eligibility table under each hit policy
 - **WHEN** the same payload is evaluated before and after delegation
@@ -542,11 +546,14 @@ buildiq row.
 
 #### Scenario: A rule set evaluates its stored table
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testEvaluateLoanApprove (phpunit; the table is stored in OpenRegister's shape, read back and evaluated, and an eligible applicant gets the approve row) and tests/Unit/Service/StoredDecisionTablesTest.php::testAStoredTableReadsBackAsTheAuthoredTable (phpunit)
+
 - GIVEN rule set `loan-eligibility` in organisation A and a table under `buildiq.<A>.loan-eligibility`
 - WHEN the rule set is evaluated with an eligible applicant
 - THEN the result is the table's `approve` row, as before the move
 
 #### Scenario: Two organisations do not share a table
+<!-- @e2e exclude covered by tests/Unit/Service/StoredDecisionTablesTest.php::testTheKeyCarriesTheOrganisation (phpunit) — the same slug in two organisations gives two different table keys; goes red when the organisation drops out of the key -->
 
 - GIVEN rule sets called `loan-eligibility` in organisations A and B
 - THEN their tables are held under two different keys
@@ -561,12 +568,14 @@ OpenRegister refuses the table, and SHALL otherwise replace the row the key name
 @e2e exclude the editor's save is covered by RulesControllerTest; a journey needs an instance with openregister#4572 installed
 
 #### Scenario: An administrator saves a table
+<!-- @e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testAnAdministratorsTableIsStoredInOpenRegister (phpunit) — the table is written once to the decision-tables register under the rule set's key in the stored shape; goes red when the key or shape changes -->
 
 - GIVEN an administrator editing rule set `event-fee`
 - WHEN the table is saved
 - THEN OpenRegister holds it under the rule set's key in the stored shape
 
 #### Scenario: A non-administrator cannot save a table
+<!-- @e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testANonAdministratorCannotWriteATable (phpunit) — a non-administrator gets 403 and saveObject is never called -->
 
 - GIVEN a signed-in user who is not an administrator
 - WHEN they save a table
@@ -584,11 +593,15 @@ OpenRegister's register is not readable it SHALL move nothing and rename nothing
 
 #### Scenario: Every table moves and the old slug is released
 
+@e2e exclude covered by tests/Unit/Repair/MoveDecisionTablesToOpenRegisterTest.php::testEveryTableMovesAndTheOldSchemaIsRenamed (phpunit; both tables are held under their organisation's key and the old schema is renamed to `buildiq-decision-table-moved`)
+
 - GIVEN two old tables and OpenRegister's register present
 - WHEN the repair step runs
 - THEN both are in OpenRegister and the old schema is called `buildiq-decision-table-moved`
 
 #### Scenario: A refused table keeps the old slug
+
+@e2e exclude covered by tests/Unit/Repair/MoveDecisionTablesToOpenRegisterTest.php::testARefusedTableKeepsTheOldSchemaItsSlug (phpunit)
 
 - GIVEN an old table OpenRegister's validator refuses
 - WHEN the repair step runs
@@ -599,7 +612,6 @@ OpenRegister's register is not readable it SHALL move nothing and rename nothing
 The rule sets page SHALL offer an Export action on each rule set. Export SHALL download one JSON file that holds the rule set's metadata together with its decision tables, condition-action rules and test cases, so the file can be imported elsewhere. Execution logs SHALL NOT be part of the file.
 
 #### Scenario: A maker exports a rule set
-
 
 - **GIVEN** a rule set with one decision table and two test cases
 - **WHEN** a maker chooses Export on that rule set

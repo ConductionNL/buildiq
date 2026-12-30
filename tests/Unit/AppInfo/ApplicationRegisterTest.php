@@ -41,7 +41,6 @@ use ReflectionNamedType;
  *
  * Set BUILDIQ_GOLDEN_RECORD=1 to rewrite the fixture.
  */
-#[CoversClass(\OCA\Buildiq\AppInfo\Application::class)]
 #[UsesClass(\OCA\Buildiq\Service\AppNavigationBinding::class)]
 #[UsesClass(\OCA\Buildiq\Service\DashboardServiceBindings::class)]
 #[UsesClass(\OCA\Buildiq\AppInfo\OpenRegisterAutoloader::class)]
@@ -49,11 +48,16 @@ use ReflectionNamedType;
 #[UsesClass(\OCA\Buildiq\Integration\IntegrationRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Lifecycle\LifecycleRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Listener\ListenerRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Listener\ObjectGuardListenerRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Listener\ApprovalListenerRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Listener\DocumentListenerRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Listener\ViewListenerRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Mcp\McpRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Middleware\MiddlewareRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Repair\RepairRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Service\ContractBindings::class)]
 #[UsesClass(\OCA\Buildiq\Service\ServiceRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Service\NavigationAndWidgetBooter::class)]
 #[UsesClass(\OCA\Buildiq\Settings\SettingsRegistrar::class)]
 class ApplicationRegisterTest extends TestCase {
 	private const FIXTURE = __DIR__ . '/fixtures/application-register.golden.json';
@@ -116,7 +120,7 @@ class ApplicationRegisterTest extends TestCase {
 				static fn (array $call): bool => ($call['args']['event'] ?? null) === $event
 			);
 			self::assertSame(expected: class_exists($event), actual: count($found) === 1, message: $event);
-			self::assertLessThanOrEqual(expected: 1, actual: count($found), message: $event);
+			self::assertLessThanOrEqual(maximum: 1, actual: count($found), message: $event);
 		}
 	}//end testGuardedListenersFollowTheirEventClass()
 
@@ -150,7 +154,7 @@ class ApplicationRegisterTest extends TestCase {
 	private function runRegister(): void {
 		$this->calls = [];
 
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		foreach ((new ReflectionClass(IRegistrationContext::class))->getMethods() as $method) {
 			$name = $method->getName();
 			$params = $method->getParameters();

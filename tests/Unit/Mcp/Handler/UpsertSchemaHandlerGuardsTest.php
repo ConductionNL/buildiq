@@ -82,22 +82,22 @@ class UpsertSchemaHandlerGuardsTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('admin');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('isAdmin')->with('admin')->willReturn(true);
 
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
+		$this->container = $this->createMock(type: ContainerInterface::class);
 
 		$this->handler = new UpsertSchemaHandler(
 			userSession: $session,
 			container: $this->container,
 			logger: $this->logger,
 			groupManager: $groupManager,
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class)
+			objectService: $this->createMock(type: ObjectServiceInterface::class)
 		);
 	}//end setUp()
 

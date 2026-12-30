@@ -51,9 +51,11 @@ use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\VersionMergeRunnerInterface;
 use OCA\Buildiq\Service\Branch\VersionBranchRefused;
+use OCA\Buildiq\Service\CallerGroups;
 use OCA\Buildiq\Service\LiveVersionWriteGuard;
-use OCA\Buildiq\Service\PageCodeGuard;
+use OCA\Buildiq\Service\PageCodePolicy;
 use OCA\Buildiq\Service\ProductionVersion;
+use OCA\Buildiq\Service\RegisterSchemaIds;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\Buildiq\Support\ReleaseOverride;
 use OCA\Buildiq\Support\ReleaseRequest;
@@ -61,8 +63,6 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Db\RegisterMapper;
-use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -73,11 +73,8 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IAppConfig;
-use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
-use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -137,15 +134,12 @@ class ApplicationVersionsController extends Controller {
 	 * @param IRequest $request The current HTTP request
 	 * @param LoggerInterface $logger PSR logger for diagnostics
 	 * @param ObjectServiceInterface $objectService OpenRegister object service
-	 * @param RegisterMapper $registerMapper Resolves register slugs
-	 * @param SchemaMapper $schemaMapper Resolves schema slugs
-	 * @param IUserSession $userSession Current Nextcloud user session
-	 * @param IGroupManager $groupManager Group membership resolver
+	 * @param RegisterSchemaIds $ids Resolves register and schema slugs to ids
+	 * @param CallerGroups $caller The signed-in user and their groups
 	 * @param ApplicationVersionServiceInterface $versionService Owner of the imperative logic
 	 * @param AuditTrailMapper|null $auditTrailMapper Optional OR audit-trail writer (null until OR loaded)
 	 * @param VersionMergeRunnerInterface|null $merges Starts a branch, previews and applies a merge (lifecycle-git-branches)
-	 * @param IAppConfig|null $appConfig Reads the instance setting "Allow code on pages"; without it code stays refused
-	 * @param PageCodeGuard $codeGuard Finds the code-bearing keys of a manifest (pages-custom-code D6)
+	 * @param PageCodePolicy $codePolicy Finds the code-bearing keys of a manifest and reads the "Allow code on pages" setting (pages-custom-code D6)
 	 *
 	 * @return void
 	 */
@@ -153,15 +147,12 @@ class ApplicationVersionsController extends Controller {
 		IRequest $request,
 		private readonly LoggerInterface $logger,
 		private readonly ObjectServiceInterface $objectService,
-		private readonly RegisterMapper $registerMapper,
-		private readonly SchemaMapper $schemaMapper,
-		private readonly IUserSession $userSession,
-		private readonly IGroupManager $groupManager,
+		private readonly RegisterSchemaIds $ids,
+		private readonly CallerGroups $caller,
 		private readonly ApplicationVersionServiceInterface $versionService,
 		private readonly ?AuditTrailMapper $auditTrailMapper = null,
 		private readonly ?VersionMergeRunnerInterface $merges = null,
-		private readonly ?IAppConfig $appConfig = null,
-		private readonly PageCodeGuard $codeGuard = new PageCodeGuard(),
+		private readonly PageCodePolicy $codePolicy = new PageCodePolicy(),
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -237,7 +228,6 @@ class ApplicationVersionsController extends Controller {
 	 * @return JSONResponse 201 with the created version, or error envelope
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-24
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 20, period: 60)]
@@ -258,18 +248,7 @@ class ApplicationVersionsController extends Controller {
 				return $payload;
 			}
 
-			$created = $this->objectService->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
-						register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-						schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-					))
-			);
-
-			return new JSONResponse(
-				data: ObjectRecord::toArray(object: $created),
-				statusCode: Http::STATUS_CREATED
-			);
+			return $this->savedVersionResponse(payload: $payload);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: ApplicationVersionsController::create failed for slug ' . $appSlug . ': ' . $e->getMessage(),
@@ -282,6 +261,32 @@ class ApplicationVersionsController extends Controller {
 			);
 		}//end try
 	}//end create()
+
+	/**
+	 * Save a prepared ApplicationVersion payload and answer 201 with the stored row.
+	 *
+	 * @param array<string,mixed> $payload The prepared create payload.
+	 *
+	 * @return JSONResponse 201 with the created version
+	 *
+	 * @throws Throwable When the save fails; create() turns it into the error envelope.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function savedVersionResponse(array $payload): JSONResponse {
+		$created = $this->objectService->saveObject(
+			object: $payload,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(
+					register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+					schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+				))
+		);
+
+		return new JSONResponse(
+			data: ObjectRecord::toArray(object: $created),
+			statusCode: Http::STATUS_CREATED
+		);
+	}//end savedVersionResponse()
 
 	/**
 	 * The version payload a create saves, or the refusal that stops it.
@@ -700,7 +705,7 @@ class ApplicationVersionsController extends Controller {
 
 		$before = $this->versionService->hashManifest(manifest: ($this->manifestOf(version: $current) ?? []));
 		$after  = $this->versionService->hashManifest(manifest: ($this->manifestOf(version: $payload) ?? []));
-		if ($before === $after || $this->isOwner(application: $application, user: $this->userSession->getUser()) === true) {
+		if ($before === $after || $this->isOwner(application: $application, user: $this->caller->user()) === true) {
 			return null;
 		}
 
@@ -744,18 +749,18 @@ class ApplicationVersionsController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-24-pages-custom-code/specs/page-custom-code/spec.md#requirement-only-owners-write-code-and-only-when-allowed-req-bqcc-005
 	 */
 	private function refuseCodeChange(array $application, array|null $before, array $after): JSONResponse|null {
-		if ($this->codeGuard->changesCode(before: $before, after: $after) === false) {
+		if ($this->codePolicy->changesCode(before: $before, after: $after) === false) {
 			return null;
 		}
 
-		if ($this->appConfig?->getValueBool(AppIdentity::APP_ID, PageCodeGuard::SETTING, false) !== true) {
+		if ($this->codePolicy->isAllowed() === false) {
 			return new JSONResponse(
 				data: ['error' => 'forbidden', 'code' => 'buildiq.code.disabled', 'message' => 'Code on pages is switched off for this instance.'],
 				statusCode: Http::STATUS_FORBIDDEN
 			);
 		}
 
-		if ($this->isOwner(application: $application, user: $this->userSession->getUser()) === true) {
+		if ($this->isOwner(application: $application, user: $this->caller->user()) === true) {
 			return null;
 		}
 
@@ -963,7 +968,7 @@ class ApplicationVersionsController extends Controller {
 	 * @return array{user: IUser, application: array<string,mixed>}|JSONResponse The caller and Application, or the refusal
 	 */
 	private function authorizeRelease(string $appSlug): array|JSONResponse {
-		$user = $this->userSession->getUser();
+		$user = $this->caller->user();
 		if ($user === null) {
 			return $this->errorResponse(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
@@ -1126,11 +1131,8 @@ class ApplicationVersionsController extends Controller {
 	private function resolveRegisterAndSchema(string $schemaSlug): ?array {
 		try {
 			return [
-				$this->registerMapper->find(
-					ApplicationVersionServiceInterface::REGISTER_SLUG,
-					_multitenancy: false
-				)->getId(),
-				$this->schemaMapper->find($schemaSlug, _multitenancy: false)->getId(),
+				$this->ids->registerId(ApplicationVersionServiceInterface::REGISTER_SLUG),
+				$this->ids->schemaId($schemaSlug),
 			];
 		} catch (Throwable $e) {
 			$this->logger->warning(
@@ -1297,7 +1299,7 @@ class ApplicationVersionsController extends Controller {
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-47
 	 */
 	private function requireRole(string $slug, array $roles): ?JSONResponse {
-		$user = $this->userSession->getUser();
+		$user = $this->caller->user();
 		if ($user === null) {
 			return $this->errorResponse(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
@@ -1311,7 +1313,7 @@ class ApplicationVersionsController extends Controller {
 			);
 		}
 
-		if ($this->groupManager->isInGroup($user->getUID(), self::ADMIN_GROUP) === true) {
+		if ($this->caller->isInGroup($user, self::ADMIN_GROUP) === true) {
 			$this->recordAdminBypass(slug: $slug, actor: $user->getUID());
 			return null;
 		}
@@ -1452,13 +1454,7 @@ class ApplicationVersionsController extends Controller {
 	 * @return array<int,string>
 	 */
 	private function getUserGroupIds(IUser $user): array {
-		$groups = $this->groupManager->getUserGroups($user);
-		$ids = [];
-		foreach ($groups as $group) {
-			$ids[] = $group->getGID();
-		}
-
-		return $ids;
+		return $this->caller->groupIds($user);
 	}//end getUserGroupIds()
 
 	/**
@@ -1501,8 +1497,8 @@ class ApplicationVersionsController extends Controller {
 	 */
 	private function findApplicationEntity(string $slug): ?ObjectEntity {
 		try {
-			$registerId = $this->registerMapper->find(ApplicationVersionServiceInterface::REGISTER_SLUG, _multitenancy: false)->getId();
-			$schemaId = $this->schemaMapper->find(ApplicationVersionServiceInterface::APPLICATION_SCHEMA, _multitenancy: false)->getId();
+			$registerId = $this->ids->registerId(ApplicationVersionServiceInterface::REGISTER_SLUG);
+			$schemaId = $this->ids->schemaId(ApplicationVersionServiceInterface::APPLICATION_SCHEMA);
 			$rows = $this->objectService->searchObjects(query: ['@self' => ['register' => $registerId, 'schema' => $schemaId], 'slug' => $slug]);
 		} catch (Throwable $_e) {
 			return null;

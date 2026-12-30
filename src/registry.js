@@ -47,13 +47,11 @@ import ApplicationDetailHeader from './components/applicationDetail/ApplicationD
 // virtual app.
 import ApplicationDetailActions from './components/ApplicationDetailActions.vue'
 import AppsEmptyState from './components/AppsEmptyState.vue'
+// Dashboard page actions bar — "Create app", opens the creation wizard.
+import CreateAppAction from './components/dashboard/CreateAppAction.vue'
 // VirtualApps index actions bar — "Add application" button that opens the
 // four-step CreateApplicationWizard (buildiq-app-creation-wizard).
 import VirtualAppsActions from './components/VirtualAppsActions.vue'
-// DashboardIndex — custom dashboard view (KPI cards + Recent apps + Quick start),
-// modelled on the DocuDesk dashboard pattern; mounted via the type:"custom"
-// Dashboard manifest page to avoid the dashboard-in-dashboard antipattern.
-import DashboardIndex from './views/DashboardIndex.vue'
 
 // ── Loaded on first use ──────────────────────────────────────────────────────
 //
@@ -264,6 +262,7 @@ export default {
 
 	// Actions bar components (kind "actions" — resolved via slot-override path).
 	VirtualAppsActions: actions(VirtualAppsActions),
+	CreateAppAction: actions(CreateAppAction),
 	ApplicationDetailActions: actions(ApplicationDetailActions),
 
 	// Header component for the maintainer dashboard (kind "header" — slot-override).
@@ -278,7 +277,6 @@ export default {
 	JourneyDesignerView: page(JourneyDesignerView),
 	WalkthroughDesignerView: page(WalkthroughDesignerView),
 	BuilderHostView: page(BuilderHostView),
-	DashboardIndex: page(DashboardIndex),
 	TemplateGallery: page(TemplateGalleryView),
 
 	// NOTE: no `audit-trail` entry. VirtualAppDetail's `audit` sidebar tab

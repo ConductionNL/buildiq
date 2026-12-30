@@ -93,6 +93,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\Authentication\Token\IToken;
 use OCP\Files\AppData\IAppDataFactory;
+use OCP\Files\SimpleFS\ISimpleFolder;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Http\Client\IClientService;
@@ -853,15 +854,8 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 	 * @return string|null The signed download URL, or null on failure.
 	 */
 	private function writeDownloadLink(string $filename, string $body, string $contentType): ?string {
-		try {
-			$appData = $this->appDataFactory->get('buildiq');
-			try {
-				$root = $appData->getFolder(self::APPDATA_FOLDER);
-			} catch (Throwable $e) {
-				$root = $appData->newFolder(self::APPDATA_FOLDER);
-			}
-		} catch (Throwable $e) {
-			$this->logger->error('Buildiq: DocumentGenerationService could not open app-data storage: ' . $e->getMessage());
+		$root = $this->downloadLinkRoot();
+		if ($root === null) {
 			return null;
 		}
 
@@ -892,6 +886,26 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 		);
 
 	}//end writeDownloadLink()
+
+	/**
+	 * The app-data folder the download links are written under, created on
+	 * first use.
+	 *
+	 * @return ISimpleFolder|null The folder, or null (logged) when app-data storage cannot be opened.
+	 */
+	private function downloadLinkRoot(): ?ISimpleFolder {
+		try {
+			$appData = $this->appDataFactory->get('buildiq');
+			try {
+				return $appData->getFolder(self::APPDATA_FOLDER);
+			} catch (Throwable $e) {
+				return $appData->newFolder(self::APPDATA_FOLDER);
+			}
+		} catch (Throwable $e) {
+			$this->logger->error('Buildiq: DocumentGenerationService could not open app-data storage: ' . $e->getMessage());
+			return null;
+		}
+	}//end downloadLinkRoot()
 
 	/**
 	 * `notify` output mode — dispatch through the existing
