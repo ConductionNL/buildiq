@@ -41,11 +41,15 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: The endpoint is routed for any signed-in user
 
+@e2e exclude covered by tests/Unit/Controller/ManifestEndpointRouteTest.php::testTheManifestEndpointIsRoutedForAnySignedInUser (phpunit)
+
 - **WHEN** `appinfo/routes.php` is read (ADR-016)
 - **THEN** `GET /index.php/apps/buildiq/api/applications/{slug}/manifest` is routed to `ApplicationsController::getManifest`
 - **AND** that method carries `#[NoAdminRequired]`, with a route-auth posture that treats the manifest as readable by an authenticated user
 
 #### Scenario: Endpoint returns the stored manifest
+
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestReturnsManifestForViewer (phpunit)
 
 - **WHEN** an authenticated user requests
   `/index.php/apps/buildiq/api/applications/hello-world/manifest`
@@ -64,6 +68,8 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: An app outside the caller's organisation is not found
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerOrganisationScopeTest.php::testTheManifestOfAnotherOrganisationsAppIsNotFound (phpunit)
+
 - **WHEN** an authenticated user requests the manifest for a published `Application` that is not in their organisation scope
 - **THEN** the response is `404`, as for an unknown slug
 
@@ -77,12 +83,16 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: An app without a route entry still resolves
 
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestFindsAnAppWithoutARouteEntry and ::testGetManifestFallbackIgnoresAHitWithAnotherSlug, and tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAnAppWithoutARouteEntryResolvesBySlug (phpunit)
+
 - **GIVEN** an `Application` with `slug: hello-world` and no `BuiltAppRoute`
 - **WHEN** one of its owners requests its manifest
 - **THEN** the response is `200` with the production manifest
 - **AND** the lookup by the `Application`'s own `slug` matches `{slug}` exactly and applies the same role checks as a lookup through a `BuiltAppRoute`
 
 #### Scenario: Manifest name always reflects the Application's authoritative display name
+
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestOverridesStaleBlobNameWithApplicationName and ::testGetManifestSuppliesNameWhenBlobHasNone, and tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAStaleManifestNameIsReplacedByTheApplicationName and ::testAManifestWithoutANameGetsTheApplicationName (phpunit)
 
 - **WHEN** an authenticated user requests the manifest for a published Application whose
   `name` field is `"Pet Store"` but whose stored manifest blob has a `name` of `"pet-store"`
@@ -93,11 +103,15 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: Manifest name matches an already-consistent manifest blob
 
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestKeepsConsistentName, and tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAnAlreadyConsistentManifestNameIsUnchanged (phpunit)
+
 - **WHEN** an authenticated user requests the manifest for a published Application whose
   `name` field and stored manifest blob `name` are already identical
 - **THEN** the response body's top-level `name` is unchanged and equal to both
 
 #### Scenario: Legacy blob app serves unchanged
+
+@e2e exclude covered by tests/Unit/Service/ManifestResolverDeltaTest.php::testTheServingPathLeavesAStoredBlobAlone and ::testANamedVersionIsMergedAndALegacyBlobIsNot (phpunit)
 
 - **WHEN** an authenticated, authorised user requests the manifest for an
   app whose active `ApplicationVersion` has a `manifest` blob and no `baseRef`
@@ -105,6 +119,8 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
   blob returned byte-for-byte, with no base resolution attempted
 
 #### Scenario: Delta-mode app serves a merged manifest
+
+@e2e exclude covered by tests/Unit/Service/ManifestResolverDeltaTest.php::testTheProductionVersionServesItsDeltaOverItsBase and ::testServedManifestMergesAVersionDirectly (phpunit)
 
 - **WHEN** an authenticated, authorised user requests the manifest for an
   app whose active `ApplicationVersion` has a `baseRef` and a `manifestDelta`
@@ -584,6 +600,8 @@ disambiguate from `REQ-OBR-006a` (Schema designer routes) and
 
 #### Scenario: Caller in any role gets 200
 
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestReturnsManifestForViewer, ::testGetManifestPassesForEditor and ::testGetManifestPassesForOwner (phpunit)
+
 - **WHEN** an authenticated user in group `team-alpha` requests the
   manifest for an Application whose `permissions.editors`
   contains `team-alpha`
@@ -923,12 +941,16 @@ order (`extractUuid`).
 
 #### Scenario: Deep link uses /apps/buildiq/builder/{slug}
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheDeepLink (phpunit)
+
 - **WHEN** the provider calls `buildDeepLink('hello-world')`
 - **THEN** the returned URL is `/apps/buildiq/builder/hello-world`
 
 @e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheDeepLink (phpunit)
 
 #### Scenario: UUID extraction falls back through @self
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheUuidIsReadFromTheFirstFieldThatCarriesIt (phpunit)
 
 - **GIVEN** an OR object array of shape
   `{ '@self': { uuid: 'abc-123' } }` (no top-level `uuid` or `id`)
@@ -1099,12 +1121,16 @@ The link SHALL be rendered by the runtime host. It SHALL NOT be added to the man
 
 #### Scenario: A version preview shows the way back
 
+@e2e exclude covered by tests/components/runtime/BackToVirtualApps.spec.js > 'shows in a version preview' and 'links to Buildiq' (vitest)
+
 
 - **WHEN** a builder opens `/apps/buildiq/builder/{slug}?_version=development`
 - **THEN** the top of the app's navigation shows a "Back to virtual apps" link
 - **AND** the link points at `/apps/buildiq/applications`
 
 #### Scenario: Other users of a published app see no link
+
+@e2e exclude covered by tests/components/runtime/BackToVirtualApps.spec.js > 'stays hidden for other users of a published app' (vitest)
 
 
 - **WHEN** a user who does not own the app opens `/apps/buildiq/builder/{slug}` without `?_version=`

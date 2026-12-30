@@ -299,6 +299,99 @@ final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
     }
 
     /**
+     * Serve the Application named "Pet Store" with a stored manifest, passing it through the caller filter unchanged.
+     *
+     * @param array<string, mixed> $stored The manifest blob the resolver returns.
+     *
+     * @return array<string, mixed> The manifest body of the 200 response.
+     */
+    private function servedManifestOfPetStore(array $stored): array
+    {
+        $this->searches(routes: [['applicationUuid' => 'a1']], apps: []);
+        $this->finds(apps: ['a1' => self::app(uuid: 'a1', extra: ['name' => 'Pet Store'])]);
+        $this->resolver->method('resolveServed')->willReturn($stored);
+        $this->resolver->method('filterManifestForCaller')->willReturnCallback(
+            static fn (array $manifest): array => $manifest
+        );
+
+        $response = $this->controller()->getManifest(slug: 'permits');
+
+        self::assertSame(200, $response->getStatus());
+        self::assertIsArray($response->getData());
+
+        return $response->getData();
+    }
+
+    /**
+     * The response's top-level name is the Application's display name, not the stale slug in the stored blob.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#scenario-manifest-name-always-reflects-the-applications-authoritative-display-name
+     */
+    public function testAStaleManifestNameIsReplacedByTheApplicationName(): void
+    {
+        $body = $this->servedManifestOfPetStore(stored: ['version' => '1', 'name' => 'pet-store', 'pages' => []]);
+
+        self::assertSame('Pet Store', $body['name']);
+    }
+
+    /**
+     * A stored manifest with no name at all still answers with the Application's display name.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#scenario-manifest-name-always-reflects-the-applications-authoritative-display-name
+     */
+    public function testAManifestWithoutANameGetsTheApplicationName(): void
+    {
+        $body = $this->servedManifestOfPetStore(stored: ['version' => '1', 'pages' => []]);
+
+        self::assertSame('Pet Store', $body['name']);
+    }
+
+    /**
+     * A stored name that already equals the Application's name is left as it is.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#scenario-manifest-name-matches-an-already-consistent-manifest-blob
+     */
+    public function testAnAlreadyConsistentManifestNameIsUnchanged(): void
+    {
+        $body = $this->servedManifestOfPetStore(stored: ['version' => '1', 'name' => 'Pet Store', 'pages' => []]);
+
+        self::assertSame('Pet Store', $body['name']);
+        self::assertSame('1', $body['version']);
+    }
+
+    /**
+     * An Application with no route entry resolves by its own slug: the owner gets 200 with the
+     * production manifest, and only the Application whose slug matches exactly is read.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#scenario-an-app-without-a-route-entry-still-resolves
+     */
+    public function testAnAppWithoutARouteEntryResolvesBySlug(): void
+    {
+        $this->searches(
+            routes: [],
+            apps: [['slug' => 'hello-world-2', 'uuid' => 'other'], ['slug' => 'hello-world', 'uuid' => 'a1']]
+        );
+        $asked = [];
+        $this->finds(apps: ['a1' => self::app(uuid: 'a1', extra: ['slug' => 'hello-world'])], asked: $asked);
+        $this->resolver->method('resolveServed')->willReturn(['version' => '1', 'pages' => []]);
+
+        $response = $this->controller()->getManifest(slug: 'hello-world');
+
+        self::assertSame(200, $response->getStatus());
+        self::assertSame(['a1'], $asked);
+        self::assertIsArray($response->getData());
+        self::assertArrayHasKey('runtime', $response->getData());
+    }
+
+    /**
      * A permitted app with no resolvable and no stored manifest is 404 no_manifest.
      *
      * @return void
