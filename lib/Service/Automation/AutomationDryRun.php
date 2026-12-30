@@ -71,6 +71,29 @@ final class AutomationDryRun {
 			return $this->refusal(code: 'invalid_payload', detail: 'payload must be an object');
 		}
 
+		$run = $this->preview(subject: $subject, payload: $payload);
+		if ($run === null) {
+			return $this->refusal(code: 'dry_run_failed', detail: 'Dry-run evaluation failed');
+		}
+
+		$data                  = self::outcomeFields(outcome: $run['outcome']);
+		$data['durationMs']    = $run['durationMs'];
+		$data['approvalState'] = $this->approvalState(automation: $subject->automation);
+
+		return new JSONResponse(data: $data, statusCode: Http::STATUS_OK);
+	}//end evaluate()
+
+	/**
+	 * Compile the dry-run rule and preview it against the payload, timing the preview.
+	 *
+	 * @param DryRunSubject       $subject The automation and the uuid it was loaded by.
+	 * @param array<string,mixed> $payload The payload to evaluate.
+	 *
+	 * @return array{outcome: array<string,mixed>, durationMs: int}|null Null when the executor failed; the failure is logged.
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	private function preview(DryRunSubject $subject, array $payload): ?array {
 		$rule      = $this->compiler->compileDryRunRule(automation: $subject->automation);
 		$startedAt = microtime(true);
 
@@ -78,16 +101,11 @@ final class AutomationDryRun {
 			$outcome = $this->executor->preview([$rule], $payload);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: automation dry-run failed for ' . $subject->uuid . ': ' . $e->getMessage());
-			return $this->refusal(code: 'dry_run_failed', detail: 'Dry-run evaluation failed');
+			return null;
 		}
 
-		$durationMs = (int)round((microtime(true) - $startedAt) * 1000.0);
-		$data                  = self::outcomeFields(outcome: $outcome);
-		$data['durationMs']    = $durationMs;
-		$data['approvalState'] = $this->approvalState(automation: $subject->automation);
-
-		return new JSONResponse(data: $data, statusCode: Http::STATUS_OK);
-	}//end evaluate()
+		return ['outcome' => $outcome, 'durationMs' => (int)round((microtime(true) - $startedAt) * 1000.0)];
+	}//end preview()
 
 	/**
 	 * The answer's fields that come from the executor's preview outcome.
