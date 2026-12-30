@@ -151,14 +151,13 @@ final class AutomationAccessGuard {
 			return self::error(body: ['error' => 'not_found', 'detail' => 'Automation ' . $request->uuid . ' not found'], status: Http::STATUS_NOT_FOUND);
 		}
 
-		$applicationSlug = (string)($automation['applicationSlug'] ?? '');
-		$application     = $this->writeService->loadApplication(slug: $applicationSlug);
+		$application = $this->writeService->loadApplication(slug: (string)($automation['applicationSlug'] ?? ''));
 		if ($application === null) {
-			return self::error(body: ['error' => 'not_found', 'detail' => 'Application ' . $applicationSlug . ' not found'], status: Http::STATUS_NOT_FOUND);
+			return self::error(body: ['error' => 'not_found', 'detail' => 'Application ' . (string)($automation['applicationSlug'] ?? '') . ' not found'], status: Http::STATUS_NOT_FOUND);
 		}
 
-		$onProduction = self::isProductionVersion(application: $application, versionUuid: (string)($automation['versionUuid'] ?? ''));
-		if ($this->allows(application: $application, roles: $request->roles->forVersion(onProduction: $onProduction)) === false) {
+		$roles = $request->roles->forVersion(onProduction: self::isProductionVersion(application: $application, automation: $automation));
+		if ($this->allows(application: $application, roles: $roles) === false) {
 			return self::error(body: ['error' => 'insufficient_permission'], status: Http::STATUS_FORBIDDEN);
 		}
 
@@ -183,16 +182,17 @@ final class AutomationAccessGuard {
 	}//end permissionsOf()
 
 	/**
-	 * Whether a version uuid is the Application's current production version.
+	 * Whether the automation belongs to the Application's current production version.
 	 *
 	 * @param array<string,mixed> $application The Application object.
-	 * @param string              $versionUuid The version uuid to test.
+	 * @param array<string,mixed> $automation  The automation, whose `versionUuid` is tested.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 */
-	private static function isProductionVersion(array $application, string $versionUuid): bool {
+	private static function isProductionVersion(array $application, array $automation): bool {
+		$versionUuid = (string)($automation['versionUuid'] ?? '');
 		if ($versionUuid === '') {
 			return false;
 		}
