@@ -115,8 +115,7 @@ final class AppRepoPuller {
 	/**
 	 * The repo, ref and credential a pull reads from.
 	 *
-	 * @param array{linked:array{owner:string,name:string,branch:string},ref:string,credentialId:?string,actingUserId:?string} $request
-	 *        As pull() takes it.
+	 * @param array{linked:array{owner:string,name:string,branch:string},ref:string,credentialId:?string,actingUserId:?string} $request As pull().
 	 *
 	 * @return RepoSource
 	 */
@@ -129,8 +128,7 @@ final class AppRepoPuller {
 	/**
 	 * Fetch the linked repo and strictly parse it, or null when the repo cannot be reached.
 	 *
-	 * @param array{linked:array{owner:string,name:string,branch:string},ref:string,credentialId:?string,actingUserId:?string} $request
-	 *        As pull() takes it.
+	 * @param array{linked:array{owner:string,name:string,branch:string},ref:string,credentialId:?string,actingUserId:?string} $request As pull().
 	 * @param RepoSource $source The repo, ref and credential to fetch with.
 	 *
 	 * @return array<string,mixed>|null The parsed clone-seam array.
