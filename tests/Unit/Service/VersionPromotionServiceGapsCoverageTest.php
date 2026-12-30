@@ -25,6 +25,9 @@ use OCA\Buildiq\Exception\VersionLockedException;
 use OCA\Buildiq\Exception\VersionPromotionException;
 use OCA\Buildiq\Service\RegisterRowReader;
 use OCA\Buildiq\Service\ReleaseTestGate;
+use OCA\Buildiq\Service\Promotion\PromotionRowShape;
+use OCA\Buildiq\Service\Promotion\RegisterRowCopier;
+use OCA\Buildiq\Service\Promotion\VersionRecordStore;
 use OCA\Buildiq\Service\VersionPromotionService;
 use OCA\Buildiq\Service\VersionSchemaCarrier;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -118,11 +121,11 @@ final class VersionPromotionServiceGapsCoverageTest extends TestCase {
 	private function service(): VersionPromotionService {
 		return new VersionPromotionService(
 			logger: $this->logger,
-			objectService: $this->objects,
-			registerMapper: $this->registers,
 			schemaCarrier: $this->carrier,
-			rowReader: $this->rows,
 			testGate: $this->createMock(ReleaseTestGate::class),
+			store: new VersionRecordStore(objectService: $this->objects, logger: $this->logger, rows: new PromotionRowShape(logger: $this->logger)),
+			copier: new RegisterRowCopier(objectService: $this->objects, registerMapper: $this->registers, rowReader: $this->rows, rows: new PromotionRowShape(logger: $this->logger)),
+			rows: new PromotionRowShape(logger: $this->logger),
 		);
 	}//end service()
 

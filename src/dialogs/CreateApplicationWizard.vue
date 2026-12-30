@@ -427,7 +427,7 @@ export default {
 					.catch(() => {})
 			}
 			// Emit with no uuid so a parent's `created(applicationUuid)` handler
-			// (e.g. DashboardIndex.onAppCreated) refreshes its listing instead of
+			// (e.g. CreateAppAction.onCreated) refreshes its listing instead of
 			// navigating a second time with a slug where it expects a UUID.
 			this.$emit('created')
 		},

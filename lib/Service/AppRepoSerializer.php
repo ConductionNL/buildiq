@@ -42,7 +42,6 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Contract\RegisterSlugResolverInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -59,34 +58,6 @@ class AppRepoSerializer {
 	 * and skills channels. `AppRepoParser` still accepts 1.0 unchanged.
 	 */
 	public const FORMAT_VERSION = '2.0';
-
-	/**
-	 * The OpenRegister register Integriq's configuration objects live in.
-	 *
-	 * Integriq was re-platformed onto OpenRegister — it has no `lib/Db` and
-	 * no `openconnector_*` tables — so its Sources/Mappings/Synchronizations/Jobs
-	 * are ordinary OR objects. Reading them here is therefore an OR read, NOT a
-	 * cross-app PHP dependency (ADR-022).
-	 *
-	 * The CANONICAL slug, which is not what the read uses: Integriq's per-instance
-	 * repair step renames this register from `openconnector`, so both names are
-	 * live across the estate. Resolve it through
-	 * {@see RegisterSlugResolverInterface} and read with the answer, because
-	 * reading with a slug this instance does not carry returns zero rows, not an
-	 * error.
-	 *
-	 * @var string
-	 */
-	private const CONNECTOR_REGISTER = 'integriq';
-
-	/**
-	 * The connector kinds an application may declare. `endpoint` and `rule` are
-	 * deliberately excluded: an endpoint is instance-facing surface, and a rule
-	 * belongs to the automations channel.
-	 *
-	 * @var array<int,string>
-	 */
-	private const CONNECTOR_KINDS = ['source', 'mapping', 'synchronization', 'job'];
 
 	/**
 	 * Maximum entries collected per channel, so one application cannot declare
@@ -120,6 +91,8 @@ class AppRepoSerializer {
 	 *                                            so a default instance is safe to construct here — every
 	 *                                            existing caller and test keeps building this class
 	 *                                            without naming it.
+	 * @param ConnectorChannelCollector|null $connectors Collects the declared connectors. Nullable: a default one is
+	 *                                                  built from the dependencies above.
 	 *
 	 * @return void
 	 */
@@ -132,8 +105,37 @@ class AppRepoSerializer {
 		private readonly ?ObjectServiceInterface $objectService = null,
 		private readonly ?FlowAgentChannelCollector $flowAgentCollector = null,
 		private readonly AppRepoPayloadSafety $payloadSafety = new AppRepoPayloadSafety(),
+		private readonly ?ConnectorChannelCollector $connectors = null,
 	) {
 	}//end __construct()
+
+	/**
+	 * The connector collector: the injected one, else one built from this class's dependencies.
+	 *
+	 * @return ConnectorChannelCollector
+	 */
+	private function connectorCollector(): ConnectorChannelCollector {
+		return ($this->connectors ?? new ConnectorChannelCollector(
+			logger: $this->logger,
+			slugResolver: $this->slugResolver,
+			objectService: $this->objectService,
+			payloadSafety: $this->payloadSafety,
+		));
+	}//end connectorCollector()
+
+	/**
+	 * The automation collector, built from this class's dependencies.
+	 *
+	 * @return AutomationChannelCollector
+	 */
+	private function automationCollector(): AutomationChannelCollector {
+		return new AutomationChannelCollector(
+			logger: $this->logger,
+			slugResolver: $this->slugResolver,
+			objectService: $this->objectService,
+			payloadSafety: $this->payloadSafety,
+		);
+	}//end automationCollector()
 
 	/**
 	 * Serialise an Application + chosen ApplicationVersion into a repo file map.
@@ -144,6 +146,7 @@ class AppRepoSerializer {
 	 * @return array<string,string> Ordered `path => contents` map (canonical JSON + README).
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
+	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) RepoDescriptor is a pure function with no collaborators.
 	 */
 	public function serialize(array $application, array $version): array {
@@ -199,8 +202,8 @@ class AppRepoSerializer {
 		ksort($companions);
 
 		$dataRegisters = $this->collectDataRegisters(application: $application);
-		$connectors = $this->collectConnectors(application: $application);
-		$automations = $this->collectAutomations(slug: $slug);
+		$connectors = $this->connectorCollector()->collect(application: $application);
+		$automations = $this->automationCollector()->collect(slug: $slug);
 		$flowsAndAgents = $this->collectFlowsAndAgents(application: $application);
 		ksort($dataRegisters);
 		ksort($automations);
@@ -380,415 +383,6 @@ class AppRepoSerializer {
 
 		return $schemas;
 	}//end registerSchemaDefinitions()
-
-	/**
-	 * Collect the OpenConnector configuration this application EXPLICITLY declares.
-	 *
-	 * Declared entries are exported as declared. The objects a declared entry
-	 * DIRECTLY references (a synchronization's source, mapping and target) are
-	 * additionally resolved — ONE level only, never a transitive graph walk —
-	 * because a synchronization without its source installs into something that
-	 * cannot run. Declared and resolved counts are reported separately so
-	 * "explicit" stays honest.
-	 *
-	 * @param array<string,mixed> $application The Application object.
-	 *
-	 * @return array{files:array<string,array<string,mixed>>,declaredCount:int,resolvedCount:int,strippedCount:int,missingCount:int}
-	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#requirement-connectors-are-declared-explicitly-never-inferred
-	 */
-	private function collectConnectors(array $application): array {
-		$run = new ConnectorExportRun();
-		$bindings = ($application['connectors'] ?? []);
-		if (is_array($bindings) === false || $this->objectService === null) {
-			return $run->summary();
-		}
-
-		foreach ($bindings as $binding) {
-			$this->exportDeclaredConnector(run: $run, binding: $binding);
-		}
-
-		return $run->summary();
-
-	}//end collectConnectors()
-
-	/**
-	 * Export one declared connector binding and the objects it directly references.
-	 *
-	 * A binding that does not resolve is counted, not silently skipped:
-	 * "declared 25, missing 25" is a diagnosable artefact; "declared 0" is
-	 * indistinguishable from an app that declared nothing, which is how a lookup
-	 * bug hid here once already.
-	 *
-	 * @param ConnectorExportRun $run     The export in progress.
-	 * @param mixed              $binding One entry of the Application's `connectors` list.
-	 *
-	 * @return void
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ConnectorReference::fromBinding is a pure named constructor of a value object.
-	 */
-	private function exportDeclaredConnector(ConnectorExportRun $run, mixed $binding): void {
-		if (is_array($binding) === false || count($run->files) >= self::MAX_CHANNEL_ENTRIES) {
-			return;
-		}
-
-		$reference = ConnectorReference::fromBinding(binding: $binding);
-		if ($this->isSafeBinding(reference: $reference) === false) {
-			return;
-		}
-
-		$this->exportDeclaredReference(run: $run, reference: $reference);
-
-	}//end exportDeclaredConnector()
-
-	/**
-	 * Export the connector a safe declared binding names, then its direct references.
-	 *
-	 * @param ConnectorExportRun $run       The export in progress.
-	 * @param ConnectorReference $reference The declared binding's reference.
-	 *
-	 * @return void
-	 */
-	private function exportDeclaredReference(ConnectorExportRun $run, ConnectorReference $reference): void {
-		$located = $this->locateConnector(reference: $reference);
-		if ($located === null) {
-			$run->missing++;
-			return;
-		}
-
-		// Deduped on the object's OWN resolved identity here too, not only on the
-		// reference path: a synchronization binding processed EARLIER can resolve
-		// this exact object first via its slug-shaped sourceId and already have
-		// written it under a different filename (live-verified:
-		// `norway-doffin.json` AND `bc2d32cc-….json` both present for one object
-		// before this check existed).
-		if ($this->addConnector(run: $run, located: $located) === true) {
-			$run->declared++;
-			// ONE level of dependency resolution, and no further.
-			$run->resolved += $this->collectDirectReferences(run: $run, located: $located);
-		}
-
-	}//end exportDeclaredReference()
-
-	/**
-	 * Whether a declared binding names an exportable kind and a well-formed UUID.
-	 *
-	 * @param ConnectorReference $reference The declared binding's reference.
-	 *
-	 * @return bool False (after a warning) when the binding is rejected.
-	 */
-	private function isSafeBinding(ConnectorReference $reference): bool {
-		if (in_array($reference->kind, self::CONNECTOR_KINDS, true) === false || $this->payloadSafety->isSafeUuid(uuid: $reference->uuid) === false) {
-			$this->logger->warning(
-				'Buildiq AppRepoSerializer: rejected unsafe connector binding.',
-				['kind' => $reference->kind, 'uuid' => $reference->uuid]
-			);
-			return false;
-		}
-
-		return true;
-
-	}//end isSafeBinding()
-
-	/**
-	 * Export the objects one declared connector DIRECTLY references — one level,
-	 * never a transitive graph walk.
-	 *
-	 * A synchronization without its source, mapping and target installs into
-	 * something that cannot run, so those are pulled in alongside the declared
-	 * entry. What they in turn reference is NOT followed — one level is the
-	 * contract. A resolved object counts against the SAME MAX_CHANNEL_ENTRIES
-	 * budget and dedupes against the SAME declared entries as its caller.
-	 *
-	 * @param ConnectorExportRun $run     The export in progress.
-	 * @param LocatedConnector   $located The declared entry.
-	 *
-	 * @return int How many referenced objects were newly exported.
-	 */
-	private function collectDirectReferences(ConnectorExportRun $run, LocatedConnector $located): int {
-		$resolved = 0;
-
-		foreach ($this->directReferences(kind: $located->reference->kind, object: $located->object) as $refKind => $refUuids) {
-			foreach ($refUuids as $refUuid) {
-				if (count($run->files) >= self::MAX_CHANNEL_ENTRIES) {
-					continue;
-				}
-
-				if ($this->exportReferencedConnector(run: $run, reference: new ConnectorReference(kind: $refKind, uuid: $refUuid)) === true) {
-					$resolved++;
-				}
-			}
-		}
-
-		return $resolved;
-	}//end collectDirectReferences()
-
-	/**
-	 * Resolve, dedupe and export ONE referenced connector object.
-	 *
-	 * Split out of {@see collectDirectReferences()} so "which references do we
-	 * follow" and "is this object safe, real and not already exported" read apart.
-	 *
-	 * @param ConnectorExportRun $run       The export in progress.
-	 * @param ConnectorReference $reference The reference as authored — a UUID *or* a slug.
-	 *
-	 * @return bool True when this call added a new file to the export.
-	 */
-	private function exportReferencedConnector(ConnectorExportRun $run, ConnectorReference $reference): bool {
-		if ($this->payloadSafety->isSafeUuid(uuid: $reference->uuid) === false && $this->payloadSafety->isSafeSlug(slug: $reference->uuid) === false) {
-			return false;
-		}
-
-		$located = $this->locateConnector(reference: $reference);
-		if ($located === null) {
-			return false;
-		}
-
-		return $this->addConnector(run: $run, located: $located);
-	}//end exportReferencedConnector()
-
-	/**
-	 * Look a referenced connector object up, with the identity it dedupes on.
-	 *
-	 * Keyed on the object's OWN resolved identity ({@see findConnector()}'s
-	 * `$resolvedUuid` out-param), never the raw reference: a synchronization's
-	 * `sourceId` is commonly a SLUG ("tenderned") while a declared binding's
-	 * `uuid` is a real UUID, and two spellings of one identifier must dedupe to
-	 * the SAME entry.
-	 *
-	 * @param ConnectorReference $reference The reference to resolve.
-	 *
-	 * @return LocatedConnector|null Null when the object does not resolve.
-	 */
-	private function locateConnector(ConnectorReference $reference): ?LocatedConnector {
-		$resolvedUuid = null;
-		$object = $this->findConnector(kind: $reference->kind, uuid: $reference->uuid, resolvedUuid: $resolvedUuid);
-		if ($object === null) {
-			return null;
-		}
-
-		$identity = (string)($resolvedUuid ?? '');
-		if ($identity === '') {
-			$identity = $reference->uuid;
-		}
-
-		return new LocatedConnector(reference: $reference, object: $object, identity: $identity);
-	}//end locateConnector()
-
-	/**
-	 * Write a located connector into the export unless it is already there.
-	 *
-	 * @param ConnectorExportRun $run     The export in progress.
-	 * @param LocatedConnector   $located The connector to write.
-	 *
-	 * @return bool True when this call added a new file to the export.
-	 */
-	private function addConnector(ConnectorExportRun $run, LocatedConnector $located): bool {
-		if (isset($run->seen[$located->key()]) === true) {
-			return false;
-		}
-
-		$reference = $located->reference;
-		$name = $this->payloadSafety->connectorFileName(binding: $reference->binding, object: $located->object, uuid: $reference->uuid);
-
-		$run->files[$reference->kind . '/' . $name . '.json'] = $this->payloadSafety->stripSecrets(data: $located->object, stripped: $run->stripped);
-		$run->seen[$located->key()] = true;
-		return true;
-	}//end addConnector()
-
-	/**
-	 * Resolve one connector object by kind + UUID from the shared `openconnector`
-	 * register.
-	 *
-	 * @param string $kind The connector kind.
-	 * @param string $uuid The object UUID (or slug — `find(id:)` accepts either).
-	 * @param string|null $resolvedUuid OUT: the object's OWN real UUID, read from
-	 *                                  the ObjectEntity, never from its payload —
-	 *                                  identity is OpenRegister metadata, not
-	 *                                  authored data, so a caller deduping two
-	 *                                  spellings of one reference MUST read it
-	 *                                  here rather than from the returned array.
-	 *
-	 * @return array<string,mixed>|null The object payload, or null when absent.
-	 */
-	private function findConnector(string $kind, string $uuid, ?string &$resolvedUuid = null): ?array {
-		$resolvedUuid = null;
-		if ($this->objectService === null) {
-			return null;
-		}
-
-		// Which slug the connector register carries HERE. Branching on the absence
-		// is the point of the resolution type: reading with a canonical slug on an
-		// instance that has not run Integriq's rename returns zero rows, which is
-		// what a register holding nothing returns too.
-		$registerSlug = $this->slugResolver->resolve(canonical: self::CONNECTOR_REGISTER);
-		if ($registerSlug->isResolved() === false) {
-			$this->logger->warning(
-				'Buildiq AppRepoSerializer: the connector register is not on this instance under any of its '
-				. 'known slugs (' . implode(', ', $registerSlug->candidates) . '), so declared connector "'
-				. $kind . '/' . $uuid . '" could not be resolved.'
-			);
-			return null;
-		}
-
-		try {
-			// Resolved with find(), NOT findAll(filters: ['uuid' => …]): a uuid is OpenRegister
-			// METADATA, not an object property, so a filter on it matches nothing.
-			// Resolved by UUID rather than slug because Integriq objects
-			// overwhelmingly have no slug (measured live: 0 of 74 jobs, 1 of 291
-			// mappings), so a slug lookup would miss most real ingestion.
-			$found = $this->objectService->find(
-				id: $uuid,
-				options: new ObjectFindOptions(register: $registerSlug->slug, schema: $kind)
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq AppRepoSerializer: declared connector "' . $kind . '/' . $uuid . '" could not be resolved: ' . $e->getMessage()
-			);
-			return null;
-		}
-
-		if ($found === null) {
-			$this->logger->warning(
-				'Buildiq AppRepoSerializer: declared connector "' . $kind . '/' . $uuid . '" does not exist.'
-			);
-			return null;
-		}
-
-		// `find()` answers with an ObjectEntityInterface (ADR-084), whose
-		// getObject() is the object payload. The array branch this used to carry
-		// was unreachable against that contract — the service never hands back a
-		// bare array here — so it is gone rather than left as dead cover.
-		$resolvedUuid = (string)$found->getUuid();
-		return $found->getObject();
-	}//end findConnector()
-
-	/**
-	 * The objects a connector directly references — one level, no graph walk.
-	 *
-	 * @param string $kind The declared entry's kind.
-	 * @param array<string,mixed> $object The declared entry's payload.
-	 *
-	 * @return array<string,array<int,string>> Referenced UUIDs OR slugs keyed by
-	 *                                         kind. A synchronization's `sourceId` /
-	 *                                         `source_target_mapping` carry whichever
-	 *                                         identifier the object was authored with
-	 *                                         — measured live, sources are commonly
-	 *                                         slug-referenced (`sourceId: "tenderned"`)
-	 *                                         — so the caller must resolve either
-	 *                                         shape (`find(id:)` accepts both).
-	 */
-	private function directReferences(string $kind, array $object): array {
-		if ($kind !== 'synchronization') {
-			return [];
-		}
-
-		$refs = ['source' => [], 'mapping' => []];
-
-		foreach (['sourceId' => 'source', 'source_id' => 'source'] as $key => $refKind) {
-			$value = (string)($object[$key] ?? '');
-			if ($value !== '') {
-				$refs[$refKind][] = $value;
-			}
-		}
-
-		foreach (['sourceTargetMapping', 'source_target_mapping', 'sourceHashMapping', 'source_hash_mapping'] as $key) {
-			$value = (string)($object[$key] ?? '');
-			if ($value !== '') {
-				$refs['mapping'][] = $value;
-			}
-		}
-
-		return array_map(callback: 'array_unique', array: $refs);
-	}//end directReferences()
-
-	/**
-	 * Collect the application's automations, selected by `applicationSlug`.
-	 *
-	 * @param string $slug The Application slug.
-	 *
-	 * @return array<string,array<string,mixed>> Automation blobs keyed by slug.
-	 *
-	 * @spec openspec/changes/archive/2026-10-07-app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-whole-configuration
-	 */
-	private function collectAutomations(string $slug): array {
-		// Buildiq's own register is renamed from `openbuild` per instance, so resolve it like the connector register.
-		$registerSlug = $this->slugResolver->resolve(canonical: 'buildiq');
-		if ($slug === '' || $this->objectService === null || $registerSlug->isResolved() === false) {
-			return [];
-		}
-
-		try {
-			$results = $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => $registerSlug->slug,
-						'schema' => 'automation',
-						'applicationSlug' => $slug,
-					],
-					'limit' => self::MAX_CHANNEL_ENTRIES,
-				]
-			);
-		} catch (Throwable $e) {
-			$this->logger->debug(
-				'Buildiq AppRepoSerializer: automations for "' . $slug . '" not resolvable: ' . $e->getMessage()
-			);
-			return [];
-		}
-
-		return $this->automationsBySlug(results: (array)$results);
-	}//end collectAutomations()
-
-	/**
-	 * The automation payloads found, keyed by slug; a result without a payload
-	 * or with an unsafe slug is left out.
-	 *
-	 * @param array<int|string,mixed> $results The findAll results.
-	 *
-	 * @return array<string,array<string,mixed>> Automation blobs keyed by slug.
-	 *
-	 * @spec openspec/changes/archive/2026-10-07-app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-whole-configuration
-	 */
-	private function automationsBySlug(array $results): array {
-		$out = [];
-		foreach ($results as $result) {
-			$payload = self::automationPayload(result: $result);
-			if ($payload === null) {
-				continue;
-			}
-
-			$automationSlug = (string)($payload['slug'] ?? '');
-			if ($this->payloadSafety->isSafeSlug(slug: $automationSlug) === false) {
-				continue;
-			}
-
-			$out[$automationSlug] = $payload;
-		}
-
-		return $out;
-	}//end automationsBySlug()
-
-	/**
-	 * The payload of one findAll result: an entity's object, an array as is,
-	 * null for anything else.
-	 *
-	 * @param mixed $result One findAll result.
-	 *
-	 * @return array<string,mixed>|null The payload.
-	 *
-	 * @spec openspec/changes/archive/2026-10-07-app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-whole-configuration
-	 */
-	private static function automationPayload(mixed $result): ?array {
-		if (is_object($result) === true && method_exists($result, 'getObject') === true) {
-			return (array)$result->getObject();
-		}
-
-		if (is_array($result) === true) {
-			return $result;
-		}
-
-		return null;
-	}//end automationPayload()
 
 	/**
 	 * Collect the application's bound flows and the agents that point at it.

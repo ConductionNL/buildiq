@@ -53,6 +53,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 #[UsesClass(\OCA\Buildiq\Service\ApplicationPublication::class)]
 #[UsesClass(\OCA\Buildiq\Service\ApplicationStatusWriter::class)]
+#[UsesClass(\OCA\Buildiq\Service\PromotionAccess::class)]
 class ApplicationPublishControllerFailuresTest extends TestCase {
 	/**
 	 * The owned application every test starts from.
