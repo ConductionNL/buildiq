@@ -124,10 +124,6 @@ const RuleSetsPageView = lazy(() => import('./views/RuleSetsPage.vue'))
 // Visual schema designer — three-pane canvas with drag-and-drop field
 // placement. Handles both /schemas (shortcut) and /builder/:slug/schemas[/:id].
 const SchemaDesignerView = lazy(() => import('./views/SchemaDesigner.vue'))
-// TemplateGallery — the Templates page as a store-aware gallery: remote store
-// search (when a registry is configured) primary + built-in local templates,
-// install via CloneTemplateDialog (buildiq-remote-template-store).
-const TemplateGalleryView = lazy(() => import('./views/TemplateGallery.vue'))
 // TemplateUsePage — where a Templates store-section card leads: the clone
 // dialog for one template, from its section (ConductionNL/buildiq#2876).
 const TemplateUsePageView = lazy(() => import('./views/TemplateUsePage.vue'))
@@ -282,7 +278,6 @@ export default {
 	WalkthroughDesignerView: page(WalkthroughDesignerView),
 	BuilderHostView: page(BuilderHostView),
 	DashboardIndex: page(DashboardIndex),
-	TemplateGallery: page(TemplateGalleryView),
 	TemplateUsePage: page(TemplateUsePageView),
 
 	// NOTE: no `audit-trail` entry. VirtualAppDetail's `audit` sidebar tab

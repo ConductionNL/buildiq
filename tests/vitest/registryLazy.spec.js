@@ -21,7 +21,7 @@ const LAZY = [
 	'PageDesignerView',
 	'RuleSetsPageView',
 	'SchemaDesignerView',
-	'TemplateGalleryView',
+	'TemplateUsePageView',
 	'WalkthroughDesignerView',
 	'ApplicationApiTab',
 	'ApplicationDiffTab',
