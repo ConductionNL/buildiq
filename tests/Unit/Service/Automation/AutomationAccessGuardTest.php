@@ -146,4 +146,24 @@ final class AutomationAccessGuardTest extends TestCase {
 		self::assertSame(500, $bad->getStatus());
 		self::assertSame('ann', $guard->actorId());
 	}//end testPermittedCallerRunsTheActionAndAFailureIsA500()
+
+
+	/**
+	 * guardedFor() guards the automation with that uuid as guarded() does: it loads that
+	 * automation and runs the action with it, and refuses nobody signed in.
+	 *
+	 * @return void
+	 */
+	public function testGuardedForGuardsTheAutomationWithThatUuid(): void {
+		$writes = $this->createMock(AutomationWriteServiceInterface::class);
+		$writes->expects(self::once())->method('loadAutomation')->with('auto-1')->willReturn(['applicationSlug' => 'app', 'versionUuid' => 'v1']);
+		$writes->method('loadApplication')->willReturn(['permissions' => [], 'productionVersion' => ['id' => 'v1']]);
+		$guard = $this->guard(user: $this->user(), writes: $writes);
+
+		$ok = $guard->guardedFor(uuid: 'auto-1', roles: ['editors'], productionRoles: ['owners'], action: static fn (array $a) => new \OCP\AppFramework\Http\JSONResponse(['slug' => $a['applicationSlug']]));
+		self::assertSame(['slug' => 'app'], $ok->getData());
+
+		$anonymous = $this->guard(user: null, writes: $this->createMock(AutomationWriteServiceInterface::class));
+		self::assertSame(401, $anonymous->guardedFor(uuid: 'auto-1', roles: ['owners'], productionRoles: null, action: static fn (array $a) => self::fail('ran'))->getStatus());
+	}//end testGuardedForGuardsTheAutomationWithThatUuid()
 }//end class
