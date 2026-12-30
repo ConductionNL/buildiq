@@ -142,4 +142,25 @@ final class AppRolePrincipals {
 
 		return (count(array_intersect($this->getUserGroupIds(user: $user), $authorised['groups'])) > 0);
 	}//end holdsAnyRole()
+
+	/**
+	 * Whether the user is one of the app's owners, by name or through a group.
+	 *
+	 * Owners only: an instance administrator is not an owner here, unlike the
+	 * audited admin bypass of the controller's role check.
+	 *
+	 * @param array<string,mixed> $application The Application data.
+	 * @param IUser|null          $user        The calling user, or null.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-14
+	 */
+	public function isOwner(array $application, ?IUser $user): bool {
+		if ($user === null) {
+			return false;
+		}
+
+		return $this->holdsAnyRole(authorised: $this->collectAuthorisedPrincipals(application: $application, roles: ['owners']), user: $user);
+	}//end isOwner()
 }//end class

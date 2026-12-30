@@ -722,7 +722,7 @@ class ApplicationVersionsController extends Controller {
 
 		$before = $this->versionService->hashManifest(manifest: ($this->manifestOf(version: $current) ?? []));
 		$after  = $this->versionService->hashManifest(manifest: ($this->manifestOf(version: $payload) ?? []));
-		if ($before === $after || $this->isOwner(application: $application, user: $this->caller->user()) === true) {
+		if ($before === $after || $this->principals->isOwner(application: $application, user: $this->caller->user()) === true) {
 			return null;
 		}
 
@@ -777,7 +777,7 @@ class ApplicationVersionsController extends Controller {
 			);
 		}
 
-		if ($this->isOwner(application: $application, user: $this->caller->user()) === true) {
+		if ($this->principals->isOwner(application: $application, user: $this->caller->user()) === true) {
 			return null;
 		}
 
@@ -786,25 +786,6 @@ class ApplicationVersionsController extends Controller {
 			statusCode: Http::STATUS_FORBIDDEN
 		);
 	}//end refuseCodeChange()
-
-	/**
-	 * Whether the user is an owner of the Application, by name or by group. No admin bypass.
-	 *
-	 * @param array<string,mixed> $application The parent Application.
-	 * @param IUser|null          $user        The caller, or null when nobody is signed in.
-	 *
-	 * @return bool True for an owner.
-	 */
-	private function isOwner(array $application, IUser|null $user): bool {
-		if ($user === null) {
-			return false;
-		}
-
-		$owners = $this->principals->collectAuthorisedPrincipals(application: $application, roles: ['owners']);
-
-		return in_array($user->getUID(), $owners['users'], true) === true
-			|| count(array_intersect($this->principals->getUserGroupIds(user: $user), $owners['groups'])) > 0;
-	}//end isOwner()
 
 	/**
 	 * Refuse a promotesTo target that would close a promotion cycle.
@@ -995,7 +976,7 @@ class ApplicationVersionsController extends Controller {
 			return $this->errorResponse(code: 'not_found', detail: 'Application ' . $appSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 		}
 
-		if ($this->isOwnerStrict(application: $application, user: $user) === false) {
+		if ($this->principals->isOwner(application: $application, user: $user) === false) {
 			return $this->errorResponse(code: 'buildiq.rbac.not_owner', status: Http::STATUS_FORBIDDEN);
 		}
 
@@ -1132,24 +1113,6 @@ class ApplicationVersionsController extends Controller {
 
 		return $this->rows->registerOfVersion(versionUuid: $versionUuid);
 	}//end resolveProductionRegister()
-
-	/**
-	 * Owner-only check with NO admin bypass (REQ-OBV-110).
-	 *
-	 * Unlike {@see requireRole()} (which grants an audited admin bypass), the
-	 * release operation requires an explicit `owners` grant — Nextcloud admin
-	 * power does not auto-authorise it.
-	 *
-	 * @param array<string,mixed> $application Normalised Application data
-	 * @param IUser $user The calling user
-	 *
-	 * @return bool True only when the caller is an owner principal
-	 */
-	private function isOwnerStrict(array $application, IUser $user): bool {
-		$owners = $this->principals->collectAuthorisedPrincipals(application: $application, roles: ['owners']);
-
-		return $this->principals->holdsAnyRole(authorised: $owners, user: $user);
-	}//end isOwnerStrict()
 
 	/**
 	 * Verify the current user has any of the named roles on the parent Application.

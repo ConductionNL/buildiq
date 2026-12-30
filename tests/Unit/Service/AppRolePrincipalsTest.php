@@ -77,4 +77,19 @@ class AppRolePrincipalsTest extends TestCase {
 		$this->assertFalse(condition: $this->principals(groups: ['staff'])->holdsAnyRole(authorised: $authorised, user: $user));
 		$this->assertTrue(condition: $this->principals(groups: [])->holdsAnyRole(authorised: ['users' => ['carol'], 'groups' => []], user: $user));
 	}//end testHoldsAnyRole()
+
+	/**
+	 * Only owners are owners; an editor is not, and no user is nobody's owner.
+	 *
+	 * @return void
+	 */
+	public function testIsOwner(): void {
+		$user = $this->createStub(type: IUser::class);
+		$user->method('getUID')->willReturn('dana');
+		$application = ['permissions' => ['owners' => ['group:leads'], 'editors' => ['user:dana']]];
+
+		$this->assertTrue(condition: $this->principals(groups: ['leads'])->isOwner(application: $application, user: $user));
+		$this->assertFalse(condition: $this->principals(groups: [])->isOwner(application: $application, user: $user));
+		$this->assertFalse(condition: $this->principals(groups: ['leads'])->isOwner(application: $application, user: null));
+	}//end testIsOwner()
 }//end class
