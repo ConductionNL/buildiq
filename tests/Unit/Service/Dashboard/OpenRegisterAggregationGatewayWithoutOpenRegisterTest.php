@@ -62,10 +62,10 @@ class OpenRegisterAggregationGatewayWithoutOpenRegisterTest extends TestCase {
 			$this->markTestSkipped('OpenRegister is installed here; this test models an instance without it.');
 		}
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->never())->method('get');
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('debug')
 			->with('Buildiq: OpenRegister aggregation runner unavailable; widget renders an empty state.');

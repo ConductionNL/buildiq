@@ -192,7 +192,7 @@ final class DocumentGenerationServiceEdgesCoverageTest extends TestCase {
 	 * @return object
 	 */
 	private function provider(bool $invalidateThrows = false): object {
-		$provider = $this->getMockBuilder(stdClass::class)->addMethods(['generateToken', 'invalidateToken'])->getMock();
+		$provider = $this->createMock(type: \OCA\Buildiq\Tests\Support\TokenProviderDouble::class);
 		if ($invalidateThrows === true) {
 			$provider->method('invalidateToken')->willThrowException(new RuntimeException('cannot invalidate'));
 		}

@@ -481,7 +481,7 @@ class GitHubSyncControllerTest extends TestCase {
 		$this->syncService->expects(self::once())->method('pull')
 			->with($application, 'release/1.2', null, 'alice')
 			->willReturn(['outcome' => 'ok', 'versionUuid' => 'v-9']);
-		$reporter = $this->createMock(originalClassName: ConnectionReporterInterface::class);
+		$reporter = $this->createMock(type: ConnectionReporterInterface::class);
 		$reporter->expects(self::once())->method('reportGitHubSync')->with('ok')->willReturn(true);
 
 		$response = $this->controllerReportingTo(reporter: $reporter)->pull(slug: 'permit-tracker');
@@ -525,7 +525,7 @@ class GitHubSyncControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testPullWithoutASessionUserActsAsNobody(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		// The role check reads the session user a second time, so the session ends on the third read.
 		$this->userSession->method('getUser')->willReturnOnConsecutiveCalls($user, $user, null);
@@ -557,7 +557,7 @@ class GitHubSyncControllerTest extends TestCase {
 			syncService: $this->syncService,
 			permissionResolver: new PermissionResolver(
 				groupManager: $this->groupManager,
-				logger: $this->createMock(originalClassName: LoggerInterface::class)
+				logger: $this->createMock(type: LoggerInterface::class)
 			),
 			connectionReporter: $reporter
 		);

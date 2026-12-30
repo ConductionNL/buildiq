@@ -289,4 +289,59 @@ final class AiStepNodesTest extends TestCase {
 		$this->expectExceptionMessage('not on "object-deleted"');
 		AiStepNodes::assertTrigger(triggerType: 'object-deleted');
 	}//end testTriggersAndLookups()
+
+	/**
+	 * An update automation with an AI step starts on its source fields only; any other trigger keeps its usual node.
+	 *
+	 * @return void
+	 */
+	public function testTheUpdateTriggerNodeReplacesTheUsualOneOnlyForAnUpdateWithAnAiStep(): void {
+		$actions = [self::classify()];
+
+		$this->assertSame(
+			[
+				'id' => 'trigger',
+				'type' => 'openregister.trigger-object',
+				'config' => ['event' => 'object.updated', 'register' => 'meldingen', 'schema' => 'melding', 'changedFields' => ['omschrijving']],
+			],
+			self::nodes()->updateTriggerNode(triggerType: 'object-updated', actions: $actions)
+		);
+		$this->assertNull(self::nodes()->updateTriggerNode(triggerType: 'object-created', actions: $actions));
+		$this->assertNull(self::nodes()->updateTriggerNode(triggerType: 'object-updated', actions: [['type' => 'object-op']]));
+	}//end testTheUpdateTriggerNodeReplacesTheUsualOneOnlyForAnUpdateWithAnAiStep()
+
+	/**
+	 * An AI field on a create trigger gets a second trigger for edits of its source fields, once its steps are in the flow.
+	 *
+	 * @return void
+	 */
+	public function testAnAiFieldFollowsEditsOfItsSourceFields(): void {
+		$actions = [self::classify()];
+		$field = ['origin' => 'ai-field'];
+
+		$node = self::nodes()->editTriggerNode(automation: $field, triggerType: 'object-created', actions: $actions, nodeCount: 3);
+		$this->assertSame('trigger-edit', $node['id']);
+		$this->assertSame('openregister.trigger-object', $node['type']);
+		$this->assertSame(['omschrijving'], $node['config']['changedFields']);
+
+		// Not an AI field, not a create trigger, or no steps yet: no second trigger.
+		$this->assertNull(self::nodes()->editTriggerNode(automation: ['origin' => 'manual'], triggerType: 'object-created', actions: $actions, nodeCount: 3));
+		$this->assertNull(self::nodes()->editTriggerNode(automation: $field, triggerType: 'object-updated', actions: $actions, nodeCount: 3));
+		$this->assertNull(self::nodes()->editTriggerNode(automation: $field, triggerType: 'object-created', actions: $actions, nodeCount: 1));
+	}//end testAnAiFieldFollowsEditsOfItsSourceFields()
+
+	/**
+	 * The step nodes are built on a trigger a step can run on, and refused on any other.
+	 *
+	 * @return void
+	 */
+	public function testStepNodesRefuseATriggerTheStepCannotRunOn(): void {
+		$nodes = self::nodes()->stepNodes(action: self::classify(), index: 1, triggerType: 'manual');
+
+		$this->assertSame(['step-2', 'step-2-write'], [$nodes[0]['id'], $nodes[1]['id']]);
+
+		$this->expectException(UnsupportedAutomationShapeException::class);
+		$this->expectExceptionMessage('not on "schedule"');
+		self::nodes()->stepNodes(action: self::classify(), index: 0, triggerType: 'schedule');
+	}//end testStepNodesRefuseATriggerTheStepCannotRunOn()
 }//end class

@@ -131,7 +131,7 @@ final class AutomationRuleSetsTest extends TestCase {
 				return [['slug' => 'checks', 'ruleType' => 'condition-action', 'version' => '1.0.0']];
 			}
 		);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')
 			->with('Buildiq: AutomationRuleSets could not read rule set "broken": db down');
 

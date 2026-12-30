@@ -398,6 +398,8 @@ class CopilotServiceTest extends TestCase {
 	 * health() reports unsupported_server when the TaskProcessing manager cannot be resolved.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-503-without-a-provider
 	 */
 	public function testHealthReportsUnsupportedServerWhenManagerUnresolvable(): void {
 		$this->container->method('get')->willThrowException(new \RuntimeException('no such service'));
@@ -413,6 +415,8 @@ class CopilotServiceTest extends TestCase {
 	 * health() reports no_provider when no TextToText task type is available.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-503-without-a-provider
 	 */
 	public function testHealthReportsNoProviderWhenTextToTextMissing(): void {
 		$this->wireTaskProcessingManager();
@@ -427,6 +431,8 @@ class CopilotServiceTest extends TestCase {
 	 * health() reports available:true when a TextToText provider is configured.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-200-with-a-configured-provider
 	 */
 	public function testHealthReportsAvailableWhenProviderConfigured(): void {
 		$this->wireTaskProcessingManager();
@@ -444,6 +450,8 @@ class CopilotServiceTest extends TestCase {
 	 * plan() returns a validated plan on a well-formed LLM reply, and performs zero writes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#a-brief-yields-an-allow-listed-schema-valid-plan
 	 */
 	public function testPlanHappyPathPerformsZeroWrites(): void {
 		$this->wireTaskProcessingManager();
@@ -472,6 +480,8 @@ class CopilotServiceTest extends TestCase {
 	 * Unparsable LLM output twice in a row triggers exactly one repair retry then 422.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#unparsable-output-gets-exactly-one-repair-retry
 	 */
 	public function testPlanRetriesExactlyOnceThenFails(): void {
 		$this->wireTaskProcessingManager();
@@ -738,6 +748,8 @@ class CopilotServiceTest extends TestCase {
 	 * A step outside the allow-list is rejected with 422 plan_invalid.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#a-step-outside-the-allow-list-is-rejected
 	 */
 	public function testPlanRejectsStepOutsideAllowList(): void {
 		$this->wireTaskProcessingManager();
@@ -764,6 +776,8 @@ class CopilotServiceTest extends TestCase {
 	 * A hybrid target app is rejected before any LLM call is made.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#a-hybrid-app-is-not-a-valid-target
 	 */
 	public function testPlanRejectsHybridTargetBeforeLlmCall(): void {
 		$this->wireTaskProcessingManager();
@@ -886,6 +900,8 @@ class CopilotServiceTest extends TestCase {
 	 * AgentRun is logged with outcome `plan-rejected`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#an-agent-scoped-plan-step-outside-that-agents-narrower-list-is-rejected
 	 */
 	public function testPlanRejectsStepOutsideAgentsNarrowerAllowList(): void {
 		$this->wireTaskProcessingManager();
@@ -929,6 +945,8 @@ class CopilotServiceTest extends TestCase {
 	 * Decision 4).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#an-agent-scoped-plan-exceeding-maxactionsperrun-is-rejected
 	 */
 	public function testPlanRejectsWhenMaxActionsPerRunExceeded(): void {
 		$this->wireTaskProcessingManager();
@@ -1051,6 +1069,8 @@ class CopilotServiceTest extends TestCase {
 	 * (agent-workspace spec "Every agent run is transparently logged and reviewable").
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#an-agent-scoped-execute-persists-a-transparent-run-record
 	 */
 	public function testExecuteLogsAppliedOutcomeForAgentScopedRun(): void {
 		$this->wireAgent(agentId: 'agent-1', agent: ['enabledTools' => ['buildiq.upsertPage']]);
@@ -1094,6 +1114,8 @@ class CopilotServiceTest extends TestCase {
 	 * "An agent-scoped execute persists a transparent run record").
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#an-agent-scoped-execute-persists-a-transparent-run-record
 	 */
 	public function testExecuteLogsRolledBackOutcomeForAgentScopedRun(): void {
 		$this->wireAgent(agentId: 'agent-1', agent: ['enabledTools' => ['buildiq.upsertPage']]);
@@ -1386,6 +1408,8 @@ class CopilotServiceTest extends TestCase {
 	 * predictManifests() throws when the predicted manifest exceeds the pages cap.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#a-cap-busting-plan-is-rejected-server-side
 	 */
 	public function testPredictManifestsThrowsOnCapViolation(): void {
 		$existingPages = [];
@@ -1429,6 +1453,8 @@ class CopilotServiceTest extends TestCase {
 	 * and returns ordered per-step results on success.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#a-successful-plan-applies-every-step-and-reports-per-step-results
 	 */
 	public function testExecuteDispatchesInOrderAndReturnsResults(): void {
 		$plan = [
@@ -1461,6 +1487,8 @@ class CopilotServiceTest extends TestCase {
 	 * A mid-plan isError step result rolls back every snapshot and deletes the created app.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#a-mid-plan-failure-rolls-everything-back
 	 */
 	public function testExecuteRollsBackOnMidPlanFailure(): void {
 		$plan = [
@@ -1511,6 +1539,8 @@ class CopilotServiceTest extends TestCase {
 	 * which app on the instance was the failed one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#a-mid-plan-failure-rolls-everything-back
 	 */
 	public function testRollbackReportsWhatItRemovedAndWhatItCouldNot(): void {
 		$plan = [
@@ -1875,6 +1905,8 @@ class CopilotServiceTest extends TestCase {
 	 * execute() denies a viewer-only caller against an existing app (403) and runs no step.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#a-viewer-cannot-execute-against-someone-elses-app
 	 */
 	public function testExecuteDeniesViewerOnlyCaller(): void {
 		$this->objectService->method('searchObjectsBySlug')->willReturn(

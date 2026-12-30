@@ -79,11 +79,11 @@ class ListAppsHandlerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		$this->user = $user;
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -92,15 +92,15 @@ class ListAppsHandlerTest extends TestCase {
 	 * @return ListAppsHandler
 	 */
 	private function handler(): ListAppsHandler {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($this->user);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturn(false);
 		$groupManager->method('getUserGroups')->willReturn([]);
 
 		return new ListAppsHandler(
 			userSession: $session,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: $this->logger,
 			groupManager: $groupManager,
 			objectService: $this->objectService

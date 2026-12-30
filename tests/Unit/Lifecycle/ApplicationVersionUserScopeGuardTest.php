@@ -81,10 +81,10 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->groupManager = $this->createMock(originalClassName: IGroupManager::class);
-		$this->userManager = $this->createMock(originalClassName: IUserManager::class);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->groupManager = $this->createMock(type: IGroupManager::class);
+		$this->userManager = $this->createMock(type: IUserManager::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
 		$resolver = new PermissionResolver(groupManager: $this->groupManager, logger: $logger);
 
@@ -105,7 +105,7 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 * @return void
 	 */
 	private function arrangeCaller(string $uid, bool $isAdmin): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		$this->userManager->method('get')->with($uid)->willReturn($user);
 		$this->groupManager->method('getUserGroups')->willReturn([]);
@@ -120,7 +120,7 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 * @return void
 	 */
 	private function arrangeParentApp(bool $allowUserOverrides): void {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('jsonSerialize')->willReturn(
 			['uuid' => 'app-A', 'slug' => 'demo', 'allowUserOverrides' => $allowUserOverrides]
 		);

@@ -65,7 +65,7 @@ class DocumentGenerationRouteTest extends TestCase {
 	 * @return array{0: string, 1: string|null} What generateRoute() answered.
 	 */
 	private function resolve(array $known): array {
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		$urls->method('getAbsoluteURL')->willReturn(self::ROOT_URL);
 		$urls->method('linkToRouteAbsolute')->willReturnCallback(
 			static function (string $route) use ($known): string {
@@ -78,17 +78,17 @@ class DocumentGenerationRouteTest extends TestCase {
 		);
 
 		$service = new DocumentGenerationService(
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
-			registerMapper: $this->createMock(originalClassName: RegisterMapper::class),
-			schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
-			ownerImpersonator: $this->createMock(originalClassName: JobOwnerImpersonator::class),
-			ruleActionDispatcher: $this->createMock(originalClassName: RuleActionDispatcher::class),
-			userSession: $this->createMock(originalClassName: IUserSession::class),
+			objectService: $this->createMock(type: ObjectServiceInterface::class),
+			registerMapper: $this->createMock(type: RegisterMapper::class),
+			schemaMapper: $this->createMock(type: SchemaMapper::class),
+			ownerImpersonator: $this->createMock(type: JobOwnerImpersonator::class),
+			ruleActionDispatcher: $this->createMock(type: RuleActionDispatcher::class),
+			userSession: $this->createMock(type: IUserSession::class),
 			urlGenerator: $urls,
-			httpClientService: $this->createMock(originalClassName: IClientService::class),
-			rootFolder: $this->createMock(originalClassName: IRootFolder::class),
-			appDataFactory: $this->createMock(originalClassName: IAppDataFactory::class),
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			httpClientService: $this->createMock(type: IClientService::class),
+			rootFolder: $this->createMock(type: IRootFolder::class),
+			appDataFactory: $this->createMock(type: IAppDataFactory::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: new NullLogger()
 		);
 

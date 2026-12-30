@@ -145,6 +145,8 @@ class AppNavigationServiceTest extends TestCase {
 	 * Only published Applications produce nav entries; draft/archived excluded
 	 * by the status == published filter in the OR query.
 	 *
+	 * @spec openspec/specs/app-nav-entries/spec.md#published-app-appears-in-the-nextcloud-top-bar
+	 *
 	 * @return void
 	 */
 	public function testRegisterNavEntriesRegistersPublishedAppsOnly(): void {
@@ -604,6 +606,8 @@ class AppNavigationServiceTest extends TestCase {
 	 * hand-built string. This makes the link include the `/index.php`
 	 * front-controller segment on instances that require it (no URL rewriting),
 	 * so the top-bar menu link does not 404 there.
+	 *
+	 * @spec openspec/specs/app-nav-entries/spec.md#nav-entry-href-resolves-on-a-front-controller-required-instance
 	 *
 	 * @return void
 	 */

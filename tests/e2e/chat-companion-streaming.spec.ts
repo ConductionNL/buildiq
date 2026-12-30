@@ -206,6 +206,7 @@ test.describe('AI Chat Companion — true streaming (spec: ai-chat-companion-str
 		).toBeVisible({ timeout: 30_000 })
 	})
 
+	// @e2e ai-chat-companion::partial-text-appears-before-the-call-completes
 	test('partial response text appears before the call completes', async ({
 		page,
 		request,
@@ -278,6 +279,7 @@ test.describe('AI Chat Companion — true streaming (spec: ai-chat-companion-str
 		}
 	})
 
+	// @e2e ai-chat-companion::a-long-call-surfaces-at-least-one-heartbeat
 	test('long-running call surfaces at least one heartbeat to the frontend', async ({
 		page,
 		request,

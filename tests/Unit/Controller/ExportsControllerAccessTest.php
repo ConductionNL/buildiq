@@ -349,7 +349,7 @@ final class ExportsControllerAccessTest extends TestCase {
 		$this->groups = ['root' => ['admin']];
 		$this->objects['app'] = ['id' => 'app-uuid', 'organisationScope' => 'holder', 'permissions' => ['owners' => ['user:alice']]];
 
-		$this->guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$this->guard = $this->createMock(type: AppOrganisationGuard::class);
 		$this->guard->method('canSee')->willReturn(false);
 		$this->assertSame(expected: Http::STATUS_FORBIDDEN, actual: $this->controller('alice')->submit('toezicht')->getStatus());
 		$this->assertSame(expected: Http::STATUS_FORBIDDEN, actual: $this->controller('root')->submit('toezicht')->getStatus());
@@ -357,7 +357,7 @@ final class ExportsControllerAccessTest extends TestCase {
 		$this->guard = null;
 		$this->assertSame(expected: Http::STATUS_FORBIDDEN, actual: $this->controller('alice')->submit('toezicht')->getStatus());
 
-		$this->guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$this->guard = $this->createMock(type: AppOrganisationGuard::class);
 		$this->guard->method('canSee')->willReturn(true);
 		$this->assertSame(expected: Http::STATUS_ACCEPTED, actual: $this->controller('alice')->submit('toezicht')->getStatus());
 		$this->assertSame(expected: Http::STATUS_ACCEPTED, actual: $this->controller('root')->submit('toezicht')->getStatus());

@@ -42,6 +42,8 @@ DI container inside the `boot()` method.
 
 #### Scenario: Published app appears in the Nextcloud top bar
 
+@e2e tests/e2e/app-nav-entries.spec.ts ('a published app appears in the apps menu with a front-controller-free href'); the id, name and linkToRoute href are pinned by tests/Unit/Service/AppNavigationServiceTest.php::testRegisterNavEntriesRegistersPublishedAppsOnly and ::testRegisteredClosureReturnsExpectedShape (phpunit)
+
 - **WHEN** the Nextcloud request cycle boots after an Application is transitioned to `published`
 - **AND** the signed-in user satisfies the visibility predicate for that Application
 - **THEN** `INavigationManager::getAll()` includes an entry with
@@ -51,17 +53,21 @@ DI container inside the `boot()` method.
 
 #### Scenario: Draft app does not appear in the top bar
 
+@e2e tests/e2e/app-nav-entries.spec.ts ('a draft app is absent from the apps menu'); also tests/Unit/Service/AppNavigationServiceTest.php::testRegisterNavEntriesRegistersPublishedAppsOnly (phpunit)
+
 - **WHEN** an Application has `status: draft`
 - **THEN** no nav entry with `id = "buildiq-app-{slug}"` appears for any user
 
 #### Scenario: Archived app does not appear in the top bar
+
+@e2e tests/e2e/app-nav-entries.spec.ts ('an archived app is absent from the apps menu')
 
 - **WHEN** an Application has `status: archived`
 - **THEN** no nav entry with `id = "buildiq-app-{slug}"` appears for any user
 
 #### Scenario: Nav entry href resolves on a front-controller-required instance
 
-@e2e exclude server-side service rule (listener, audit write, failure handling) with no page of its own
+@e2e exclude the test stack has URL rewriting on, so a browser test cannot reach an instance that needs the front controller; the href is whatever IURLGenerator::linkToRoute produces for the instance, pinned by tests/Unit/Service/AppNavigationServiceTest.php::testNavEntryHrefIsGeneratedViaLinkToRoute (phpunit)
 
 - **WHEN** the target Nextcloud instance has no URL rewriting available (the front controller
   `index.php` cannot be hidden from generated URLs)
@@ -71,6 +77,8 @@ DI container inside the `boot()` method.
   not 404
 
 #### Scenario: Nav entry href omits the front controller on a rewrite-enabled instance
+
+@e2e tests/e2e/app-nav-entries.spec.ts ('a published app appears in the apps menu with a front-controller-free href'); the href is linkToRoute's own, pinned by tests/Unit/Service/AppNavigationServiceTest.php::testNavEntryHrefIsGeneratedViaLinkToRoute (phpunit)
 
 - **WHEN** the target Nextcloud instance has URL rewriting enabled (the front controller is
   hidden from generated URLs)
@@ -98,11 +106,15 @@ are all empty (or absent) SHALL NOT be visible to non-admin users, regardless of
 
 #### Scenario: Owner-role user sees the nav entry
 
+@e2e tests/e2e/app-nav-entries.spec.ts ('an owner sees the entry and a non-member does not'); also tests/Unit/Service/AppNavigationServiceTest.php::testIsVisibleForCurrentUserWithDirectUidMatch (phpunit)
+
 - **WHEN** user `alice` has UID `alice` and the Application has
   `permissions.owners = ["user:alice"]`
 - **THEN** alice's request cycle includes the nav entry for that Application
 
 #### Scenario: Group-eligible viewer sees the nav entry
+
+@e2e tests/e2e/app-nav-entries.spec.ts ('a member of a viewer group sees the entry'); also tests/Unit/Service/AppNavigationServiceTest.php::testIsVisibleForCurrentUserWithGroupMatch (phpunit)
 
 - **WHEN** user `bob` is a member of group `viewers-alpha`
 - **AND** the Application has `permissions.viewers = ["group:viewers-alpha"]`
@@ -110,11 +122,15 @@ are all empty (or absent) SHALL NOT be visible to non-admin users, regardless of
 
 #### Scenario: Non-member cannot see the nav entry
 
+@e2e tests/e2e/app-nav-entries.spec.ts ('an owner sees the entry and a non-member does not'); also tests/Unit/Service/AppNavigationServiceTest.php::testIsVisibleForCurrentUserReturnsFalseForNonMember (phpunit)
+
 - **WHEN** user `eve` has no groups matching any role array
 - **AND** the Application permissions contain no `group:*` wildcard
 - **THEN** eve's request cycle does NOT include the nav entry for that Application
 
 #### Scenario: Nextcloud admin always sees the nav entry
+
+@e2e tests/e2e/app-nav-entries.spec.ts ('an admin sees a published app with empty permissions'); also tests/Unit/Service/AppNavigationServiceTest.php::testIsVisibleForCurrentUserAdminAlwaysSees (phpunit)
 
 - **WHEN** the signed-in user is a Nextcloud admin
 - **AND** the Application is published with empty permissions
@@ -131,11 +147,15 @@ Application. The wildcard SHALL be detected before the group-intersection check 
 
 #### Scenario: `group:*` in owners makes entry universally visible
 
+@e2e tests/e2e/app-nav-entries.spec.ts ('group:* in owners shows the entry to a user without groups'); also tests/Unit/Service/AppNavigationServiceTest.php::testIsVisibleForCurrentUserWithWildcardOwner (phpunit)
+
 - **WHEN** the Application has `permissions.owners = ["group:*"]`
 - **AND** user `charlie` has no other group memberships
 - **THEN** charlie's request cycle includes the nav entry
 
 #### Scenario: `group:*` in viewers makes entry universally visible
+
+@e2e tests/e2e/app-nav-entries.spec.ts ('group:* in viewers shows the entry to a user without groups'); also tests/Unit/Service/AppNavigationServiceTest.php::testIsVisibleForCurrentUserWithWildcardViewer (phpunit)
 
 - **WHEN** the Application has `permissions.viewers = ["group:*"]`
 - **AND** an arbitrary signed-in user with no matching group memberships requests a page
@@ -152,12 +172,16 @@ because the service re-queries the `status == published` filter on every request
 
 #### Scenario: Transitioning an Application to archived removes its nav entry
 
+@e2e tests/e2e/app-nav-entries.spec.ts ('moving an app draft to published to archived adds then removes its entry')
+
 - **WHEN** an Application is transitioned from `published` to `archived`
 - **THEN** on the next Nextcloud request boot cycle, the nav entry for that Application is
   absent from `INavigationManager::getAll()`
 - **AND** no separate listener or writeback step is required
 
 #### Scenario: Transitioning an Application to published adds its nav entry
+
+@e2e tests/e2e/app-nav-entries.spec.ts ('moving an app draft to published to archived adds then removes its entry')
 
 - **WHEN** an Application is transitioned from `draft` to `published`
 - **THEN** on the next Nextcloud request boot cycle, the nav entry for that Application is

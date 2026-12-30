@@ -113,7 +113,7 @@ class FlowBindingWrapperServiceTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->flows = $this->createMock(originalClassName: FlowService::class);
+		$this->flows = $this->createMock(type: FlowService::class);
 		$this->flows->method('save')->willReturnCallback(
 			function (array $data, ?string $uuid = null): Flow {
 				$this->saved[] = $data;
@@ -135,16 +135,16 @@ class FlowBindingWrapperServiceTest extends TestCase {
 			}
 		);
 
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objects->method('saveObject')->willReturnCallback(
 			function (array $object): ObjectEntityInterface {
 				$this->applications[] = $object;
-				return $this->createMock(originalClassName: ObjectEntityInterface::class);
+				return $this->createMock(type: ObjectEntityInterface::class);
 			}
 		);
 
-		$this->versions = $this->createMock(originalClassName: FlowVersionServiceInterface::class);
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->versions = $this->createMock(type: FlowVersionServiceInterface::class);
+		$this->container = $this->createMock(type: ContainerInterface::class);
 		$this->container->method('has')->willReturnCallback(static fn (string $id): bool => $id === FlowVersionServiceInterface::class);
 		$this->container->method('get')->willReturnCallback(fn (): object => $this->versions);
 
@@ -160,7 +160,7 @@ class FlowBindingWrapperServiceTest extends TestCase {
 			flowService: $this->flows,
 			objectService: $this->objects,
 			container: $this->container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 	}//end service()
@@ -436,9 +436,9 @@ class FlowBindingWrapperServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedSaveBindsNothing(): void {
-		$flows = $this->createMock(originalClassName: FlowService::class);
+		$flows = $this->createMock(type: FlowService::class);
 		$flows->method('save')->willThrowException(new RuntimeException('trigger invalid'));
-		$service = new FlowBindingWrapperService($flows, $this->objects, $this->container, $this->createMock(originalClassName: LoggerInterface::class));
+		$service = new FlowBindingWrapperService($flows, $this->objects, $this->container, $this->createMock(type: LoggerInterface::class));
 
 		$result = $service->sync(self::APP, self::app([['schema' => 'vergunning', 'event' => 'object.updated']]), 'r');
 

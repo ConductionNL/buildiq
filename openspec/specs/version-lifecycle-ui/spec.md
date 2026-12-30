@@ -85,6 +85,8 @@ that version via `buildVersionedRoute(<designerRouteName>, { slug }, versionSlug
 - **WHEN** the version list renders
 - **THEN** no per-row Edit affordance is shown
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.lifecycle.spec.js > 'shows no Edit affordance to a viewer', 'shows an Edit link on every row to an editor' (vitest)
+
 ### Requirement: Production and active versions are visually marked
 
 `VersionHistory` SHALL clearly mark the production version (the row whose uuid equals
@@ -151,11 +153,15 @@ the production role. After a successful release exactly one version is productio
 - **AND** `V_old` no longer holds the production role
 - **AND** the version list re-renders with `V_new` marked as production
 
+@e2e exclude partly covered by tests/vitest/views/VersionHistory.lifecycle.spec.js > 'posts the release for the draft, emits released and reloads the list' (vitest); which row holds the production role on the server after the release is not tested here
+
 #### Scenario: Release is owner-only in the UI
 
 
 - **WHEN** the surface renders for a caller whose role is editor (not owner)
 - **THEN** the Release action is not shown
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.lifecycle.spec.js > 'hides Release from an editor who is not an owner', 'shows Release to an owner on the draft only, not on the published production row' (vitest)
 
 #### Scenario: Release failure surfaces an error and does not silently double-produce
 
@@ -163,6 +169,8 @@ the production role. After a successful release exactly one version is productio
 - **WHEN** an owner activates Release
 - **THEN** the surface shows an error message
 - **AND** the production marker is unchanged in the list (still the prior production)
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.lifecycle.spec.js > 'shows the error and keeps the prior production row when the release fails' (vitest)
 
 ### Requirement: "Open app" split button switches versions
 
@@ -200,6 +208,8 @@ NOT list archived versions (a provisional default; see design.md Open Questions)
 - **GIVEN** an Application with a version whose status is `archived`
 - **WHEN** the chevron opens with no "show archived" toggle engaged
 - **THEN** the archived version is not listed
+
+@e2e exclude partly covered by tests/vitest/views/VersionHistory.lifecycle.spec.js > 'leaves an archived version out of the list' (vitest); the chevron switcher that lists versions in the Open app split button is not tested here
 
 ### Requirement: Release and new-draft UI strings are translated EN + NL
 

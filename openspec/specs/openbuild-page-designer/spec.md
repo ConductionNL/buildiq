@@ -90,7 +90,6 @@ following invariants before allowing a save:
 
 #### Scenario: Page-type pick mounts the matching sub-editor
 
-
 - **WHEN** the user clicks "Add page" and selects `type: form`
 - **THEN** the centre pane mounts `FormPageEditor.vue`
 - **AND** the new page is appended to `pages[]` with `type: 'form'`
@@ -342,6 +341,8 @@ manifest writes (ADR-022).
 **ID:** REQ-OBPD-009
 
 #### Scenario: Save persists via OR REST
+
+@e2e exclude covered in part by tests/views/PageDesignerHost.spec.js > 'save() persists onto the ApplicationVersion when one is resolved' (vitest); the code PATCHes the manifest onto the ApplicationVersion, not a PUT of the full Application as written here, and the dirty indicator is not asserted
 
 - **WHEN** the user clicks Save with a valid manifest
 - **THEN** the editor sends a PUT to OR's

@@ -64,10 +64,7 @@ final class PageLayoutLeafProviderTest extends TestCase {
 		// onlyMethods: the double may not invent a method the real contract lacks.
 		$saved = &$this->saved;
 
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
