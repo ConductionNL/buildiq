@@ -34,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(ExpressionEvaluator::class)]
 #[UsesClass(FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 #[UsesClass(FeelParser::class)]
 final class ExpressionEvaluatorLogicalCoverageTest extends TestCase {
 

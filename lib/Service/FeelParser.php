@@ -61,29 +61,6 @@ use InvalidArgumentException;
 class FeelParser {
 
 	/**
-	 * Maximum source length in characters (DoS hardening, harden-xss-dos-csrf).
-	 *
-	 * A FEEL expression is authored rule metadata, so 4 KiB is generous for any
-	 * legitimate condition while rejecting a multi-megabyte string that would
-	 * build an unbounded token array.
-	 */
-	private const MAX_SOURCE_LENGTH = 4096;
-
-	/**
-	 * Maximum token count. Also bounds the AST node count (nodes <= tokens), so
-	 * a flat but enormous chain (`a or a or a …`) cannot build a deep tree that
-	 * would overflow the evaluator's recursion.
-	 */
-	private const MAX_TOKENS = 512;
-
-	/**
-	 * Maximum recursion depth across the re-entrant parse methods. Bounds the
-	 * PHP call stack against pathological nesting (`((((…))))`, `not not …`,
-	 * `- - …`) which would otherwise recurse without limit.
-	 */
-	private const MAX_DEPTH = 128;
-
-	/**
 	 * Operators that build a comparison node.
 	 */
 	private const COMPARISON_OPERATORS = ['==', '!=', '<', '>', '<=', '>='];
@@ -94,25 +71,11 @@ class FeelParser {
 	private const KEYWORD_LITERALS = ['true' => true, 'false' => false, 'null' => null];
 
 	/**
-	 * The tokens produced by the lexer for the expression under parse.
+	 * The tokens of the expression under parse.
 	 *
-	 * @var array<int,array{kind:string,value:mixed,pos:int}>
+	 * @var FeelTokenStream
 	 */
-	private array $tokens = [];
-
-	/**
-	 * Cursor into $tokens.
-	 *
-	 * @var integer
-	 */
-	private int $cursor = 0;
-
-	/**
-	 * Current recursion depth across the re-entrant parse methods.
-	 *
-	 * @var integer
-	 */
-	private int $depth = 0;
+	private FeelTokenStream $stream;
 
 	/**
 	 * Parse a FEEL-subset expression into an AST.
@@ -127,130 +90,13 @@ class FeelParser {
 	 * @throws InvalidArgumentException On any syntax error, with the offending position.
 	 */
 	public function parse(string $expression): array {
-		$this->assertSourceLength(expression: $expression);
-
-		$this->tokens = $this->tokenize(src: $expression);
-		$this->cursor = 0;
-		$this->depth = 0;
-
-		$this->assertTokenCount();
+		$this->stream = new FeelTokenStream(expression: $expression);
 
 		$node = $this->parseOr();
-		$this->assertFullyConsumed();
+		$this->stream->assertFullyConsumed();
 
 		return $node;
 	}//end parse()
-
-	/**
-	 * DoS guard: reject an over-length source before tokenising it.
-	 *
-	 * @param string $expression The FEEL expression source.
-	 *
-	 * @return void
-	 *
-	 * @throws InvalidArgumentException When the source is too long.
-	 */
-	private function assertSourceLength(string $expression): void {
-		if (strlen($expression) > self::MAX_SOURCE_LENGTH) {
-			throw new InvalidArgumentException(
-				'Syntax error: expression exceeds the maximum length of ' . self::MAX_SOURCE_LENGTH . ' characters.'
-			);
-		}
-
-	}//end assertSourceLength()
-
-	/**
-	 * Reject an empty token stream and, as a DoS guard, one with too many
-	 * tokens (the `eof` token is always present, so allow MAX_TOKENS + 1).
-	 * This transitively bounds the AST node count.
-	 *
-	 * @return void
-	 *
-	 * @throws InvalidArgumentException On an empty or over-long token stream.
-	 */
-	private function assertTokenCount(): void {
-		if ($this->tokens === []) {
-			throw new InvalidArgumentException('Syntax error: empty expression.');
-		}
-
-		if (count($this->tokens) > (self::MAX_TOKENS + 1)) {
-			throw new InvalidArgumentException(
-				'Syntax error: expression has too many tokens (max ' . self::MAX_TOKENS . ').'
-			);
-		}
-
-	}//end assertTokenCount()
-
-	/**
-	 * Reject trailing tokens after a complete expression.
-	 *
-	 * @return void
-	 *
-	 * @throws InvalidArgumentException When a token other than `eof` remains.
-	 */
-	private function assertFullyConsumed(): void {
-		if ($this->peek()['kind'] !== 'eof') {
-			$tok = $this->peek();
-			throw new InvalidArgumentException(
-				'Syntax error at position ' . $tok['pos'] . ': unexpected token "' . (string)$tok['value'] . '".'
-			);
-		}
-
-	}//end assertFullyConsumed()
-
-	/**
-	 * Lexer — convert the source string into a token stream.
-	 *
-	 * @param string $src The expression source.
-	 *
-	 * @return array<int,array{kind:string,value:mixed,pos:int}>
-	 *
-	 * @throws InvalidArgumentException On an unknown character or operator.
-	 */
-	private function tokenize(string $src): array {
-		return (new FeelLexer(src: $src))->tokenize();
-
-	}//end tokenize()
-
-	/**
-	 * Peek at the current token without consuming it.
-	 *
-	 * @return array{kind:string,value:mixed,pos:int}
-	 */
-	private function peek(): array {
-		return $this->tokens[$this->cursor];
-	}//end peek()
-
-	/**
-	 * Consume and return the current token.
-	 *
-	 * @return array{kind:string,value:mixed,pos:int}
-	 */
-	private function next(): array {
-		$tok = $this->tokens[$this->cursor];
-		++$this->cursor;
-		return $tok;
-	}//end next()
-
-	/**
-	 * Enter a recursive parse step, enforcing the maximum nesting depth.
-	 *
-	 * Call once at the top of each re-entrant parse method and pair with a
-	 * `--$this->depth` in a `finally` so the counter tracks live stack depth.
-	 *
-	 * @return void
-	 *
-	 * @throws InvalidArgumentException When the nesting depth cap is exceeded.
-	 */
-	private function enterDepth(): void {
-		++$this->depth;
-		if ($this->depth > self::MAX_DEPTH) {
-			throw new InvalidArgumentException(
-				'Syntax error: expression nesting exceeds the maximum depth of ' . self::MAX_DEPTH . '.'
-			);
-		}
-
-	}//end enterDepth()
 
 	/**
 	 * Parse an `or`-precedence expression (lowest binding).
@@ -258,18 +104,18 @@ class FeelParser {
 	 * @return array<string,mixed>
 	 */
 	private function parseOr(): array {
-		$this->enterDepth();
+		$this->stream->enter();
 		try {
 			$left = $this->parseAnd();
-			while ($this->peek()['kind'] === 'keyword' && $this->peek()['value'] === 'or') {
-				$this->next();
+			while ($this->stream->peek()['kind'] === 'keyword' && $this->stream->peek()['value'] === 'or') {
+				$this->stream->next();
 				$right = $this->parseAnd();
 				$left = ['type' => 'logical', 'op' => 'or', 'left' => $left, 'right' => $right];
 			}
 
 			return $left;
 		} finally {
-			--$this->depth;
+			$this->stream->leave();
 		}
 
 	}//end parseOr()
@@ -281,8 +127,8 @@ class FeelParser {
 	 */
 	private function parseAnd(): array {
 		$left = $this->parseNot();
-		while ($this->peek()['kind'] === 'keyword' && $this->peek()['value'] === 'and') {
-			$this->next();
+		while ($this->stream->peek()['kind'] === 'keyword' && $this->stream->peek()['value'] === 'and') {
+			$this->stream->next();
 			$right = $this->parseNot();
 			$left = ['type' => 'logical', 'op' => 'and', 'left' => $left, 'right' => $right];
 		}
@@ -296,16 +142,16 @@ class FeelParser {
 	 * @return array<string,mixed>
 	 */
 	private function parseNot(): array {
-		$this->enterDepth();
+		$this->stream->enter();
 		try {
-			if ($this->peek()['kind'] === 'keyword' && $this->peek()['value'] === 'not') {
-				$this->next();
+			if ($this->stream->peek()['kind'] === 'keyword' && $this->stream->peek()['value'] === 'not') {
+				$this->stream->next();
 				return ['type' => 'not', 'operand' => $this->parseNot()];
 			}
 
 			return $this->parseComparison();
 		} finally {
-			--$this->depth;
+			$this->stream->leave();
 		}
 
 	}//end parseNot()
@@ -318,7 +164,7 @@ class FeelParser {
 	private function parseComparison(): array {
 		$left = $this->parseAddition();
 
-		$tok = $this->peek();
+		$tok = $this->stream->peek();
 
 		if ($this->isKeyword(token: $tok, value: 'is') === true) {
 			return $this->parseNullCheck(operand: $left);
@@ -345,7 +191,7 @@ class FeelParser {
 	 * @return array<string,mixed>
 	 */
 	private function parseComparisonRight(array $left): array {
-		$op = $this->next()['value'];
+		$op = $this->stream->next()['value'];
 		$right = $this->parseAddition();
 		return ['type' => 'binary', 'op' => $op, 'left' => $left, 'right' => $right];
 
@@ -361,14 +207,14 @@ class FeelParser {
 	 * @throws InvalidArgumentException When `null` does not follow.
 	 */
 	private function parseNullCheck(array $operand): array {
-		$this->next();
+		$this->stream->next();
 		$negated = false;
-		if ($this->isKeyword(token: $this->peek(), value: 'not') === true) {
-			$this->next();
+		if ($this->isKeyword(token: $this->stream->peek(), value: 'not') === true) {
+			$this->stream->next();
 			$negated = true;
 		}
 
-		$nullTok = $this->next();
+		$nullTok = $this->stream->next();
 		if ($this->isKeyword(token: $nullTok, value: 'null') === false) {
 			throw new InvalidArgumentException(
 				'Syntax error at position ' . $nullTok['pos'] . ': expected "null" after "is".'
@@ -389,10 +235,10 @@ class FeelParser {
 	 * @throws InvalidArgumentException When a parenthesis is missing.
 	 */
 	private function parseListMembership(array $operand): array {
-		$this->next();
-		$this->expectPunct(value: '(');
+		$this->stream->next();
+		$this->stream->expectPunct(value: '(');
 		$list = $this->parseListItems();
-		$this->expectPunct(value: ')');
+		$this->stream->expectPunct(value: ')');
 		return ['type' => 'in', 'operand' => $operand, 'list' => $list];
 
 	}//end parseListMembership()
@@ -403,13 +249,13 @@ class FeelParser {
 	 * @return array<int,array<string,mixed>>
 	 */
 	private function parseListItems(): array {
-		if ($this->peek()['value'] === ')') {
+		if ($this->stream->peek()['value'] === ')') {
 			return [];
 		}
 
 		$list = [$this->parseAddition()];
-		while ($this->peek()['kind'] === 'punct' && $this->peek()['value'] === ',') {
-			$this->next();
+		while ($this->stream->peek()['kind'] === 'punct' && $this->stream->peek()['value'] === ',') {
+			$this->stream->next();
 			$list[] = $this->parseAddition();
 		}
 
@@ -437,8 +283,8 @@ class FeelParser {
 	 */
 	private function parseAddition(): array {
 		$left = $this->parseMultiplication();
-		while ($this->peek()['kind'] === 'op' && in_array($this->peek()['value'], ['+', '-'], true) === true) {
-			$op = $this->next()['value'];
+		while ($this->stream->peek()['kind'] === 'op' && in_array($this->stream->peek()['value'], ['+', '-'], true) === true) {
+			$op = $this->stream->next()['value'];
 			$right = $this->parseMultiplication();
 			$left = ['type' => 'binary', 'op' => $op, 'left' => $left, 'right' => $right];
 		}
@@ -453,8 +299,8 @@ class FeelParser {
 	 */
 	private function parseMultiplication(): array {
 		$left = $this->parseRange();
-		while ($this->peek()['kind'] === 'op' && in_array($this->peek()['value'], ['*', '/'], true) === true) {
-			$op = $this->next()['value'];
+		while ($this->stream->peek()['kind'] === 'op' && in_array($this->stream->peek()['value'], ['*', '/'], true) === true) {
+			$op = $this->stream->next()['value'];
 			$right = $this->parseRange();
 			$left = ['type' => 'binary', 'op' => $op, 'left' => $left, 'right' => $right];
 		}
@@ -469,8 +315,8 @@ class FeelParser {
 	 */
 	private function parseRange(): array {
 		$left = $this->parsePrimary();
-		if ($this->peek()['kind'] === 'range') {
-			$this->next();
+		if ($this->stream->peek()['kind'] === 'range') {
+			$this->stream->next();
 			$high = $this->parsePrimary();
 			return ['type' => 'range', 'low' => $left, 'high' => $high];
 		}
@@ -486,11 +332,11 @@ class FeelParser {
 	 * @throws InvalidArgumentException On an unexpected token.
 	 */
 	private function parsePrimary(): array {
-		$this->enterDepth();
+		$this->stream->enter();
 		try {
 			return $this->parsePrimaryInner();
 		} finally {
-			--$this->depth;
+			$this->stream->leave();
 		}
 
 	}//end parsePrimary()
@@ -503,7 +349,7 @@ class FeelParser {
 	 * @throws InvalidArgumentException On an unexpected token.
 	 */
 	private function parsePrimaryInner(): array {
-		$tok = $this->next();
+		$tok = $this->stream->next();
 
 		$node = $this->primaryNode(token: $tok);
 		if ($node === null) {
@@ -569,7 +415,7 @@ class FeelParser {
 		}
 
 		$node = $this->parseOr();
-		$this->expectPunct(value: ')');
+		$this->stream->expectPunct(value: ')');
 		return $node;
 
 	}//end groupPrimary()
@@ -590,23 +436,4 @@ class FeelParser {
 		return ['type' => 'binary', 'op' => '-', 'left' => ['type' => 'literal', 'value' => 0], 'right' => $operand];
 
 	}//end unaryMinusPrimary()
-
-	/**
-	 * Consume an expected punctuation token or fail.
-	 *
-	 * @param string $value The expected punctuation char.
-	 *
-	 * @return void
-	 *
-	 * @throws InvalidArgumentException When the next token does not match.
-	 */
-	private function expectPunct(string $value): void {
-		$tok = $this->next();
-		if ($tok['kind'] !== 'punct' || $tok['value'] !== $value) {
-			throw new InvalidArgumentException(
-				'Syntax error at position ' . $tok['pos'] . ': expected "' . $value . '".'
-			);
-		}
-
-	}//end expectPunct()
 }//end class
