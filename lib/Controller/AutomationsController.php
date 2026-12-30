@@ -79,6 +79,7 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
+use OCA\Buildiq\Kernel\Values\DryRunSubject;
 use OCA\Buildiq\Service\Automation\ManualAutomationRun;
 use OCA\Buildiq\Service\AutomationRunHistory;
 use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
@@ -349,8 +350,7 @@ class AutomationsController extends Controller {
 			// so the one line that tells you WHICH automation blew up was reading an
 			// undefined variable. Pre-existing; caught by Psalm.
 			action: fn (array $automation): JSONResponse => $this->dryRunner->evaluate(
-				automation: $automation,
-				uuid: $uuid,
+				subject: new DryRunSubject(uuid: $uuid, automation: $automation),
 				payload: ($this->request->getParams()['payload'] ?? [])
 			)
 		);

@@ -26,6 +26,7 @@ namespace OCA\Buildiq\Service\Automation;
 
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ConditionActionExecutorInterface;
+use OCA\Buildiq\Kernel\Values\DryRunSubject;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use Psr\Log\LoggerInterface;
@@ -58,47 +59,70 @@ final class AutomationDryRun {
 	/**
 	 * Evaluate the automation against a payload.
 	 *
-	 * @param array<string,mixed> $automation The automation.
-	 * @param string              $uuid       Its uuid, for the log line.
-	 * @param mixed               $payload    The payload to evaluate, an object.
+	 * @param DryRunSubject $subject The automation and the uuid it was loaded by.
+	 * @param mixed         $payload The payload to evaluate, an object.
 	 *
 	 * @return JSONResponse The outcome, or a 422 envelope.
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 */
-	public function evaluate(array $automation, string $uuid, mixed $payload): JSONResponse {
+	public function evaluate(DryRunSubject $subject, mixed $payload): JSONResponse {
 		if (is_array($payload) === false) {
 			return $this->refusal(code: 'invalid_payload', detail: 'payload must be an object');
 		}
 
-		$rule      = $this->compiler->compileDryRunRule(automation: $automation);
+		$rule      = $this->compiler->compileDryRunRule(automation: $subject->automation);
 		$startedAt = microtime(true);
 
 		try {
 			$outcome = $this->executor->preview([$rule], $payload);
 		} catch (Throwable $e) {
-			$this->logger->error('Buildiq: automation dry-run failed for ' . $uuid . ': ' . $e->getMessage());
+			$this->logger->error('Buildiq: automation dry-run failed for ' . $subject->uuid . ': ' . $e->getMessage());
 			return $this->refusal(code: 'dry_run_failed', detail: 'Dry-run evaluation failed');
 		}
 
 		$durationMs = (int)round((microtime(true) - $startedAt) * 1000.0);
+		$data                  = self::outcomeFields(outcome: $outcome);
+		$data['durationMs']    = $durationMs;
+		$data['approvalState'] = $this->approvalState(automation: $subject->automation);
+
+		return new JSONResponse(data: $data, statusCode: Http::STATUS_OK);
+	}//end evaluate()
+
+	/**
+	 * The answer's fields that come from the executor's preview outcome.
+	 *
+	 * @param array<string,mixed> $outcome The executor's preview outcome.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	private static function outcomeFields(array $outcome): array {
+		return [
+			'conditionMatched' => (count($outcome['triggeredRules']) > 0),
+			'actions'          => ($outcome['triggeredRules'][0]['actions_executed'] ?? []),
+			'errors'           => $outcome['errors'],
+		];
+	}//end outcomeFields()
+
+	/**
+	 * The automation's approval state, read from its provenance.
+	 *
+	 * @param array<string,mixed> $automation The automation.
+	 *
+	 * @return string One of `none|pending|approved|rejected`.
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	private function approvalState(array $automation): string {
 		$provenance = [];
 		if (is_array($automation['provenance'] ?? null) === true) {
 			$provenance = $automation['provenance'];
 		}
 
-
-		return new JSONResponse(
-			data: [
-				'conditionMatched' => (count($outcome['triggeredRules']) > 0),
-				'actions'          => ($outcome['triggeredRules'][0]['actions_executed'] ?? []),
-				'errors'           => $outcome['errors'],
-				'durationMs'       => $durationMs,
-				'approvalState'    => $this->compiler->approvalState(automation: $automation, provenance: $provenance),
-			],
-			statusCode: Http::STATUS_OK
-		);
-	}//end evaluate()
+		return $this->compiler->approvalState(automation: $automation, provenance: $provenance);
+	}//end approvalState()
 
 	/**
 	 * A 422 envelope.
