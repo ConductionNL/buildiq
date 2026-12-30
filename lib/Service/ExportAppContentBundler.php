@@ -59,12 +59,14 @@ class ExportAppContentBundler implements ExportAppContentBundlerInterface {
 	 * @param ExportAppSchemaReader $schemaReader Reads the version's schemas and records.
 	 * @param LoggerInterface $logger Logger.
 	 * @param ExportAppTranslationWriter $translationWriter Writes the app's own l10n files.
+	 * @param ExportAppReadme $readme Writes the archive's README text.
 	 */
 	public function __construct(
 		private readonly ExportAppSourceResolver $sourceResolver,
 		private readonly ExportAppSchemaReader $schemaReader,
 		private readonly LoggerInterface $logger,
 		private readonly ExportAppTranslationWriter $translationWriter = new ExportAppTranslationWriter(),
+		private readonly ExportAppReadme $readme = new ExportAppReadme(),
 	) {
 	}//end __construct()
 
@@ -440,94 +442,11 @@ class ExportAppContentBundler implements ExportAppContentBundlerInterface {
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-a-maker-imports-an-exported-archive-as-a-new-app-req-bqic-001
 	 */
 	private function writeReadme(AppContentBundleRun $run, array $summary): void {
-		$lines = array_merge(
-			$this->readmeIntro(run: $run),
-			$this->readmeContents(summary: $summary),
-			$this->readmeUsage()
+		$this->writeFile(
+			path: $run->rootDir . '/README.md',
+			contents: $this->readme->text(application: $run->application, summary: ['semver' => $run->semver] + $summary)
 		);
-
-		$this->writeFile(path: $run->rootDir . '/README.md', contents: implode("\n", $lines));
 	}//end writeReadme()
-
-	/**
-	 * The README's title, description and source version.
-	 *
-	 * @param AppContentBundleRun $run The bundle in progress.
-	 *
-	 * @return array<int,string>
-	 */
-	private function readmeIntro(AppContentBundleRun $run): array {
-		$name = (string)($run->application['name'] ?? ($run->application['slug'] ?? 'Buildiq app'));
-		$description = trim((string)($run->application['description'] ?? ''));
-
-		$lines = ['# ' . $name, ''];
-		if ($description !== '') {
-			$lines[] = $description;
-			$lines[] = '';
-		}
-
-		$lines[] = 'Exported from Buildiq, version ' . $run->semver . '.';
-		$lines[] = '';
-		return $lines;
-	}//end readmeIntro()
-
-	/**
-	 * The README section listing what the archive holds.
-	 *
-	 * @param array{pages: int, menu: int, schemas: int, records: int} $summary What was written.
-	 *
-	 * @return array<int,string>
-	 */
-	private function readmeContents(array $summary): array {
-		return [
-			'## What is in this archive',
-			'',
-			'- `manifest.json`: the app\'s ' . $summary['pages'] . ' pages and ' . $summary['menu'] . ' menu items.',
-			'- `schemas/`: ' . $summary['schemas'] . ' schemas, one file each.',
-			$this->readmeRecordLine(records: $summary['records']),
-			'- `openbuild-app.json`: the app\'s Buildiq descriptor.',
-			'- Everything else is a standalone Nextcloud app. `src/manifest.json` and'
-				. ' `lib/Settings/*_register.json` hold the same pages, schemas and records.',
-			'',
-		];
-	}//end readmeContents()
-
-	/**
-	 * The README line about the archive's records.
-	 *
-	 * @param int $records How many records were written.
-	 *
-	 * @return string
-	 */
-	private function readmeRecordLine(int $records): string {
-		if ($records === 0) {
-			return '- No records. Export again with seed data switched on to include them.';
-		}
-
-		return '- `data/`: ' . $records . ' records, one JSON line per record.';
-	}//end readmeRecordLine()
-
-	/**
-	 * The README section on how to use the archive.
-	 *
-	 * The import line uses the Applications page's button label and names the occ command, so it matches what exists.
-	 *
-	 * @return array<int,string>
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-a-maker-imports-an-exported-archive-as-a-new-app-req-bqic-001
-	 */
-	private function readmeUsage(): array {
-		return [
-			'## Use it',
-			'',
-			'- As its own app: run `composer install`, `npm ci` and `npm run build`, then enable it.'
-				. ' It needs OpenRegister.',
-			'- In another buildiq: on the Applications page choose "Import app" and pick this archive, or run'
-				. ' `occ buildiq:app:import <archive> --owner=<uid>`. Add `--records` (or tick "Import records") to bring'
-				. ' the records along.',
-			'',
-		];
-	}//end readmeUsage()
 
 	/**
 	 * Read a JSON object file, empty array when absent or invalid.

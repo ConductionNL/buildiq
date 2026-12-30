@@ -19,6 +19,8 @@ continues to cover it.
 
 #### Scenario: Partial text appears before the call completes
 
+@e2e tests/e2e/chat-companion-streaming.spec.ts ('partial response text appears before the call completes': samples the assistant bubble while the stream runs and asserts a non-empty, shorter prefix of the final text and that every sample grows; it skips when no chat backend answers or the response is not an event stream)
+
 - **WHEN** a message is submitted that produces a multi-paragraph answer
 - **THEN** the assistant bubble contains a non-empty, strictly shorter
   prefix of the final text at some point before the provider call
@@ -40,6 +42,8 @@ an interval short enough that a healthy slow response is never mistaken
 for a stalled one.
 
 #### Scenario: A long call surfaces at least one heartbeat
+
+@e2e tests/e2e/chat-companion-streaming.spec.ts ('long-running call surfaces at least one heartbeat to the frontend': finds a heartbeat frame in the event stream before its final frame and checks the Thinking indicator then clears; it skips when no chat backend answers or the response is not an event stream)
 
 - **WHEN** a prompt is submitted whose response takes longer than the
   heartbeat interval

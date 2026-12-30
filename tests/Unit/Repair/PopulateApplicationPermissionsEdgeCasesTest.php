@@ -81,10 +81,10 @@ final class PopulateApplicationPermissionsEdgeCasesTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objectService->method('runAsSystem')->willReturnCallback(fn (callable $operation): mixed => $operation());
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->output = $this->createMock(originalClassName: IOutput::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
+		$this->output = $this->createMock(type: IOutput::class);
 		$this->step = new PopulateApplicationPermissions(logger: $this->logger, objectService: $this->objectService);
 	}//end setUp()
 
@@ -123,7 +123,7 @@ final class PopulateApplicationPermissionsEdgeCasesTest extends TestCase {
 	 * @return void
 	 */
 	public function testApplicationsWithoutOwnersGetTheAdminGroup(): void {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('jsonSerialize')->willReturn(['@self' => ['id' => 'self-id'], 'slug' => 'from-entity']);
 		$this->applications(
 			applications: [
@@ -139,7 +139,7 @@ final class PopulateApplicationPermissionsEdgeCasesTest extends TestCase {
 			function (array $object, ...$rest) use (&$saved): ObjectEntityInterface {
 				$rest = array_slice(LegacyObjectArgs::positional(method: 'saveObject', args: [$object, ...$rest]), 1);
 				$saved[] = $object;
-				return $this->createMock(originalClassName: ObjectEntityInterface::class);
+				return $this->createMock(type: ObjectEntityInterface::class);
 			}
 		);
 		$this->logger->expects($this->once())->method('info')
@@ -176,7 +176,7 @@ final class PopulateApplicationPermissionsEdgeCasesTest extends TestCase {
 				'uuid' => null,
 				'_rbac' => false,
 				'_multitenancy' => false,
-			]))->willReturn($this->createMock(originalClassName: ObjectEntityInterface::class));
+			]))->willReturn($this->createMock(type: ObjectEntityInterface::class));
 
 		$this->step->run(output: $this->output);
 	}//end testTheSaveBypassesRbacAndMultitenancy()
@@ -194,7 +194,7 @@ final class PopulateApplicationPermissionsEdgeCasesTest extends TestCase {
 					throw new RuntimeException('validation failed');
 				}
 
-				return $this->createMock(originalClassName: ObjectEntityInterface::class);
+				return $this->createMock(type: ObjectEntityInterface::class);
 			}
 		);
 		$warnings = [];

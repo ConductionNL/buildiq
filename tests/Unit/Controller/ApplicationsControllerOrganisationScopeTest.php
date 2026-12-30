@@ -127,9 +127,29 @@ class ApplicationsControllerOrganisationScopeTest extends TestCase {
 
 		$response = $this->controller(guard: $guard)->webManifest(slug: 'toezicht');
 
-		self::assertSame(404, $response->getStatus());
+		self::assertSame(expected: 404, actual: $response->getStatus());
 		self::assertSame(['error' => 'not_found'], $response->getData());
 	}//end testAnotherOrganisationsScopedAppIsNotFoundEvenForItsOwner()
+
+	/**
+	 * The manifest of another organisation's app answers the unknown-slug 404.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#an-app-outside-the-callers-organisation-is-not-found
+	 */
+	public function testTheManifestOfAnotherOrganisationsAppIsNotFound(): void {
+		$guard = $this->createMock(AppOrganisationGuard::class);
+		$guard->method('canSee')->willReturn(false);
+		$this->resolvable(app: $this->app(scope: 'holder'));
+
+		$response = $this->controller(guard: $guard)->getManifest(slug: 'toezicht');
+
+		self::assertSame(expected: 404, actual: $response->getStatus());
+		self::assertSame(expected: 'not_found', actual: $response->getData()['error']);
+		self::assertArrayNotHasKey(key: 'pages', array: $response->getData());
+		self::assertArrayNotHasKey(key: 'name', array: $response->getData());
+	}//end testTheManifestOfAnotherOrganisationsAppIsNotFound()
 
 	/**
 	 * A member of the holder organisation opens the scoped app.

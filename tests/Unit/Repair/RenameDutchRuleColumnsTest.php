@@ -37,7 +37,6 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 
-#[CoversClass(\OCA\Buildiq\Repair\RenameDutchRuleColumns::class)]
 class RenameDutchRuleColumnsTest extends TestCase {
 	/**
 	 * The step under test, wired with doubles.

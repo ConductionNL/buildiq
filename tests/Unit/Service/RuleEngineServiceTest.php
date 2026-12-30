@@ -33,6 +33,9 @@ use OCA\Buildiq\Service\DecisionTableShape;
 use OCA\Buildiq\Service\ExpressionEvaluator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\Buildiq\Service\RuleEngineService;
+use OCA\Buildiq\Service\RuleExecutionLogWriter;
+use OCA\Buildiq\Kernel\Values\EvaluationMode;
+use OCA\Buildiq\Kernel\Values\PiiMasking;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\RuleEvaluators;
 use OCA\Buildiq\Service\RuleObjectReader;
@@ -148,7 +151,7 @@ final class RuleEngineServiceTest extends TestCase {
 		$this->actionDispatcher = $this->createMock(RuleActionDispatcher::class);
 		$this->tables = $this->storedTables(evaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()));
 		$this->service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
@@ -346,7 +349,7 @@ final class RuleEngineServiceTest extends TestCase {
 		$outcome = $this->service->evaluate(
 			ruleSetSlug: 'loan-eligibility',
 			payload: ['applicant' => ['age' => 30, 'monthlyIncome' => 3000, 'creditScore' => 700]],
-			options: new RuleEvaluationOptions(preview: true)
+			options: new RuleEvaluationOptions(mode: EvaluationMode::Preview)
 		);
 
 		$this->assertSame('approve', $outcome['result']['decision']);
@@ -371,7 +374,7 @@ final class RuleEngineServiceTest extends TestCase {
 		$this->actionDispatcher->expects($this->never())->method('__invoke');
 		$this->objectService->expects($this->never())->method('saveObject');
 
-		$outcome = $this->service->evaluate(ruleSetSlug: 'escalate', payload: [], options: new RuleEvaluationOptions(preview: true));
+		$outcome = $this->service->evaluate(ruleSetSlug: 'escalate', payload: [], options: new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertContains('always-notify', $outcome['triggeredRules'], 'sanity: rule fired');
 
@@ -596,7 +599,7 @@ final class RuleEngineServiceTest extends TestCase {
 		);
 		$evaluator = new ExpressionEvaluator();
 		$service = new RuleEngineService(
-			objectService: $objectService,
+			logWriter: new RuleExecutionLogWriter($objectService, $session, $logger),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
@@ -609,7 +612,7 @@ final class RuleEngineServiceTest extends TestCase {
 			tables: $this->storedTables(evaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator())),
 		);
 
-		$answer = $service->evaluate($case['slug'], $case['payload'], new RuleEvaluationOptions(dryRun: true, maskPii: $case['maskPii']));
+		$answer = $service->evaluate($case['slug'], $case['payload'], new RuleEvaluationOptions(mode: EvaluationMode::DryRun, pii: ($case['maskPii'] ? PiiMasking::Masked : PiiMasking::Raw)));
 		$answer['executionTime'] = '<duration>';
 
 		return ['case' => $case, 'saved' => $saved, 'logged' => $logged, 'answer' => $answer];
@@ -680,7 +683,7 @@ final class RuleEngineServiceTest extends TestCase {
 
 		$this->actionDispatcher->expects($this->never())->method('__invoke');
 
-		$this->service->evaluate('escalate', [], new RuleEvaluationOptions(dryRun: true));
+		$this->service->evaluate('escalate', [], new RuleEvaluationOptions(mode: EvaluationMode::DryRun));
 
 	}//end testDryRunDoesNotInvokeDispatcher()
 
@@ -708,8 +711,8 @@ final class RuleEngineServiceTest extends TestCase {
 		);
 		$this->actionDispatcher->expects($this->once())->method('__invoke');
 
-		$dry = $this->service->evaluate('escalate', [], new RuleEvaluationOptions(dryRun: true));
-		$this->service->evaluate('escalate', [], new RuleEvaluationOptions(dryRun: false));
+		$dry = $this->service->evaluate('escalate', [], new RuleEvaluationOptions(mode: EvaluationMode::DryRun));
+		$this->service->evaluate('escalate', [], new RuleEvaluationOptions(mode: EvaluationMode::Live));
 
 		$this->assertSame([], $dry['errors']);
 		$this->assertNotSame([], $dry['triggeredRules'], 'the dry run still evaluates the rule');
@@ -730,7 +733,7 @@ final class RuleEngineServiceTest extends TestCase {
 	public function testCallRuleSetSelfReferenceIsRefused(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
 		$service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $conditionExecutor,
@@ -781,7 +784,7 @@ final class RuleEngineServiceTest extends TestCase {
 	public function testThrowingEvaluatorAnswersWithItsMessage(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
 		$service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $conditionExecutor,
@@ -799,11 +802,11 @@ final class RuleEngineServiceTest extends TestCase {
 			}
 		);
 		$conditionExecutor->expects($this->once())
-			->method('execute')
-			->with($this->anything(), [], true, $this->isInstanceOf(\Closure::class))
+			->method('preview')
+			->with($this->anything(), [])
 			->willThrowException(new RuntimeException('executor failed'));
 
-		$outcome = $service->evaluate(ruleSetSlug: 'escalate', payload: [], options: new RuleEvaluationOptions(preview: true));
+		$outcome = $service->evaluate(ruleSetSlug: 'escalate', payload: [], options: new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertSame([], $outcome['result']);
 		$this->assertSame([], $outcome['triggeredRules']);
@@ -821,7 +824,7 @@ final class RuleEngineServiceTest extends TestCase {
 	public function testCallRuleSetDepthIsBounded(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
 		$service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $conditionExecutor,
@@ -874,7 +877,7 @@ final class RuleEngineServiceTest extends TestCase {
 	 */
 	private function chainingService(ConditionActionExecutor $conditionExecutor): RuleEngineService {
 		$service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $conditionExecutor,
@@ -1455,7 +1458,7 @@ final class RuleEngineServiceTest extends TestCase {
 	private function serviceWith(RuleSetCacheManager $cacheManager): RuleEngineService {
 		$evaluator = new ExpressionEvaluator();
 		return new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
@@ -1512,7 +1515,7 @@ final class RuleEngineServiceTest extends TestCase {
 
 		$evaluator = new ExpressionEvaluator();
 		$service   = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
@@ -1526,7 +1529,7 @@ final class RuleEngineServiceTest extends TestCase {
 			runLog: new \OCA\Buildiq\Service\AutomationRunLog(recorder: $recorder, objectService: $automations, logger: $this->createMock(LoggerInterface::class))
 		);
 
-		$service->evaluate('aut-a1b2c3d4', [], new RuleEvaluationOptions(dryRun: true));
+		$service->evaluate('aut-a1b2c3d4', [], new RuleEvaluationOptions(mode: EvaluationMode::DryRun));
 		$this->assertSame([], $finished);
 
 		$service->evaluate('aut-a1b2c3d4', []);

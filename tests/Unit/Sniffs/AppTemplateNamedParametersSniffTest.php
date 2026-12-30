@@ -39,7 +39,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * The template sniff run through PHP_CodeSniffer on small snippets.
  */
-#[CoversClass(NamedParametersSniff::class)]
 final class AppTemplateNamedParametersSniffTest extends TestCase {
 
 	/**

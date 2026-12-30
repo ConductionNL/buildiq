@@ -83,10 +83,10 @@ final class JourneyFragmentTest extends TestCase {
 	 */
 	public function testAnAuthoredJourneyIsValid(): void {
 		$author = new FormJourneyAuthor(
-			objects: $this->createMock(originalClassName: ObjectServiceInterface::class),
-			forms: new RegistrationFormTargetWarnings(check: $this->createMock(originalClassName: FormDestinationCheck::class)),
-			writes: $this->createMock(originalClassName: JourneyWritesCheckInterface::class),
-			journeys: $this->createMock(originalClassName: JourneyStoreInterface::class)
+			objects: $this->createMock(type: ObjectServiceInterface::class),
+			forms: new RegistrationFormTargetWarnings(check: $this->createMock(type: FormDestinationCheck::class)),
+			writes: $this->createMock(type: JourneyWritesCheckInterface::class),
+			journeys: $this->createMock(type: JourneyStoreInterface::class)
 		);
 		$journey = $author->journeyOf(
 			form: [

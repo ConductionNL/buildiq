@@ -174,18 +174,16 @@ class RulesController extends Controller {
 	 * @return array<string,mixed> The engine outcome.
 	 *
 	 * @throws Throwable When the engine fails; a 404 code means the RuleSet is missing.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEvaluationOptions::fromRequest() is a pure value factory.
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#9.1
 	 */
 	private function engineOutcome(string $ruleSetSlug, array $params): array {
-		$dryRun = (bool)($params['dryRun'] ?? false);
-		$version = null;
-		if (isset($params['version']) === true) {
-			$version = (string)$params['version'];
-		}
-
 		return $this->ruleEngine->evaluate(
 			ruleSetSlug: $ruleSetSlug,
 			payload: (array)($params['payload'] ?? []),
-			options: new RuleEvaluationOptions(version: $version, dryRun: $dryRun, preview: (($params['mode'] ?? null) === 'preview'))
+			options: RuleEvaluationOptions::fromRequest(params: $params)
 		);
 	}//end engineOutcome()
 

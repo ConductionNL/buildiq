@@ -114,6 +114,8 @@ newly-selected version on the same render cycle.
   data, and the structural-widget contents all re-fetch and re-render for the
   `staging` version
 
+@e2e exclude partly covered by tests/components/applicationDetail/ApplicationDetailHeader.branches.spec.js > 'selects the version and replaces the route' (vitest); the route replace with `_version` is asserted, the reload of the KPI, activity and widget rows for the new version is not
+
 ### Requirement: Window toggle scopes time-windowed KPIs and activity graph
 
 The window toggle SHALL offer three values: `7d`, `30d`, `90d`, with `7d` as the
@@ -246,6 +248,8 @@ spec) and take no action.
 
 #### Scenario: Row click deep-links to the schema designer with the active version
 
+@e2e exclude covered by tests/components/applicationDetail/widgets.spec.js > 'SchemasWidget click on a row pushes a versioned route' (vitest)
+
 - **GIVEN** the user is viewing `hello-world` with `?_version=staging`
 - **AND** the Schemas card lists a schema with UUID `<nil>` named "Customer"
 - **WHEN** the user clicks the "Customer" row
@@ -254,11 +258,15 @@ spec) and take no action.
 
 #### Scenario: "+ Add schema" opens the existing dialog when present
 
+@e2e exclude covered by tests/components/applicationDetail/SchemasWidget.addSchema.spec.js > 'opens the registered dialog and emits nothing' (vitest)
+
 - **GIVEN** a global create-schema dialog component is registered
 - **WHEN** the user clicks "+ Add schema"
 - **THEN** the dialog opens
 
 #### Scenario: "+ Add schema" no-ops with a logged notice when no dialog is registered
+
+@e2e exclude covered by tests/components/applicationDetail/SchemasWidget.addSchema.spec.js > 'logs and emits when the dialog is not registered (%j)' (vitest)
 
 - **GIVEN** no create-schema dialog is registered
 - **WHEN** the user clicks "+ Add schema"
@@ -346,6 +354,8 @@ The manifest update SHALL validate against the canonical manifest schema at
 **ID:** REQ-OBADO-011
 
 #### Scenario: Manifest carries the headerComponent and no Overview sidebar tab
+
+@e2e exclude covered by tests/components/applicationDetail/ApplicationDetailOverview.contract.spec.js > 'has no sidebar tab with id overview and keeps the others' (vitest)
 
 - **WHEN** the change is applied
 - **THEN** `src/manifest.json`'s `VirtualAppDetail` entry contains

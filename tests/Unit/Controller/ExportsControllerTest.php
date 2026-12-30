@@ -49,6 +49,15 @@ use Psr\Log\NullLogger;
  */
 final class ExportsControllerTest extends TestCase {
 
+	use BuildsExportsController;
+
+	/**
+	 * The bundle writer serverRequirements() answers from, a default one when null.
+	 *
+	 * @var \OCA\Buildiq\Service\ServerBundleWriter|null
+	 */
+	private ?\OCA\Buildiq\Service\ServerBundleWriter $bundleWriter = null;
+
 	/**
 	 * IRequest mock — getParams() is the only relevant method.
 	 *
@@ -117,14 +126,7 @@ final class ExportsControllerTest extends TestCase {
 			$this->userSession->method('getUser')->willReturn(null);
 		}
 
-		return new ExportsController(
-			$this->request,
-			$this->exportJobService,
-			$this->userSession,
-			$this->container,
-			new NullLogger(),
-			$this->groupManager,
-		);
+		return $this->exportsController($this->request, $this->exportJobService, $this->userSession, $this->container, $this->groupManager, writer: $this->bundleWriter);
 	}//end buildController()
 
 	/**
@@ -457,15 +459,7 @@ final class ExportsControllerTest extends TestCase {
 		$archives = $this->createMock(\OCA\Buildiq\Service\ExportArchiveStore::class);
 		$archives->method('read')->willReturnMap([['owned-uuid', 'PK from app data']]);
 
-		$controller = new ExportsController(
-			$this->request,
-			$this->exportJobService,
-			$this->userSession,
-			$this->container,
-			new NullLogger(),
-			$this->groupManager,
-			$archives,
-		);
+		$controller = $this->exportsController($this->request, $this->exportJobService, $this->userSession, $this->container, $this->groupManager, $archives);
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		$this->userSession->method('getUser')->willReturn($user);
@@ -477,7 +471,7 @@ final class ExportsControllerTest extends TestCase {
 
 		$archivesEmpty = $this->createMock(\OCA\Buildiq\Service\ExportArchiveStore::class);
 		$archivesEmpty->method('read')->willReturn(null);
-		$none = new ExportsController($this->request, $this->exportJobService, $this->userSession, $this->container, new NullLogger(), $this->groupManager, $archivesEmpty);
+		$none = $this->exportsController($this->request, $this->exportJobService, $this->userSession, $this->container, $this->groupManager, $archivesEmpty);
 		self::assertSame(Http::STATUS_NOT_FOUND, $none->download('owned-uuid')->getStatus());
 	}//end testDownloadReadsFromAppDataWhenTheLocalStagingIsGone()
 
@@ -701,7 +695,7 @@ final class ExportsControllerTest extends TestCase {
 	public function testServerRequirementsAnswerFromTheBundleWriter(): void {
 		$appManager = $this->createMock(\OCP\App\IAppManager::class);
 		$appManager->method('getAppVersion')->willReturn('1.14.2');
-		$this->container->method('get')->willReturn(new \OCA\Buildiq\Service\ServerBundleWriter($appManager));
+		$this->bundleWriter = new \OCA\Buildiq\Service\ServerBundleWriter($appManager);
 
 		$response = $this->buildController()->serverRequirements();
 
@@ -815,6 +809,22 @@ final class ExportsControllerTest extends TestCase {
 		self::assertSame(Http::STATUS_CONFLICT, $response->getStatus());
 		self::assertSame(['error' => 'Export is not ready yet.', 'status' => 'queued'], $response->getData());
 	}//end testDownloadOfAQueuedJobSaysItIsNotReady()
+
+	/**
+	 * A running job that has no archive yet answers 409 'not ready' too.
+	 *
+	 * @return void
+	 */
+	public function testDownloadOfARunningJobSaysItIsNotReady(): void {
+		$this->stubJobRecord(job: ['uuid' => 'r-uuid', 'requestedBy' => 'alice', 'status' => 'running'], admin: false);
+		$this->exportJobService->method('resolveDownload')->willReturn(null);
+
+		$response = $this->buildController()->download('r-uuid');
+
+		self::assertInstanceOf(JSONResponse::class, $response);
+		self::assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		self::assertSame(['error' => 'Export is not ready yet.', 'status' => 'running'], $response->getData());
+	}//end testDownloadOfARunningJobSaysItIsNotReady()
 
 	protected function tearDown(): void {
 		FunctionShadow::reset();

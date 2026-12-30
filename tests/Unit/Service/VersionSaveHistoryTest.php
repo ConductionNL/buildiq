@@ -60,11 +60,11 @@ class VersionSaveHistoryTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$appData = $this->createMock(originalClassName: IAppData::class);
+		$appData = $this->createMock(type: IAppData::class);
 		$appData->method('getFolder')->willReturnCallback(fn (string $name): ISimpleFolder => $this->folder(path: $name, create: false));
 		$appData->method('newFolder')->willReturnCallback(fn (string $name): ISimpleFolder => $this->folder(path: $name, create: true));
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$tick = 0;
 		$time->method('getDateTime')->willReturnCallback(static function () use (&$tick): DateTime {
 			$tick++;
@@ -215,7 +215,7 @@ class VersionSaveHistoryTest extends TestCase {
 			$this->files[$path] = [];
 		}
 
-		$folder = $this->createMock(originalClassName: ISimpleFolder::class);
+		$folder = $this->createMock(type: ISimpleFolder::class);
 		$folder->method('getFolder')->willReturnCallback(fn (string $name): ISimpleFolder => $this->folder(path: $path . '/' . $name, create: false));
 		$folder->method('newFolder')->willReturnCallback(fn (string $name): ISimpleFolder => $this->folder(path: $path . '/' . $name, create: true));
 		$folder->method('fileExists')->willReturnCallback(fn (string $name): bool => isset($this->files[$path][$name]));
@@ -240,7 +240,7 @@ class VersionSaveHistoryTest extends TestCase {
 	 * @return ISimpleFile
 	 */
 	private function file(string $path, string $name): ISimpleFile {
-		$file = $this->createMock(originalClassName: ISimpleFile::class);
+		$file = $this->createMock(type: ISimpleFile::class);
 		$file->method('getName')->willReturn($name);
 		$file->method('getContent')->willReturnCallback(fn (): string => ($this->files[$path][$name] ?? ''));
 		$file->method('delete')->willReturnCallback(function () use ($path, $name): void {

@@ -46,6 +46,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
 #[UsesClass(\OCA\Buildiq\Controller\GitHubRequestParams::class)]
 #[UsesClass(\OCA\Buildiq\Service\TemplateInstall::class)]
+#[UsesClass(\OCA\Buildiq\Controller\GitHubInstallFlow::class)]
 class ShopInstallSeamTest extends TestCase {
 
 	/**

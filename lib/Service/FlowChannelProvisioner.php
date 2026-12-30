@@ -307,18 +307,14 @@ class FlowChannelProvisioner {
 	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
 	 */
 	private function withScheduleCronOnTheTrigger(array $blob): array {
-		$cron = trim((string)($blob['cron'] ?? ''));
-		if (($blob['trigger'] ?? '') !== 'schedule' || $cron === '' || is_array($blob['nodes'] ?? null) === false) {
+		$cron = self::scheduleCronOf(blob: $blob);
+		if ($cron === '') {
 			return $blob;
 		}
 
 		foreach ($blob['nodes'] as $key => $node) {
-			if (is_array($node) === false || ($node['type'] ?? '') !== self::SCHEDULE_TRIGGER_NODE) {
-				continue;
-			}
-
-			$config = (array)($node['config'] ?? []);
-			if (trim((string)($config['cron'] ?? '')) === '') {
+			if (self::isScheduleTriggerWithoutCron(node: $node) === true) {
+				$config = (array)($node['config'] ?? []);
 				$config['cron'] = $cron;
 				$blob['nodes'][$key]['config'] = $config;
 			}
@@ -326,6 +322,42 @@ class FlowChannelProvisioner {
 
 		return $blob;
 	}//end withScheduleCronOnTheTrigger()
+
+	/**
+	 * The flow's own cron when it is a schedule flow with nodes, else ''.
+	 *
+	 * @param array<string,mixed> $blob The published flow definition.
+	 *
+	 * @return string The trimmed cron, or '' when there is none to carry.
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
+	 */
+	private static function scheduleCronOf(array $blob): string {
+		if (($blob['trigger'] ?? '') !== 'schedule' || is_array($blob['nodes'] ?? null) === false) {
+			return '';
+		}
+
+		return trim((string)($blob['cron'] ?? ''));
+	}//end scheduleCronOf()
+
+	/**
+	 * Whether a node is a schedule trigger whose own config states no cron.
+	 *
+	 * @param mixed $node One node of the flow.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#requirement-a-published-schedule-flow-carries-its-cron-onto-its-trigger-node
+	 */
+	private static function isScheduleTriggerWithoutCron(mixed $node): bool {
+		if (is_array($node) === false || ($node['type'] ?? '') !== self::SCHEDULE_TRIGGER_NODE) {
+			return false;
+		}
+
+		$config = (array)($node['config'] ?? []);
+
+		return trim((string)($config['cron'] ?? '')) === '';
+	}//end isScheduleTriggerWithoutCron()
 
 	/**
 	 * Whether the flow has a schedule trigger node that names no `runAs`.

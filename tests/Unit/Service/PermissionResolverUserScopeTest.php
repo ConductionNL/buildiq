@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\AdminBypass;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCP\IGroupManager;
 use OCP\IUser;
@@ -60,8 +61,8 @@ class PermissionResolverUserScopeTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->groupManager = $this->createMock(originalClassName: IGroupManager::class);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->groupManager = $this->createMock(type: IGroupManager::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$this->resolver = new PermissionResolver(groupManager: $this->groupManager, logger: $logger);
 	}//end setUp()
 
@@ -74,7 +75,7 @@ class PermissionResolverUserScopeTest extends TestCase {
 	 * @return IUser&MockObject
 	 */
 	private function caller(string $uid, bool $isAdmin = false): IUser&MockObject {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		$this->groupManager->method('isAdmin')->willReturn($isAdmin);
 		return $user;
@@ -136,7 +137,7 @@ class PermissionResolverUserScopeTest extends TestCase {
 		$result = $this->resolver->matchesUserScopeOwner(
 			version: ['scope' => 'user', 'owner' => 'alice'],
 			caller: $caller,
-			allowAdminBypass: false
+			adminBypass: AdminBypass::Denied
 		);
 		self::assertFalse(condition: $result);
 	}//end testAdminDeniedWhenBypassDisabled()

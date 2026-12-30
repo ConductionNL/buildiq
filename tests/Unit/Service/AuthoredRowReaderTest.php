@@ -101,7 +101,7 @@ class AuthoredRowReaderTest extends TestCase {
 	 * @return ObjectEntityInterface The entity.
 	 */
 	private function entity(array $object): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getObject')->willReturn($object);
 
 		return $entity;

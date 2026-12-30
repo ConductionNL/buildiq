@@ -35,7 +35,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the template's SettingsSection.
  */
-#[CoversClass(SettingsSection::class)]
 final class AppTemplateSettingsSectionTest extends TestCase {
 	/**
 	 * The section has a fixed id and priority, a translated name and the app icon.

@@ -20,6 +20,8 @@ and what is missing.
 
 #### Scenario: A removed property fails the suite
 
+@e2e tests/e2e/release-test-gate.spec.ts ('a column the schema does not have fails one structure check')
+
 - **GIVEN** the development version of `vergunningen`, whose index page `permits` has a column `kvkNumber`, and a schema `permit` from which that property was removed
 - **WHEN** a maker runs the tests
 - **THEN** the report shows one failed structure check: page `permits`, column `kvkNumber`, no such property on `permit`
@@ -31,6 +33,8 @@ app, and SHALL report each failing case by rule set and case name. Rule sets of
 other apps SHALL NOT be run.
 
 #### Scenario: A fee rule test fails
+
+@e2e tests/e2e/release-test-gate.spec.ts ('a test case of a rule set the app owns fails by name, and another app's rule set is not run')
 
 - **GIVEN** the rule set `permit-fees` owned by `vergunningen`, with a test case "Large build pays 1200" that now returns 900
 - **WHEN** a maker runs the tests
@@ -59,6 +63,8 @@ owner SHALL be able to release anyway by giving a reason; an editor SHALL NOT.
 
 #### Scenario: A broken version does not reach production
 
+@e2e tests/e2e/release-test-gate.spec.ts ('"Release" on the broken version stops, lists the failed check and leaves production as it was')
+
 - **GIVEN** the development version of `vergunningen` with a failing structure check
 - **WHEN** the owner clicks "Release"
 - **THEN** the release stops, the dialog lists the failed check, and production is unchanged
@@ -76,6 +82,8 @@ promotion), counts, the report and any override. The app's "Tests" tab SHALL sho
 the latest run per version.
 
 #### Scenario: A maker checks the last run before release
+
+@e2e tests/e2e/release-test-gate.spec.ts ('the Tests tab shows the last run of the development version with its counts')
 
 - **GIVEN** a manual run on the development version this morning with 42 passed and 1 skipped
 - **WHEN** a maker opens the "Tests" tab of `vergunningen`

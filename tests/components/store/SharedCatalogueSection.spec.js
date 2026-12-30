@@ -10,6 +10,10 @@
  * any address.
  *
  * @spec openspec/changes/archive/2026-11-24-reuse-remote-store-section/specs/template-catalogue-ui/spec.md#requirement-the-app-store-shows-the-shared-catalogue-as-a-section-req-bqrs-001
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-configured-catalogue-shows-its-templates
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-catalogue-card-shows-what-a-maker-needs-to-choose
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-maker-searches-the-catalogue
+ * @spec openspec/specs/template-catalogue-ui/spec.md#the-catalogue-is-down
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
@@ -128,6 +132,8 @@ describe('SharedCatalogueSection', () => {
 		expect(cards[0].text()).toContain('Volg aanvragen.')
 		expect(cards[0].text()).toContain('v1.2.0')
 
+		expect(cards.map((c) => c.find('.install').text())).toEqual(['Install', 'Install'])
+
 		await cards[1].find('.install').trigger('click')
 		expect(wrapper.emitted('install')[0][0]).toEqual(CARDS[1])
 	})
@@ -170,6 +176,26 @@ describe('SharedCatalogueSection', () => {
 		expect(wrapper.find('.empty').text()).toBe(
 			'No templates in the catalogue match your search',
 		)
+	})
+
+	it('shows the matching template after a search', async () => {
+		vi.useFakeTimers()
+		axiosMock.get.mockResolvedValue({
+			data: { outcome: 'ok', source: 'store.example.nl', cards: CARDS },
+		})
+		const wrapper = await mountSection()
+		axiosMock.get.mockResolvedValue({
+			data: { outcome: 'ok', source: 'store.example.nl', cards: [CARDS[0]] },
+		})
+
+		wrapper.findComponent({ name: 'NcTextField' }).vm.$emit('update:modelValue', 'vergunning')
+		vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS)
+		await flushPromises()
+
+		const titles = wrapper
+			.findAll('[data-testid="shared-catalogue-card"] .template-card__title')
+			.map((c) => c.text())
+		expect(titles).toEqual(['Vergunningen volgen'])
 	})
 
 	it('narrows the cards to the chosen category', async () => {

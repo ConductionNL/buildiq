@@ -41,6 +41,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\AppOverrideServiceInterface;
+use OCA\Buildiq\Kernel\Values\OverrideWriteContext;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
@@ -432,10 +433,10 @@ class AppOverrideService implements AppOverrideServiceInterface {
 	 * Nextcloud app id (natural key), the keyed manifest delta (already shape-validated by the caller) and an
 	 * optional JSON-encoded provenance note of the diffed-against base.
 	 * @param string $updatedBy The UID of the saving user (provenance).
-	 * @param bool $systemContext When true, write with OR RBAC + multitenancy bypassed — used by the
-	 *                            migration repair step which runs as the Anonymous system user and so
-	 *                            cannot satisfy the Application schema's create:[admin] guard. The HTTP
-	 *                            shim leaves this false so the session user's RBAC applies.
+	 * @param OverrideWriteContext $context System writes bypass OR RBAC + multitenancy — used by the
+	 *                                      migration repair step which runs as the Anonymous system user and so
+	 *                                      cannot satisfy the Application schema's create:[admin] guard. The HTTP
+	 *                                      shim uses the session context so the session user's RBAC applies.
 	 *
 	 * @return array<string, mixed> A normalised summary: appId, updatedBy, updatedAt, applicationUuid.
 	 *
@@ -443,7 +444,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 	 * @spec openspec/changes/openbuild-inline-edit-persistence/specs/app-override-persistence/spec.md#requirement-write-endpoint-upserts-the-delta-and-records-who-saved
 	 */
 	#[\Override]
-	public function upsert(array $override, string $updatedBy, bool $systemContext = false): array {
+	public function upsert(array $override, string $updatedBy, OverrideWriteContext $context = OverrideWriteContext::Session): array {
 		$appId = $override['appId'];
 		$delta = $override['delta'];
 		$baseRef = ($override['baseRef'] ?? null);
@@ -452,7 +453,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 
 		// Both paths write, so exactly one must run.
 		if ($application === null) {
-			$applicationUuid = $this->createHybridApp(appId: $appId, delta: $delta, baseRef: $baseRef, systemContext: $systemContext);
+			$applicationUuid = $this->createHybridApp(appId: $appId, delta: $delta, baseRef: $baseRef, context: $context);
 		}
 
 		if ($application !== null) {
@@ -460,7 +461,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 				application: $application,
 				delta: $delta,
 				baseRef: $baseRef,
-				systemContext: $systemContext
+				context: $context
 			);
 		}
 
@@ -621,14 +622,14 @@ class AppOverrideService implements AppOverrideServiceInterface {
 	 * @param string $appId The fleet app id (natural key).
 	 * @param array<string, mixed> $delta The keyed manifest delta.
 	 * @param string|null $baseRef Optional JSON-encoded provenance note.
-	 * @param bool $systemContext Bypass OR RBAC + multitenancy (migration/system writes).
+	 * @param OverrideWriteContext $context System bypasses OR RBAC + multitenancy (migration/system writes).
 	 *
 	 * @return string The created Application's uuid (empty string when unresolved).
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
-	private function createHybridApp(string $appId, array $delta, ?string $baseRef, bool $systemContext = false): string {
+	private function createHybridApp(string $appId, array $delta, ?string $baseRef, OverrideWriteContext $context): string {
 		$baseRefObject = $this->buildBaseRef(appId: $appId, baseRef: $baseRef);
-		$rbac = ($systemContext === false);
+		$rbac = ($context === OverrideWriteContext::Session);
 
 		$applicationData = $this->saveRecord(
 			object: [
@@ -677,11 +678,11 @@ class AppOverrideService implements AppOverrideServiceInterface {
 	 * @param array<string, mixed> $application The resolved hybrid Application.
 	 * @param array<string, mixed> $delta The new keyed manifest delta.
 	 * @param string|null $baseRef Optional JSON-encoded provenance note.
-	 * @param bool $systemContext Bypass OR RBAC + multitenancy (migration/system writes).
+	 * @param OverrideWriteContext $context System bypasses OR RBAC + multitenancy (migration/system writes).
 	 *
 	 * @return string The hybrid Application's uuid (empty string when unresolved).
 	 */
-	private function updateHybridVersionDelta(array $application, array $delta, ?string $baseRef, bool $systemContext = false): string {
+	private function updateHybridVersionDelta(array $application, array $delta, ?string $baseRef, OverrideWriteContext $context): string {
 		$appId = (string)($application['slug'] ?? '');
 		$version = $this->findHybridProductionVersion(appId: $appId, application: $application);
 
@@ -691,13 +692,13 @@ class AppOverrideService implements AppOverrideServiceInterface {
 				appId: $appId,
 				delta: $delta,
 				baseRef: $baseRef,
-				systemContext: $systemContext
+				context: $context
 			);
 		}
 
 		$versionUuid = $this->extractUuid(object: $version);
 		if ($versionUuid !== '') {
-			$rbac = ($systemContext === false);
+			$rbac = ($context === OverrideWriteContext::Session);
 
 			$version['manifestDelta'] = $delta;
 			$version['manifest'] = (object)($version['manifest'] ?? []);

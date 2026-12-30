@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
 use OCA\Buildiq\Service\Automation\CompileInput;
 use OCA\Buildiq\Service\FeelParser;
@@ -46,12 +46,13 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\RuleDecisionNodes::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\RuleSetConditionNodes::class)]
-#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AiStepNodes::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\RunAutomationNodes::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\ScriptStepNodes::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\ActionStepConfig::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\FlowBuildScope::class)]
 final class AutomationFlowBuilderTest extends TestCase {
 
@@ -187,7 +188,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 		self::assertSame('openregister.trigger-manual', $flow['nodes'][0]['type']);
 
 		unset($step['match']);
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('which record it changes');
 		$this->builder()->build(self::input(['type' => 'manual'], [$step]), 'reg', ['permit']);
 	}//end testAnUpdateNamesTheRecordItChanges()
@@ -198,7 +199,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 	 * @return void
 	 */
 	public function testATargetSchemaFromAnotherAppIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('"inspectie", which is not a schema of this app');
 		$this->builder()->build(self::input(['type' => 'manual'], [self::createStep()]), 'reg', ['permit']);
 	}//end testATargetSchemaFromAnotherAppIsRefused()
@@ -209,7 +210,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 	 * @return void
 	 */
 	public function testARecordStepOnALifecycleTransitionIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(AutomationFlowBuilder::TRANSITION_REFUSAL);
 		$this->builder()->build(self::input(['type' => 'lifecycle-transition', 'schema' => 'permit', 'transition' => 'approve'], [self::createStep()]), 'reg', ['permit', 'inspectie']);
 	}//end testARecordStepOnALifecycleTransitionIsRefused()
@@ -235,7 +236,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 			actual: $flow['nodes'][1]
 		);
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(AutomationFlowBuilder::BARE_URL_REFUSAL);
 		$this->builder()->build(self::input(['type' => 'manual'], [['type' => 'webhook', 'url' => 'https://example.com/hook']]), 'reg', []);
 	}//end testAWebhookCallsAConfiguredSource()
@@ -255,7 +256,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 		self::assertSame((new FeelToJsonLogic(parser: new FeelParser()))->translate('amount > 1000'), $flow['nodes'][1]['config']['condition']);
 		self::assertSame([['trigger'], ['condition']], array_column($flow['edges'], 'from'));
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('cannot run in a flow');
 		$this->builder()->build(self::input(['type' => 'manual'], [], ['type' => 'feel', 'expression' => '1..5']), 'reg', []);
 	}//end testAFeelConditionGatesTheSteps()
@@ -275,7 +276,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 		] as $input) {
 			try {
 				$this->builder()->build($input, 'reg', ['inspectie']);
-			} catch (UnsupportedAutomationCombinationException $e) {
+			} catch (UnsupportedAutomationShapeException $e) {
 				$refused[] = $e->getMessage();
 			}
 		}
@@ -375,12 +376,12 @@ final class AutomationFlowBuilderTest extends TestCase {
 			try {
 				$this->builder()->build(self::input(['type' => 'object-created', 'schema' => 'aanvraag'], [['type' => 'rule-decision'] + $action]), 'r', ['aanvraag'], self::ruleSets());
 				self::fail('Expected a refusal: ' . $message);
-			} catch (UnsupportedAutomationCombinationException $e) {
+			} catch (UnsupportedAutomationShapeException $e) {
 				self::assertSame($message, $e->getMessage());
 			}
 		}
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('A rule decision writes onto the record that started the automation, so its trigger must name a schema.');
 		$this->builder()->build(self::input(['type' => 'manual'], [['type' => 'rule-decision', 'ruleSetSlug' => 'leges-categorie', 'outputField' => 'c']]), 'r', [], self::ruleSets());
 	}//end testARuleDecisionRefusesWhatItCannotRun()
@@ -464,7 +465,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 			try {
 				$this->builder()->build(self::input(['type' => 'manual'], [], ['type' => 'rule-set', 'ruleSetSlug' => $slug]), 'r', [], self::ruleSets());
 				self::fail('Expected a refusal: ' . $message);
-			} catch (UnsupportedAutomationCombinationException $e) {
+			} catch (UnsupportedAutomationShapeException $e) {
 				self::assertSame($message, $e->getMessage());
 			}
 		}
@@ -510,7 +511,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 	 * @return void
 	 */
 	public function testNotificationToTheAccessListIsRefusedInAFlow(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('needs users or groups to tell');
 
 		$action = ['type' => 'send-notification', 'recipients' => [['kind' => 'object-acl', 'permission' => 'manage']], 'subject' => ['en' => 'Hi']];
@@ -522,7 +523,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 	 * @return void
 	 */
 	public function testRecordStepWithoutFieldsIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('needs at least one field to write');
 
 		$step = ['type' => 'object-op', 'operation' => 'create', 'schema' => 'inspectie', 'fieldMapping' => []];

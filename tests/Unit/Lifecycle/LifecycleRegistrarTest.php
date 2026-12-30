@@ -48,7 +48,7 @@ final class LifecycleRegistrarTest extends TestCase {
 	 */
 	private function register(): array {
 		$captured = new \ArrayObject();
-		$context  = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context  = $this->createMock(type: IRegistrationContext::class);
 		$context->expects($this->once())
 			->method('registerService')
 			->willReturnCallback(
@@ -84,14 +84,14 @@ final class LifecycleRegistrarTest extends TestCase {
 		[, $factory] = $this->register();
 
 		$services = [
-			ObjectServiceInterface::class      => $this->createMock(originalClassName: ObjectServiceInterface::class),
-			PermissionResolverInterface::class => $this->createMock(originalClassName: PermissionResolverInterface::class),
-			IUserManager::class                => $this->createMock(originalClassName: IUserManager::class),
-			LoggerInterface::class             => $this->createMock(originalClassName: LoggerInterface::class),
+			ObjectServiceInterface::class      => $this->createMock(type: ObjectServiceInterface::class),
+			PermissionResolverInterface::class => $this->createMock(type: PermissionResolverInterface::class),
+			IUserManager::class                => $this->createMock(type: IUserManager::class),
+			LoggerInterface::class             => $this->createMock(type: LoggerInterface::class),
 		];
 
 		$requested = [];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')
 			->willReturnCallback(
 				static function (string $id) use ($services, &$requested): object {
@@ -122,10 +122,10 @@ final class LifecycleRegistrarTest extends TestCase {
 	public function testFactoryBuildsANewGuardPerCall(): void {
 		[, $factory] = $this->register();
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')
 			->willReturnCallback(
-				fn (string $id): object => $this->createMock(originalClassName: $id)
+				fn (string $id): object => $this->createMock(type: $id)
 			);
 
 		$this->assertNotSame(expected: $factory($container), actual: $factory($container));

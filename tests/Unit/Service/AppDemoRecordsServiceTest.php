@@ -75,13 +75,13 @@ final class AppDemoRecordsServiceTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->saved = [];
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 		$counter = 0;
 		$this->objects->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options) use (&$counter): ObjectEntityInterface {
 				$this->saved[] = [$object, $options->target->schema];
 				$counter++;
-				$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('getUuid')->willReturn('demo-' . $counter);
 				return $entity;
 			}
@@ -94,9 +94,9 @@ final class AppDemoRecordsServiceTest extends TestCase {
 	 * @return AppDemoRecordsService
 	 */
 	private function service(): AppDemoRecordsService {
-		$register = $this->createMock(originalClassName: Register::class);
+		$register = $this->createMock(type: Register::class);
 		$register->method('getSchemas')->willReturn([1, 2, 3]);
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->method('find')->willReturnCallback(
 			static function (string|int $id) use ($register): Register {
 				if ($id !== 'meldingen') {
@@ -107,7 +107,7 @@ final class AppDemoRecordsServiceTest extends TestCase {
 			}
 		);
 
-		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemas = $this->createMock(type: SchemaMapper::class);
 		$schemas->method('find')->willReturnCallback(
 			function (string|int $id): Schema {
 				return match ($id) {
@@ -131,7 +131,7 @@ final class AppDemoRecordsServiceTest extends TestCase {
 	 * @return Schema
 	 */
 	private function schema(string $slug, array $properties, array $required): Schema {
-		$schema = $this->createMock(originalClassName: Schema::class);
+		$schema = $this->createMock(type: Schema::class);
 		$schema->method('getSlug')->willReturn($slug);
 		$schema->method('getProperties')->willReturn($properties);
 		$schema->method('getRequired')->willReturn($required);
@@ -187,7 +187,7 @@ final class AppDemoRecordsServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedRecordIsCountedAndNothingIsListed(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->exactly(count: 3))->method('saveObject')->willThrowException(new RuntimeException('invalid'));
 		$this->objects = $objects;
 
@@ -202,9 +202,9 @@ final class AppDemoRecordsServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testASaveWithoutAUuidCountsAsFailed(): void {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn(null);
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->exactly(count: 3))->method('saveObject')->willReturn($entity);
 		$this->objects = $objects;
 
@@ -299,7 +299,7 @@ final class AppDemoRecordsServiceTest extends TestCase {
 					return null;
 				}
 
-				$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('jsonSerialize')->willReturn($stored[$id]);
 				return $entity;
 			}

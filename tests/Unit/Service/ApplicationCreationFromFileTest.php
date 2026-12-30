@@ -126,11 +126,11 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->registerService = $this->createMock(originalClassName: RegisterService::class);
-		$this->registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
-		$this->schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
-		$this->importer = $this->createMock(originalClassName: ObjectImporterInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->registerService = $this->createMock(type: RegisterService::class);
+		$this->registerMapper = $this->createMock(type: RegisterMapper::class);
+		$this->schemaMapper = $this->createMock(type: SchemaMapper::class);
+		$this->importer = $this->createMock(type: ObjectImporterInterface::class);
 
 		$this->register = new Register();
 		$this->registerMapper->method('find')->willReturn($this->register);
@@ -152,7 +152,7 @@ class ApplicationCreationFromFileTest extends TestCase {
 		$this->objectService->method('searchObjects')->willReturn([]);
 		$this->objectService->method('saveObject')->willReturnCallback(function (array $object): ObjectEntity {
 			$this->saved[] = $object;
-			$entity = $this->createMock(originalClassName: ObjectEntity::class);
+			$entity = $this->createMock(type: ObjectEntity::class);
 			$id = 'uuid-' . count($this->saved);
 			$entity->method('jsonSerialize')->willReturn(['id' => $id, 'uuid' => $id]);
 			return $entity;
@@ -167,12 +167,12 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * @return ApplicationCreationService
 	 */
 	private function service(bool $withSpreadsheets = true): ApplicationCreationService {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('admin');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('has')->willReturn(true);
 		$container->method('get')->willReturnCallback(fn (): object => $this->importer);
 
@@ -182,7 +182,7 @@ class ApplicationCreationFromFileTest extends TestCase {
 		}
 
 		return new ApplicationCreationService(
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			store: new RegisterStore(
 				objectService: $this->objectService,
 				registerMapper: $this->registerMapper,

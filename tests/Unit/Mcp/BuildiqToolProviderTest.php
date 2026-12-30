@@ -210,6 +210,26 @@ class BuildiqToolProviderTest extends TestCase {
 	}//end testListAppsRejectsInvalidLimit()
 
 	/**
+	 * A limit of 0 or 51 is outside the allowed range and is refused with a message naming it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#listapps-rejects-an-out-of-range-limit
+	 */
+	public function testListAppsNamesTheOutOfRangeLimitItRefuses(): void {
+		$this->container->expects($this->never())->method('get');
+
+		foreach ([0, 51] as $limit) {
+			$result = $this->provider->invokeTool('buildiq.listApps', ['limit' => $limit]);
+
+			$this->assertTrue($result['isError']);
+			$this->assertSame('invalid_arguments', $result['error']);
+			$this->assertSame('Invalid limit ' . $limit . '.', $result['message']);
+		}
+
+	}//end testListAppsNamesTheOutOfRangeLimitItRefuses()
+
+	/**
 	 * listApps returns forbidden when no user is signed in (per-object auth gate).
 	 *
 	 * @return void

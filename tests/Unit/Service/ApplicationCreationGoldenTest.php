@@ -185,10 +185,10 @@ class ApplicationCreationGoldenTest extends TestCase {
 		$this->faults = $setup['faults'];
 		$this->options = $setup['options'];
 
-		$userSession = $this->createMock(originalClassName: IUserSession::class);
+		$userSession = $this->createMock(type: IUserSession::class);
 		$user = null;
 		if (($this->options['noUser'] ?? false) === false) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn('alice');
 		}
 
@@ -235,7 +235,7 @@ class ApplicationCreationGoldenTest extends TestCase {
 	 * @return mixed
 	 */
 	private function recorder(string $class, string $label): mixed {
-		$mock = $this->createMock(originalClassName: $class);
+		$mock = $this->createMock(type: $class);
 		foreach ((new ReflectionClass($class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
 			if ($method->isStatic() === true || $method->isConstructor() === true || $method->isFinal() === true) {
 				continue;
@@ -371,7 +371,7 @@ class ApplicationCreationGoldenTest extends TestCase {
 			$uuid = '';
 		}
 
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('jsonSerialize')->willReturn(array_merge($object, ['id' => $uuid]));
 		return $entity;
 	}//end savedEntity()

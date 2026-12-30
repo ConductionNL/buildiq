@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AutomationFlowBackend;
 use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
 use OCA\Buildiq\Service\Automation\AutomationRuleSets;
@@ -351,7 +351,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			],
 		];
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(AutomationFlowBuilder::TRANSITION_REFUSAL);
 		$this->compiler->compile($automation);
 
@@ -398,7 +398,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			'actions' => [['type' => 'webhook', 'url' => 'https://example.test']],
 		];
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(AutomationFlowBuilder::BARE_URL_REFUSAL);
 		$this->compiler->compile($automation);
 
@@ -418,7 +418,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			'actions' => [['type' => 'run-synchronization', 'synchronizationId' => 's']],
 		];
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->compiler->compile($automation);
 
 	}//end testConditionOnScheduleTriggerIsBlocked()
@@ -440,8 +440,8 @@ final class AutomationCompilerServiceTest extends TestCase {
 
 		try {
 			$this->compiler->compile($manual);
-			$this->fail('Expected UnsupportedAutomationCombinationException for manual + approval.');
-		} catch (UnsupportedAutomationCombinationException $e) {
+			$this->fail('Expected UnsupportedAutomationShapeException for manual + approval.');
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertStringContainsString('approval', $e->getMessage());
 		}
 
@@ -452,7 +452,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			'actions' => [['type' => 'approval', 'assigneeGroup' => 'reviewers']],
 		];
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->compiler->compile($schedule);
 
 	}//end testApprovalActionIsBlockedOnManualAndScheduleTriggers()
@@ -555,7 +555,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			try {
 				$this->compiler->compile(self::approvalWithForm(fields: [['field' => 'bedrag', 'required' => true], ['field' => $field]]));
 				$this->fail('Expected a refusal for ' . $field);
-			} catch (UnsupportedAutomationCombinationException $e) {
+			} catch (UnsupportedAutomationShapeException $e) {
 				$this->assertSame('The approval form cannot ask for "' . $field . '": ' . $reason . ' in schema "klacht".', $e->getMessage());
 			}
 		}
@@ -575,7 +575,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			try {
 				$this->compiler->compile(self::approvalWithForm(fields: $fields));
 				$this->fail('Expected a refusal');
-			} catch (UnsupportedAutomationCombinationException $e) {
+			} catch (UnsupportedAutomationShapeException $e) {
 				$this->assertMatchesRegularExpression('/listed twice|without a name/', $e->getMessage());
 			}
 		}
@@ -712,7 +712,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 	public function testAnUnreadableSchemaRefusesTheForm(): void {
 		$this->schemaMapper->method('find')->willThrowException(new \RuntimeException('gone'));
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('schema "klacht" could not be read');
 
 		$this->compiler->compile(self::approvalWithForm(fields: [['field' => 'bedrag']]));
@@ -900,7 +900,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			'actions' => [['type' => 'run-synchronization', 'synchronizationId' => 's']],
 		];
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->compiler->compile($automation);
 
 	}//end testManualPlusRunSynchronizationIsBlocked()
@@ -1071,8 +1071,8 @@ final class AutomationCompilerServiceTest extends TestCase {
 
 		try {
 			$this->compiler->compile($manual);
-			$this->fail('Expected UnsupportedAutomationCombinationException for manual + generateDocument.');
-		} catch (UnsupportedAutomationCombinationException $e) {
+			$this->fail('Expected UnsupportedAutomationShapeException for manual + generateDocument.');
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertStringContainsString('generateDocument', $e->getMessage());
 		}
 
@@ -1083,7 +1083,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			'actions' => [['type' => 'generateDocument', 'templateId' => 'tpl-1', 'output' => ['attach']]],
 		];
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->compiler->compile($schedule);
 
 	}//end testGenerateDocumentIsBlockedOnManualAndScheduleTriggers()
@@ -1104,8 +1104,8 @@ final class AutomationCompilerServiceTest extends TestCase {
 
 		try {
 			$this->compiler->compile($automation);
-			$this->fail('Expected UnsupportedAutomationCombinationException for a missing templateId.');
-		} catch (UnsupportedAutomationCombinationException $e) {
+			$this->fail('Expected UnsupportedAutomationShapeException for a missing templateId.');
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertStringContainsString('templateId', $e->getMessage());
 		}
 
@@ -1127,8 +1127,8 @@ final class AutomationCompilerServiceTest extends TestCase {
 
 		try {
 			$this->compiler->compile($automation);
-			$this->fail('Expected UnsupportedAutomationCombinationException for notify-only output.');
-		} catch (UnsupportedAutomationCombinationException $e) {
+			$this->fail('Expected UnsupportedAutomationShapeException for notify-only output.');
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertStringContainsString('notify', $e->getMessage());
 		}
 
@@ -1148,7 +1148,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			'actions' => [['type' => 'generateDocument', 'templateId' => 'tpl-1', 'output' => ['bogus']]],
 		];
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->compiler->compile($automation);
 
 	}//end testGenerateDocumentUnknownOutputIsRejected()
@@ -1179,8 +1179,8 @@ final class AutomationCompilerServiceTest extends TestCase {
 
 		try {
 			$compiler->compile($automation);
-			$this->fail('Expected UnsupportedAutomationCombinationException naming the missing docudesk dependency.');
-		} catch (UnsupportedAutomationCombinationException $e) {
+			$this->fail('Expected UnsupportedAutomationShapeException naming the missing docudesk dependency.');
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertStringContainsString('filinq', $e->getMessage());
 		}
 
@@ -1435,7 +1435,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 		$automation['trigger'] = ['type' => 'object-created', 'schema' => 'claim'];
 		$automation['actions'][] = ['type' => 'approval', 'assignee' => 'reviewers'];
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessageMatches('/"approval" step cannot share an automation/');
 		$this->compiler->compile($automation);
 
@@ -1456,7 +1456,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			'actions' => [['type' => 'object-op', 'operation' => 'create', 'schema' => 'payroll', 'fieldMapping' => []]],
 		];
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('The record step writes to "payroll", which is not a schema of this app.');
 		$this->compiler->compile($automation);
 
@@ -1702,7 +1702,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 	public function testAiClassifyOntoAPlainFieldIsRefused(): void {
 		$this->claimWithCategories();
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('Make samenvatting a choice list of your labels first.');
 
 		$this->compiler->compile(self::aiAutomation(trigger: 'object-created', step: ['targetField' => 'samenvatting']));
@@ -1716,7 +1716,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 	public function testAiStepOnADeletionIsRefused(): void {
 		$this->claimWithCategories();
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('not on "object-deleted"');
 
 		$this->compiler->compile(self::aiAutomation(trigger: 'object-deleted'));
@@ -1736,7 +1736,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 		$this->objectService->expects($this->never())->method('saveObject');
 		$this->schemaMapper->expects($this->never())->method('update');
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('Install Hermiq to use AI steps.');
 
 		$compiler->apply(self::aiAutomation(trigger: 'object-created'), $plan, []);
@@ -1827,7 +1827,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 				return $this->entries;
 			}
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id): object => match ($id) {
 				FlowNodeAvailability::REGISTRY => $registry,
@@ -1887,7 +1887,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			try {
 				$compiler->compile(automation: self::scriptAutomation(trigger: $trigger));
 				$this->fail(message: 'A script step must not compile without the code runner on ' . $trigger . '.');
-			} catch (UnsupportedAutomationCombinationException $e) {
+			} catch (UnsupportedAutomationShapeException $e) {
 				$this->assertSame(expected: ScriptStepNodes::MISSING_NODE_REFUSAL, actual: $e->getMessage());
 			}
 		}
@@ -1895,7 +1895,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 		try {
 			$this->compilerWithPalette(palette: [['id' => 'openregister.code']])->compile(automation: self::scriptAutomation(trigger: 'object-created'));
 			$this->fail(message: 'A script step must not compile on an object trigger.');
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertStringContainsString(needle: 'script-step', haystack: $e->getMessage());
 		}
 	}//end testAScriptStepIsRefusedWithoutTheCodeRunner()
@@ -1940,7 +1940,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 		$config = $compiler->compile(automation: self::scriptAutomation())['flow']['nodes'][1]['config'];
 		$this->assertSame(expected: ['mode' => 'allItems', 'source' => 'return items.map((i) => i);', 'timeoutMs' => 10000], actual: $config);
 
-		$this->expectException(exception: UnsupportedAutomationCombinationException::class);
+		$this->expectException(exception: UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(message: 'does not take "source"');
 		$this->compilerWithPalette(palette: [['id' => 'openregister.code', 'configKeys' => ['script']]])
 			->compile(automation: self::scriptAutomation());
@@ -1964,7 +1964,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			try {
 				$compiler->compile(automation: self::scriptAutomation(step: $step));
 				$this->fail(message: $name . ' must be refused.');
-			} catch (UnsupportedAutomationCombinationException $e) {
+			} catch (UnsupportedAutomationShapeException $e) {
 				$this->assertStringContainsString(needle: $message, haystack: $e->getMessage(), message: $name);
 			}
 		}
@@ -1982,7 +1982,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 		$plan = $this->compilerWithPalette(palette: [['id' => 'openregister.code']])->compile(automation: self::scriptAutomation());
 
 		$this->flowBackend->expects(matcher: $this->never())->method(constraint: 'apply');
-		$this->expectException(exception: UnsupportedAutomationCombinationException::class);
+		$this->expectException(exception: UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(message: ScriptStepNodes::MISSING_NODE_REFUSAL);
 		$this->compilerWithPalette(palette: [])->apply(automation: self::scriptAutomation(), plan: $plan, priorProvenance: []);
 	}//end testApplyRefusesACodeStepWhenTheRunnerIsGone()
@@ -2090,11 +2090,11 @@ final class AutomationCompilerServiceTest extends TestCase {
 	 * @return AutomationCompilerService
 	 */
 	private function compilerWithSubFlowTargets(array $targets): AutomationCompilerService {
-		$resolver = $this->createMock(originalClassName: AutomationSubFlowTargets::class);
+		$resolver = $this->createMock(type: AutomationSubFlowTargets::class);
 		$resolver->method('targets')->willReturnCallback(
 			callback: static fn (array $uuids): array => array_intersect_key($targets, array_flip(array: $uuids))
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			callback: fn (string $id): object => match ($id) {
 				AutomationSubFlowTargets::class => $resolver,
@@ -2172,7 +2172,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 		);
 		$this->flowBackend->expects($this->never())->method('apply');
 
-		$this->expectException(exception: UnsupportedAutomationCombinationException::class);
+		$this->expectException(exception: UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(message: 'An automation cannot run itself.');
 
 		$compiler->compile(automation: [
@@ -2203,7 +2203,7 @@ final class AutomationCompilerServiceTest extends TestCase {
 			]
 		);
 
-		$this->expectException(exception: UnsupportedAutomationCombinationException::class);
+		$this->expectException(exception: UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(message: 'Only a shared automation of another app can be run from this one.');
 
 		$compiler->compile(automation: [

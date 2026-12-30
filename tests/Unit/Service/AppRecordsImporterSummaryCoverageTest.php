@@ -37,6 +37,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ImportRequest;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -48,6 +49,7 @@ require_once __DIR__ . '/../../stubs/openregister-import.stub.php';
  * Covers AppRecordsImporter's summary counting and schema lookup.
  */
 #[CoversClass(AppRecordsImporter::class)]
+#[UsesClass(\OCA\Buildiq\Service\JsonImportCall::class)]
 final class AppRecordsImporterSummaryCoverageTest extends TestCase {
 
 	/**

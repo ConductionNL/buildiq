@@ -37,6 +37,8 @@ at install time via the creation-wizard capability (out of scope for this spec).
 
 #### Scenario: Migration drops a single pre-migration Application
 
+@e2e exclude covered by tests/Unit/Repair/MigrateToVersionedModelEdgeCasesTest.php::testThePerAppRegisterUsesTheVersionPrefix and tests/Unit/Repair/MigrateToVersionedModelTest.php::testPersistsDoneStateAfterFullSuccess (phpunit): one legacy row, its per-app register and the row are deleted, and the run ends done
+
 - **GIVEN** a pre-migration install with one Application row (`slug: <slug>`,
   `currentVersion: 00000000-0000-0000-0000-000000000000`) and its per-app register
   `buildiq-<slug>`
@@ -46,6 +48,8 @@ at install time via the creation-wizard capability (out of scope for this spec).
 - **AND** every object that lived in that register is gone
 
 #### Scenario: Migration drops multiple pre-migration Applications
+
+@e2e exclude covered by tests/Unit/Repair/MigrateToVersionedModelTest.php::testDeletesEveryPreMigrationApplication (phpunit): three legacy rows give three register deletes and three row deletes
 
 - **GIVEN** a pre-migration install with three Application rows and their three
   per-app registers
@@ -71,6 +75,8 @@ skipping`).
 
 #### Scenario: Already-versioned install is a no-op
 
+@e2e exclude covered by tests/Unit/Repair/MigrateToVersionedModelTest.php::testShortCircuitsWhenVersionedSchemaPresent (phpunit): no register or row is deleted and one short-circuit info line is written
+
 - **GIVEN** an install whose `buildiq` register exposes the `applicationVersion`
   schema and contains zero pre-migration Application rows
 - **WHEN** the repair step runs
@@ -79,6 +85,8 @@ skipping`).
 - **AND** the step logs a single short-circuit info line
 
 #### Scenario: Repair step is re-runnable
+
+@e2e exclude covered by tests/Unit/Repair/MigrateToVersionedModelTest.php::testSkipsWhenPreviouslyCompleted (phpunit): a stored done state skips the run without reading the register or deleting anything
 
 - **GIVEN** the repair step has already run once successfully on a pre-migration
   install and dropped two Applications + registers
@@ -102,6 +110,8 @@ standard OCC upgrade output so the migration is observable during deployment.
 
 #### Scenario: Each deletion is logged individually
 
+@e2e exclude covered by tests/Unit/Repair/MigrateToVersionedModelTest.php::testDeletesEveryPreMigrationApplication (phpunit): exactly one "dropped Application" line per slug
+
 - **GIVEN** a pre-migration install with three Applications whose slugs are
   `<slug-a>`, `<slug-b>`, `<slug-c>`
 - **WHEN** the repair step runs
@@ -124,6 +134,8 @@ operator is expected to inspect the OCC log and retry on the next upgrade.
 **ID:** REQ-OBGFM-004
 
 #### Scenario: Register-delete failure is logged and the Application row is preserved
+
+@e2e exclude covered by tests/Unit/Repair/MigrateToVersionedModelTest.php::testPartialFailurePreservesRowOnFailedRegisterDelete (phpunit): the failed register keeps its row, the others are deleted and a warning is written
 
 - **GIVEN** a pre-migration install where dropping the register `buildiq-<slug>`
   fails (e.g. OR returns 500)
