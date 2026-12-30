@@ -1752,13 +1752,23 @@ export default {
 }
 
 .page-designer__error-row {
+	position: relative;
 	margin: 0;
 	padding: 4px 6px;
 	background: var(--color-background-hover);
-	border-left: 3px solid var(--color-element-error, var(--color-error));
 	border-radius: var(--border-radius);
 	font-size: 12px;
 	color: var(--color-main-text);
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.page-designer__error-row::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
+	border-inline-start: 3px solid var(--color-element-error, var(--color-error));
+	pointer-events: none;
 }
 
 .page-designer__ok {

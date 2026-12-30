@@ -28,6 +28,7 @@ use Psr\Log\NullLogger;
  * Only `schema` and `relatedSchema` values in the map are rewritten, at any depth.
  */
 #[CoversClass(DraftRegisterProvisioner::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\AppTemplateCapture::class)]
 class DraftRegisterProvisionerTest extends TestCase {
 	/**
 	 * Mapped schema references are rewritten; other keys and unmapped values stay.
