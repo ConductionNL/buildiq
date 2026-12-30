@@ -57,7 +57,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Mcp/Handler/CreateAppHandler.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Service/AppOverrideService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/AppOverrideService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/AppRepoSerializer.php"/>
@@ -89,7 +88,6 @@
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/GitHubCatalogService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ManifestResolverService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ManifestResolverService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ManifestResolverService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/SettingsService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/SettingsService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/VersionPromotionService.php"/>
