@@ -90,7 +90,8 @@ class AppRepoPullerTest extends TestCase {
 			application: ['id' => 'app-1', 'slug' => 'app'],
 			request: [
 				'linked' => ['owner' => 'acme', 'name' => 'app', 'branch' => 'main'],
-				'source' => new RepoSource(owner: 'acme', repo: 'app', ref: 'main', credentialId: null),
+				'ref' => 'main',
+				'credentialId' => null,
 				'actingUserId' => 'alice',
 			]
 		);
@@ -122,7 +123,8 @@ class AppRepoPullerTest extends TestCase {
 			application: ['id' => 'app-1', 'slug' => 'app'],
 			request: [
 				'linked' => ['owner' => 'acme', 'name' => 'app', 'branch' => 'main'],
-				'source' => new RepoSource(owner: 'acme', repo: 'app', ref: 'main', credentialId: 'cred-1'),
+				'ref' => 'main',
+				'credentialId' => 'cred-1',
 				'actingUserId' => 'alice',
 			]
 		);

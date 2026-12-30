@@ -341,6 +341,8 @@ final class AppSyncRecords {
 	 *
 	 * @return string
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion helper with no collaborators.
+	 *
 	 * @spec openspec/changes/github-app-sync/specs/github-app-sync/spec.md
 	 */
 	public function uuidOf(array $object): string {

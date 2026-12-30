@@ -248,6 +248,8 @@ class ExportAppSourceResolver {
 	 * @param array<string,mixed> $object The object.
 	 *
 	 * @return string The UUID, '' when absent.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion helper with no collaborators.
 	 */
 	private function uuidOf(array $object): string {
 		return ObjectRecord::idOf(record: $object);

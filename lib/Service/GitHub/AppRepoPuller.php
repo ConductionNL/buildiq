@@ -80,9 +80,9 @@ final class AppRepoPuller {
 	 * Fetch and strictly parse the linked repo, then create a NEW draft version from it.
 	 *
 	 * @param array<string,mixed> $application The owner-gated Application object.
-	 * @param array{linked:array{owner:string,name:string,branch:string},source:RepoSource,actingUserId:?string} $request The pull.
-	 *        `linked` is the repo the application is linked to, `source` the ref and credential to pull it with,
-	 *        `actingUserId` the session UID (broker identity).
+	 * @param array{linked:array{owner:string,name:string,branch:string},ref:string,credentialId:?string,actingUserId:?string} $request The pull.
+	 *        `linked` is the repo the application is linked to, `ref` and `credentialId` say what to pull and with which
+	 *        credential (broker path for private repos), `actingUserId` is the session UID (broker identity).
 	 *
 	 * @return array<string,mixed> `{outcome, ...}` — outcome `ok` carries the new draft version.
 	 *
@@ -91,12 +91,13 @@ final class AppRepoPuller {
 	 * @spec openspec/changes/github-app-sync/specs/github-app-sync/spec.md
 	 */
 	public function pull(array $application, array $request): array {
-		$template = $this->fetchTemplate(request: $request);
+		$source   = self::sourceOf(request: $request);
+		$template = $this->fetchTemplate(request: $request, source: $source);
 		if ($template === null) {
 			return ['outcome' => GitHubAppSyncServiceInterface::OUTCOME_UNREACHABLE];
 		}
 
-		$pulled = ['application' => $application, 'source' => $request['source'], 'actingUserId' => $request['actingUserId']];
+		$pulled = ['application' => $application, 'source' => $source, 'actingUserId' => $request['actingUserId']];
 		$draft  = $this->persistDraft(template: $template, pulled: $pulled);
 		$stamp  = ['repo' => $request['linked'], 'field' => 'lastPulledSha', 'sha' => $draft['commitSha']];
 		$this->records->stampSyncSha(application: $application, stamp: $stamp);
@@ -106,22 +107,34 @@ final class AppRepoPuller {
 		// discarded the registers, connectors, automations and skills the repo
 		// carried — a complete, silent failure of what the format is for.
 		$local    = new LocalApplicationRef(uuid: $draft['payload']['application'], slug: $draft['appSlug']);
-		$channels = $this->channelApplier->apply(template: $template, source: $request['source'], actingUserId: $request['actingUserId'], local: $local);
+		$channels = $this->channelApplier->apply(template: $template, source: $source, actingUserId: $request['actingUserId'], local: $local);
 
 		return $this->pullResult(draft: $draft, channels: $channels);
 	}//end pull()
 
 	/**
+	 * The repo, ref and credential a pull reads from.
+	 *
+	 * @param array{linked:array{owner:string,name:string,branch:string},ref:string,credentialId:?string,actingUserId:?string} $request As pull() takes it.
+	 *
+	 * @return RepoSource
+	 */
+	private static function sourceOf(array $request): RepoSource {
+		return new RepoSource(owner: $request['linked']['owner'], repo: $request['linked']['name'], ref: $request['ref'], credentialId: $request['credentialId']);
+	}//end sourceOf()
+
+	/**
 	 * Fetch the linked repo and strictly parse it, or null when the repo cannot be reached.
 	 *
-	 * @param array{linked:array{owner:string,name:string,branch:string},source:RepoSource,actingUserId:?string} $request As pull() takes it.
+	 * @param array{linked:array{owner:string,name:string,branch:string},ref:string,credentialId:?string,actingUserId:?string} $request As pull() takes it.
+	 * @param RepoSource $source The repo, ref and credential to fetch with.
 	 *
 	 * @return array<string,mixed>|null The parsed clone-seam array.
 	 *
 	 * @throws AppRepoParseException On a strict-parse failure (caller surfaces the code + file).
 	 */
-	private function fetchTemplate(array $request): ?array {
-		$files = $this->catalogService->fetchRepoFiles(source: $request['source'], actingUserId: $request['actingUserId']);
+	private function fetchTemplate(array $request, RepoSource $source): ?array {
+		$files = $this->catalogService->fetchRepoFiles(source: $source, actingUserId: $request['actingUserId']);
 		if ($files === []) {
 			return null;
 		}

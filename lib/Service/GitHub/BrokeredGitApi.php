@@ -333,8 +333,8 @@ final class BrokeredGitApi {
 	 */
 	private function answerOf(array $request, array $response): array {
 		$status = (int)($response['status'] ?? 0);
-		$ok     = ($status >= 200 && $status < 300);
-		if ($ok === false) {
+		$isOk   = ($status >= 200 && $status < 300);
+		if ($isOk === false) {
 			// GitHub's own message is precise and actionable ("Resource not
 			// accessible by personal access token", "Not Found", a rate-limit
 			// notice); discarding it and reporting only `github_unreachable`
@@ -345,7 +345,7 @@ final class BrokeredGitApi {
 			);
 		}
 
-		return ['ok' => $ok, 'denied' => false, 'status' => $status, 'data' => self::bodyOf(response: $response)];
+		return ['ok' => $isOk, 'denied' => false, 'status' => $status, 'data' => self::bodyOf(response: $response)];
 	}//end answerOf()
 
 	/**

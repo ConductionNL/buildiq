@@ -46,7 +46,6 @@ use OCA\Buildiq\Exception\AppRepoParseException;
 use OCA\Buildiq\Kernel\Contracts\GitHubAppSyncServiceInterface;
 use OCA\Buildiq\Kernel\Values\AppPushRequest;
 use OCA\Buildiq\Kernel\Values\BrokeredRepo;
-use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\AppRepoPuller;
 use OCA\Buildiq\Service\GitHub\AppRepoPusher;
 use OCA\Buildiq\Service\GitHub\AppSyncRecords;
@@ -228,8 +227,8 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			return $linked;
 		}
 
-		$source = new RepoSource(owner: $linked['owner'], repo: $linked['name'], ref: $ref, credentialId: $credentialId);
-		return $this->puller->pull(application: $application, request: ['linked' => $linked, 'source' => $source, 'actingUserId' => $actingUserId]);
+		$request = ['linked' => $linked, 'ref' => $ref, 'credentialId' => $credentialId, 'actingUserId' => $actingUserId];
+		return $this->puller->pull(application: $application, request: $request);
 	}//end pull()
 
 }//end class
