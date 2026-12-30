@@ -36,6 +36,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ApplicationDeletionService;
 use OCA\Buildiq\Service\ApplicationVersionService;
+use OCA\Buildiq\Service\RegisterObjectPurger;
 use OCA\Buildiq\Service\RegisterStore;
 use OCA\Buildiq\Service\SchemaReferenceResolver;
 use OCA\Buildiq\Service\VersionSchemaLocator;
@@ -555,7 +556,7 @@ class ApplicationDeletionServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testPurgeCapExhaustionLogsWarningOnce(): void {
-		$maxRounds = (new ReflectionClass(ApplicationDeletionService::class))->getConstant('MAX_PURGE_ROUNDS');
+		$maxRounds = (new ReflectionClass(RegisterObjectPurger::class))->getConstant('MAX_PURGE_ROUNDS');
 
 		$this->registerMapper->method('find')->willReturn($this->registerWithSchemas([10]));
 
