@@ -2,9 +2,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Pins how the template gallery's Blocks tab and the page designer's block
- * library list component blocks: the response shapes read, a failed read,
- * the category options (first-seen order, blanks skipped) and the category
+ * Pins how the page designer's block library lists component blocks: the
+ * response shapes read, a failed read, the category options (first-seen order, blanks skipped) and the category
  * filter (by option or by bare id, none showing every block).
  */
 
@@ -21,7 +20,6 @@ vi.mock('@nextcloud/axios', () => ({
 
 import axios from '@nextcloud/axios'
 import BlockLibraryPanel from '../../src/components/page-editor/BlockLibraryPanel.vue'
-import TemplateGallery from '../../src/views/TemplateGallery.vue'
 
 const BLOCKS = [
 	{ slug: 'a', category: 'form' },
@@ -31,13 +29,6 @@ const BLOCKS = [
 ]
 
 const CASES = [
-	{
-		name: 'TemplateGallery',
-		Component: TemplateGallery,
-		options: 'blockCategoryOptions',
-		filter: 'blockCategoryFilter',
-		loading: 'blocksLoading',
-	},
 	{
 		name: 'BlockLibraryPanel',
 		Component: BlockLibraryPanel,
@@ -117,51 +108,3 @@ describe.each(CASES)(
 		})
 	},
 )
-
-describe('TemplateGallery Blocks tab: filtering by category', () => {
-	const NAMED = [
-		{ slug: 'aanvraag', name: 'Aanvraagformulier', category: 'form' },
-		{ slug: 'kop', name: 'Paginakop', category: 'layout' },
-		{ slug: 'melding', name: 'Meldingformulier', category: 'form' },
-	]
-
-	beforeEach(() => {
-		axios.get.mockReset()
-		axios.get.mockResolvedValue({ data: [] })
-	})
-
-	// @e2e openbuild-template-catalogue::filtering-by-category-narrows-the-gallery
-	it("switching to Blocks and picking a category shows only that category's blocks", async () => {
-		const wrapper = mountIt(TemplateGallery)
-		axios.get.mockResolvedValue({ data: { results: NAMED } })
-
-		const blocksTab = wrapper
-			.findAll('button[role="tab"]')
-			.find((tab) => tab.text() === 'Blocks')
-		await blocksTab.trigger('click')
-		await new Promise((resolve) => setTimeout(resolve, 0))
-		await wrapper.vm.$nextTick()
-
-		expect(blocksTab.attributes('aria-selected')).toBe('true')
-		expect(axios.get).toHaveBeenCalledWith(
-			'/apps/openregister/api/objects/buildiq/component-block',
-		)
-		const titles = () =>
-			wrapper.findAll('.template-card__title').map((title) => title.text())
-		expect(titles()).toEqual([
-			'Aanvraagformulier',
-			'Paginakop',
-			'Meldingformulier',
-		])
-
-		const filter = wrapper.findComponent({ name: 'NcSelect' })
-		expect(filter.props('options')).toEqual([
-			{ id: 'form', label: 'form' },
-			{ id: 'layout', label: 'layout' },
-		])
-		filter.vm.$emit('update:modelValue', { id: 'form', label: 'form' })
-		await wrapper.vm.$nextTick()
-
-		expect(titles()).toEqual(['Aanvraagformulier', 'Meldingformulier'])
-	})
-})

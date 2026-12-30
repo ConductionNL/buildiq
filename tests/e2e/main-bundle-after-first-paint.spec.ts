@@ -20,7 +20,7 @@ const APP = { slug: 'pw-lazy-boot', name: 'PW Lazy Boot' }
 
 /** Chunk names that only a designer, a sidebar tab or the wizard pulls in. */
 const LAZY_ONLY =
-	/SchemaDesigner|PageDesigner|JourneyDesigner|WalkthroughDesigner|TemplateGallery|CreateApplicationWizard/
+	/SchemaDesigner|PageDesigner|JourneyDesigner|WalkthroughDesigner|TemplateUsePage|CreateApplicationWizard/
 
 /**
  * Collect the buildiq script URLs a page loads from now on.
