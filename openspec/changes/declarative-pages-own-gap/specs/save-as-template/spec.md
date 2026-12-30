@@ -6,7 +6,7 @@ The Templates page SHALL render `isSeeded: false` templates in its built-in sect
 
 #### Scenario: Org-local template appears with badge and clones normally
 
-@e2e exclude covered by tests/views/TemplateUsePage.spec.js > 'opens the dialog for a built-in template and clones it by slug' and tests/vitest/templatesStorePage.spec.js > 'badges organisation templates, and only those' (vitest); the badge is the built-in section's `badges` rule, drawn by nextcloud-vue's CnStoreSection (nextcloud-vue#3853)
+@e2e exclude covered by tests/views/TemplateUsePage.spec.js > 'opens the dialog for a built-in template and clones it by slug' and tests/vitest/templatesStorePage.spec.js > 'badges organisation templates, and only those' (vitest); the badge is the built-in section's `badges` rule, drawn by nextcloud-vue's CnStoreSection (nextcloud-vue#3854)
 
 - **GIVEN** a published org-local template `permit-pack`
 - **WHEN** a colleague in the same organisation opens the Templates page
