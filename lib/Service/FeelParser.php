@@ -57,6 +57,8 @@ use InvalidArgumentException;
  *   ['type' => 'range',      'low' => node, 'high' => node]
  *   ['type' => 'in',         'operand' => node, 'list' => node[]]
  *   ['type' => 'is-null',    'operand' => node, 'negated' => bool]
+ *
+ * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#2.1
  */
 class FeelParser {
 
@@ -89,7 +91,7 @@ class FeelParser {
 	 *
 	 * @throws InvalidArgumentException On any syntax error, with the offending position.
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-011-feel-subset-expression-parsing-and-validation
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#2.1
 	 */
 	public function parse(string $expression): array {
 		$this->stream = new FeelTokenStream(expression: $expression);
