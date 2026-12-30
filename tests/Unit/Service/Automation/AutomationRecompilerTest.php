@@ -60,6 +60,28 @@ final class AutomationRecompilerTest extends TestCase {
 	}//end testRecompileSavesProvenanceAndKeepsTheScriptAuthor()
 
 	/**
+	 * Without a prior provenance the compiler applies against an empty one, and the uuid falls back to `uuid`.
+	 *
+	 * @return void
+	 */
+	public function testRecompileWithoutProvenanceAppliesAgainstAnEmptyOne(): void {
+		$compiler = $this->createMock(AutomationCompilerServiceInterface::class);
+		$compiler->method('compile')->willReturn(['plan' => true]);
+		$compiler->expects(self::once())->method('apply')->with(self::anything(), ['plan' => true], [])->willReturn(['hash' => 'new']);
+		$writes = $this->createMock(AutomationWriteServiceInterface::class);
+		$writes->expects(self::once())->method('saveCompiled')->with(
+			self::callback(static fn (array $a): bool => $a['provenance'] === ['hash' => 'new']),
+			'u-2'
+		)->willReturn(['saved' => true]);
+
+		$response = (new AutomationRecompiler(compiler: $compiler, writeService: $writes))->recompile(
+			automation: ['uuid' => 'u-2', 'provenance' => 'not an array']
+		);
+
+		self::assertSame(200, $response->getStatus());
+	}//end testRecompileWithoutProvenanceAppliesAgainstAnEmptyOne()
+
+	/**
 	 * A combination the compiler refuses is a 422 with its error code, and nothing is saved.
 	 *
 	 * @return void
