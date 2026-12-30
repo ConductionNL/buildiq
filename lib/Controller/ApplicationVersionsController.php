@@ -51,6 +51,7 @@ use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\VersionMergeRunnerInterface;
 use OCA\Buildiq\Service\Branch\VersionBranchRefused;
+use OCA\Buildiq\Service\AppRolePrincipals;
 use OCA\Buildiq\Service\CallerGroups;
 use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Service\PageCodePolicy;
@@ -129,6 +130,13 @@ class ApplicationVersionsController extends Controller {
 	private const EVENT_ADMIN_BYPASS = 'rbac.admin_bypass';
 
 	/**
+	 * The principals in an Application's role buckets.
+	 *
+	 * @var AppRolePrincipals
+	 */
+	private readonly AppRolePrincipals $principals;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The current HTTP request
@@ -155,6 +163,7 @@ class ApplicationVersionsController extends Controller {
 		private readonly PageCodePolicy $codePolicy = new PageCodePolicy(),
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
+		$this->principals = new AppRolePrincipals(caller: $caller);
 	}//end __construct()
 
 	/**
@@ -783,10 +792,10 @@ class ApplicationVersionsController extends Controller {
 			return false;
 		}
 
-		$owners = $this->collectAuthorisedPrincipals(application: $application, roles: ['owners']);
+		$owners = $this->principals->collectAuthorisedPrincipals(application: $application, roles: ['owners']);
 
 		return in_array($user->getUID(), $owners['users'], true) === true
-			|| count(array_intersect($this->getUserGroupIds(user: $user), $owners['groups'])) > 0;
+			|| count(array_intersect($this->principals->getUserGroupIds(user: $user), $owners['groups'])) > 0;
 	}//end isOwner()
 
 	/**
@@ -1214,7 +1223,9 @@ class ApplicationVersionsController extends Controller {
 	 * @return bool True only when the caller is an owner principal
 	 */
 	private function isOwnerStrict(array $application, IUser $user): bool {
-		return $this->holdsAnyRole(authorised: $this->collectAuthorisedPrincipals(application: $application, roles: ['owners']), user: $user);
+		$owners = $this->principals->collectAuthorisedPrincipals(application: $application, roles: ['owners']);
+
+		return $this->principals->holdsAnyRole(authorised: $owners, user: $user);
 	}//end isOwnerStrict()
 
 	/**
@@ -1318,7 +1329,8 @@ class ApplicationVersionsController extends Controller {
 			return null;
 		}
 
-		if ($this->holdsAnyRole(authorised: $this->collectAuthorisedPrincipals(application: $application, roles: $roles), user: $user) === true) {
+		$authorised = $this->principals->collectAuthorisedPrincipals(application: $application, roles: $roles);
+		if ($this->principals->holdsAnyRole(authorised: $authorised, user: $user) === true) {
 			return null;
 		}
 
@@ -1375,87 +1387,6 @@ class ApplicationVersionsController extends Controller {
 
 		$this->logger->info('Buildiq: rbac.admin_bypass exercised', $context);
 	}//end recordAdminBypass()
-
-	/**
-	 * Flatten the named role buckets into user / group principal lists.
-	 *
-	 * Mirrors ApplicationsController::collectAuthorisedGroups but accepts
-	 * a role filter so read endpoints can include viewers while write
-	 * endpoints exclude them.
-	 *
-	 * @param array<string,mixed> $application The Application data
-	 * @param array<int,string> $roles Role names to include
-	 *
-	 * @return array{users: array<int,string>, groups: array<int,string>}
-	 */
-	private function collectAuthorisedPrincipals(array $application, array $roles): array {
-		$permissions = ($application['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			return ['users' => [], 'groups' => []];
-		}
-
-		$userSet = [];
-		$groupSet = [];
-		foreach ($roles as $role) {
-			$bucket = ($permissions[$role] ?? []);
-			if (is_array($bucket) === false) {
-				continue;
-			}
-
-			$this->absorbPrincipalBucket(bucket: $bucket, userSet: $userSet, groupSet: $groupSet);
-		}
-
-		return [
-			'users' => array_keys($userSet),
-			'groups' => array_keys($groupSet),
-		];
-	}//end collectAuthorisedPrincipals()
-
-	/**
-	 * Classify a permission-role bucket into user-UID and group-GID sets.
-	 *
-	 * @param array<int,mixed> $bucket The raw bucket (owners/editors/viewers entries)
-	 * @param array<string,bool> $userSet Accumulating UID set (passed by reference)
-	 * @param array<string,bool> $groupSet Accumulating GID set (passed by reference)
-	 *
-	 * @return void
-	 */
-	private function absorbPrincipalBucket(array $bucket, array &$userSet, array &$groupSet): void {
-		foreach ($bucket as $principal) {
-			if (is_string($principal) === false || $principal === '') {
-				continue;
-			}
-
-			if (str_starts_with($principal, 'user:') === true) {
-				$uid = substr($principal, 5);
-				if ($uid !== '') {
-					$userSet[$uid] = true;
-				}
-
-				continue;
-			}
-
-			$gid = $principal;
-			if (str_starts_with($principal, 'group:') === true) {
-				$gid = substr($principal, 6);
-			}
-
-			if ($gid !== '') {
-				$groupSet[$gid] = true;
-			}
-		}//end foreach
-	}//end absorbPrincipalBucket()
-
-	/**
-	 * Read the current user's group GIDs.
-	 *
-	 * @param IUser $user The Nextcloud user
-	 *
-	 * @return array<int,string>
-	 */
-	private function getUserGroupIds(IUser $user): array {
-		return $this->caller->groupIds($user);
-	}//end getUserGroupIds()
 
 	/**
 	 * Read the JSON / form payload from the current request.
@@ -1538,19 +1469,4 @@ class ApplicationVersionsController extends Controller {
 		return $register;
 	}//end registerOfVersion()
 
-	/**
-	 * Whether the user, directly or through a group, holds one of the roles.
-	 *
-	 * @param array{users: array<int,string>, groups: array<int,string>} $authorised The principals in the accepted roles
-	 * @param IUser                                                       $user       The calling user
-	 *
-	 * @return bool True when the user or one of their groups is in a role bucket
-	 */
-	private function holdsAnyRole(array $authorised, IUser $user): bool {
-		if (in_array($user->getUID(), $authorised['users'], true) === true) {
-			return true;
-		}
-
-		return (count(array_intersect($this->getUserGroupIds(user: $user), $authorised['groups'])) > 0);
-	}//end holdsAnyRole()
 }//end class
