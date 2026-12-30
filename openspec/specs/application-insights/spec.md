@@ -275,6 +275,8 @@ canonical storage-bytes aggregation is deferred (separate spec).
 
 #### Scenario: Object count and Files count ignore the window
 
+@e2e exclude covered by tests/Unit/Service/ApplicationInsightsServiceTest.php::testObjectAndFilesCountIgnoreTheWindow (phpunit)
+
 - **WHEN** the caller GETs the insights endpoint with `window=30d`
 - **THEN** `objectCount` is the current sum of `countObjects` across the schema-set
   (no window filter)

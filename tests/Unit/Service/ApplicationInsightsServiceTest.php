@@ -471,6 +471,45 @@ class ApplicationInsightsServiceTest extends TestCase {
 	}//end testAuditEventCountSumsActionChartPerSchema()
 
 	/**
+	 * Object count and Files count are current totals: no window shapes them.
+	 *
+	 * @param string $window The window the caller asks for.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider windowProvider
+	 *
+	 * @spec openspec/specs/application-insights/spec.md#object-count-and-files-count-ignore-the-window
+	 */
+	public function testObjectAndFilesCountIgnoreTheWindow(string $window): void {
+		$this->wireVersion(manifest: ['pages' => []], register: 'openbuild-shop-production');
+		$register = new Register();
+		$register->setSchemas([21]);
+		$this->registerMapper->method('find')->willReturn($register);
+		$this->schemaMapper->method('find')->willReturnCallback(
+			static fn (string|int $ref): Schema => self::schema(id: (int)$ref, slug: 'shop-production-order')
+		);
+		$this->countPerRegister(counts: ['openbuild-shop-production#21' => 2]);
+		$this->auditTrailMapper->expects(self::once())->method('getStatisticsGroupedBySchema')
+			->with([21])
+			->willReturn([['size' => 5], ['size' => 6]]);
+
+		$result = $this->service->computeInsights(appUuid: 'app-uuid', versionUuid: 'prod-uuid', window: $window, caller: $this->mockUser(uid: 'alice'));
+
+		self::assertSame(expected: 2, actual: $result['kpis']['objectCount']);
+		self::assertSame(expected: 11, actual: $result['kpis']['filesCount']);
+	}//end testObjectAndFilesCountIgnoreTheWindow()
+
+	/**
+	 * The windows the insights endpoint accepts.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	public static function windowProvider(): array {
+		return ['7 days' => ['7d'], '30 days' => ['30d'], '90 days' => ['90d']];
+	}//end windowProvider()
+
+	/**
 	 * A 7d window reads the audit trail over the last 168 hours.
 	 *
 	 * @return void
