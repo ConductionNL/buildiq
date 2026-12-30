@@ -53,7 +53,8 @@ class AppOrganisationGuardCoverageTest extends TestCase {
 		'lib/Mcp/Handler/ListAppsHandler.php' => 'requireAnyRoleOnApp(',
 		'lib/Mcp/Handler/GetAppManifestHandler.php' => 'requireAnyRoleOnApp(',
 		'lib/Controller/AgentsController.php' => 'seesApplication(',
-		'lib/Controller/ExportsController.php' => 'visibleToOrganisation(',
+		// The export routes reach the Application through ExportAccess, which hides an app outside the caller's organisation.
+		'lib/Service/ExportAccess.php' => 'visibleToOrganisation(',
 		'lib/Service/AgentPlanService.php' => 'visibleToOrganisation(',
 		'lib/Service/ApplicationInsightsService.php' => 'seesApplication(',
 		'lib/Service/AutomationWriteService.php' => 'seesApplication(',

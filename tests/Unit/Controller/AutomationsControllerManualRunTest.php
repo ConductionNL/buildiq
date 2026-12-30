@@ -33,6 +33,9 @@ use OCA\Buildiq\Kernel\Contracts\ObjectSchemaSlugResolverInterface;
 use OCA\Buildiq\Service\Automation\ManualAutomationRun;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\Buildiq\Service\AutomationWriteService;
+use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
+use OCA\Buildiq\Service\Automation\AutomationDryRun;
+use OCA\Buildiq\Service\Automation\AutomationRecompiler;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\ConditionActionExecutor;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -147,19 +150,20 @@ final class AutomationsControllerManualRunTest extends TestCase {
 			}
 		);
 
-		$this->controller = new AutomationsController(
-			request: $this->request,
-			logger: $this->createMock(LoggerInterface::class),
-			compiler: $compiler,
-			conditionExecutor: $this->createMock(ConditionActionExecutor::class),
-			caller: new CallerContext(userSession: $this->userSession, groupManager: $groupManager, permissionResolver: $permissionResolver),
-			writeService: new AutomationWriteService(
+		$writeService = new AutomationWriteService(
 				logger: $this->createMock(LoggerInterface::class),
 				objectService: $this->objectService,
 				compiler: $compiler,
 				permissionResolver: $permissionResolver,
 				userSession: $this->userSession
-			),
+			);
+		$this->controller = new AutomationsController(
+			request: $this->request,
+			compiler: $compiler,
+			writeService: $writeService,
+			guard: new AutomationAccessGuard(caller: new CallerContext(userSession: $this->userSession, groupManager: $groupManager, permissionResolver: $permissionResolver), writeService: $writeService, logger: $this->createMock(LoggerInterface::class)),
+			dryRunner: new AutomationDryRun(compiler: $compiler, executor: $this->createMock(ConditionActionExecutor::class), logger: $this->createMock(LoggerInterface::class)),
+			recompiler: new AutomationRecompiler(compiler: $compiler, writeService: $writeService),
 			manualRuns: new ManualAutomationRun(container: $container, objectService: $this->objectService, runs: $this->recorder)
 		);
 	}//end setUp()

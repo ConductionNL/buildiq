@@ -250,6 +250,8 @@ class AppPackageImportService implements AppPackageImportServiceInterface {
 	 * @return array{status:int,data:array<string,mixed>} 200 with the summary; 413 or 422 with an error code.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-a-maker-imports-an-exported-archive-as-a-new-app-req-bqic-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) AppRecordsImporter::recordFiles is a pure file-list reader with no collaborators.
 	 */
 	#[\Override]
 	public function preview(string $archivePath): array {

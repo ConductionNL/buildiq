@@ -50,6 +50,8 @@ use RuntimeException;
  */
 final class ExportsControllerFailClosedTest extends TestCase {
 
+	use BuildsExportsController;
+
 	/**
 	 * The export job service double.
 	 *
@@ -359,6 +361,6 @@ final class ExportsControllerFailClosedTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParams')->willReturn($params);
 
-		return new ExportsController($request, $this->jobs, $session, $container, new NullLogger(), $groupManager);
+		return $this->exportsController($request, $this->jobs, $session, $container, $groupManager);
 	}//end controller()
 }//end class

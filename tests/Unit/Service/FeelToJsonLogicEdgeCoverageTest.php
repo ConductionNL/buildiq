@@ -37,6 +37,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(FeelToJsonLogic::class)]
 #[CoversClass(FeelParser::class)]
 #[UsesClass(FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 final class FeelToJsonLogicEdgeCoverageTest extends TestCase {
 
 	private FeelToJsonLogic $translator;
