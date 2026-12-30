@@ -39,6 +39,8 @@ use Throwable;
 /**
  * Load, authorise, then act: the shared pipeline of the automation routes.
  *
+ * @SuppressWarnings(PHPMD.StaticAccess) AgentPlanStore::asArray() is a pure coercion with no state to inject.
+ *
  * @spec openspec/specs/automation-designer/spec.md#req-autd-008
  */
 final class AutomationAccessGuard {
@@ -107,6 +109,22 @@ final class AutomationAccessGuard {
 			roles: $roles
 		);
 	}//end allows()
+
+	/**
+	 * Guard the automation with this uuid: {@see self::guarded()} for the roles given.
+	 *
+	 * @param string                 $uuid            The Automation object uuid.
+	 * @param array<int,string>      $roles           Roles required on a non-production version.
+	 * @param array<int,string>|null $productionRoles Roles required instead on the production version, null for the same.
+	 * @param callable               $action          `fn(array $automation): JSONResponse`.
+	 *
+	 * @return JSONResponse The action's answer, or an error envelope.
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	public function guardedFor(string $uuid, array $roles, ?array $productionRoles, callable $action): JSONResponse {
+		return $this->guarded(access: new AutomationAccess(uuid: $uuid, roles: $roles, productionRoles: $productionRoles), action: $action);
+	}//end guardedFor()
 
 	/**
 	 * Resolve the automation and its Application, check the roles, then run the action.
