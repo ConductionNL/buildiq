@@ -418,8 +418,6 @@ class SetupController extends Controller {
 	 * @param string $picked The dataset id.
 	 *
 	 * @return JSONResponse
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ImportedMessage is a pure text formatter with no collaborators.
 	 */
 	private function installDataset(string $picked): JSONResponse {
 		try {
