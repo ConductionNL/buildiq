@@ -11,8 +11,9 @@
 | "Use this template" / Install / GitHub install, all via `CloneTemplateDialog` | `actionRoute` per section to `/templates/{key}/use?source=<section>`, a buildiq page that opens `CloneTemplateDialog` |
 | Category filter kept in `?category=` | The store page's `categoryLenses`, fed by each section's categories |
 | Per-card manage menu (`TemplateCardManage`: rename, recategorise, delete) | Still to place: a registered card action or the template detail page |
-| Blocks tab and Forms tab (`FormLibraryView`) | Still to place: their own manifest pages next to Templates in the menu |
-| GitHub card chips (owner/repo, type, version, stars, needed credentials, unreadable descriptor) | Still to place: needs a `meta` field list on section cards in nextcloud-vue |
+| Blocks tab | Page `TemplateBlocks` on `/templates/blocks`: a browse-only index over `component-block`, a Marketplace menu child |
+| Forms tab (`FormLibraryView`) | Page `TemplateForms` on `/templates/forms` (`TemplateFormsPage`), the category kept in `?category=`, a Marketplace menu child |
+| GitHub card chips (owner/repo, type, version, stars, needed credentials) | `fields.meta` on the GitHub section; the unreadable-descriptor badge and hiding Install for it are still to place |
 
 ## Decisions
 
