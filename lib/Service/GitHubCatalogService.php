@@ -45,12 +45,14 @@ use OCA\Buildiq\Kernel\Contracts\GitHubCatalogServiceInterface;
 use OCA\Buildiq\Kernel\Values\GitHubCaller;
 use OCA\Buildiq\Kernel\Values\RepoFile;
 use OCA\Buildiq\Kernel\Values\RepoSource;
+use OCA\Buildiq\Service\GitHub\GitHubChannelReader;
+use OCA\Buildiq\Service\GitHub\GitHubRepoReader;
+use OCA\Buildiq\Service\GitHub\GitHubTransport;
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCP\Http\Client\IClientService;
 use OCP\ICacheFactory;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Fixed-host, SSRF-safe GitHub catalogue source with optional broker upgrade.
@@ -58,10 +60,6 @@ use Throwable;
  * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
  */
 class GitHubCatalogService implements GitHubCatalogServiceInterface {
-	/**
-	 * The fixed GitHub API host — compile-time constant, no SSRF surface.
-	 */
-	private const API_BASE = 'https://api.github.com';
 
 	/**
 	 * The discovery topics a conforming app repo may carry, canonical first.
@@ -84,16 +82,6 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	];
 
 	/**
-	 * The credential-broker service FQCN (resolved lazily; may be absent).
-	 */
-	private const BROKER_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\CredentialBrokerService';
-
-	/**
-	 * The broker `appId` Buildiq identifies itself with.
-	 */
-	private const APP_ID = 'buildiq';
-
-	/**
 	 * Cache namespace for search results + descriptors.
 	 */
 	private const CACHE_NS = 'buildiq_github_catalog';
@@ -109,56 +97,9 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	private const DESCRIPTOR_TTL = 300;
 
 	/**
-	 * Connect + request timeout (seconds) for every anonymous call.
-	 */
-	private const TIMEOUT = 10;
-
-	/**
 	 * Maximum number of search hits turned into cards (per-hit descriptor cost).
 	 */
 	private const MAX_HITS = 30;
-
-	/**
-	 * Maximum app-repo-format-v2 channel blobs fetched for one install.
-	 *
-	 * Sized above a real v2 artefact — buildiq-hydra carries 94 skills across
-	 * ~750 blobs — while still bounding a hostile repository's ability to turn
-	 * one install into an unbounded fan-out of contents-API calls. Truncation is
-	 * logged, never silent.
-	 *
-	 * @var int
-	 */
-	private const MAX_CHANNEL_FILES = 2048;
-
-	/**
-	 * The tree prefixes the channel fetch downloads, one per channel the parser reads.
-	 *
-	 * App-repo-format-flow-agent-export: AppRepoParser::parseChannels() read the flows
-	 * and agents channels before this allowlist named them, the exact "parser can read
-	 * it, fetch never downloaded it" defect fetchChannelFiles() warns about. Confirmed
-	 * live: a repo publishing flows/<uuid>.json and agents/<uuid>.json pulled back with
-	 * both channels declared 0 until these two entries were added.
-	 *
-	 * @var array<int,string>
-	 */
-	private const CHANNEL_PREFIXES = [
-		AppRepoParser::DATA_REGISTERS_PREFIX,
-		AppRepoParser::CONNECTORS_PREFIX,
-		AppRepoParser::AUTOMATIONS_PREFIX,
-		AppRepoParser::SKILLS_PREFIX,
-		AppRepoParser::FLOWS_PREFIX,
-		AppRepoParser::AGENTS_PREFIX,
-	];
-
-	/**
-	 * Safe owner/repo pattern (GitHub allows alnum, `-`, `_`, `.`).
-	 */
-	private const OWNER_REPO_PATTERN = '/^[A-Za-z0-9._-]{1,100}$/';
-
-	/**
-	 * Safe ref pattern (branch/tag/sha; no path traversal / spaces).
-	 */
-	private const REF_PATTERN = '/^[A-Za-z0-9._\/-]{1,255}$/';
 
 	/**
 	 * Outcome: the request succeeded.
@@ -169,6 +110,27 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * Outcome: GitHub rate-limited and no cached result was available.
 	 */
 	public const OUTCOME_RATE_LIMITED = 'github_rate_limited';
+
+	/**
+	 * The GitHub GET, brokered or anonymous.
+	 *
+	 * @var GitHubTransport
+	 */
+	private readonly GitHubTransport $transport;
+
+	/**
+	 * Reads files, trees and commits of an app repository.
+	 *
+	 * @var GitHubRepoReader
+	 */
+	private readonly GitHubRepoReader $reader;
+
+	/**
+	 * Reads the app-repo-format-v2 channel files of an app repository.
+	 *
+	 * @var GitHubChannelReader
+	 */
+	private readonly GitHubChannelReader $channels;
 
 	/**
 	 * Search results, kept for {@see SEARCH_TTL} seconds.
@@ -196,11 +158,14 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * @return void
 	 */
 	public function __construct(
-		private readonly IClientService $clientService,
+		IClientService $clientService,
 		ICacheFactory $cacheFactory,
 		private readonly LoggerInterface $logger,
-		private readonly ContainerInterface $container,
+		ContainerInterface $container,
 	) {
+		$this->transport = new GitHubTransport(clientService: $clientService, logger: $logger, container: $container);
+		$this->reader    = new GitHubRepoReader(transport: $this->transport, logger: $logger);
+		$this->channels  = new GitHubChannelReader(transport: $this->transport, reader: $this->reader, logger: $logger);
 		$cache = null;
 		if ($cacheFactory->isAvailable() === true) {
 			$cache = $cacheFactory->createDistributed(self::CACHE_NS);
@@ -209,17 +174,6 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		$this->searchCache = new ShortLivedCache(cache: $cache, ttl: self::SEARCH_TTL);
 		$this->descriptorCache = new ShortLivedCache(cache: $cache, ttl: self::DESCRIPTOR_TTL);
 	}//end __construct()
-
-	/**
-	 * Whether the OpenRegister credential broker is present on this instance.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
-	 */
-	public function isBrokerAvailable(): bool {
-		return class_exists(self::BROKER_CLASS) === true;
-	}//end isBrokerAvailable()
 
 	/**
 	 * Search GitHub for `topic:buildiq-app` repos and build installable cards.
@@ -369,7 +323,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	public function fetchTopic(string $query, GitHubCaller $caller): array {
 		$path = '/search/repositories?q=' . rawurlencode($query) . '&per_page=' . self::MAX_HITS;
 
-		$result = $this->get(path: $path, caller: $caller);
+		$result = $this->transport->get(path: $path, caller: $caller);
 		$failed = [
 			'ok' => false,
 			'items' => [],
@@ -458,7 +412,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
 	public function fetchDescriptor(RepoSource $source, ?string $actingUserId): ?array {
-		if ($this->validRepo(owner: $source->owner, repo: $source->repo, ref: $source->ref) === false) {
+		if ($this->reader->validRepo(owner: $source->owner, repo: $source->repo, ref: $source->ref) === false) {
 			return null;
 		}
 
@@ -468,12 +422,13 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			return $cached;
 		}
 
-		$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: AppRepoParser::DESCRIPTOR_FILE), actingUserId: $actingUserId);
+		$descriptorFile = new RepoFile(source: $source, path: AppRepoParser::DESCRIPTOR_FILE);
+		$contents       = $this->reader->fetchFileContents(file: $descriptorFile, actingUserId: $actingUserId);
 		if ($contents === null) {
 			return null;
 		}
 
-		$decoded = $this->decodeObject(json: $contents);
+		$decoded = $this->reader->decodeObject(json: $contents);
 		if ($decoded === null) {
 			return null;
 		}
@@ -482,211 +437,6 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 
 		return $decoded;
 	}//end fetchDescriptor()
-
-	/**
-	 * Resolve the exact commit SHA a ref points at (for pull provenance).
-	 *
-	 * @param RepoSource $source Owner, repo and ref (branch/tag/sha, pattern-validated), and the optional allowed `github` credential.
-	 * @param string|null $actingUserId The session UID (broker identity), or null.
-	 *
-	 * @return string|null The resolved commit SHA, or null when unresolvable.
-	 *
-	 * @spec openspec/changes/github-app-sync/specs/github-app-sync/spec.md
-	 */
-	public function resolveCommitSha(RepoSource $source, ?string $actingUserId): ?string {
-		$ref = (string)$source->ref;
-		if ($this->validRepo(owner: $source->owner, repo: $source->repo, ref: $ref) === false || $ref === '') {
-			return null;
-		}
-
-		$path = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/commits/' . rawurlencode($ref);
-		$result = $this->get(path: $path, caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId));
-		if ($result['ok'] === false) {
-			return null;
-		}
-
-		$sha = (string)$this->decodedField(json: $result['body'], key: 'sha');
-		if ($sha === '') {
-			return null;
-		}
-
-		return $sha;
-	}//end resolveCommitSha()
-
-	/**
-	 * Fetch the repo file map (`path => contents`) AppRepoParser::parse expects:
-	 * `openbuild-app.json`, `manifest.json`, and every `schemas/*.json`.
-	 *
-	 * @param RepoSource $source Owner, repo and ref (pattern-validated), and the optional allowed `github` credential.
-	 * @param string|null $actingUserId The session UID (broker identity), or null.
-	 *
-	 * @return array<string,string> The file map (may be empty when the repo is unreachable).
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
-	 */
-	#[\Override]
-	public function fetchRepoFiles(RepoSource $source, ?string $actingUserId): array {
-		if ($this->validRepo(owner: $source->owner, repo: $source->repo, ref: $source->ref) === false) {
-			return [];
-		}
-
-		$files = [];
-		foreach ([AppRepoParser::DESCRIPTOR_FILE, AppRepoParser::MANIFEST_FILE] as $rootFile) {
-			$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: $rootFile), actingUserId: $actingUserId);
-			if ($contents !== null) {
-				$files[$rootFile] = $contents;
-			}
-		}
-
-		foreach ($this->listSchemaFiles(source: $source, actingUserId: $actingUserId) as $schemaPath) {
-			$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: $schemaPath), actingUserId: $actingUserId);
-			if ($contents !== null) {
-				$files[$schemaPath] = $contents;
-			}
-		}
-
-		// The app-repo-format-v2 channels. Without this the parser — which DOES know
-		// how to read them — is handed a v1 file set, so every channel comes back
-		// empty and a v2 repo installs as if it carried nothing but a manifest.
-		// Verified against the real published artefacts: buildiq-spectr fetched
-		// 2 files and parsed with 0 data-registers and 0 connectors, despite the
-		// repository holding 46 blobs.
-		return array_merge($files, $this->fetchChannelFiles(source: $source, actingUserId: $actingUserId));
-	}//end fetchRepoFiles()
-
-	/**
-	 * Fetch every blob under the app-repo-format-v2 channel prefixes.
-	 *
-	 * Uses ONE recursive tree call rather than a contents-API walk per directory:
-	 * a v2 repo can carry hundreds of entries (94 skills is ~750 blobs), and a
-	 * per-directory listing would multiply the round trips before a single file
-	 * is read.
-	 *
-	 * Bounded, and truncation is logged rather than silent — an install that
-	 * quietly drops half an app is the failure this format exists to prevent.
-	 *
-	 * @param RepoSource $source Owner, repo, ref and credential.
-	 * @param string|null $actingUserId The session UID, or null.
-	 *
-	 * @return array<string,string> The `path => contents` map for the v2 channels.
-	 *
-	 * @spec openspec/changes/archive/2026-10-07-app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-whole-configuration
-	 */
-	private function fetchChannelFiles(RepoSource $source, ?string $actingUserId): array {
-		$files = [];
-		$truncated = false;
-
-		foreach ($this->fetchTreeEntries(source: $source, actingUserId: $actingUserId) as $entry) {
-			if ($this->isChannelBlob(entry: $entry) === false) {
-				continue;
-			}
-
-			if (count($files) >= self::MAX_CHANNEL_FILES) {
-				$truncated = true;
-				continue;
-			}
-
-			$path = (string)$entry['path'];
-			$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: $path), actingUserId: $actingUserId);
-			if ($contents !== null) {
-				$files[$path] = $contents;
-			}
-		}//end foreach
-
-		if ($truncated === true) {
-			$this->logger->warning(
-				'Buildiq: v2 channel fetch truncated — the installed app will be INCOMPLETE.',
-				['owner' => $source->owner, 'repo' => $source->repo, 'limit' => self::MAX_CHANNEL_FILES]
-			);
-		}
-
-		return $files;
-	}//end fetchChannelFiles()
-
-	/**
-	 * Decode a JSON object body; null when it is not valid JSON or not an object.
-	 *
-	 * @param string $json The response body.
-	 *
-	 * @return array<string,mixed>|null
-	 */
-	private function decodeObject(string $json): ?array {
-		$decoded = json_decode($json, true);
-		if (is_array($decoded) === false || array_is_list($decoded) === true) {
-			return null;
-		}
-
-		return $decoded;
-	}//end decodeObject()
-
-	/**
-	 * One field of a JSON object body; null when the body is not an object or lacks the field.
-	 *
-	 * @param string $json The response body.
-	 * @param string $key The field to read.
-	 *
-	 * @return mixed
-	 */
-	private function decodedField(string $json, string $key): mixed {
-		return ($this->decodeObject(json: $json) ?? [])[$key] ?? null;
-	}//end decodedField()
-
-	/**
-	 * The entries of the repo's recursive tree.
-	 *
-	 * @param RepoSource $source Owner, repo, ref and credential.
-	 * @param string|null $actingUserId The session UID, or null.
-	 *
-	 * @return array<mixed> The tree entries; empty when the tree cannot be read.
-	 */
-	private function fetchTreeEntries(RepoSource $source, ?string $actingUserId): array {
-		$treeRef = ($source->ref ?? '');
-		if ($treeRef === '') {
-			$treeRef = 'HEAD';
-		}
-
-		$result = $this->get(
-			path: '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo)
-				. '/git/trees/' . rawurlencode($treeRef) . '?recursive=1',
-			caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId)
-		);
-		if ($result['ok'] === false) {
-			return [];
-		}
-
-		$tree = $this->decodedField(json: $result['body'], key: 'tree');
-		if (is_array($tree) === false) {
-			return [];
-		}
-
-		return $tree;
-	}//end fetchTreeEntries()
-
-	/**
-	 * Whether a tree entry is a blob under one of the channel prefixes.
-	 *
-	 * @param mixed $entry The tree entry.
-	 *
-	 * @return bool
-	 */
-	private function isChannelBlob(mixed $entry): bool {
-		if (is_array($entry) === false || (string)($entry['type'] ?? '') !== 'blob') {
-			return false;
-		}
-
-		$path = (string)($entry['path'] ?? '');
-		if ($path === '' || str_contains($path, '..') === true) {
-			return false;
-		}
-
-		foreach (self::CHANNEL_PREFIXES as $prefix) {
-			if (str_starts_with($path, $prefix) === true) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end isChannelBlob()
 
 	/**
 	 * Build a card from a search hit's descriptor (non-installable when the
@@ -779,225 +529,81 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	}//end descriptorFields()
 
 	/**
-	 * GET a repo path through the contents API on the source's ref and decode the JSON body.
+	 * Whether the OpenRegister credential broker is present on this instance.
 	 *
-	 * @param RepoFile    $file         The source (owner, repo, ref and credential) and the repo-relative path.
-	 * @param string|null $actingUserId The session UID (broker identity), or null.
+	 * @return bool
 	 *
-	 * @return array<mixed>|null The decoded body, or null when the call failed or the body is not JSON.
+	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
-	private function getDecoded(RepoFile $file, ?string $actingUserId): ?array {
-		$caller = new GitHubCaller(actingUserId: $actingUserId, credentialId: $file->source->credentialId);
-		$result = $this->get(path: self::contentsPath(file: $file), caller: $caller);
-		if ($result['ok'] === false) {
-			return null;
-		}
-
-		$decoded = json_decode($result['body'], true);
-		if (is_array($decoded) === false) {
-			return null;
-		}
-
-		return $decoded;
-	}//end getDecoded()
+	public function isBrokerAvailable(): bool {
+		return $this->transport->isBrokerAvailable();
+	}//end isBrokerAvailable()
 
 	/**
-	 * The contents-API path of a repo file, on the source's ref when it names one.
+	 * Resolve the exact commit SHA a ref points at (for pull provenance).
 	 *
-	 * @param RepoFile $file The source (owner, repo, ref) and the repo-relative path.
-	 *
-	 * @return string The API path.
-	 */
-	private static function contentsPath(RepoFile $file): string {
-		$source = $file->source;
-		$path   = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/contents/'
-			. implode('/', array_map('rawurlencode', explode('/', $file->path)));
-		if ($source->ref !== null && $source->ref !== '') {
-			$path .= '?ref=' . rawurlencode($source->ref);
-		}
-
-		return $path;
-	}//end contentsPath()
-
-	/**
-	 * List `schemas/*.json` paths via the contents API directory listing.
-	 *
-	 * @param RepoSource $source Owner, repo, ref and credential.
+	 * @param RepoSource $source Owner, repo and ref, and the optional allowed `github` credential.
 	 * @param string|null $actingUserId The session UID (broker identity), or null.
 	 *
-	 * @return array<int,string> Repo-relative `schemas/<slug>.json` paths.
+	 * @return string|null The resolved commit SHA, or null when unresolvable.
+	 *
+	 * @spec openspec/changes/github-app-sync/specs/github-app-sync/spec.md
 	 */
-	private function listSchemaFiles(RepoSource $source, ?string $actingUserId): array {
-		$decoded = $this->getDecoded(file: new RepoFile(source: $source, path: 'schemas'), actingUserId: $actingUserId);
-		if ($decoded === null) {
+	public function resolveCommitSha(RepoSource $source, ?string $actingUserId): ?string {
+		return $this->reader->resolveCommitSha(source: $source, actingUserId: $actingUserId);
+	}//end resolveCommitSha()
+
+	/**
+	 * Fetch the repo file map (`path => contents`) AppRepoParser::parse expects.
+	 *
+	 * @param RepoSource $source Owner, repo and ref, and the optional allowed `github` credential.
+	 * @param string|null $actingUserId The session UID (broker identity), or null.
+	 *
+	 * @return array<string,string> The file map (may be empty when the repo is unreachable).
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
+	 */
+	#[\Override]
+	public function fetchRepoFiles(RepoSource $source, ?string $actingUserId): array {
+		if ($this->reader->validRepo(owner: $source->owner, repo: $source->repo, ref: $source->ref) === false) {
 			return [];
 		}
 
-		$paths = [];
-		foreach ($decoded as $entry) {
-			if (is_array($entry) === false) {
-				continue;
-			}
-
-			$name = (string)($entry['name'] ?? '');
-			if ((string)($entry['type'] ?? '') === 'file' && str_ends_with($name, '.json') === true) {
-				$paths[] = 'schemas/' . $name;
-			}
-		}
-
-		return $paths;
-	}//end listSchemaFiles()
+		// The app-repo-format-v2 channels. Without them the parser, which does know
+		// how to read them, is handed a v1 file set, so every channel comes back
+		// empty and a v2 repo installs as if it carried nothing but a manifest.
+		return array_merge(
+			$this->reader->fetchRepoFiles(source: $source, actingUserId: $actingUserId),
+			$this->channels->fetchChannelFiles(source: $source, actingUserId: $actingUserId)
+		);
+	}//end fetchRepoFiles()
 
 	/**
-	 * Fetch a single file's decoded contents via the GitHub contents API.
+	 * Fetch one file's decoded contents through the contents API.
 	 *
-	 * @param RepoFile    $file         The repository (owner, repo, ref, credential) and the repo-relative path.
+	 * @param RepoFile $file The repository and the path inside it.
 	 * @param string|null $actingUserId The session UID (broker identity), or null.
 	 *
-	 * @return string|null The decoded file contents, or null when absent/unreadable.
+	 * @return string|null The contents, or null when unreadable.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
 	public function fetchFileContents(RepoFile $file, ?string $actingUserId): ?string {
-		$decoded = $this->getDecoded(file: $file, actingUserId: $actingUserId);
-		if ($decoded === null) {
-			return null;
-		}
-
-		$content = (string)($decoded['content'] ?? '');
-		$encoding = (string)($decoded['encoding'] ?? '');
-		if ($encoding === 'base64') {
-			$raw = base64_decode(str_replace("\n", '', $content), true);
-			if ($raw === false) {
-				return null;
-			}
-
-			return $raw;
-		}
-
-		if ($content === '') {
-			return null;
-		}
-
-		return $content;
+		return $this->reader->fetchFileContents(file: $file, actingUserId: $actingUserId);
 	}//end fetchFileContents()
 
 	/**
-	 * Perform a GET — via the broker when a credential is supplied and the broker
-	 * admits the call, else anonymously (feature-detect + fall back).
+	 * Whether owner, repo and ref match the allowed patterns.
 	 *
-	 * @param string $path The GitHub-relative path (starts with `/`).
-	 * @param GitHubCaller $caller The session user and the optional allowed `github` credential.
-	 *
-	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}
-	 */
-	private function get(string $path, GitHubCaller $caller): array {
-		if ($caller->credentialId !== null && $caller->credentialId !== '' && $this->isBrokerAvailable() === true) {
-			$brokered = $this->brokerGet(path: $path, caller: $caller);
-			if ($brokered !== null) {
-				return $brokered;
-			}
-
-			// Broker denied / rules missing — fall through to anonymous.
-		}
-
-		return $this->anonymousGet(path: $path);
-	}//end get()
-
-	/**
-	 * Route a GET through the OpenRegister credential broker.
-	 *
-	 * @param string $path The GitHub-relative path.
-	 * @param GitHubCaller $caller The session user (broker owner guard) and the `github` credential.
-	 *
-	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}|null Null when the broker
-	 *                                                                                     denies the call (caller falls back to anonymous).
-	 */
-	private function brokerGet(string $path, GitHubCaller $caller): ?array {
-		try {
-			$broker = $this->container->get(self::BROKER_CLASS);
-			$response = $broker->request(
-				(string)$caller->credentialId,
-				self::APP_ID,
-				'GET',
-				$path,
-				['Accept' => 'application/vnd.github+json'],
-				null,
-				$caller->actingUserId
-			);
-		} catch (Throwable $e) {
-			$this->logger->debug('Buildiq GitHub catalog: broker call not admitted, falling back to anonymous.');
-			return null;
-		}
-
-		$status = (int)($response['status'] ?? 0);
-		$body = (string)($response['body'] ?? '');
-
-		return [
-			'ok' => ($status >= 200 && $status < 300),
-			'status' => $status,
-			'body' => $body,
-			'rateLimited' => ($status === 403 || $status === 429),
-			'brokerUsed' => true,
-		];
-	}//end brokerGet()
-
-	/**
-	 * Perform an anonymous GET against the fixed GitHub host.
-	 *
-	 * @param string $path The GitHub-relative path.
-	 *
-	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}
-	 */
-	private function anonymousGet(string $path): array {
-		try {
-			$response = $this->clientService->newClient()->get(
-				self::API_BASE . $path,
-				[
-					'timeout' => self::TIMEOUT,
-					'connect_timeout' => self::TIMEOUT,
-					'headers' => [
-						'Accept' => 'application/vnd.github+json',
-						'User-Agent' => 'Buildiq-Shop',
-					],
-				]
-			);
-		} catch (Throwable $e) {
-			$rateLimited = (str_contains($e->getMessage(), '403') === true || str_contains($e->getMessage(), '429') === true);
-			return ['ok' => false, 'status' => 0, 'body' => '', 'rateLimited' => $rateLimited, 'brokerUsed' => false];
-		}
-
-		$status = $response->getStatusCode();
-
-		return [
-			'ok' => ($status >= 200 && $status < 300),
-			'status' => $status,
-			'body' => (string)$response->getBody(),
-			'rateLimited' => ($status === 403 || $status === 429),
-			'brokerUsed' => false,
-		];
-	}//end anonymousGet()
-
-	/**
-	 * Validate owner/repo/ref against safe patterns before path interpolation.
-	 *
-	 * @param string $owner The repo owner.
-	 * @param string $repo The repo name.
-	 * @param string|null $ref Optional git ref.
+	 * @param string $owner The repository owner.
+	 * @param string $repo The repository name.
+	 * @param string|null $ref The branch, tag or sha, or null.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
 	public function validRepo(string $owner, string $repo, ?string $ref): bool {
-		if (preg_match(self::OWNER_REPO_PATTERN, $owner) !== 1 || preg_match(self::OWNER_REPO_PATTERN, $repo) !== 1) {
-			return false;
-		}
-
-		if ($ref !== null && $ref !== '' && preg_match(self::REF_PATTERN, $ref) !== 1) {
-			return false;
-		}
-
-		return true;
+		return $this->reader->validRepo(owner: $owner, repo: $repo, ref: $ref);
 	}//end validRepo()
 }//end class
