@@ -148,12 +148,12 @@ final class AutomationAccessGuard {
 	private function authorised(AutomationAccessRequest $request, callable $action): JSONResponse {
 		$automation = $this->writeService->loadAutomation(uuid: $request->uuid);
 		if ($automation === null) {
-			return self::error(body: ['error' => 'not_found', 'detail' => 'Automation ' . $request->uuid . ' not found'], status: Http::STATUS_NOT_FOUND);
+			return self::notFound(what: 'Automation ' . $request->uuid);
 		}
 
 		$application = $this->writeService->loadApplication(slug: (string)($automation['applicationSlug'] ?? ''));
 		if ($application === null) {
-			return self::error(body: ['error' => 'not_found', 'detail' => 'Application ' . (string)($automation['applicationSlug'] ?? '') . ' not found'], status: Http::STATUS_NOT_FOUND);
+			return self::notFound(what: 'Application ' . (string)($automation['applicationSlug'] ?? ''));
 		}
 
 		$roles = $request->roles->forVersion(onProduction: self::isProductionVersion(application: $application, automation: $automation));
@@ -204,6 +204,19 @@ final class AutomationAccessGuard {
 
 		return (string)($production ?? '') === $versionUuid;
 	}//end isProductionVersion()
+
+	/**
+	 * A 404 envelope naming what was not found.
+	 *
+	 * @param string $what What was looked for, for example `Automation <uuid>`.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	private static function notFound(string $what): JSONResponse {
+		return self::error(body: ['error' => 'not_found', 'detail' => $what . ' not found'], status: Http::STATUS_NOT_FOUND);
+	}//end notFound()
 
 	/**
 	 * An error envelope with its HTTP status.
