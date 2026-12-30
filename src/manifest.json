@@ -578,14 +578,15 @@
 						"url": "/apps/buildiq/api/shop/github/search",
 						"itemsPath": "cards",
 						"queryParam": "q",
-						"fields": { "key": "repo", "title": "name", "meta": ["owner", "appType", "stars", "credentials"] },
+						"fields": { "key": "repo", "title": "name", "available": "installable", "meta": ["owner", "appType", "stars", "credentials"] },
 						"emptyLabel": "No GitHub apps match your search",
+						"unavailableLabel": "Unreadable app descriptor",
 						"actionLabel": "Install",
 						"actionRoute": "/templates/{key}/use?source=github&owner={owner}&repo={repo}&title={name}&description={description}"
 					}
 				]
 			},
-			"_note": "Store page over three sections (CnStorePage sections, nextcloud-vue#3846): built-in templates, the shared catalogue (left out when no administrator configured one) and apps on GitHub. A card action leads to TemplateUse, which opens CloneTemplateDialog. Needs the nextcloud-vue release that carries sections; until then this branch is not mergeable. Still to place: the card manage menu, the Blocks and Forms tabs, the catalogue setup note, the GitHub credential probe."
+			"_note": "Store page over three sections (CnStorePage sections, nextcloud-vue#3846): built-in templates, the shared catalogue (left out when no administrator configured one) and apps on GitHub. A card action leads to TemplateUse, which opens CloneTemplateDialog. Needs the nextcloud-vue release that carries sections; until then this branch is not mergeable. The card manage menu sits on TemplateUse; the setup note is added for admins in main.js; Blocks and Forms are their own pages. Still to place: the GitHub credential probe."
 		},
 		{
 			"id": "TemplateBlocks",

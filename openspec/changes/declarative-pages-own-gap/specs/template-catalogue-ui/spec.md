@@ -31,3 +31,20 @@ The `/templates` page MUST be declared in the manifest as a `type: "store"` page
 - WHEN they open the action of that template on the new page
 - THEN Edit details and Delete show next to Cancel in the clone dialog
 - AND deleting it goes back to the Templates page
+
+#### Scenario: an admin without a catalogue is pointed to the setup
+
+@e2e exclude covered by tests/vitest/templatesStorePage.spec.js > 'adds the setup note to the catalogue section for an admin only' (vitest; the note's drawing is nextcloud-vue's, tested in CnStoreSection.spec.js)
+
+- GIVEN no administrator configured a shared catalogue
+- WHEN an administrator opens the page
+- THEN a note says to connect a shared template catalogue in the Buildiq setup, with a button that opens that setup step
+- AND a reader who is not an administrator sees no note
+
+#### Scenario: a GitHub repository without a readable descriptor cannot be installed
+
+@e2e exclude covered by tests/vitest/templatesStorePage.spec.js > 'hides Install for a GitHub repository without a readable descriptor' (vitest; the badge and the missing action are nextcloud-vue's, tested in CnStoreSection.spec.js)
+
+- GIVEN a GitHub search result with `installable: false`
+- WHEN the page lists it
+- THEN its card shows "Unreadable app descriptor" and offers no Install

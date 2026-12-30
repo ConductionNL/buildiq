@@ -6,14 +6,14 @@
 |---|---|
 | Built-in templates from `application-template` objects, grouped by category | Section `builtin` over `/apps/openregister/api/objects/buildiq/application-template` (`itemsPath: results`) |
 | Shared catalogue section (`SharedCatalogueSection`), absent without a catalogue | Section `catalogue`, `hideWhenEmpty: true`, over buildiq's store search route |
-| Admin note "Connect a shared template catalogue" | The store page's register `banner` with `settingsUrl` to the setup step |
+| Admin note "Connect a shared template catalogue" | The catalogue section's `setupNote` (nextcloud-vue#3849), drawn in place of the left-out section; `main.js` writes it into the section for an admin only (`withCatalogueSetupNote`) |
 | Apps on GitHub, server search on `topic:openbuild-app` | Section `github` over `/apps/buildiq/api/shop/github/search` |
 | "Use this template" / Install / GitHub install, all via `CloneTemplateDialog` | `actionRoute` per section to `/templates/{key}/use?source=<section>`, a buildiq page that opens `CloneTemplateDialog` |
 | Category filter kept in `?category=` | The store page's `categoryLenses`, fed by each section's categories |
 | Per-card manage menu (`TemplateCardManage`: rename, recategorise, delete) | Next to Cancel in the clone dialog on `/templates/{key}/use` for a built-in card: the page reads the template record by slug and mounts `TemplateCardManage`, which still renders only for an organisation template and only for its owner or an admin |
 | Blocks tab | Page `TemplateBlocks` on `/templates/blocks`: a browse-only index over `component-block`, a Marketplace menu child |
 | Forms tab (`FormLibraryView`) | Page `TemplateForms` on `/templates/forms` (`TemplateFormsPage`), the category kept in `?category=`, a Marketplace menu child |
-| GitHub card chips (owner/repo, type, version, stars, needed credentials) | `fields.meta` on the GitHub section; the unreadable-descriptor badge and hiding Install for it are still to place |
+| GitHub card chips (owner/repo, type, version, stars, needed credentials) | `fields.meta` on the GitHub section; a repository without a readable descriptor (`installable: false`) keeps its card without Install and shows "Unreadable app descriptor" through `fields.available` and `unavailableLabel` (nextcloud-vue#3849) |
 
 ## Decisions
 
