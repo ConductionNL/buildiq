@@ -24,6 +24,7 @@ use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ConditionActionExecutorInterface;
 use OCA\Buildiq\Service\Automation\AutomationDryRun;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -32,6 +33,7 @@ use RuntimeException;
  * A dry run reports the match, the actions, the errors and the approval state, and refuses a bad payload.
  */
 #[CoversClass(AutomationDryRun::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanStore::class)]
 final class AutomationDryRunTest extends TestCase {
 
 	/**

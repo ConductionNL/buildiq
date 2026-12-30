@@ -187,7 +187,17 @@ const router = createRouter({
 	// that takes the base as its argument.
 	// The lean history saves the scroll position without a forced layout when the page is left.
 	history: createLeanWebHistory(createWebHistory, routerBase()),
-	routes: routesFromManifest(mergedManifest),
+	routes: [
+		...routesFromManifest(mergedManifest),
+		// The shared object-table widget opens a row as `{ name, params: { id } }`,
+		// while the app detail route names its param `objectId`: this hands the row
+		// id over, so the Dashboard's recent-apps rows open the app.
+		{
+			name: 'VirtualAppOpenById',
+			path: '/applications/open/:id',
+			redirect: (to) => ({ name: 'VirtualAppDetail', params: { objectId: to.params.id } }),
+		},
+	],
 })
 
 tryLoadTranslations()
