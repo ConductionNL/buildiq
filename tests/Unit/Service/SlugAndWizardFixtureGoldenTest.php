@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\Creation\WizardFixtures;
 use OCA\Buildiq\Service\ApplicationCreationService;
 use OCA\Buildiq\Service\SlugValidator;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -72,7 +73,7 @@ class SlugAndWizardFixtureGoldenTest extends TestCase {
 			'loadDefaultSchemas' => ['name' => 'schemas', 'shape' => 'array'],
 		];
 		foreach ($fixtures as $former => $fixture) {
-			$decoded = (new ReflectionMethod($service, 'loadWizardFixture'))->invoke($service, $fixture);
+			$decoded = (new WizardFixtures())->load($fixture);
 			$this->assertSame(expected: self::golden()[$former], actual: md5((string)json_encode($decoded)), message: $former);
 		}
 	}//end testWizardFixturesDecodeAsRecorded()
