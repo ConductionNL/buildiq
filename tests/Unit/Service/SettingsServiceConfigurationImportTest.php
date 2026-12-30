@@ -47,6 +47,7 @@ use OCA\Buildiq\Tests\Support\FunctionShadow;
 #[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
 #[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegisterConfigImport::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterConfigLoader::class)]
 #[UsesClass(\OCA\Buildiq\Service\OpenRegisterAppImport::class)]
 final class SettingsServiceConfigurationImportTest extends TestCase {
 
@@ -267,7 +268,7 @@ final class SettingsServiceConfigurationImportTest extends TestCase {
 	 * @return void
 	 */
 	public function testDeepMergeRules(): void {
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(\OCA\Buildiq\Service\RegisterConfigLoader::class, 'deepMergeConfig');
 
 		$base = [
 			'paths' => ['/a' => ['get' => 1], '/b' => 2],
