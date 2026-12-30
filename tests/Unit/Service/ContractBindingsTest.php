@@ -44,7 +44,7 @@ class ContractBindingsTest extends TestCase
     private function recordAliases(): array
     {
         $calls = [];
-        $context = $this->createMock(originalClassName: IRegistrationContext::class);
+        $context = $this->createMock(type: IRegistrationContext::class);
         $context->method('registerServiceAlias')->willReturnCallback(
             function (string $alias, string $target) use (&$calls, $context) {
                 $calls[] = [$alias, $target];

@@ -52,7 +52,7 @@ class ConnectorCredentialRefsTest extends TestCase
      */
     private function collect(array $store, array $blob, bool $throws=false): array
     {
-        $objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+        $objects = $this->createMock(type: ObjectServiceInterface::class);
         $objects->method('findAll')->willReturnCallback(
             function (array $config) use ($store, $throws): array {
                 if ($throws === true) {

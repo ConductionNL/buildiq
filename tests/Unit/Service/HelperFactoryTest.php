@@ -60,8 +60,8 @@ class HelperFactoryTest extends TestCase
     public function testCompanionSchemaCollectorIsBuiltOverTheGivenMappers(): void
     {
         $helper = (new HelperFactory())->companionSchemaCollector(
-            registerMapper: $this->createMock(originalClassName: RegisterMapper::class),
-            schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
+            registerMapper: $this->createMock(type: RegisterMapper::class),
+            schemaMapper: $this->createMock(type: SchemaMapper::class),
             logger: new NullLogger()
         );
 
@@ -92,7 +92,7 @@ class HelperFactoryTest extends TestCase
     public function testSyncRequestParamsIsBuiltOverTheRequest(): void
     {
         $helper = (new HelperFactory())->syncRequestParams(
-            request: $this->createMock(originalClassName: IRequest::class)
+            request: $this->createMock(type: IRequest::class)
         );
 
         $this->assertInstanceOf(expected: SyncRequestParamsInterface::class, actual: $helper);

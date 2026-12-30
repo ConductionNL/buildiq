@@ -70,9 +70,9 @@ class GitHubShopSearchTest extends TestCase
      */
     protected function setUp(): void
     {
-        $this->catalog  = $this->createMock(originalClassName: GitHubCatalogService::class);
-        $this->logger   = $this->createMock(originalClassName: LoggerInterface::class);
-        $this->reporter = $this->createMock(originalClassName: ConnectionReporter::class);
+        $this->catalog  = $this->createMock(type: GitHubCatalogService::class);
+        $this->logger   = $this->createMock(type: LoggerInterface::class);
+        $this->reporter = $this->createMock(type: ConnectionReporter::class);
     }//end setUp()
 
     /**

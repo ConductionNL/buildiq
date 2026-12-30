@@ -46,6 +46,7 @@ use OCP\ICacheFactory;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -477,10 +478,9 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider windowProvider
-	 *
 	 * @spec openspec/specs/application-insights/spec.md#object-count-and-files-count-ignore-the-window
 	 */
+	#[DataProvider('windowProvider')]
 	public function testObjectAndFilesCountIgnoreTheWindow(string $window): void {
 		$this->wireVersion(manifest: ['pages' => []], register: 'openbuild-shop-production');
 		$register = new Register();

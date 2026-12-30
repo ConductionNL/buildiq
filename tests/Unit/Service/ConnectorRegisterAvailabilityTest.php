@@ -54,11 +54,11 @@ class ConnectorRegisterAvailabilityTest extends TestCase
      */
     private function subject(bool $appEnabled, RegisterSlugResolution $resolution): ConnectorRegisterAvailability
     {
-        $appManager = $this->createMock(originalClassName: IAppManager::class);
+        $appManager = $this->createMock(type: IAppManager::class);
         $appManager->method('isInstalled')->willReturn($appEnabled);
         $appManager->method('isEnabledForUser')->willReturn($appEnabled);
 
-        $resolver = $this->createMock(originalClassName: RegisterSlugResolverInterface::class);
+        $resolver = $this->createMock(type: RegisterSlugResolverInterface::class);
         $resolver->method('resolve')->willReturn($resolution);
 
         return new ConnectorRegisterAvailability(

@@ -111,7 +111,7 @@ class EvaluationTimeBudgetTest extends TestCase
         $this->assertSame(expected: ['x' => 1], actual: $out['result']);
         $this->assertSame(expected: ['r1'], actual: $out['triggeredRules']);
         $this->assertSame(expected: ['earlier'], actual: $out['errors']);
-        $this->assertLessThan(expected: RuleEngineServiceInterface::TIMEOUT_MS, actual: $out['executionTime']);
+        $this->assertLessThan(maximum: RuleEngineServiceInterface::TIMEOUT_MS, actual: $out['executionTime']);
     }
 
     /**
@@ -131,6 +131,6 @@ class EvaluationTimeBudgetTest extends TestCase
         $this->assertCount(expectedCount: 2, haystack: $out['errors']);
         $this->assertSame(expected: 'earlier', actual: $out['errors'][0]);
         $this->assertStringStartsWith(prefix: RuleEngineServiceInterface::TIMED_OUT.' after ', string: $out['errors'][1]);
-        $this->assertGreaterThan(expected: RuleEngineServiceInterface::TIMEOUT_MS, actual: $out['executionTime']);
+        $this->assertGreaterThan(minimum: RuleEngineServiceInterface::TIMEOUT_MS, actual: $out['executionTime']);
     }
 }

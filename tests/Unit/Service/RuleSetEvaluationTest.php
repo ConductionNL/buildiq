@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Kernel\Values\EvaluationMode;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\RuleSetEvaluation;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -41,7 +42,7 @@ final class RuleSetEvaluationTest extends TestCase {
 	 * @return void
 	 */
 	public function testItKeepsTheRequestAndStampsTheStart(): void {
-		$options = new RuleEvaluationOptions(dryRun: true);
+		$options = new RuleEvaluationOptions(mode: EvaluationMode::DryRun);
 		$before = microtime(true);
 
 		$evaluation = new RuleSetEvaluation(ruleSetSlug: 'eligibility', payload: ['age' => 30], options: $options);
