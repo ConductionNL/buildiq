@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
+use OCA\Buildiq\Kernel\Values\AutomationAccessRequest;
+use OCA\Buildiq\Kernel\Values\AutomationRoles;
 use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -28,6 +30,7 @@ use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -36,6 +39,8 @@ use RuntimeException;
  * The guard answers 401, 404, 403 and 500 before the action runs, and runs it only for a permitted caller.
  */
 #[CoversClass(AutomationAccessGuard::class)]
+#[UsesClass(AutomationAccessRequest::class)]
+#[UsesClass(AutomationRoles::class)]
 final class AutomationAccessGuardTest extends TestCase {
 
 	/**
@@ -81,7 +86,7 @@ final class AutomationAccessGuardTest extends TestCase {
 	public function testNobodySignedInIsUnauthorised(): void {
 		$guard = $this->guard(user: null, writes: $this->createMock(AutomationWriteServiceInterface::class));
 
-		$response = $guard->guarded(uuid: 'u', roles: ['owners'], productionRoles: null, action: static fn (array $a) => self::fail('ran'));
+		$response = $guard->guarded(request: new AutomationAccessRequest(uuid: 'u', roles: new AutomationRoles(roles: ['owners'], productionRoles: null)), action: static fn (array $a) => self::fail('ran'));
 
 		self::assertSame(401, $response->getStatus());
 		self::assertFalse($guard->isSignedIn());
@@ -99,8 +104,8 @@ final class AutomationAccessGuardTest extends TestCase {
 		$writes->method('loadApplication')->willReturn(null);
 		$guard = $this->guard(user: $this->user(), writes: $writes);
 
-		$first  = $guard->guarded(uuid: 'u', roles: [], productionRoles: null, action: static fn (array $a) => self::fail('ran'));
-		$second = $guard->guarded(uuid: 'u', roles: [], productionRoles: null, action: static fn (array $a) => self::fail('ran'));
+		$first  = $guard->guarded(request: new AutomationAccessRequest(uuid: 'u', roles: new AutomationRoles(roles: [], productionRoles: null)), action: static fn (array $a) => self::fail('ran'));
+		$second = $guard->guarded(request: new AutomationAccessRequest(uuid: 'u', roles: new AutomationRoles(roles: [], productionRoles: null)), action: static fn (array $a) => self::fail('ran'));
 
 		self::assertSame('Automation u not found', $first->getData()['detail']);
 		self::assertSame('Application app not found', $second->getData()['detail']);
@@ -118,7 +123,7 @@ final class AutomationAccessGuardTest extends TestCase {
 		$writes->method('loadApplication')->willReturn(['permissions' => []]);
 		$guard = $this->guard(user: $this->user(), writes: $writes, allow: false);
 
-		$response = $guard->guarded(uuid: 'u', roles: ['owners'], productionRoles: null, action: static fn (array $a) => self::fail('ran'));
+		$response = $guard->guarded(request: new AutomationAccessRequest(uuid: 'u', roles: new AutomationRoles(roles: ['owners'], productionRoles: null)), action: static fn (array $a) => self::fail('ran'));
 
 		self::assertSame(403, $response->getStatus());
 	}//end testCallerWithoutTheRoleIsForbidden()
@@ -134,8 +139,8 @@ final class AutomationAccessGuardTest extends TestCase {
 		$writes->method('loadApplication')->willReturn(['permissions' => [], 'productionVersion' => ['id' => 'v1']]);
 		$guard = $this->guard(user: $this->user(), writes: $writes);
 
-		$ok  = $guard->guarded(uuid: 'u', roles: ['editors'], productionRoles: ['owners'], action: static fn (array $a) => new \OCP\AppFramework\Http\JSONResponse(['slug' => $a['applicationSlug']]));
-		$bad = $guard->guarded(uuid: 'u', roles: ['editors'], productionRoles: null, action: static fn (array $a) => throw new RuntimeException('boom'));
+		$ok  = $guard->guarded(request: new AutomationAccessRequest(uuid: 'u', roles: new AutomationRoles(roles: ['editors'], productionRoles: ['owners'])), action: static fn (array $a) => new \OCP\AppFramework\Http\JSONResponse(['slug' => $a['applicationSlug']]));
+		$bad = $guard->guarded(request: new AutomationAccessRequest(uuid: 'u', roles: new AutomationRoles(roles: ['editors'], productionRoles: null)), action: static fn (array $a) => throw new RuntimeException('boom'));
 
 		self::assertSame(['slug' => 'app'], $ok->getData());
 		self::assertSame(500, $bad->getStatus());

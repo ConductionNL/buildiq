@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service\Automation;
 
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
+use OCA\Buildiq\Kernel\Values\AutomationAccessRequest;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\OpenRegister\Service\Flow\FlowLifecycleRefusedInterface;
 use OCP\AppFramework\Http;
@@ -96,15 +97,9 @@ final class AutomationAccessGuard {
 			return false;
 		}
 
-		$resolver    = $this->caller->permissionResolver;
-		$permissions = [];
-		if (is_array($application['permissions'] ?? null) === true) {
-			$permissions = $application['permissions'];
-		}
-
-
+		$resolver = $this->caller->permissionResolver;
 		return $resolver->matchesCaller(
-			permissions: $permissions,
+			permissions: self::permissionsOf(application: $application),
 			caller: $user,
 			userGroups: $resolver->resolveUserGroups(user: $user),
 			allowAdminBypass: false,
@@ -115,53 +110,77 @@ final class AutomationAccessGuard {
 	/**
 	 * Resolve the automation and its Application, check the roles, then run the action.
 	 *
-	 * @param string                 $uuid            The Automation object uuid.
-	 * @param array<int,string>      $roles           Roles required on a non-production version.
-	 * @param array<int,string>|null $productionRoles Roles required instead on the production version, null for the same roles.
-	 * @param callable               $action          `fn(array $automation): JSONResponse`.
+	 * @param AutomationAccessRequest $request The automation uuid and the roles that guard it.
+	 * @param callable                $action  `fn(array $automation): JSONResponse`.
 	 *
 	 * @return JSONResponse The action's answer, or an error envelope.
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 */
-	public function guarded(string $uuid, array $roles, ?array $productionRoles, callable $action): JSONResponse {
+	public function guarded(AutomationAccessRequest $request, callable $action): JSONResponse {
 		if ($this->isSignedIn() === false) {
-			return $this->error(code: 'unauthenticated', detail: null, status: Http::STATUS_UNAUTHORIZED);
+			return self::error(body: ['error' => 'unauthenticated'], status: Http::STATUS_UNAUTHORIZED);
 		}
 
 		try {
-			$automation = $this->writeService->loadAutomation(uuid: $uuid);
-			if ($automation === null) {
-				return $this->error(code: 'not_found', detail: 'Automation ' . $uuid . ' not found', status: Http::STATUS_NOT_FOUND);
-			}
-
-			$applicationSlug = (string)($automation['applicationSlug'] ?? '');
-			$application     = $this->writeService->loadApplication(slug: $applicationSlug);
-			if ($application === null) {
-				return $this->error(code: 'not_found', detail: 'Application ' . $applicationSlug . ' not found', status: Http::STATUS_NOT_FOUND);
-			}
-
-			$onProduction = $this->isProductionVersion(application: $application, versionUuid: (string)($automation['versionUuid'] ?? ''));
-			$effective    = $roles;
-			if ($productionRoles !== null && $onProduction === true) {
-				$effective = $productionRoles;
-			}
-
-			if ($this->allows(application: $application, roles: $effective) === false) {
-				return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);
-			}
-
-			return $action($automation);
+			return $this->authorised(request: $request, action: $action);
 		} catch (FlowLifecycleRefusedInterface $e) {
 			// OpenRegister refused a change to the automation's flow, for example
 			// a delete while one of its runs has not finished: a conflict the
 			// caller can resolve by waiting, not a server failure.
-			return $this->error(code: 'flow_busy', detail: $e->getMessage(), status: Http::STATUS_CONFLICT);
+			return self::error(body: ['error' => 'flow_busy', 'detail' => $e->getMessage()], status: Http::STATUS_CONFLICT);
 		} catch (Throwable $e) {
-			$this->logger->error('Buildiq: AutomationsController failed for ' . $uuid . ': ' . $e->getMessage(), ['exception' => $e]);
-			return $this->error(code: 'internal_error', detail: $e->getMessage(), status: Http::STATUS_INTERNAL_SERVER_ERROR);
-		}//end try
+			$this->logger->error('Buildiq: AutomationsController failed for ' . $request->uuid . ': ' . $e->getMessage(), ['exception' => $e]);
+			return self::error(body: ['error' => 'internal_error', 'detail' => $e->getMessage()], status: Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
 	}//end guarded()
+
+	/**
+	 * Load the automation and its Application, and run the action when the caller holds the roles.
+	 *
+	 * @param AutomationAccessRequest $request The automation uuid and the roles that guard it.
+	 * @param callable                $action  `fn(array $automation): JSONResponse`.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	private function authorised(AutomationAccessRequest $request, callable $action): JSONResponse {
+		$automation = $this->writeService->loadAutomation(uuid: $request->uuid);
+		if ($automation === null) {
+			return self::error(body: ['error' => 'not_found', 'detail' => 'Automation ' . $request->uuid . ' not found'], status: Http::STATUS_NOT_FOUND);
+		}
+
+		$applicationSlug = (string)($automation['applicationSlug'] ?? '');
+		$application     = $this->writeService->loadApplication(slug: $applicationSlug);
+		if ($application === null) {
+			return self::error(body: ['error' => 'not_found', 'detail' => 'Application ' . $applicationSlug . ' not found'], status: Http::STATUS_NOT_FOUND);
+		}
+
+		$onProduction = self::isProductionVersion(application: $application, versionUuid: (string)($automation['versionUuid'] ?? ''));
+		if ($this->allows(application: $application, roles: $request->roles->forVersion(onProduction: $onProduction)) === false) {
+			return self::error(body: ['error' => 'insufficient_permission'], status: Http::STATUS_FORBIDDEN);
+		}
+
+		return $action($automation);
+	}//end authorised()
+
+	/**
+	 * The Application's permissions block, empty when it has none.
+	 *
+	 * @param array<string,mixed> $application The Application object.
+	 *
+	 * @return array<mixed>
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
+	 */
+	private static function permissionsOf(array $application): array {
+		if (is_array($application['permissions'] ?? null) === true) {
+			return $application['permissions'];
+		}
+
+		return [];
+	}//end permissionsOf()
 
 	/**
 	 * Whether a version uuid is the Application's current production version.
@@ -170,8 +189,10 @@ final class AutomationAccessGuard {
 	 * @param string              $versionUuid The version uuid to test.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 */
-	private function isProductionVersion(array $application, string $versionUuid): bool {
+	private static function isProductionVersion(array $application, string $versionUuid): bool {
 		if ($versionUuid === '') {
 			return false;
 		}
@@ -185,20 +206,16 @@ final class AutomationAccessGuard {
 	}//end isProductionVersion()
 
 	/**
-	 * A uniform error envelope.
+	 * An error envelope with its HTTP status.
 	 *
-	 * @param string      $code   Error code.
-	 * @param string|null $detail Optional detail.
-	 * @param int         $status HTTP status.
+	 * @param array<string,string> $body   The envelope: `error`, and `detail` when there is one.
+	 * @param int                  $status HTTP status.
 	 *
 	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 */
-	private function error(string $code, ?string $detail, int $status): JSONResponse {
-		$body = ['error' => $code];
-		if ($detail !== null) {
-			$body['detail'] = $detail;
-		}
-
+	private static function error(array $body, int $status): JSONResponse {
 		return new JSONResponse(data: $body, statusCode: $status);
 	}//end error()
 }//end class
