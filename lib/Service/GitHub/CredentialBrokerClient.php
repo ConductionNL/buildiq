@@ -88,4 +88,35 @@ final class CredentialBrokerClient {
 			$access->actingUserId
 		);
 	}//end sendJson()
+
+	/**
+	 * The id of the user's own personal credential for a provider, as the broker
+	 * names it, or null when it names none or cannot be asked (an OpenRegister
+	 * without the lookup, or a broker that fails).
+	 *
+	 * @param string $uid      The user.
+	 * @param string $provider The provider id, for example `github`.
+	 *
+	 * @return string|null The credential id.
+	 *
+	 * @spec openspec/changes/declarative-pages-own-gap/specs/template-catalogue-ui/spec.md
+	 */
+	public function personalCredentialFor(string $uid, string $provider): ?string {
+		try {
+			$broker = $this->container->get(self::BROKER_CLASS);
+			if (method_exists($broker, 'personalCredentialFor') === false) {
+				return null;
+			}
+
+			$credentialId = $broker->personalCredentialFor($uid, $provider);
+		} catch (\Throwable $e) {
+			return null;
+		}
+
+		if (is_string($credentialId) === false || $credentialId === '') {
+			return null;
+		}
+
+		return $credentialId;
+	}//end personalCredentialFor()
 }//end class

@@ -48,3 +48,12 @@ The `/templates` page MUST be declared in the manifest as a `type: "store"` page
 - GIVEN a GitHub search result with `installable: false`
 - WHEN the page lists it
 - THEN its card shows "Unreadable app descriptor" and offers no Install
+
+#### Scenario: the GitHub search uses the reader's own credential
+
+@e2e exclude covered by tests/Unit/Controller/GitHubShopSearchFlowTest.php::testWithoutACredentialTheCallersOwnIsUsed (a server-side default of the search route; the browser no longer looks the credential up)
+
+- GIVEN a reader with a personal GitHub credential
+- WHEN the GitHub section searches without naming a credential
+- THEN the search runs with the reader's own credential
+- AND a search that names a credential keeps that one
