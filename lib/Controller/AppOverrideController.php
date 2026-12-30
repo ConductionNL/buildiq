@@ -46,6 +46,7 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AppOverrideServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
+use OCA\Buildiq\Service\AppOverride\DeltaRequestReader;
 use OCA\OpenRegister\Exception\NotAuthorizedException;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
@@ -71,6 +72,13 @@ class AppOverrideController extends Controller {
 	private const APP_ID_PATTERN = '/^[a-z0-9][a-z0-9-]*[a-z0-9]$/';
 
 	/**
+	 * Reads and validates the manifest delta of a write request.
+	 *
+	 * @var DeltaRequestReader
+	 */
+	private readonly DeltaRequestReader $deltaReader;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The current HTTP request.
@@ -91,6 +99,7 @@ class AppOverrideController extends Controller {
 		private readonly PermissionResolverInterface $permissionResolver,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
+		$this->deltaReader = new DeltaRequestReader(request: $request, overrides: $appOverrideService);
 	}//end __construct()
 
 	/**
@@ -456,7 +465,7 @@ class AppOverrideController extends Controller {
 
 		try {
 			$saved = $this->appOverrideService->upsert(
-				override: ['appId' => $appId, 'delta' => $delta, 'baseRef' => $this->readBaseRef()],
+				override: ['appId' => $appId, 'delta' => $delta, 'baseRef' => $this->deltaReader->readBaseRef()],
 				updatedBy: $uid
 			);
 		} catch (NotAuthorizedException $e) {
@@ -478,69 +487,7 @@ class AppOverrideController extends Controller {
 
 	}//end save()
 
-	/**
-	 * Run the delta-shape + non-blank guards (design D4).
-	 *
-	 * Returns null when the delta passes both guards, or a 422 JSONResponse
-	 * (malformed shape or app-blanking) when it does not.
-	 *
-	 * @param array<string, mixed> $delta The candidate delta body.
-	 *
-	 * @return JSONResponse|null Null on pass; 422 JSONResponse on rejection.
-	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md
-	 */
-	private function validateDelta(array $delta): ?JSONResponse {
-		$violations = $this->appOverrideService->validateDeltaShape(delta: $delta);
-		if ($violations !== []) {
-			return new JSONResponse(
-				data: ['error' => 'invalid_delta', 'violations' => $violations],
-				statusCode: Http::STATUS_UNPROCESSABLE_ENTITY
-			);
-		}
 
-		// An empty delta is the valid "no customization yet" state — it leaves
-		// the fleet app's bundled manifest untouched (the merge is a no-op) and
-		// is how the wizard creates a fresh hybrid app shell. Only a non-empty
-		// delta can app-blank, so skip the blank guard for an empty delta.
-		if ($delta === []) {
-			return null;
-		}
-
-		if ($this->appOverrideService->wouldBlankApp(delta: $delta) === true) {
-			return $this->error(
-				code: 'app_blanking_delta',
-				status: Http::STATUS_UNPROCESSABLE_ENTITY,
-				detail: 'delta resolves to a manifest with no renderable pages or menu'
-			);
-		}
-
-		return null;
-	}//end validateDelta()
-
-	/**
-	 * Read the optional `baseRef` provenance note from the request, JSON-encoded.
-	 *
-	 * Returns a JSON string (whether the client sent a JSON string or a decoded
-	 * object), or null when absent. The value is non-load-bearing (design D5).
-	 *
-	 * @return string|null The JSON-encoded baseRef, or null when absent.
-	 */
-	private function readBaseRef(): ?string {
-		$raw = $this->request->getParam('baseRef');
-		if (is_string($raw) === true && $raw !== '') {
-			return $raw;
-		}
-
-		if (is_array($raw) === true) {
-			$encoded = json_encode($raw);
-			if (is_string($encoded) === true) {
-				return $encoded;
-			}
-		}
-
-		return null;
-	}//end readBaseRef()
 
 	/**
 	 * Clear the manifest override for a fleet app (the reset endpoint).
@@ -600,30 +547,6 @@ class AppOverrideController extends Controller {
 		return null;
 	}//end requireBuildiqAccess()
 
-	/**
-	 * Read and validate the PUT body as a keyed delta object.
-	 *
-	 * Returns the delta array, or null when the body is not a plain object
-	 * (e.g. a JSON list, a scalar, or `null`). The framework merges JSON body
-	 * params into the request param bag; the `appId` route param is excluded so
-	 * it does not leak into the delta.
-	 *
-	 * @return array<string, mixed>|null The delta object, or null when the body is not a keyed delta.
-	 */
-	private function readDeltaBody(): ?array {
-		$params = $this->request->getParams();
-
-		// Strip routing / framework keys so they do not pollute the delta.
-		unset($params['appId'], $params['baseRef'], $params['_route']);
-
-		// A keyed delta is an associative object (or empty). A list-shaped body
-		// (a whole-manifest POST mistake) is rejected.
-		if ($params !== [] && array_is_list($params) === true) {
-			return null;
-		}
-
-		return $params;
-	}//end readDeltaBody()
 
 	/**
 	 * Validate an appId against the kebab-case NC-app-id pattern.
@@ -668,26 +591,9 @@ class AppOverrideController extends Controller {
 			return $guard;
 		}
 
-		return $this->readValidDelta();
+		return $this->deltaReader->readValidDelta();
 	}//end admitDeltaWrite()
 
-	/**
-	 * Read the PUT body and run the delta guards on it.
-	 *
-	 * @return array<string, mixed>|JSONResponse The delta, or the 422 rejection.
-	 */
-	private function readValidDelta(): array|JSONResponse {
-		$delta = $this->readDeltaBody();
-		if ($delta === null) {
-			return $this->error(
-				code: 'invalid_delta',
-				status: Http::STATUS_UNPROCESSABLE_ENTITY,
-				detail: 'request body must be a keyed delta object'
-			);
-		}
-
-		return ($this->validateDelta(delta: $delta) ?? $delta);
-	}//end readValidDelta()
 
 	/**
 	 * Log a failed store call and answer it with a 500.
