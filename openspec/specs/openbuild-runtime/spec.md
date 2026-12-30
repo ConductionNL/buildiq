@@ -92,7 +92,7 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: Manifest name always reflects the Application's authoritative display name
 
-@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestOverridesStaleBlobNameWithApplicationName and ::testGetManifestSuppliesNameWhenBlobHasNone (phpunit)
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestOverridesStaleBlobNameWithApplicationName and ::testGetManifestSuppliesNameWhenBlobHasNone, and tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAStaleManifestNameIsReplacedByTheApplicationName and ::testAManifestWithoutANameGetsTheApplicationName (phpunit)
 
 - **WHEN** an authenticated user requests the manifest for a published Application whose
   `name` field is `"Pet Store"` but whose stored manifest blob has a `name` of `"pet-store"`
@@ -103,7 +103,7 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: Manifest name matches an already-consistent manifest blob
 
-@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestKeepsConsistentName (phpunit)
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestKeepsConsistentName, and tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAnAlreadyConsistentManifestNameIsUnchanged (phpunit)
 
 - **WHEN** an authenticated user requests the manifest for a published Application whose
   `name` field and stored manifest blob `name` are already identical
