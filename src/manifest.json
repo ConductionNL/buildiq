@@ -557,6 +557,7 @@
 						"params": { "_limit": 200 },
 						"itemsPath": "results",
 						"fields": { "key": "slug", "meta": ["useCase"] },
+						"badges": [{ "when": "isSeeded", "equals": false, "label": "Organisation template" }],
 						"emptyLabel": "No templates yet",
 						"actionLabel": "Use this template",
 						"actionRoute": "/templates/{key}/use?source=builtin&title={title}&description={description}"
@@ -569,6 +570,10 @@
 						"queryParam": "q",
 						"fields": { "key": "slug", "meta": ["publisher", "version"] },
 						"hideWhenEmpty": true,
+						"notes": [
+							{ "when": "outcome", "equals": "store_unreachable", "text": "The shared catalogue could not be reached. Try again later." },
+							{ "when": "outcome", "equals": "store_invalid_response", "text": "The shared catalogue could not be reached. Try again later." }
+						],
 						"actionLabel": "Install",
 						"actionRoute": "/templates/{key}/use?source=catalogue&title={title}&description={description}"
 					},
@@ -579,6 +584,11 @@
 						"itemsPath": "cards",
 						"queryParam": "q",
 						"fields": { "key": "repo", "title": "name", "available": "installable", "meta": ["owner", "appType", "stars", "credentials"] },
+						"notes": [
+							{ "when": "rateLimited", "text": "GitHub is rate-limiting anonymous browsing right now. Try again shortly." },
+							{ "when": "rateLimited", "type": "info", "text": "Add a GitHub credential in your OpenRegister credentials settings to raise the rate limit and browse private repositories." },
+							{ "when": "outcome", "equals": "github_unreachable", "text": "GitHub could not be reached right now. Try again shortly." }
+						],
 						"emptyLabel": "No GitHub apps match your search",
 						"unavailableLabel": "Unreadable app descriptor",
 						"actionLabel": "Install",
@@ -586,7 +596,7 @@
 					}
 				]
 			},
-			"_note": "Store page over three sections (CnStorePage sections, nextcloud-vue#3846): built-in templates, the shared catalogue (left out when no administrator configured one) and apps on GitHub. A card action leads to TemplateUse, which opens CloneTemplateDialog. Needs the nextcloud-vue release that carries sections; until then this branch is not mergeable. The card manage menu sits on TemplateUse; the setup note is added for admins in main.js; Blocks and Forms are their own pages. The GitHub search picks the reader's own credential on the server. Still to place: the rate-limit hint."
+			"_note": "Store page over three sections (CnStorePage sections, nextcloud-vue#3846, #3849 and #3853): built-in templates, the shared catalogue (left out when no administrator configured one) and apps on GitHub. A card action leads to TemplateUse, which opens CloneTemplateDialog. Needs the nextcloud-vue release that carries sections; until then this branch is not mergeable. The card manage menu sits on TemplateUse; the setup note is added for admins in main.js; Blocks and Forms are their own pages. The GitHub search picks the reader's own credential on the server. A catalogue that is down, a rate-limited or unreachable GitHub search and the organisation badge are section notes and badges (nextcloud-vue#3853)."
 		},
 		{
 			"id": "TemplateBlocks",

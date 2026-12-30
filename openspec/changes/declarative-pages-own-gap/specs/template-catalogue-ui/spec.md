@@ -221,6 +221,41 @@ When no catalogue is configured and the user is a Nextcloud admin, the Templates
 - **WHEN** a maker who is not an admin opens the app store
 - **THEN** no setup note shows
 
+### Requirement: GitHub tab degrades clearly when browsing is unavailable
+
+When the GitHub search is rate-limited or unreachable, the GitHub section SHALL show a clear, non-blocking note above its cards WITHOUT affecting the other sections or the Blocks page: "GitHub is rate-limiting anonymous browsing right now. Try again shortly." when the answer says `rateLimited`, with a pointer to add a GitHub credential to raise the limit, and "GitHub could not be reached right now. Try again shortly." for the outcome `github_unreachable` (the section's `notes`, nextcloud-vue#3853). The authoritative gate stays the server-side broker: the search runs with the reader's own GitHub credential when they have one, and still works anonymously without.
+
+Because "unavailable" must not look like "no repositories matched", the note SHALL be drawn even when the section has no cards.
+
+#### Scenario: Rate-limited GitHub search shows a hint, the Blocks tab unaffected
+
+@e2e exclude covered by tests/vitest/templatesStorePage.spec.js > 'hints at a rate-limited or unreachable GitHub search' (vitest; drawing the note is nextcloud-vue's, tested in CnStoreSection.spec.js)
+
+- **WHEN** the GitHub search returns a rate-limited outcome
+- **THEN** the GitHub section shows the rate-limit note
+- **AND** the other sections and the Blocks page work normally
+
+#### Scenario: A credential pointer is shown when it would help
+
+@e2e exclude covered by tests/vitest/templatesStorePage.spec.js > 'hints at a rate-limited or unreachable GitHub search' (vitest)
+
+- **WHEN** the GitHub search is rate-limited
+- **THEN** the section shows a pointer to add a GitHub credential to raise the limit
+- **AND** the section still allows anonymous browsing
+
+### Requirement: Store errors stay inside the section (REQ-BQRS-003)
+
+When the marketplace search returns `store_unreachable` or `store_invalid_response`, the catalogue section SHALL be drawn with the warning note "The shared catalogue could not be reached. Try again later." instead of being left out, and SHALL NOT show the registry URL, the token or the underlying error. An administrator SHALL NOT be shown the setup note then, because a catalogue is configured. The built-in and GitHub sections SHALL keep working.
+
+#### Scenario: The catalogue is down
+
+@e2e exclude no live remote catalogue in CI; covered by tests/vitest/templatesStorePage.spec.js > 'warns when the catalogue is down, and stays silent without a catalogue' (vitest) and CnStoreSection.spec.js in nextcloud-vue for drawing the note in place of leaving the section out
+
+- **GIVEN** a configured catalogue that does not answer
+- **WHEN** a maker opens the app store
+- **THEN** the "Shared catalogue" section shows the warning note
+- **AND** the built-in templates can still be used
+
 ## REMOVED Requirements
 
 ### Requirement: No-registry fallback shows built-in templates as the primary surface

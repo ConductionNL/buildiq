@@ -51,4 +51,36 @@ describe('withCatalogueSetupNote', () => {
 		expect(github.fields.available).toBe('installable')
 		expect(github.unavailableLabel).toBe('Unreadable app descriptor')
 	})
+	// The rule nextcloud-vue's CnStoreSection applies to `notes` and `badges`:
+	// the value at `when` equals `equals`, or is truthy without it.
+	const holds = (source, rule) =>
+		'equals' in rule ? source[rule.when] === rule.equals : Boolean(source[rule.when])
+	const notesFor = (id, body) =>
+		sectionsOf(manifest).find((s) => s.id === id).notes.filter((note) => holds(body, note)).map((note) => note.text)
+
+	it('warns when the catalogue is down, and stays silent without a catalogue', () => {
+		const down = 'The shared catalogue could not be reached. Try again later.'
+		expect(notesFor('catalogue', { outcome: 'store_unreachable', cards: [] })).toEqual([down])
+		expect(notesFor('catalogue', { outcome: 'store_invalid_response', cards: [] })).toEqual([down])
+		expect(notesFor('catalogue', { outcome: 'not_configured', cards: [] })).toEqual([])
+		expect(notesFor('catalogue', { outcome: 'ok', cards: [{}] })).toEqual([])
+	})
+
+	it('hints at a rate-limited or unreachable GitHub search', () => {
+		expect(notesFor('github', { outcome: 'github_rate_limited', rateLimited: true })).toEqual([
+			'GitHub is rate-limiting anonymous browsing right now. Try again shortly.',
+			'Add a GitHub credential in your OpenRegister credentials settings to raise the rate limit and browse private repositories.',
+		])
+		expect(notesFor('github', { outcome: 'github_unreachable', rateLimited: false })).toEqual([
+			'GitHub could not be reached right now. Try again shortly.',
+		])
+		expect(notesFor('github', { outcome: 'ok', rateLimited: false })).toEqual([])
+	})
+
+	it('badges organisation templates, and only those', () => {
+		const [badge] = sectionsOf(manifest).find((s) => s.id === 'builtin').badges
+		expect(badge.label).toBe('Organisation template')
+		expect(holds({ isSeeded: false }, badge)).toBe(true)
+		expect(holds({ isSeeded: true }, badge)).toBe(false)
+	})
 })

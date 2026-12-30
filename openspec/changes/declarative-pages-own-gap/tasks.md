@@ -9,9 +9,9 @@
 
 - [x] Spec delta: MODIFIED and REMOVED requirements of `template-catalogue-ui` for the built-in section, the GitHub section and the old tab strip
 - [x] Spec delta: the shared catalogue requirements REQ-BQRS-001, 002, 004 and 005
-- [ ] REQ-BQRS-003 (catalogue down) is not met by the store section yet: `/api/store/templates` answers 200 with an empty list and an `outcome` for both `not_configured` and `store_unreachable`, so `hideWhenEmpty` leaves the section out and an admin sees the setup note even when a catalogue is configured but down. The section needs to read the answer's outcome (a nextcloud-vue story), then the requirement stays as it is
-- [ ] Place the rate-limit hint of the GitHub section, then its spec delta
+- [x] REQ-BQRS-003 (catalogue down): the catalogue section's `notes` draw the warning and keep the section, so the setup note shows only without a catalogue (nextcloud-vue#3853)
+- [x] Place the rate-limit hint of the GitHub section, then its spec delta (section `notes`, nextcloud-vue#3853)
 - [x] Spec delta: `openbuild-template-catalogue` (gallery view, read-only seeded cards) and `save-as-template` REQ-SAT-005
-- [ ] Place the "Organisation template" badge on built-in cards: a store section has no badge field yet (a nextcloud-vue story, like the rate-limit hint)
+- [x] Place the "Organisation template" badge on built-in cards: the section's `badges` (nextcloud-vue#3853)
 - [ ] Delete `TemplateGallery`, `SharedCatalogueSection` and their tests; drop the gallery case from `tests/components/blockCatalogue.golden.spec.js`
-- [ ] Rewrite the e2e spec-coverage tests for the store page after nextcloud-vue#3846 and #3849 are released
+- [ ] Rewrite the e2e spec-coverage tests for the store page after nextcloud-vue#3846, #3849 and #3853 are released
