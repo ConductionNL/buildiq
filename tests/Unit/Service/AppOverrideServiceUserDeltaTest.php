@@ -70,12 +70,12 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 		$this->service = new AppOverrideService(
 			objectService: $this->objectService,
 			logger: $this->logger,
-			appManager: $this->createMock(originalClassName: IAppManager::class)
+			appManager: $this->createMock(type: IAppManager::class)
 		);
 	}//end setUp()
 
@@ -87,7 +87,7 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 * @return ObjectEntity&MockObject
 	 */
 	private function entity(array $data): ObjectEntity&MockObject {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('jsonSerialize')->willReturn($data);
 
 		return $entity;

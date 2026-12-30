@@ -24,7 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Kernel\Contracts;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Contract of AutomationCompilerService.
@@ -90,7 +90,7 @@ interface AutomationCompilerServiceInterface {
 	 *
 	 * @return array{notifications:array<int,array<string,mixed>>,lifecycleActions:array<int,array<string,mixed>>,schedules:array<int,array<string,mixed>>,ruleSet:?array<string,mixed>,conditionActionRule:?array<string,mixed>,approvalChain:?array<string,mixed>,hash:string}
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the matrix (or condition placement) rejects the shape.
+	 * @throws UnsupportedAutomationShapeException When the matrix (or condition placement) rejects the shape.
 	 *
 	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.1
 	 * @spec openspec/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001

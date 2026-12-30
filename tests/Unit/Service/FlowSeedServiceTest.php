@@ -50,7 +50,6 @@ require_once __DIR__ . '/../../../lib/Resources/template/lib/Service/FlowSeedSer
  * exercise every one of them: the ratchet was right, and it was measuring an
  * annotation rather than a gap.
  */
-#[CoversClass(\OCA\AppTemplate\Service\FlowSeedService::class)]
 final class FlowSeedServiceTest extends TestCase {
 
 	/**
@@ -96,7 +95,7 @@ final class FlowSeedServiceTest extends TestCase {
 		$this->flowDir = sys_get_temp_dir() . '/ob-flow-seed-' . uniqid();
 		mkdir($this->flowDir, 0o755, true);
 
-		$this->appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$this->appConfig = $this->createMock(type: IAppConfig::class);
 		$this->appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => ($this->stored[$key] ?? $default)
 		);
@@ -110,7 +109,7 @@ final class FlowSeedServiceTest extends TestCase {
 		$class = '\OCA\AppTemplate\Service\FlowSeedService';
 		$this->seeder = new $class(
 			$this->appConfig,
-			$this->createMock(originalClassName: LoggerInterface::class),
+			$this->createMock(type: LoggerInterface::class),
 			$this->flowDir
 		);
 
@@ -152,7 +151,7 @@ final class FlowSeedServiceTest extends TestCase {
 	 * @return FlowMapper&MockObject The mapper.
 	 */
 	private function emptyMapper(array &$captured): FlowMapper {
-		$mapper = $this->createMock(originalClassName: FlowMapper::class);
+		$mapper = $this->createMock(type: FlowMapper::class);
 		$mapper->method('findByUuid')->willThrowException(new RuntimeException('not found'));
 		$mapper->method('insert')->willReturnCallback(
 			function (Flow $flow) use (&$captured): Flow {
@@ -230,7 +229,7 @@ final class FlowSeedServiceTest extends TestCase {
 		$existing->setNodes([['id' => 'a', 'type' => 'openregister.end']]);
 		$existing->setEdges([]);
 
-		$mapper = $this->createMock(originalClassName: FlowMapper::class);
+		$mapper = $this->createMock(type: FlowMapper::class);
 		$mapper->method('findByUuid')->willReturn($existing);
 		$mapper->expects($this->never())->method('insert');
 		$mapper->expects($this->once())->method('update');
@@ -268,7 +267,7 @@ final class FlowSeedServiceTest extends TestCase {
 		$edited->setNodes([['id' => 'a', 'type' => 'openregister.end'], ['id' => 'mine', 'type' => 'openregister.end']]);
 		$edited->setEdges([]);
 
-		$mapper = $this->createMock(originalClassName: FlowMapper::class);
+		$mapper = $this->createMock(type: FlowMapper::class);
 		$mapper->method('findByUuid')->willReturn($edited);
 		$mapper->expects($this->never())->method('update');
 

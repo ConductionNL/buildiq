@@ -72,8 +72,8 @@ final class VersionStateTest extends TestCase {
 	 */
 	private function state(): VersionState {
 		return new VersionState(
-			registerMapper: $this->fixture->registerMapper(mapper: $this->createMock(originalClassName: RegisterMapper::class)),
-			schemaMapper: $this->fixture->schemaMapper(mapper: $this->createMock(originalClassName: SchemaMapper::class))
+			registerMapper: $this->fixture->registerMapper(mapper: $this->createMock(type: RegisterMapper::class)),
+			schemaMapper: $this->fixture->schemaMapper(mapper: $this->createMock(type: SchemaMapper::class))
 		);
 	}//end state()
 

@@ -53,15 +53,15 @@ final class RegistrationFormConfirmationTextTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
 	 */
 	private function providerOver(array $form): RegistrationFormLeafProvider {
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturn(value: [$form]);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn(value: 'buildiq');
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn(value: null);
 
 		return new RegistrationFormLeafProvider(objectService: $objectService, appConfig: $appConfig, userSession: $session);

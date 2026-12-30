@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\AgentsController;
+use OCA\Buildiq\Service\AgentRunReader;
 use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -126,10 +127,12 @@ class AgentsControllerTest extends TestCase {
 		$this->controller = new AgentsController(
 			request: $this->request,
 			logger: $this->createMock(LoggerInterface::class),
-			store: new RegisterStore(
-				objectService: $this->objectService,
-				registerMapper: $this->registerMapper,
-				schemaMapper: $this->schemaMapper
+			reader: new AgentRunReader(
+				store: new RegisterStore(
+					objectService: $this->objectService,
+					registerMapper: $this->registerMapper,
+					schemaMapper: $this->schemaMapper
+				)
 			),
 			caller: new CallerContext(
 				userSession: $this->userSession,
@@ -318,10 +321,12 @@ class AgentsControllerTest extends TestCase {
 		$this->controller = new AgentsController(
 			request: $this->request,
 			logger: $this->createMock(LoggerInterface::class),
-			store: new RegisterStore(
-				objectService: $this->objectService,
-				registerMapper: $this->registerMapper,
-				schemaMapper: $this->schemaMapper
+			reader: new AgentRunReader(
+				store: new RegisterStore(
+					objectService: $this->objectService,
+					registerMapper: $this->registerMapper,
+					schemaMapper: $this->schemaMapper
+				)
 			),
 			caller: new CallerContext(
 				userSession: $this->userSession,
@@ -347,17 +352,19 @@ class AgentsControllerTest extends TestCase {
 	 * @return void
 	 */
 	private function adminControllerWithGuard(?AppOrganisationGuard $guard): void {
-		$this->groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$this->groupManager = $this->createMock(type: IGroupManager::class);
 		$this->groupManager->method('isAdmin')->willReturn(true);
 		$this->groupManager->method('getUserGroups')->willReturn([]);
-		$permissionResolver = new PermissionResolver(groupManager: $this->groupManager, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$permissionResolver = new PermissionResolver(groupManager: $this->groupManager, logger: $this->createMock(type: LoggerInterface::class));
 		$this->controller = new AgentsController(
 			request: $this->request,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			store: new RegisterStore(
-				objectService: $this->objectService,
-				registerMapper: $this->registerMapper,
-				schemaMapper: $this->schemaMapper
+			logger: $this->createMock(type: LoggerInterface::class),
+			reader: new AgentRunReader(
+				store: new RegisterStore(
+					objectService: $this->objectService,
+					registerMapper: $this->registerMapper,
+					schemaMapper: $this->schemaMapper
+				)
 			),
 			caller: new CallerContext(
 				userSession: $this->userSession,
@@ -376,7 +383,7 @@ class AgentsControllerTest extends TestCase {
 	 */
 	public function testRunsHidesAnotherOrganisationsScopedAppFromAnAdmin(): void {
 		$this->wireUser(uid: 'admin-1');
-		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$guard = $this->createMock(type: AppOrganisationGuard::class);
 		$guard->expects(self::once())->method('canSee')->willReturn(false);
 		$this->adminControllerWithGuard(guard: $guard);
 		$this->wireAgentAndApplication(
@@ -413,7 +420,7 @@ class AgentsControllerTest extends TestCase {
 	 */
 	public function testRunsLetsAMemberOfTheHolderThrough(): void {
 		$this->wireUser(uid: 'admin-1');
-		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$guard = $this->createMock(type: AppOrganisationGuard::class);
 		$guard->method('canSee')->willReturn(true);
 		$this->adminControllerWithGuard(guard: $guard);
 		$this->wireAgentAndApplication(

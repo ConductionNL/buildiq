@@ -51,11 +51,11 @@ class GitHubSyncControllerOrganisationScopeTest extends TestCase {
 	 * @return GitHubSyncController
 	 */
 	private function controller(?AppOrganisationGuard $guard, string $organisation = 'holder'): GitHubSyncController {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$sync = $this->createMock(originalClassName: GitHubAppSyncService::class);
+		$sync = $this->createMock(type: GitHubAppSyncService::class);
 		$sync->method('loadApplicationBySlug')->willReturn([
 			'id' => 'app-1',
 			'slug' => 'permit-tracker',
@@ -63,17 +63,17 @@ class GitHubSyncControllerOrganisationScopeTest extends TestCase {
 			'githubRepo' => 'acme/permit-tracker',
 			'permissions' => ['owners' => ['user:alice']],
 		]);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('getUserGroups')->willReturn([]);
 		$groupManager->method('isAdmin')->willReturn(false);
 
 		return new GitHubSyncController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			userSession: $session,
 			syncService: $sync,
 			permissionResolver: new PermissionResolver(
 				groupManager: $groupManager,
-				logger: $this->createMock(originalClassName: LoggerInterface::class),
+				logger: $this->createMock(type: LoggerInterface::class),
 				organisationGuard: $guard
 			)
 		);
@@ -87,7 +87,7 @@ class GitHubSyncControllerOrganisationScopeTest extends TestCase {
 	 * @return AppOrganisationGuard
 	 */
 	private function guard(bool $member): AppOrganisationGuard {
-		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$guard = $this->createMock(type: AppOrganisationGuard::class);
 		$guard->method('canSee')->willReturn($member);
 		return $guard;
 	}//end guard()

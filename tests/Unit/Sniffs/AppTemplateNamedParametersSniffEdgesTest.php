@@ -37,7 +37,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * Edge token streams the sniff must survive without a false report.
  */
-#[CoversClass(NamedParametersSniff::class)]
 final class AppTemplateNamedParametersSniffEdgesTest extends TestCase {
 
 	/**

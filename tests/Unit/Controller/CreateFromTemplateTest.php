@@ -1035,7 +1035,7 @@ class CreateFromTemplateTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('cloneEndpoints')]
-	public function testCloneRefusesAnAnonymousCaller(string $endpoint): void {
+	public function testCloneRefusesAnAnonymousCaller(string $endpoint, string ...$refusal): void {
 		$this->userSession->method('getUser')->willReturn(null);
 		$this->groupManager->expects(self::never())->method('isInGroup');
 		$this->request->expects(self::never())->method('getParams');

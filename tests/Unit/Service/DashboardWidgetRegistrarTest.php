@@ -435,9 +435,9 @@ class DashboardWidgetRegistrarTest extends TestCase {
 		return new VirtualAppWidgetContext(
 			urlGenerator: $this->createMock(IURLGenerator::class),
 			caller: new CallerContext(
-				userSession: $this->createMock(originalClassName: IUserSession::class),
-				groupManager: $this->createMock(originalClassName: IGroupManager::class),
-				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
+				userSession: $this->createMock(type: IUserSession::class),
+				groupManager: $this->createMock(type: IGroupManager::class),
+				permissionResolver: $this->createMock(type: PermissionResolver::class)
 			),
 			visibility: new AppVisibilityResolver(),
 			projector: $this->createMock(WidgetItemProjector::class),

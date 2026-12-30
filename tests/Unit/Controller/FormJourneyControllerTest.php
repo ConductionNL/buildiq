@@ -147,28 +147,28 @@ final class FormJourneyControllerTest extends TestCase {
 	 * @return FormJourneyController The controller.
 	 */
 	private function controller(?string $uid, bool $admin, mixed $destination): FormJourneyController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnCallback(static fn (string $key): mixed => self::paramOf(key: $key, destination: $destination));
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user    = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturnCallback(static fn (string $id): bool => ($admin === true && $id === $uid));
 
-		$this->author = $this->createMock(originalClassName: FormJourneyAuthorInterface::class);
+		$this->author = $this->createMock(type: FormJourneyAuthorInterface::class);
 
 		return new FormJourneyController(
 			request: $request,
 			author: $this->author,
 			guard: new AdminAuthoringGuard(userSession: $session, groupManager: $groups),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 		);
 	}//end controller()
 

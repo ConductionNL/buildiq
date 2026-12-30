@@ -153,7 +153,7 @@ final class VersionMergeRunnerTest extends TestCase {
 	 * @return ApplicationVersionService
 	 */
 	private function versions(): ApplicationVersionService {
-		return BranchFixture::versions(mock: fn (string $class): object => $this->createMock(originalClassName: $class));
+		return BranchFixture::versions(mock: fn (string $class): object => $this->createMock(type: $class));
 	}//end versions()
 
 	/**
@@ -162,15 +162,15 @@ final class VersionMergeRunnerTest extends TestCase {
 	 * @return VersionMergeRunner
 	 */
 	private function runner(): VersionMergeRunner {
-		$registers = $this->fixture->registerMapper(mapper: $this->createMock(originalClassName: RegisterMapper::class));
-		$schemas   = $this->fixture->schemaMapper(mapper: $this->createMock(originalClassName: SchemaMapper::class));
+		$registers = $this->fixture->registerMapper(mapper: $this->createMock(type: RegisterMapper::class));
+		$schemas   = $this->fixture->schemaMapper(mapper: $this->createMock(type: SchemaMapper::class));
 		$state     = new VersionState(registerMapper: $registers, schemaMapper: $schemas);
 		$writer    = new VersionSchemaWriter(registerMapper: $registers, schemaMapper: $schemas, state: $state);
-		$objects   = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects   = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, ?ObjectSaveOptions $options = null): ObjectEntityInterface {
 				$this->saved[] = ['object' => $object, 'options' => $options];
-				$entity        = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity        = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('jsonSerialize')->willReturn($object + ['id' => 'v-saved']);
 				return $entity;
 			}

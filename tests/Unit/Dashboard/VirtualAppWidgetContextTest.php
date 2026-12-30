@@ -66,27 +66,27 @@ class VirtualAppWidgetContextTest extends TestCase {
 	private function context(bool $signedIn = true, ?AppOrganisationGuard $guard = null): VirtualAppWidgetContext {
 		$user = null;
 		if ($signedIn === true) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn('alice');
 		}
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('getUserGroupIds')->willReturn(['sales']);
 		$groupManager->method('isAdmin')->willReturn(false);
 
 		return new VirtualAppWidgetContext(
-			urlGenerator: $this->createMock(originalClassName: IURLGenerator::class),
+			urlGenerator: $this->createMock(type: IURLGenerator::class),
 			caller: new CallerContext(
 				userSession: $session,
 				groupManager: $groupManager,
-				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class),
+				permissionResolver: $this->createMock(type: PermissionResolver::class),
 				organisationGuard: $guard
 			),
 			visibility: new AppVisibilityResolver(),
-			projector: $this->createMock(originalClassName: WidgetItemProjector::class),
-			initialState: $this->createMock(originalClassName: IInitialState::class)
+			projector: $this->createMock(type: WidgetItemProjector::class),
+			initialState: $this->createMock(type: IInitialState::class)
 		);
 	}//end context()
 
@@ -201,9 +201,9 @@ class VirtualAppWidgetContextTest extends TestCase {
 		$scope = ['organisationScope' => 'holder', '@self' => ['organisation' => 'org-a']];
 		$scoped = $this->descriptor(entryId: 'scoped', principals: ['group:*']);
 		$shared = $this->descriptor(entryId: 'shared', principals: ['group:*']);
-		$member = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$member = $this->createMock(type: AppOrganisationGuard::class);
 		$member->method('canSee')->willReturnCallback(static fn (array $application): bool => $application === $scope);
-		$outsider = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$outsider = $this->createMock(type: AppOrganisationGuard::class);
 		$outsider->method('canSee')->willReturn(false);
 
 		foreach ([[$member, true], [$outsider, false], [null, false]] as [$guard, $expected]) {

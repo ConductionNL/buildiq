@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AutomationFlowBackend;
 use OCA\Buildiq\Service\Automation\InboundTriggerDeclarations;
 use OCA\Buildiq\Service\AutomationCompilerService;
@@ -51,7 +51,8 @@ use Psr\Log\NullLogger;
 #[UsesClass(\OCA\Buildiq\Service\Automation\RuleDecisionNodes::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelToJsonLogic::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
-#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AiStepNodes::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\FlowNodeAvailability::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\RunAutomationNodes::class)]
@@ -148,7 +149,7 @@ final class AutomationCompilerInboundTriggersTest extends TestCase {
 			try {
 				$this->compiler->compile(self::automation(type: 'webhook-called', actions: [$action]));
 				$this->fail('A "' . $action['type'] . '" step was accepted on a webhook trigger.');
-			} catch (UnsupportedAutomationCombinationException $e) {
+			} catch (UnsupportedAutomationShapeException $e) {
 				$this->assertStringContainsString('"' . $action['type'] . '"', $e->getMessage());
 			}
 		}
@@ -160,7 +161,7 @@ final class AutomationCompilerInboundTriggersTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMailTriggerWithoutAMailboxIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(InboundTriggerDeclarations::NO_MAILBOX_REFUSAL);
 
 		$this->compiler->compile(self::automation(type: 'email-received'));
@@ -208,12 +209,12 @@ final class AutomationCompilerInboundTriggersTest extends TestCase {
 		$automation = self::automation(type: 'webhook-called', trigger: ['authorization' => 'api-key']);
 		$plan = $this->compiler->compile($automation);
 		$this->inbound->method('assertReady')->willThrowException(
-			new UnsupportedAutomationCombinationException(message: InboundTriggerDeclarations::NO_INTEGRIQ_REFUSAL)
+			new UnsupportedAutomationShapeException(message: InboundTriggerDeclarations::NO_INTEGRIQ_REFUSAL)
 		);
 		$this->flowBackend->expects($this->never())->method('apply');
 		$this->inbound->expects($this->never())->method('apply');
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(InboundTriggerDeclarations::NO_INTEGRIQ_REFUSAL);
 
 		$this->compiler->apply($automation, $plan, []);

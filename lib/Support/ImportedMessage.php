@@ -38,7 +38,7 @@ final class ImportedMessage {
 	 *
 	 * @return string
 	 */
-	public static function words(array $imported): string {
+	public function words(array $imported): string {
 		$declared = (int)($imported['declared'] ?? $imported['objects']);
 		$skipped = (int)($imported['skipped'] ?? 0);
 		$message = sprintf('Imported %d of %d demo object(s).', $imported['objects'], $declared);

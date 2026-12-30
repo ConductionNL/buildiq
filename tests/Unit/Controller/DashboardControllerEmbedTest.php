@@ -24,8 +24,10 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
+use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
 use OCA\Buildiq\Controller\DashboardController;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
+use OCA\Buildiq\Service\Dashboard\PageFramingPolicy;
 use OCA\Buildiq\Service\EmbedOrigins;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
@@ -45,6 +47,8 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(DashboardController::class)]
 #[UsesClass(EmbedOrigins::class)]
+#[UsesClass(PageFramingPolicy::class)]
+#[UsesClass(\OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher::class)]
 final class DashboardControllerEmbedTest extends TestCase {
 
 	/**
@@ -184,13 +188,18 @@ final class DashboardControllerEmbedTest extends TestCase {
 		$groupManager->method('getUserGroups')->willReturn([]);
 
 		return new DashboardController(
-			$request,
-			$initialState,
-			$userSession,
-			$groupManager,
-			$this->createMock(INavigationManager::class),
-			manifestResolver: $this->resolver,
-			embedOrigins: new EmbedOrigins()
+			request: $request,
+			initialState: $initialState,
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $initialState,
+				userSession: $userSession,
+				groupManager: $groupManager
+			),
+			navigationManager: $this->createMock(INavigationManager::class),
+			framing: new PageFramingPolicy(
+				manifestResolver: $this->resolver,
+				embedOrigins: new EmbedOrigins()
+			)
 		);
 
 	}//end controller()

@@ -41,11 +41,12 @@ use Throwable;
  */
 #[CoversClass(\OCA\Buildiq\Service\AutomationCompilerService::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\CompileInput::class)]
-#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationCombinationException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 #[UsesClass(\OCA\Buildiq\Service\FleetAppId::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AutomationFlowBuilder::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelToJsonLogic::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 #[UsesClass(\OCA\Buildiq\Service\AutomationOutcomeKeys::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AiStepNodes::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\ApprovalFormDeclaration::class)]

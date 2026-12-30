@@ -26,12 +26,14 @@ use OCA\Buildiq\Service\ConditionActionExecutor;
 use OCA\Buildiq\Service\DecisionTableEvaluator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\Buildiq\Service\RuleEngineService;
+use OCA\Buildiq\Service\RuleExecutionLogWriter;
 use OCA\Buildiq\Service\RuleEvaluators;
 use OCA\Buildiq\Service\RuleObjectReader;
 use OCA\Buildiq\Service\RuleSetCacheManager;
 use OCA\Buildiq\Service\StoredDecisionTables;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IUserSession;
+use OCA\Buildiq\Kernel\Values\EvaluationMode;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\EvaluationTimeBudget;
 use OCA\Buildiq\Service\RuleSetEvaluation;
@@ -50,6 +52,7 @@ use RuntimeException;
 #[UsesClass(RuleEvaluationOptions::class)]
 #[UsesClass(RuleSetEvaluation::class)]
 #[UsesClass(EvaluationTimeBudget::class)]
+#[UsesClass(\OCA\Buildiq\Service\RuleExecutionLogWriter::class)]
 final class RuleEngineServiceBundleCoverageTest extends TestCase {
 
 	/** @var ObjectServiceInterface&MockObject */
@@ -83,7 +86,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$userSession->method('getUser')->willReturn(null);
 
 		$this->service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $this->executor,
@@ -103,8 +106,8 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$this->reader->method('findAsSystem')->willReturn([$kept, $dropped]);
 		$this->tables->method('forRuleSet')->willReturn([]);
 		$this->executor->expects($this->once())
-			->method('execute')
-			->with([$kept], ['a' => 1], true, $this->anything())
+			->method('preview')
+			->with([$kept], ['a' => 1])
 			->willReturn(['triggeredRules' => [['name' => 'kept']], 'result' => ['ok' => true], 'errors' => []]);
 
 		$outcome = $this->service->evaluateForApp(
@@ -123,9 +126,9 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			static fn (string $schema): array => $schema === 'rule-set' ? [['slug' => 'rs', 'ruleType' => 'decision-table']] : []
 		);
 		$this->tables->method('forRuleSet')->willReturn([]);
-		$this->executor->expects($this->never())->method('execute');
+		$this->executor->expects($this->never())->method('preview');
 
-		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(preview: true));
+		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertSame([], $outcome['result']);
 		$this->assertSame([], $outcome['triggeredRules']);
@@ -140,7 +143,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$this->expectExceptionCode(404);
 		$this->expectExceptionMessage('RuleSet "rs" not found.');
 
-		$this->service->evaluate('rs', [], new RuleEvaluationOptions(version: '2.0.0', preview: true));
+		$this->service->evaluate('rs', [], new RuleEvaluationOptions(version: '2.0.0', mode: EvaluationMode::Preview));
 	}//end testPinnedVersionThatIsNotActiveIsNotFound()
 
 	public function testCachedBundleIsServedWithTheFreshRuleSetAndIdentityFromSelf(): void {
@@ -158,11 +161,11 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 		$this->cache->expects($this->never())->method('set');
 		$this->tables->expects($this->never())->method('forRuleSet');
 		$this->executor->expects($this->once())
-			->method('execute')
+			->method('preview')
 			->with([['name' => 'c']])
 			->willReturn(['triggeredRules' => [], 'result' => ['from' => 'cache'], 'errors' => []]);
 
-		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(preview: true));
+		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertSame(['from' => 'cache'], $outcome['result']);
 	}//end testCachedBundleIsServedWithTheFreshRuleSetAndIdentityFromSelf()
@@ -172,14 +175,14 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			static fn (string $schema): array => $schema === 'rule-set' ? [['slug' => 'rs', 'ruleType' => 'condition-action']] : []
 		);
 		$this->tables->method('forRuleSet')->willReturn([]);
-		$this->executor->method('execute')->willReturnCallback(
+		$this->executor->method('preview')->willReturnCallback(
 			static function (): array {
 				usleep(520000);
 				return ['triggeredRules' => [], 'result' => [], 'errors' => ['first']];
 			}
 		);
 
-		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(preview: true));
+		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertCount(2, $outcome['errors']);
 		$this->assertSame('first', $outcome['errors'][0]);
@@ -203,7 +206,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 
 		$refusal = null;
 		$this->executor->method('execute')->willReturnCallback(
-			static function (array $rules, array $payload, bool $dryRun, callable $dispatch) use (&$refusal): array {
+			static function (array $rules, array $payload, callable $dispatch) use (&$refusal): array {
 				usleep(520000);
 				try {
 					$dispatch('send-notification', ['to' => 'x'], $payload);
@@ -215,7 +218,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 			}
 		);
 
-		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(preview: true));
+		$outcome = $this->service->evaluate('rs', [], new RuleEvaluationOptions(mode: EvaluationMode::Live));
 
 		$this->assertInstanceOf(\RuntimeException::class, $refusal);
 		$this->assertSame(408, $refusal->getCode());
@@ -235,13 +238,13 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 
 		$answer = null;
 		$this->executor->method('execute')->willReturnCallback(
-			static function (array $rules, array $payload, bool $dryRun, callable $dispatch) use (&$answer): array {
+			static function (array $rules, array $payload, callable $dispatch) use (&$answer): array {
 				$answer = $dispatch('send-notification', ['to' => 'x'], $payload);
 				return ['triggeredRules' => [], 'result' => [], 'errors' => []];
 			}
 		);
 
-		$outcome = $this->service->evaluate('rs', ['a' => 1], new RuleEvaluationOptions(preview: true));
+		$outcome = $this->service->evaluate('rs', ['a' => 1], new RuleEvaluationOptions(mode: EvaluationMode::Live));
 
 		$this->assertSame('sent', $answer);
 		$this->assertSame([], $outcome['errors']);
@@ -270,7 +273,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 				}
 			);
 
-		$this->service->evaluate('rs', $payload, new RuleEvaluationOptions(dryRun: true));
+		$this->service->evaluate('rs', $payload, new RuleEvaluationOptions(mode: EvaluationMode::DryRun));
 
 		$this->assertIsArray($logged);
 		$input = $logged['inputPayload'];

@@ -52,7 +52,7 @@ final class SettingsServiceScriptStepTest extends TestCase {
 	 * @return SettingsService
 	 */
 	private function service(bool $stored, int $sweeps, array &$written): SettingsService {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueBool')->willReturnCallback(
 			static function (string $app, string $key, bool $default = false) use ($stored): bool {
 				if ($key === ScriptStepSweep::SETTING) {
@@ -72,11 +72,11 @@ final class SettingsServiceScriptStepTest extends TestCase {
 				return true;
 			}
 		);
-		$sweep = $this->createMock(originalClassName: ScriptStepSweep::class);
+		$sweep = $this->createMock(type: ScriptStepSweep::class);
 		$sweep->expects(self::exactly(count: $sweeps))->method('disableAll')->willReturn(['disabled' => 2, 'failed' => 0]);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($sweep);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturn(true);
 
 		return new SettingsService(
@@ -84,9 +84,9 @@ final class SettingsServiceScriptStepTest extends TestCase {
 			appManager: $appManager,
 			container: $container,
 			caller: new CallerContext(
-				userSession: $this->createMock(originalClassName: IUserSession::class),
-				groupManager: $this->createMock(originalClassName: IGroupManager::class),
-				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
+				userSession: $this->createMock(type: IUserSession::class),
+				groupManager: $this->createMock(type: IGroupManager::class),
+				permissionResolver: $this->createMock(type: PermissionResolver::class)
 			),
 			logger: new NullLogger(),
 		);

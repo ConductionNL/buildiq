@@ -135,10 +135,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 */
 	private function objectServiceOverStore(): ObjectServiceInterface {
 		// onlyMethods: the double may not invent a method the contract lacks.
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
@@ -252,10 +249,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-004)
 	 */
 	public function testANewFormComesBackWithItsStoredId(): void {
-		$objectService = $this->getMockBuilder(className: ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturn([]);
@@ -283,10 +277,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-004)
 	 */
 	public function testAnExistingFormKeepsItsId(): void {
-		$objectService = $this->getMockBuilder(className: ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturn([]);
@@ -311,10 +302,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testASchemaRefusalIsARefusal(): void {
-		$objectService = $this->getMockBuilder(className: ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturn([]);
@@ -621,10 +609,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @return ObjectServiceInterface The double.
 	 */
 	private function recordingObjectService(array $rows, array &$calls): ObjectServiceInterface {
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnCallback(function (string $slug) use (&$calls, $objectService) {
 			$calls[] = ['setRegister', $slug];
 			return $objectService;
@@ -687,7 +672,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @return ObjectEntityInterface The entity.
 	 */
 	private function entity(array $object): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getObject')->willReturn($object);
 
 		return $entity;
@@ -701,7 +686,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @return ObjectEntityInterface The entity.
 	 */
 	private function entityWithUuid(string $uuid): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn($uuid);
 
 		return $entity;

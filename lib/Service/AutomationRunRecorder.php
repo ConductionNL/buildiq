@@ -24,8 +24,6 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use OCA\Buildiq\Kernel\Contracts\AutomationRunRecorderInterface;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -107,7 +105,7 @@ class AutomationRunRecorder implements AutomationRunRecorderInterface {
 			'compiledHash' => (string)($provenance['compiledHash'] ?? ''),
 			'trigger' => $trigger,
 			'subject' => self::subjectOf(subject: $subject),
-			'startedAt' => $this->now()->format(DATE_ATOM),
+			'startedAt' => gmdate(DATE_ATOM, $this->time->getTime()),
 			'steps' => [],
 			'actor' => self::actorOf(actor: $actor),
 		];
@@ -527,21 +525,12 @@ class AutomationRunRecorder implements AutomationRunRecorderInterface {
 	 * @return int
 	 */
 	private function durationSince(string $startedAt): int {
-		$start = $this->page->utc(value: $startedAt);
+		$start = $this->page->epochOf(value: $startedAt);
 		if ($start === null) {
 			return 0;
 		}
 
-		$elapsed = $this->now()->getTimestamp() - (new DateTimeImmutable($start, new DateTimeZone('UTC')))->getTimestamp();
+		$elapsed = $this->time->getTime() - $start;
 		return max(0, $elapsed * 1000);
 	}//end durationSince()
-
-	/**
-	 * Now, from the clock.
-	 *
-	 * @return DateTimeImmutable
-	 */
-	private function now(): DateTimeImmutable {
-		return (new DateTimeImmutable('@' . $this->time->getTime()))->setTimezone(new DateTimeZone('UTC'));
-	}//end now()
 }//end class

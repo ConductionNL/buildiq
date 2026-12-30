@@ -73,16 +73,16 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 		?PermissionResolver $resolver = null,
 		?AuditTrailMapper $auditTrail = null
 	): AbstractToolHandler {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user    = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		foreach (['info', 'critical'] as $level) {
 			$logger->method($level)->willReturnCallback(
 				function (string $message, array $context = []) use ($level): void {
@@ -93,10 +93,10 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 
 		return new class(
 			userSession: $session,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: $logger,
-			groupManager: ($groupManager ?? $this->createMock(originalClassName: IGroupManager::class)),
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
+			groupManager: ($groupManager ?? $this->createMock(type: IGroupManager::class)),
+			objectService: $this->createMock(type: ObjectServiceInterface::class),
 			permissionResolver: $resolver,
 			auditTrailMapper: $auditTrail
 		) extends AbstractToolHandler {
@@ -154,11 +154,11 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * @spec openspec/specs/openbuild-rbac/spec.md#an-mcp-admin-bypass-appears-in-the-audit-trail
 	 */
 	public function testABypassIsWrittenToTheAuditTrail(): void {
-		$audit = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$audit = $this->createMock(type: AuditTrailMapper::class);
 		$audit->expects($this->once())->method('recordObjectEvent');
 
 		$this->handler(uid: 'admin', auditTrail: $audit)
-			->call('recordAdminBypass', [$this->createMock(originalClassName: ObjectEntity::class), 'permits', 'admin']);
+			->call('recordAdminBypass', [$this->createMock(type: ObjectEntity::class), 'permits', 'admin']);
 
 		$this->assertSame(expected: ['info'], actual: array_column($this->logged, 0));
 	}//end testABypassIsWrittenToTheAuditTrail()
@@ -171,11 +171,11 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * @spec openspec/specs/openbuild-rbac/spec.md#an-audit-write-failure-does-not-abort-the-operation
 	 */
 	public function testAFailedAuditWriteIsCritical(): void {
-		$audit = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$audit = $this->createMock(type: AuditTrailMapper::class);
 		$audit->method('recordObjectEvent')->willThrowException(new RuntimeException(message: 'database gone'));
 
 		$this->handler(uid: 'admin', auditTrail: $audit)
-			->call('recordAdminBypass', [$this->createMock(originalClassName: ObjectEntity::class), 'permits', 'admin']);
+			->call('recordAdminBypass', [$this->createMock(type: ObjectEntity::class), 'permits', 'admin']);
 
 		$this->assertCount(expectedCount: 1, haystack: $this->logged);
 		$this->assertSame(expected: 'critical', actual: $this->logged[0][0]);
@@ -201,7 +201,7 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheResolverDecidesOnEveryRole(): void {
-		$resolver = $this->createMock(originalClassName: PermissionResolver::class);
+		$resolver = $this->createMock(type: PermissionResolver::class);
 		$resolver->method('resolveUserGroups')->willReturn(['team']);
 		$resolver->expects($this->once())->method('matchesCaller')
 			->with(['viewers' => ['user:bob']], $this->anything(), ['team'], true, ['owners', 'editors', 'viewers'])
@@ -218,7 +218,7 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedRoleIsForbidden(): void {
-		$resolver = $this->createMock(originalClassName: PermissionResolver::class);
+		$resolver = $this->createMock(type: PermissionResolver::class);
 		$resolver->method('resolveUserGroups')->willReturn([]);
 		$resolver->expects($this->once())->method('matchesCaller')->with([])->willReturn(false);
 
@@ -234,7 +234,7 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutAResolverANamedEditorIsLetIn(): void {
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->expects($this->never())->method('isAdmin');
 
 		$this->assertNull(
@@ -250,9 +250,9 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 */
 	public function testWithoutAResolverAGroupMemberIsLetIn(): void {
 		foreach (['group:planners', 'planners'] as $principal) {
-			$group = $this->createMock(originalClassName: IGroup::class);
+			$group = $this->createMock(type: IGroup::class);
 			$group->method('getGID')->willReturn('planners');
-			$groups = $this->createMock(originalClassName: IGroupManager::class);
+			$groups = $this->createMock(type: IGroupManager::class);
 			$groups->method('isAdmin')->willReturn(false);
 			$groups->method('getUserGroups')->willReturn([$group]);
 
@@ -269,11 +269,11 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutAResolverAnAdminPassesAndAViewerDoesNot(): void {
-		$admin = $this->createMock(originalClassName: IGroupManager::class);
+		$admin = $this->createMock(type: IGroupManager::class);
 		$admin->method('isAdmin')->willReturn(true);
 		$this->assertNull(actual: $this->handler(uid: 'root', groupManager: $admin)->call('requireAnyRoleOnApp', [['permissions' => []]]));
 
-		$plain = $this->createMock(originalClassName: IGroupManager::class);
+		$plain = $this->createMock(type: IGroupManager::class);
 		$plain->method('isAdmin')->willReturn(false);
 		$plain->method('getUserGroups')->willReturn([]);
 		$this->assertSame(

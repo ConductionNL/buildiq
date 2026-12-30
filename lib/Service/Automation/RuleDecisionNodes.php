@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Builds and refuses the nodes of a rule decision.
@@ -59,7 +59,7 @@ final class RuleDecisionNodes {
 	 *
 	 * @return list<array<string, mixed>>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a missing, condition-action or tableless rule set, or no record to write to.
+	 * @throws UnsupportedAutomationShapeException For a missing, condition-action or tableless rule set, or no record to write to.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-a-step-decides-with-a-rule-set-req-bqar-005
 	 */
@@ -67,7 +67,7 @@ final class RuleDecisionNodes {
 		[$slug, $ruleSet] = $this->ruleSet(action: $action);
 		$tableRef = self::tableRef(slug: $slug, ruleSet: $ruleSet);
 		if ($this->schema === '') {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'A rule decision writes onto the record that started the automation, so its trigger must name a schema.'
 			);
 		}
@@ -94,13 +94,13 @@ final class RuleDecisionNodes {
 	 *
 	 * @return array{0: string, 1: array<string, mixed>}
 	 *
-	 * @throws UnsupportedAutomationCombinationException When no known rule set is picked.
+	 * @throws UnsupportedAutomationShapeException When no known rule set is picked.
 	 */
 	private function ruleSet(array $action): array {
 		$slug = trim((string)($action['ruleSetSlug'] ?? ''));
 		$ruleSet = ($this->ruleSets[$slug] ?? null);
 		if ($slug === '' || is_array($ruleSet) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick a rule set for the rule decision step.');
+			throw new UnsupportedAutomationShapeException(message: 'Pick a rule set for the rule decision step.');
 		}
 
 		return [$slug, $ruleSet];
@@ -114,18 +114,18 @@ final class RuleDecisionNodes {
 	 *
 	 * @return string
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a condition-action or tableless rule set.
+	 * @throws UnsupportedAutomationShapeException For a condition-action or tableless rule set.
 	 */
 	private static function tableRef(string $slug, array $ruleSet): string {
 		if ((string)($ruleSet['ruleType'] ?? '') !== 'decision-table') {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The rule set "' . $slug . '" is not a decision table; a step can only decide with a decision table.'
 			);
 		}
 
 		$tableRef = (string)($ruleSet['tableRef'] ?? '');
 		if ($tableRef === '') {
-			throw new UnsupportedAutomationCombinationException(message: 'The rule set "' . $slug . '" has no decision table to run.');
+			throw new UnsupportedAutomationShapeException(message: 'The rule set "' . $slug . '" has no decision table to run.');
 		}
 
 		return $tableRef;
@@ -174,7 +174,7 @@ final class RuleDecisionNodes {
 	 *
 	 * @return array<string, string>
 	 *
-	 * @throws UnsupportedAutomationCombinationException When it is not clear where an output goes.
+	 * @throws UnsupportedAutomationShapeException When it is not clear where an output goes.
 	 */
 	private static function outputMapping(array $action, array $ruleSet): array {
 		$mapping = array_filter(array_map('strval', (array)($action['outputMapping'] ?? [])), static fn (string $field): bool => $field !== '');
@@ -185,7 +185,7 @@ final class RuleDecisionNodes {
 
 		$field = trim((string)($action['outputField'] ?? ''));
 		if ($field === '') {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick the field the rule decision is written to.');
+			throw new UnsupportedAutomationShapeException(message: 'Pick the field the rule decision is written to.');
 		}
 
 		return [self::singleOutput(action: $action, ruleSet: $ruleSet) => $field];
@@ -199,13 +199,13 @@ final class RuleDecisionNodes {
 	 *
 	 * @return string
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the rule set does not decide exactly one output.
+	 * @throws UnsupportedAutomationShapeException When the rule set does not decide exactly one output.
 	 */
 	private static function singleOutput(array $action, array $ruleSet): string {
 		$outputs = array_values((array)($ruleSet['outputs'] ?? []));
 		if (count($outputs) !== 1) {
 			$slug = trim((string)($action['ruleSetSlug'] ?? ''));
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The rule set "' . $slug . '" decides ' . count($outputs) . ' outputs; say which field each one is written to.'
 			);
 		}

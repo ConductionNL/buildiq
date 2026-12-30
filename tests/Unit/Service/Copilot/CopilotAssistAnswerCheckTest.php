@@ -52,6 +52,7 @@ use stdClass;
 #[UsesClass(\OCA\Buildiq\Exception\CopilotException::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelCellCondition::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegistrationFormTargetSchemaReader::class)]
 #[UsesClass(\OCA\Buildiq\Service\Copilot\CopilotAssistPrompt::class)]

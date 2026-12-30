@@ -79,15 +79,15 @@ final class VirtualAppWidgetDefaultsTest extends TestCase {
 		?WidgetItemProjectorInterface $projector = null,
 	): VirtualAppWidgetContext {
 		return new VirtualAppWidgetContext(
-			urlGenerator: ($urlGenerator ?? $this->createMock(originalClassName: IURLGenerator::class)),
+			urlGenerator: ($urlGenerator ?? $this->createMock(type: IURLGenerator::class)),
 			caller: new CallerContext(
-				userSession: $this->createMock(originalClassName: IUserSession::class),
-				groupManager: $this->createMock(originalClassName: IGroupManager::class),
-				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
+				userSession: $this->createMock(type: IUserSession::class),
+				groupManager: $this->createMock(type: IGroupManager::class),
+				permissionResolver: $this->createMock(type: PermissionResolver::class)
 			),
-			visibility: $this->createMock(originalClassName: AppVisibilityResolverInterface::class),
-			projector: ($projector ?? $this->createMock(originalClassName: WidgetItemProjectorInterface::class)),
-			initialState: $this->createMock(originalClassName: IInitialState::class)
+			visibility: $this->createMock(type: AppVisibilityResolverInterface::class),
+			projector: ($projector ?? $this->createMock(type: WidgetItemProjectorInterface::class)),
+			initialState: $this->createMock(type: IInitialState::class)
 		);
 	}//end context()
 
@@ -121,7 +121,7 @@ final class VirtualAppWidgetDefaultsTest extends TestCase {
 	 * @return void
 	 */
 	public function testIconUrlUsesTheLightIconRoute(): void {
-		$urlGenerator = $this->createMock(originalClassName: IURLGenerator::class);
+		$urlGenerator = $this->createMock(type: IURLGenerator::class);
 		$urlGenerator->expects($this->once())
 			->method('linkToRouteAbsolute')
 			->with('buildiq.icon.iconLight', ['slug' => 'pet-store'])
@@ -141,7 +141,7 @@ final class VirtualAppWidgetDefaultsTest extends TestCase {
 	 * @return void
 	 */
 	public function testUrlWithoutLinkUsesTheBuilderRoute(): void {
-		$urlGenerator = $this->createMock(originalClassName: IURLGenerator::class);
+		$urlGenerator = $this->createMock(type: IURLGenerator::class);
 		$urlGenerator->expects($this->once())
 			->method('linkToRouteAbsolute')
 			->with('buildiq.dashboard.builder', ['slug' => 'pet-store'])
@@ -164,7 +164,7 @@ final class VirtualAppWidgetDefaultsTest extends TestCase {
 		$descriptor = $this->bareDescriptor();
 		$expected   = new WidgetItems(items: [], emptyContentMessage: 'Nothing yet.');
 
-		$projector = $this->createMock(originalClassName: WidgetItemProjectorInterface::class);
+		$projector = $this->createMock(type: WidgetItemProjectorInterface::class);
 		$projector->expects($this->once())
 			->method('project')
 			->with($this->identicalTo(value: $descriptor), 7)
