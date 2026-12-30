@@ -53,6 +53,7 @@ use OCA\Buildiq\Kernel\Contracts\VersionMergeRunnerInterface;
 use OCA\Buildiq\Service\Branch\VersionBranchRefused;
 use OCA\Buildiq\Service\AppRolePrincipals;
 use OCA\Buildiq\Service\AppVersionRows;
+use OCA\Buildiq\Service\VersionRequestParams;
 use OCA\Buildiq\Service\CallerGroups;
 use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Service\PageCodePolicy;
@@ -60,7 +61,6 @@ use OCA\Buildiq\Service\ProductionVersion;
 use OCA\Buildiq\Service\RegisterSchemaIds;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\Buildiq\Support\ReleaseOverride;
-use OCA\Buildiq\Support\ReleaseRequest;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -137,6 +137,13 @@ class ApplicationVersionsController extends Controller {
 	private readonly AppVersionRows $rows;
 
 	/**
+	 * The request parameters of these endpoints.
+	 *
+	 * @var VersionRequestParams
+	 */
+	private readonly VersionRequestParams $params;
+
+	/**
 	 * The principals in an Application's role buckets.
 	 *
 	 * @var AppRolePrincipals
@@ -171,6 +178,7 @@ class ApplicationVersionsController extends Controller {
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 		$this->principals = new AppRolePrincipals(caller: $caller);
+		$this->params = new VersionRequestParams(request: $request);
 		$this->rows = new AppVersionRows(objectService: $objectService, ids: $ids, logger: $logger);
 	}//end __construct()
 
@@ -314,7 +322,7 @@ class ApplicationVersionsController extends Controller {
 	 * @return array<string,mixed>|JSONResponse The payload, or a 409 / 422 refusal
 	 */
 	private function preparedCreatePayload(array $application, string $appSlug): array|JSONResponse {
-		$payload = $this->collectPayload();
+		$payload = $this->params->collectPayload();
 
 		// A version slug addresses one version of the app (branch, diff, merge, delete):
 		// a second version under a slug the app already has would make those ambiguous.
@@ -686,7 +694,7 @@ class ApplicationVersionsController extends Controller {
 		// WF2: strip caller input to the explicit MUTABLE_FIELDS allowlist
 		// before merging, so new schema properties added in future cannot
 		// become unintended write channels via implicit array_merge.
-		$clientInput = array_intersect_key($this->collectPayload(), array_flip(self::MUTABLE_FIELDS));
+		$clientInput = array_intersect_key($this->params->collectPayload(), array_flip(self::MUTABLE_FIELDS));
 		$payload = array_merge($current, $clientInput);
 		unset($payload['@self']);
 
@@ -1002,24 +1010,11 @@ class ApplicationVersionsController extends Controller {
 		$result = $this->versionService->releaseVersion(
 			applicationUuid: (string)($application['id'] ?? $application['uuid'] ?? ''),
 			versionUuid: (string)($version['id'] ?? $version['uuid'] ?? ''),
-			request: $this->releaseRequest(user: $auth['user'])
+			request: $this->params->releaseRequest(user: $auth['user'])
 		);
 
 		return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
 	}//end releaseVersionOf()
-
-	/**
-	 * The release override the request asks for, given by an owner.
-	 *
-	 * @param string $userId The owner's user id.
-	 *
-	 * @return ReleaseOverride|null Null when the request carries no override
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() is a pure value-object factory.
-	 */
-	private function ownerOverride(string $userId): ?ReleaseOverride {
-		return ReleaseOverride::fromRequest(param: $this->request->getParam('override'), userId: $userId, byOwner: true);
-	}//end ownerOverride()
 
 	/**
 	 * The error response for a refused or failed release.
@@ -1045,42 +1040,6 @@ class ApplicationVersionsController extends Controller {
 
 		return $this->errorResponse(code: 'release_failed', detail: $error->getMessage(), status: Http::STATUS_UNPROCESSABLE_ENTITY);
 	}//end releaseFailure()
-
-	/**
-	 * The release as the caller asked for it: who, their notes and their override.
-	 *
-	 * The caller is an owner (release() checks it first), so an override is theirs to give.
-	 *
-	 * @param IUser $user The releasing owner.
-	 *
-	 * @return ReleaseRequest
-	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
-	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() is a pure value-object factory.
-	 */
-	private function releaseRequest(IUser $user): ReleaseRequest {
-		return new ReleaseRequest(
-			publishedBy: $user->getUID(),
-			notes: $this->releaseNotes(),
-			override: $this->ownerOverride(userId: $user->getUID())
-		);
-	}//end releaseRequest()
-
-	/**
-	 * The release notes the caller sent with a release, or null.
-	 *
-	 * @return string|null The notes as a string, or null when none (or not a string) were sent
-	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
-	 */
-	private function releaseNotes(): ?string {
-		$notes = $this->request->getParam('notes');
-		if (is_string($notes) === false) {
-			return null;
-		}
-
-		return $notes;
-	}//end releaseNotes()
 
 	/**
 	 * Resolve the register of the Application's current production version.
@@ -1206,17 +1165,6 @@ class ApplicationVersionsController extends Controller {
 
 		$this->logger->info('Buildiq: rbac.admin_bypass exercised', $context);
 	}//end recordAdminBypass()
-
-	/**
-	 * Read the JSON / form payload from the current request.
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function collectPayload(): array {
-		$params = $this->request->getParams();
-		unset($params['_route']);
-		return $params;
-	}//end collectPayload()
 
 	/**
 	 * Build a uniform error envelope.
