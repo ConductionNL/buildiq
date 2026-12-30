@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
+use OCA\Buildiq\Kernel\Values\VersionBranch;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -74,22 +75,34 @@ class AutomationVersionCloner {
 	 * artifact. A per-automation failure is logged and skipped — it must not
 	 * abort the rest of the clone batch or the version-creation flow itself.
 	 *
-	 * @param string $applicationSlug The owning Application's slug.
-	 * @param string $sourceVersionUuid The ApplicationVersion being branched from.
-	 * @param string $newVersionUuid The freshly-created ApplicationVersion's uuid.
+	 * @param string        $applicationSlug The owning Application's slug.
+	 * @param VersionBranch $branch          The version branched from, and the new version.
 	 *
 	 * @return int The number of automations successfully cloned.
 	 *
 	 * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#2.6
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-009
 	 */
-	public function cloneToVersion(string $applicationSlug, string $sourceVersionUuid, string $newVersionUuid): int {
-		if ($sourceVersionUuid === '' || $newVersionUuid === '' || $sourceVersionUuid === $newVersionUuid) {
+	public function cloneToVersion(string $applicationSlug, VersionBranch $branch): int {
+		if ($branch->isBranch() === false) {
 			return 0;
 		}
 
-		$automations = $this->findAutomationsForVersion(applicationSlug: $applicationSlug, versionUuid: $sourceVersionUuid);
+		$automations = $this->findAutomationsForVersion(applicationSlug: $applicationSlug, versionUuid: $branch->sourceVersionUuid);
+		return $this->cloneAll(automations: $automations, newVersionUuid: $branch->newVersionUuid);
+	}//end cloneToVersion()
 
+	/**
+	 * Clone each automation onto the new version; a failure is logged and skipped.
+	 *
+	 * @param array<int,array<string,mixed>> $automations    The source version's automations.
+	 * @param string                         $newVersionUuid The freshly-created ApplicationVersion's uuid.
+	 *
+	 * @return int The number of automations successfully cloned.
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#req-autd-009
+	 */
+	private function cloneAll(array $automations, string $newVersionUuid): int {
 		$cloned = 0;
 		foreach ($automations as $source) {
 			try {
@@ -104,7 +117,7 @@ class AutomationVersionCloner {
 		}
 
 		return $cloned;
-	}//end cloneToVersion()
+	}//end cloneAll()
 
 	/**
 	 * Find every `automation` object for an Application scoped to one version.
