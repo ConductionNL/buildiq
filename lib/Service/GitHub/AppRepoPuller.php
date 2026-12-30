@@ -115,18 +115,22 @@ final class AppRepoPuller {
 	/**
 	 * The repo, ref and credential a pull reads from.
 	 *
-	 * @param array{linked:array{owner:string,name:string,branch:string},ref:string,credentialId:?string,actingUserId:?string} $request As pull() takes it.
+	 * @param array{linked:array{owner:string,name:string,branch:string},ref:string,credentialId:?string,actingUserId:?string} $request
+	 *        As pull() takes it.
 	 *
 	 * @return RepoSource
 	 */
 	private static function sourceOf(array $request): RepoSource {
-		return new RepoSource(owner: $request['linked']['owner'], repo: $request['linked']['name'], ref: $request['ref'], credentialId: $request['credentialId']);
+		$linked = $request['linked'];
+
+		return new RepoSource(owner: $linked['owner'], repo: $linked['name'], ref: $request['ref'], credentialId: $request['credentialId']);
 	}//end sourceOf()
 
 	/**
 	 * Fetch the linked repo and strictly parse it, or null when the repo cannot be reached.
 	 *
-	 * @param array{linked:array{owner:string,name:string,branch:string},ref:string,credentialId:?string,actingUserId:?string} $request As pull() takes it.
+	 * @param array{linked:array{owner:string,name:string,branch:string},ref:string,credentialId:?string,actingUserId:?string} $request
+	 *        As pull() takes it.
 	 * @param RepoSource $source The repo, ref and credential to fetch with.
 	 *
 	 * @return array<string,mixed>|null The parsed clone-seam array.
