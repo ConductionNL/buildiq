@@ -444,7 +444,7 @@ class ExportAppContentBundler implements ExportAppContentBundlerInterface {
 	private function writeReadme(AppContentBundleRun $run, array $summary): void {
 		$this->writeFile(
 			path: $run->rootDir . '/README.md',
-			contents: $this->readme->text(application: $run->application, semver: $run->semver, summary: $summary)
+			contents: $this->readme->text(run: $run, summary: $summary)
 		);
 	}//end writeReadme()
 
