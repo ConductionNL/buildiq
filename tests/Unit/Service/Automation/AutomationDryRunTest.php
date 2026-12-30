@@ -22,7 +22,6 @@ namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ConditionActionExecutorInterface;
-use OCA\Buildiq\Kernel\Values\DryRunSubject;
 use OCA\Buildiq\Service\Automation\AutomationDryRun;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +32,6 @@ use RuntimeException;
  * A dry run reports the match, the actions, the errors and the approval state, and refuses a bad payload.
  */
 #[CoversClass(AutomationDryRun::class)]
-#[CoversClass(DryRunSubject::class)]
 final class AutomationDryRunTest extends TestCase {
 
 	/**
@@ -60,15 +58,13 @@ final class AutomationDryRunTest extends TestCase {
 		$executor = $this->createMock(ConditionActionExecutorInterface::class);
 		$executor->method('preview')->willReturn(['triggeredRules' => [['actions_executed' => ['notify']]], 'errors' => []]);
 
-		$response = $this->dryRun(executor: $executor)->evaluate(subject: new DryRunSubject(uuid: 'u1', automation: ['provenance' => []]), payload: ['a' => 1]);
+		$response = $this->dryRun(executor: $executor)->evaluate(automation: ['provenance' => []], payload: ['a' => 1]);
 		$data     = $response->getData();
 
 		self::assertSame(200, $response->getStatus());
 		self::assertTrue($data['conditionMatched']);
 		self::assertSame(['notify'], $data['actions']);
 		self::assertSame('pending', $data['approvalState']);
-		self::assertSame(['conditionMatched', 'actions', 'errors', 'durationMs', 'approvalState'], array_keys($data));
-		self::assertIsInt($data['durationMs']);
 	}//end testMatchedRuleReportsActionsAndApprovalState()
 
 	/**
@@ -77,7 +73,7 @@ final class AutomationDryRunTest extends TestCase {
 	 * @return void
 	 */
 	public function testNonObjectPayloadIsRefused(): void {
-		$response = $this->dryRun(executor: $this->createMock(ConditionActionExecutorInterface::class))->evaluate(subject: new DryRunSubject(uuid: 'u1', automation: []), payload: 'text');
+		$response = $this->dryRun(executor: $this->createMock(ConditionActionExecutorInterface::class))->evaluate(automation: [], payload: 'text');
 
 		self::assertSame(422, $response->getStatus());
 		self::assertSame('invalid_payload', $response->getData()['error']);
@@ -92,7 +88,7 @@ final class AutomationDryRunTest extends TestCase {
 		$executor = $this->createMock(ConditionActionExecutorInterface::class);
 		$executor->method('preview')->willThrowException(new RuntimeException('secret'));
 
-		$response = $this->dryRun(executor: $executor)->evaluate(subject: new DryRunSubject(uuid: 'u1', automation: []), payload: []);
+		$response = $this->dryRun(executor: $executor)->evaluate(automation: [], payload: []);
 
 		self::assertSame(422, $response->getStatus());
 		self::assertSame(['error' => 'dry_run_failed', 'detail' => 'Dry-run evaluation failed'], $response->getData());

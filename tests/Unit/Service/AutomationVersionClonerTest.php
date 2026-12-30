@@ -14,9 +14,9 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
-use OCA\Buildiq\Kernel\Values\VersionBranch;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\Buildiq\Service\AutomationVersionCloner;
+use OCA\Buildiq\Support\VersionBranch;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -71,9 +71,9 @@ class AutomationVersionClonerTest extends TestCase {
 	public function testNoOpForEmptyOrIdenticalVersions(): void {
 		$this->objectService->expects($this->never())->method('findAll');
 
-		$this->assertSame(0, $this->cloner->cloneToVersion('claims', new VersionBranch(sourceVersionUuid: '', newVersionUuid: 'new')));
-		$this->assertSame(0, $this->cloner->cloneToVersion('claims', new VersionBranch(sourceVersionUuid: 'old', newVersionUuid: '')));
-		$this->assertSame(0, $this->cloner->cloneToVersion('claims', new VersionBranch(sourceVersionUuid: 'same', newVersionUuid: 'same')));
+		$this->assertSame(0, $this->cloner->cloneToVersion('claims', new VersionBranch('', 'new')));
+		$this->assertSame(0, $this->cloner->cloneToVersion('claims', new VersionBranch('old', '')));
+		$this->assertSame(0, $this->cloner->cloneToVersion('claims', new VersionBranch('same', 'same')));
 	}
 
 	/**
@@ -86,7 +86,7 @@ class AutomationVersionClonerTest extends TestCase {
 		$this->logger->expects($this->once())->method('warning')->with('Buildiq: cloneAutomationsToVersion lookup failed: down');
 		$this->objectService->expects($this->never())->method('saveObject');
 
-		$this->assertSame(0, $this->cloner->cloneToVersion('claims', new VersionBranch(sourceVersionUuid: 'old', newVersionUuid: 'new')));
+		$this->assertSame(0, $this->cloner->cloneToVersion('claims', new VersionBranch('old', 'new')));
 	}
 
 	/**
@@ -118,7 +118,7 @@ class AutomationVersionClonerTest extends TestCase {
 		$this->compiler->method('apply')->willReturn(['compiledHash' => 'sha256:new']);
 		$this->logger->expects($this->once())->method('error')->with($this->stringContains('automation "broken"'));
 
-		$this->assertSame(1, $this->cloner->cloneToVersion('claims', new VersionBranch(sourceVersionUuid: 'old', newVersionUuid: 'new')));
+		$this->assertSame(1, $this->cloner->cloneToVersion('claims', new VersionBranch('old', 'new')));
 		$this->assertSame(3, $calls);
 	}
 

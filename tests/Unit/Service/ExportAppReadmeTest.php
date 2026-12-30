@@ -20,7 +20,6 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
-use OCA\Buildiq\Service\AppContentBundleRun;
 use OCA\Buildiq\Service\ExportAppReadme;
 use PHPUnit\Framework\TestCase;
 
@@ -37,8 +36,8 @@ final class ExportAppReadmeTest extends TestCase {
 	 */
 	public function testIntroNamesTheAppItsDescriptionAndVersion(): void {
 		$text = (new ExportAppReadme())->text(
-			run: self::bundleRun(application: ['name' => 'Demo things', 'slug' => 'demo', 'description' => '  Tracks demo things.  '], semver: '1.2.0'),
-			summary: self::SUMMARY
+			application: ['name' => 'Demo things', 'slug' => 'demo', 'description' => '  Tracks demo things.  '],
+			summary: ['semver' => '1.2.0'] + self::SUMMARY
 		);
 
 		self::assertStringStartsWith("# Demo things\n\nTracks demo things.\n\nExported from Buildiq, version 1.2.0.\n", $text);
@@ -50,7 +49,7 @@ final class ExportAppReadmeTest extends TestCase {
 	 * @return void
 	 */
 	public function testIntroFallsBackToTheSlugAndSkipsAnEmptyDescription(): void {
-		$text = (new ExportAppReadme())->text(run: self::bundleRun(application: ['slug' => 'demo'], semver: '0.1.0'), summary: self::SUMMARY);
+		$text = (new ExportAppReadme())->text(application: ['slug' => 'demo'], summary: ['semver' => '0.1.0'] + self::SUMMARY);
 
 		self::assertStringStartsWith("# demo\n\nExported from Buildiq, version 0.1.0.\n", $text);
 	}//end testIntroFallsBackToTheSlugAndSkipsAnEmptyDescription()
@@ -61,7 +60,7 @@ final class ExportAppReadmeTest extends TestCase {
 	 * @return void
 	 */
 	public function testIntroHasADefaultTitle(): void {
-		$text = (new ExportAppReadme())->text(run: self::bundleRun(application: [], semver: '0.1.0'), summary: self::SUMMARY);
+		$text = (new ExportAppReadme())->text(application: [], summary: ['semver' => '0.1.0'] + self::SUMMARY);
 
 		self::assertStringStartsWith('# Buildiq app', $text);
 	}//end testIntroHasADefaultTitle()
@@ -72,7 +71,7 @@ final class ExportAppReadmeTest extends TestCase {
 	 * @return void
 	 */
 	public function testContentsCountWhatWasWritten(): void {
-		$text = (new ExportAppReadme())->text(run: self::bundleRun(application: ['name' => 'X'], semver: '1.0.0'), summary: self::SUMMARY);
+		$text = (new ExportAppReadme())->text(application: ['name' => 'X'], summary: ['semver' => '1.0.0'] + self::SUMMARY);
 
 		self::assertStringContainsString("- `manifest.json`: the app's 3 pages and 2 menu items.", $text);
 		self::assertStringContainsString('- `schemas/`: 4 schemas, one file each.', $text);
@@ -87,7 +86,7 @@ final class ExportAppReadmeTest extends TestCase {
 	 */
 	public function testNoRecordsSaysHowToIncludeThem(): void {
 		$summary = ['pages' => 0, 'menu' => 0, 'schemas' => 1, 'records' => 0];
-		$text = (new ExportAppReadme())->text(run: self::bundleRun(application: ['name' => 'X'], semver: '1.0.0'), summary: $summary);
+		$text = (new ExportAppReadme())->text(application: ['name' => 'X'], summary: ['semver' => '1.0.0'] + $summary);
 
 		self::assertStringContainsString('- No records. Export again with seed data switched on to include them.', $text);
 		self::assertStringNotContainsString('`data/`', $text);
@@ -99,25 +98,11 @@ final class ExportAppReadmeTest extends TestCase {
 	 * @return void
 	 */
 	public function testUsageNamesTheImportButtonAndCommand(): void {
-		$text = (new ExportAppReadme())->text(run: self::bundleRun(application: ['name' => 'X'], semver: '1.0.0'), summary: self::SUMMARY);
+		$text = (new ExportAppReadme())->text(application: ['name' => 'X'], summary: ['semver' => '1.0.0'] + self::SUMMARY);
 
 		self::assertStringContainsString('## Use it', $text);
 		self::assertStringContainsString('choose "Import app"', $text);
 		self::assertStringContainsString('`occ buildiq:app:import <archive> --owner=<uid>`', $text);
 		self::assertStringEndsWith("the records along.\n", $text);
 	}//end testUsageNamesTheImportButtonAndCommand()
-
-	/**
-	 * A bundle run for an application at a version.
-	 *
-	 * @param array<string,mixed> $application The exported application.
-	 * @param string              $semver      The exported version.
-	 *
-	 * @return AppContentBundleRun
-	 */
-	private static function bundleRun(array $application, string $semver): AppContentBundleRun {
-		$run              = new AppContentBundleRun(rootDir: '/tmp/readme', appId: 'demo', semver: $semver);
-		$run->application = $application;
-		return $run;
-	}//end bundleRun()
 }//end class

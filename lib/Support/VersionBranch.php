@@ -1,31 +1,27 @@
 <?php
 
 /**
- * Buildiq VersionBranch
- *
- * The ApplicationVersion a new version branches from, and the new version.
+ * VersionBranch: a source ApplicationVersion and the version branched from it.
  *
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
- * @category Service
- * @package  OCA\Buildiq\Kernel\Values
+ * @category Support
+ * @package  OCA\Buildiq\Support
  *
- * @author    Conduction Development Team <info@conduction.nl>
+ * @author    Conduction Development Team <dev@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://conduction.nl
- *
- * @spec openspec/specs/automation-designer/spec.md#req-autd-009
  */
 
 declare(strict_types=1);
 
-namespace OCA\Buildiq\Kernel\Values;
+namespace OCA\Buildiq\Support;
 
 /**
- * A source version and the version branched from it.
+ * The pair of version uuids a branch copies between.
  *
  * @spec openspec/specs/automation-designer/spec.md#req-autd-009
  */
@@ -47,13 +43,13 @@ final class VersionBranch {
 	}//end __construct()
 
 	/**
-	 * Whether both versions are named and differ, so there is something to copy onto.
+	 * Whether there is something to copy: both uuids set and different.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-009
 	 */
-	public function isBranch(): bool {
+	public function isCopyable(): bool {
 		return $this->sourceVersionUuid !== '' && $this->newVersionUuid !== '' && $this->sourceVersionUuid !== $this->newVersionUuid;
-	}//end isBranch()
+	}//end isCopyable()
 }//end class

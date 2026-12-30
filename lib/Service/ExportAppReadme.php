@@ -36,16 +36,16 @@ class ExportAppReadme {
 	/**
 	 * The README for an archive.
 	 *
-	 * @param AppContentBundleRun                                     $run     The bundle: its application (`name`, `slug`, `description`) and version.
-	 * @param array{pages: int, menu: int, schemas: int, records: int} $summary What was written.
+	 * @param array<string,mixed>                                                    $application The exported application.
+	 * @param array{semver: string, pages: int, menu: int, schemas: int, records: int} $summary     The version and what was written.
 	 *
 	 * @return string The README's Markdown.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-a-maker-imports-an-exported-archive-as-a-new-app-req-bqic-001
 	 */
-	public function text(AppContentBundleRun $run, array $summary): string {
+	public function text(array $application, array $summary): string {
 		$lines = array_merge(
-			$this->intro(application: $run->application, semver: $run->semver),
+			$this->intro(application: $application, semver: $summary['semver']),
 			$this->contents(summary: $summary),
 			$this->usage()
 		);
