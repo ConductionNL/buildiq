@@ -53,6 +53,7 @@ use OCA\Buildiq\Kernel\Contracts\VersionMergeRunnerInterface;
 use OCA\Buildiq\Service\Branch\VersionBranchRefused;
 use OCA\Buildiq\Service\AppRolePrincipals;
 use OCA\Buildiq\Service\AppVersionRows;
+use OCA\Buildiq\Service\PromotionCycleGuard;
 use OCA\Buildiq\Service\VersionRequestParams;
 use OCA\Buildiq\Service\CallerGroups;
 use OCA\Buildiq\Service\LiveVersionWriteGuard;
@@ -137,6 +138,13 @@ class ApplicationVersionsController extends Controller {
 	private readonly AppVersionRows $rows;
 
 	/**
+	 * Refuses a promotion link that closes a cycle.
+	 *
+	 * @var PromotionCycleGuard
+	 */
+	private readonly PromotionCycleGuard $promotions;
+
+	/**
 	 * The request parameters of these endpoints.
 	 *
 	 * @var VersionRequestParams
@@ -179,6 +187,7 @@ class ApplicationVersionsController extends Controller {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 		$this->principals = new AppRolePrincipals(caller: $caller);
 		$this->params = new VersionRequestParams(request: $request);
+		$this->promotions = new PromotionCycleGuard(versionService: $versionService);
 		$this->rows = new AppVersionRows(objectService: $objectService, ids: $ids, logger: $logger);
 	}//end __construct()
 
@@ -358,7 +367,7 @@ class ApplicationVersionsController extends Controller {
 	 */
 	private function finalizedCreatePayload(array $payload): array {
 		$payload = $this->versionService->onSave(current: null, next: $payload);
-		$this->guardCreatePromotesTo(payload: $payload);
+		$this->promotions->guardCreate(payload: $payload);
 
 		return $payload;
 	}//end finalizedCreatePayload()
@@ -410,27 +419,6 @@ class ApplicationVersionsController extends Controller {
 
 		return $payload;
 	}//end withInheritedRegister()
-
-	/**
-	 * Refuse a new version whose promotesTo target closes a promotion cycle.
-	 *
-	 * @param array<string,mixed> $payload The create payload.
-	 *
-	 * @return void
-	 *
-	 * @throws \RuntimeException When the target closes a cycle.
-	 */
-	private function guardCreatePromotesTo(array $payload): void {
-		$promotesTo = (string)($payload['promotesTo'] ?? '');
-		if ($promotesTo !== '') {
-			// Cycle guard requires a uuid; for a brand-new row use a stable
-			// placeholder string that cannot occur in OR's actual UUID space.
-			$this->versionService->guardNoCycle(
-				currentUuid: '__pending_create__',
-				proposedTargetUuid: $promotesTo
-			);
-		}
-	}//end guardCreatePromotesTo()
 
 	/**
 	 * Start a branch from a version: a new draft version with its own copy of
@@ -703,7 +691,7 @@ class ApplicationVersionsController extends Controller {
 		$payload['id'] = $currentUuid;
 
 		// Cycle guard on cross-row.
-		$this->guardPromotesTo(currentUuid: $currentUuid, proposedPromotesTo: ($payload['promotesTo'] ?? null));
+		$this->promotions->guardUpdate(currentUuid: $currentUuid, proposedPromotesTo: ($payload['promotesTo'] ?? null));
 
 		return $this->versionService->onSave(current: $current, next: $payload);
 	}//end buildUpdatePayload()
@@ -794,32 +782,6 @@ class ApplicationVersionsController extends Controller {
 			statusCode: Http::STATUS_FORBIDDEN
 		);
 	}//end refuseCodeChange()
-
-	/**
-	 * Refuse a promotesTo target that would close a promotion cycle.
-	 *
-	 * @param string $currentUuid        The current version uuid.
-	 * @param mixed  $proposedPromotesTo The proposed promotesTo value.
-	 *
-	 * @return void
-	 *
-	 * @throws \RuntimeException When the target closes a cycle.
-	 */
-	private function guardPromotesTo(string $currentUuid, mixed $proposedPromotesTo): void {
-		if (is_string($proposedPromotesTo) === false) {
-			return;
-		}
-
-		$cycleTarget = $proposedPromotesTo;
-		if ($cycleTarget === '') {
-			$cycleTarget = null;
-		}
-
-		$this->versionService->guardNoCycle(
-			currentUuid: $currentUuid,
-			proposedTargetUuid: $cycleTarget
-		);
-	}//end guardPromotesTo()
 
 	/**
 	 * Take the update lock on a version.
