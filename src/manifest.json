@@ -556,7 +556,7 @@
 						"url": "/apps/openregister/api/objects/buildiq/application-template",
 						"params": { "_limit": 200 },
 						"itemsPath": "results",
-						"fields": { "key": "slug" },
+						"fields": { "key": "slug", "meta": ["useCase"] },
 						"emptyLabel": "No templates yet",
 						"actionLabel": "Use this template",
 						"actionRoute": "/templates/{key}/use?source=builtin&title={title}&description={description}"
