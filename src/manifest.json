@@ -341,7 +341,11 @@
 			"icon": "StoreOutline",
 			"route": "Templates",
 			"order": 92,
-			"section": "footer"
+			"section": "footer",
+			"children": [
+				{ "id": "StoreTemplates", "label": "Templates", "route": "Templates", "order": 1 },
+				{ "id": "StoreBlocks", "label": "Blocks", "route": "TemplateBlocks", "order": 2 }
+			]
 		},
 		{
 			"id": "FlowsMenu",
@@ -581,6 +585,28 @@
 				]
 			},
 			"_note": "Store page over three sections (CnStorePage sections, nextcloud-vue#3846): built-in templates, the shared catalogue (left out when no administrator configured one) and apps on GitHub. A card action leads to TemplateUse, which opens CloneTemplateDialog. Needs the nextcloud-vue release that carries sections; until then this branch is not mergeable. Still to place: the card manage menu, the Blocks and Forms tabs, the catalogue setup note, the GitHub credential probe."
+		},
+		{
+			"id": "TemplateBlocks",
+			"route": "/templates/blocks",
+			"type": "index",
+			"title": "Blocks",
+			"config": {
+				"register": "buildiq",
+				"schema": "component-block",
+				"viewMode": "cards",
+				"columns": ["name", "category", "description"],
+				"emptyText": "Save a widget or section from a page designer to build your first block.",
+				"showAdd": false,
+				"showMassImport": false,
+				"showMassExport": false,
+				"showMassCopy": false,
+				"showMassDelete": false,
+				"showEditAction": false,
+				"showCopyAction": false,
+				"showDeleteAction": false
+			},
+			"_note": "The Blocks tab of the old TemplateGallery as its own page: browse-only, no clone action, because a block is inserted from the page designer's block library (component-blocks, REQ-OBTC-003). The category filter is the index page's own search and column filter."
 		},
 		{
 			"id": "TemplateUse",
