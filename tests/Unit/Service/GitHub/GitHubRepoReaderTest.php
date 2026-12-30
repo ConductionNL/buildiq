@@ -14,7 +14,6 @@ use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\GitHubRepoReader;
 use OCA\Buildiq\Service\GitHub\GitHubTransport;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 
 /**
  * Reading files, commits and the root file set of an app repository.
@@ -41,7 +40,7 @@ class GitHubRepoReaderTest extends TestCase {
 			}
 		);
 
-		return new GitHubRepoReader(transport: $transport, logger: new NullLogger());
+		return new GitHubRepoReader(transport: $transport);
 	}//end reader()
 
 	/**

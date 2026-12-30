@@ -26,7 +26,6 @@ use OCA\Buildiq\Kernel\Values\GitHubCaller;
 use OCA\Buildiq\Kernel\Values\RepoFile;
 use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\AppRepoParser;
-use Psr\Log\LoggerInterface;
 
 /**
  * Reads files, trees and commits of one GitHub app repository.
@@ -47,13 +46,11 @@ class GitHubRepoReader {
 	 * Constructor.
 	 *
 	 * @param GitHubTransport $transport The GitHub GET, brokered or anonymous.
-	 * @param LoggerInterface $logger PSR logger (secret-free diagnostics only).
 	 *
 	 * @return void
 	 */
 	public function __construct(
 		private readonly GitHubTransport $transport,
-		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
 	/**
