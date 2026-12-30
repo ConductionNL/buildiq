@@ -132,22 +132,35 @@ final class AppRepoPusher {
 			return $repo;
 		}
 
-		$brokered = $this->repoCreator->found(found: $repo, access: $request->access);
-		$branch = $this->versionBranch(application: $application, version: $version, defaultBranch: $repo['branch']);
-		$missing = $this->ensureBranch(repo: $brokered, branch: $branch, defaultBranch: $repo['branch']);
+		$push = ['version' => $version, 'repo' => $repo, 'files' => $files, 'access' => $request->access];
+		return $this->commitVersion(application: $application, push: $push);
+	}//end push()
+
+	/**
+	 * Commit a serialized version to its branch of the ensured repo and stamp the application on success.
+	 *
+	 * @param array<string,mixed> $application The owner-gated Application object.
+	 * @param array<string,mixed> $push        `version`, the ensured `repo`, the serialized `files` and the broker `access`.
+	 *
+	 * @return array<string,mixed> `{outcome, ...}` — outcome `ok` carries `commitSha`/`branch`/`repoUrl`.
+	 */
+	private function commitVersion(array $application, array $push): array {
+		$repo     = $push['repo'];
+		$brokered = $this->repoCreator->found(found: $repo, access: $push['access']);
+		$branch   = $this->versionBranch(application: $application, version: $push['version'], defaultBranch: $repo['branch']);
+		$missing  = $this->ensureBranch(repo: $brokered, branch: $branch, defaultBranch: $repo['branch']);
 		if ($missing !== null) {
 			return ['outcome' => $missing];
 		}
 
-		$result = $this->commitFileMap(commit: new FileCommit(repo: $brokered, branch: $branch, files: $files));
-		if ($result['outcome'] !== GitHubAppSyncServiceInterface::OUTCOME_OK) {
-			return $result;
+		$result = $this->commitFileMap(commit: new FileCommit(repo: $brokered, branch: $branch, files: $push['files']));
+		if ($result['outcome'] === GitHubAppSyncServiceInterface::OUTCOME_OK) {
+			$pushed = ['version' => $push['version'], 'repo' => $repo, 'sha' => (string)$result['commitSha']];
+			$this->records->stampPushed(application: $application, pushed: $pushed);
 		}
 
-		$this->records->stampPushed(application: $application, pushed: ['version' => $version, 'repo' => $repo, 'sha' => (string)$result['commitSha']]);
-
 		return $result;
-	}//end push()
+	}//end commitVersion()
 
 	/**
 	 * Serialize a seeded template and publish it to GitHub as an `buildiq-app`
@@ -170,14 +183,8 @@ final class AppRepoPusher {
 			return ['outcome' => 'template_invalid'];
 		}
 
-		$name = trim($repo->target->repo);
-		if ($name === '') {
-			$name = 'openbuild-' . $slug;
-		}
-
-		$files = $this->serializer->serializeTemplate(template: $template);
-
-		$created = $this->repoCreator->create(repo: $repo->named(name: $name), reuseExisting: true);
+		$files   = $this->serializer->serializeTemplate(template: $template);
+		$created = $this->repoCreator->create(repo: $repo->named(name: self::templateRepoName(repo: $repo, slug: $slug)), reuseExisting: true);
 		if (isset($created['outcome']) === true) {
 			return $created;
 		}
@@ -186,6 +193,23 @@ final class AppRepoPusher {
 			commit: new FileCommit(repo: $this->repoCreator->found(found: $created, access: $repo->access), branch: $created['branch'], files: $files)
 		);
 	}//end publishTemplate()
+
+	/**
+	 * The repo name a template is published to: the one asked for, else `openbuild-<slug>`.
+	 *
+	 * @param BrokeredRepo $repo The org, repo name, visibility and access.
+	 * @param string       $slug The template's slug.
+	 *
+	 * @return string
+	 */
+	private static function templateRepoName(BrokeredRepo $repo, string $slug): string {
+		$name = trim($repo->target->repo);
+		if ($name === '') {
+			return 'openbuild-' . $slug;
+		}
+
+		return $name;
+	}//end templateRepoName()
 
 	/**
 	 * Resolve the branch head, blob→tree→commit→ref push a file map, and build

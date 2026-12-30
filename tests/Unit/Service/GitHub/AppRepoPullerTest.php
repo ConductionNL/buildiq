@@ -46,6 +46,7 @@ use Psr\Log\NullLogger;
 #[UsesClass(RepoSource::class)]
 #[UsesClass(LocalApplicationRef::class)]
 #[UsesClass(ObjectRecord::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\AppTemplateCapture::class)]
 class AppRepoPullerTest extends TestCase {
 	/**
 	 * A puller over the given catalogue and object service.
@@ -67,7 +68,7 @@ class AppRepoPullerTest extends TestCase {
 			catalogService: $catalog,
 			parser: $parser,
 			channelApplier: $channels,
-			records: new AppSyncRecords(objectService: $objects, registerMapper: $registers, schemaMapper: $this->createStub(type: SchemaMapper::class), logger: new NullLogger()),
+			records: new AppSyncRecords(store: $store, logger: new NullLogger()),
 			store: $store,
 			logger: new NullLogger()
 		);
@@ -88,10 +89,12 @@ class AppRepoPullerTest extends TestCase {
 
 		$result = $this->puller(catalog: $catalog, objects: $objects, parser: $parser)->pull(
 			application: ['id' => 'app-1', 'slug' => 'app'],
-			linked: ['owner' => 'acme', 'name' => 'app', 'branch' => 'main'],
-			ref: 'main',
-			credentialId: null,
-			actingUserId: 'alice'
+			request: [
+				'linked' => ['owner' => 'acme', 'name' => 'app', 'branch' => 'main'],
+				'ref' => 'main',
+				'credentialId' => null,
+				'actingUserId' => 'alice',
+			]
 		);
 
 		$this->assertSame(expected: ['outcome' => 'github_unreachable'], actual: $result);
@@ -119,10 +122,12 @@ class AppRepoPullerTest extends TestCase {
 
 		$result = $this->puller(catalog: $catalog, objects: $objects, parser: $parser)->pull(
 			application: ['id' => 'app-1', 'slug' => 'app'],
-			linked: ['owner' => 'acme', 'name' => 'app', 'branch' => 'main'],
-			ref: 'main',
-			credentialId: 'cred-1',
-			actingUserId: 'alice'
+			request: [
+				'linked' => ['owner' => 'acme', 'name' => 'app', 'branch' => 'main'],
+				'ref' => 'main',
+				'credentialId' => 'cred-1',
+				'actingUserId' => 'alice',
+			]
 		);
 
 		$this->assertSame(expected: 'ok', actual: $result['outcome']);
