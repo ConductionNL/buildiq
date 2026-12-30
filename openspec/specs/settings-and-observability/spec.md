@@ -37,6 +37,7 @@ SHALL return this array as a `JSONResponse`, rejecting unauthenticated
 callers with HTTP 401.
 
 #### Scenario: Authenticated read
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerWriteTest.php::testIndexReturnsTheSettingsToASignedInUser (phpunit; a signed-in user gets status 200 and the settings the service read)
 
 
 - **WHEN** a signed-in user calls the settings index endpoint
@@ -45,6 +46,7 @@ callers with HTTP 401.
 - **AND** the HTTP status is 200
 
 #### Scenario: Unauthenticated read
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerWriteTest.php::testIndexRefusesAnUnauthenticatedCaller (phpunit; status 401 with `Unauthenticated.`, and the service is not asked)
 
 
 - **WHEN** an unauthenticated request hits the settings index endpoint
@@ -61,6 +63,7 @@ It SHALL return the freshly re-read settings array (REQ-OBS-001 shape).
 rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: Persist a known key
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerWriteTest.php::testUpdatePersistsTheRequestParametersAndReturnsTheStoredConfig (phpunit; the write reaches the service with the submitted keys and the response is success:true with the stored config)
 
 
 - **WHEN** an authenticated caller POSTs `{"register":"buildiq"}`

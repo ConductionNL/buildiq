@@ -34,6 +34,8 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(AutomationRecompiler::class)]
 #[UsesClass(UnsupportedAutomationShapeException::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanStore::class)]
+#[UsesClass(\OCA\Buildiq\Support\ErrorEnvelope::class)]
 final class AutomationRecompilerTest extends TestCase {
 
 	/**
