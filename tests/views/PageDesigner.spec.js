@@ -332,7 +332,7 @@ describe('PageDesigner', () => {
 			expect(
 				wrapper.vm.subEditorFor('custom', {
 					type: 'custom',
-					component: 'DashboardIndex',
+					component: 'TemplateGallery',
 					config: {},
 				}),
 			).toBe('CustomPageEditor')

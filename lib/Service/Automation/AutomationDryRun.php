@@ -35,6 +35,8 @@ use Throwable;
 /**
  * Dry-run evaluation of one automation.
  *
+ * @SuppressWarnings(PHPMD.StaticAccess) AgentPlanStore::asArray() is a pure coercion with no state to inject.
+ *
  * @spec openspec/specs/automation-designer/spec.md#req-autd-008
  */
 final class AutomationDryRun {

@@ -73,6 +73,7 @@ use Psr\Log\NullLogger;
 #[UsesClass(\OCA\Buildiq\Service\CallerGroups::class)]
 #[UsesClass(\OCA\Buildiq\Service\PageCodePolicy::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegisterSchemaIds::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\Branch\MergeUnitForms::class)]
 final class VersionMergeControllerTest extends TestCase {
 
 	/**

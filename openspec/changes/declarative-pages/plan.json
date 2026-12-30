@@ -1,0 +1,16 @@
+{
+  "change": "declarative-pages",
+  "project": "buildiq",
+  "repo": "ConductionNL/buildiq",
+  "base_branch": "main",
+  "tracking_issue": 2875,
+  "feature_branch": "feature/2875/declarative-pages",
+  "created": "2026-12-29",
+  "tasks": [
+    {"id": 1, "title": "Dashboard as a dashboard manifest page", "status": "done"},
+    {"id": 2, "title": "Delete DashboardIndex and KpiLinkTile, update specs", "status": "done"},
+    {"id": 3, "title": "Spec delta and manifest test", "status": "done"},
+    {"id": 4, "title": "Update the dashboard e2e spec and run it on a stack", "status": "pending"},
+    {"id": 5, "title": "Screenshot at 1440 px", "status": "pending"}
+  ]
+}

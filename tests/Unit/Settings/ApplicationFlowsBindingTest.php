@@ -24,7 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
@@ -44,7 +44,7 @@ class ApplicationFlowsBindingTest extends TestCase {
 	private static function application(): array {
 		$dir = __DIR__ . '/../../../lib/Settings';
 		$config = json_decode((string)file_get_contents($dir . '/openbuild_register.json'), true);
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(RegisterConfigLoader::class, 'deepMergeConfig');
 		$files = glob($dir . '/register.d/*.json');
 		sort($files);
 		foreach ($files as $file) {

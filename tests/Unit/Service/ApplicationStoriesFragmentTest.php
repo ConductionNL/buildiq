@@ -25,12 +25,12 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
+#[CoversClass(RegisterConfigLoader::class)]
 final class ApplicationStoriesFragmentTest extends TestCase {
 
 	/**
@@ -55,7 +55,7 @@ final class ApplicationStoriesFragmentTest extends TestCase {
 	 */
 	public function testTheFragmentAddsOnlyStoriesToApplication(): void {
 		$base = $this->settingsJson(relative: 'openbuild_register.json');
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(RegisterConfigLoader::class, 'deepMergeConfig');
 		$merged = $merge->invoke(null, $base, $this->settingsJson(relative: 'register.d/81-application-stories.json'));
 
 		$before = $base['components']['schemas']['Application'];

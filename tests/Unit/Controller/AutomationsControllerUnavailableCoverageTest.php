@@ -55,6 +55,12 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(\OCA\Buildiq\Controller\AutomationsController::class)]
 #[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 #[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationAccess::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationAccessGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationDryRun::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecompiler::class)]
+#[UsesClass(\OCA\Buildiq\Support\ErrorEnvelope::class)]
 final class AutomationsControllerUnavailableCoverageTest extends TestCase {
 
 	private const APPLICATION = [

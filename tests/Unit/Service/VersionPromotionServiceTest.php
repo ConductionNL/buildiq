@@ -35,6 +35,9 @@ use OCA\Buildiq\Exception\PromotionFailedException;
 use OCA\Buildiq\Exception\VersionLockedException;
 use OCA\Buildiq\Service\RegisterRowReader;
 use OCA\Buildiq\Service\ReleaseTestGate;
+use OCA\Buildiq\Service\Promotion\PromotionRowShape;
+use OCA\Buildiq\Service\Promotion\RegisterRowCopier;
+use OCA\Buildiq\Service\Promotion\VersionRecordStore;
 use OCA\Buildiq\Service\VersionPromotionService;
 use OCA\Buildiq\Service\VersionSchemaCarrier;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -96,19 +99,19 @@ class VersionPromotionServiceTest extends TestCase {
 
 		$this->service = new VersionPromotionService(
 			logger: $this->logger,
-			objectService: $this->objectService,
-			registerMapper: $this->registerMapper,
 			schemaCarrier: new VersionSchemaCarrier(
 				logger: $this->logger,
 				registerMapper: $this->registerMapper,
 				schemaMapper: $this->schemaMapper,
 			),
+			testGate: $this->createMock(ReleaseTestGate::class),
+			store: new VersionRecordStore(objectService: $this->objectService, logger: $this->logger, rows: new PromotionRowShape(logger: $this->logger)),
 			// The REAL reader, over the same object-service double. A stubbed
 			// reader here would put the defect this suite now covers back
 			// behind a double: the point is that the query reaching
 			// searchObjects() names a schema.
-			rowReader: new RegisterRowReader($this->objectService),
-			testGate: $this->createMock(ReleaseTestGate::class),
+			copier: new RegisterRowCopier(objectService: $this->objectService, registerMapper: $this->registerMapper, rowReader: new RegisterRowReader($this->objectService), rows: new PromotionRowShape(logger: $this->logger)),
+			rows: new PromotionRowShape(logger: $this->logger),
 		);
 	}//end setUp()
 

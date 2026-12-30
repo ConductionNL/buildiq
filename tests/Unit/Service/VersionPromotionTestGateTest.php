@@ -31,6 +31,9 @@ use OCA\Buildiq\Exception\ReleaseTestsFailedException;
 use OCA\Buildiq\Exception\VersionLockedException;
 use OCA\Buildiq\Service\RegisterRowReader;
 use OCA\Buildiq\Service\ReleaseTestGate;
+use OCA\Buildiq\Service\Promotion\PromotionRowShape;
+use OCA\Buildiq\Service\Promotion\RegisterRowCopier;
+use OCA\Buildiq\Service\Promotion\VersionRecordStore;
 use OCA\Buildiq\Service\VersionPromotionService;
 use OCA\Buildiq\Service\VersionSchemaCarrier;
 use OCA\Buildiq\Support\ReleaseOverride;
@@ -86,11 +89,11 @@ final class VersionPromotionTestGateTest extends TestCase {
 
 		$this->service = new VersionPromotionService(
 			logger: $logger,
-			objectService: $this->objectService,
-			registerMapper: $registerMapper,
 			schemaCarrier: new VersionSchemaCarrier(logger: $logger, registerMapper: $registerMapper, schemaMapper: $this->createMock(SchemaMapper::class)),
-			rowReader: new RegisterRowReader($this->objectService),
 			testGate: $this->gate,
+			store: new VersionRecordStore(objectService: $this->objectService, logger: $logger, rows: new PromotionRowShape(logger: $logger)),
+			copier: new RegisterRowCopier(objectService: $this->objectService, registerMapper: $registerMapper, rowReader: new RegisterRowReader($this->objectService), rows: new PromotionRowShape(logger: $logger)),
+			rows: new PromotionRowShape(logger: $logger),
 		);
 	}//end setUp()
 
