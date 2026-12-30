@@ -125,6 +125,102 @@ The Templates store page SHALL draw an **Apps on GitHub** section over `GET /api
 - **WHEN** the user clicks Install on an installable GitHub card
 - **THEN** `/templates/{key}/use?source=github` opens `CloneTemplateDialog` seeded with that GitHub app
 
+### Requirement: The app store shows the shared catalogue as a section (REQ-BQRS-001)
+
+The Templates store page SHALL draw a section "Shared catalogue" between "Built-in templates" and "Apps on GitHub" over `GET /api/store/templates` (`itemsPath: cards`), with one card per returned template, and SHALL leave the section out when the answer holds no template, which is what a `not_configured` outcome answers (`hideWhenEmpty`). The catalogue's host name is no longer a lead line: the section has a fixed title, and the host stays visible in the Buildiq setup.
+
+#### Scenario: A configured catalogue shows its templates
+
+@e2e exclude no live remote catalogue in CI; the section is declared in src/manifest.json (npm run check:manifest) and drawn by nextcloud-vue's CnStoreSection, tested in CnStoreSection.spec.js with a mocked answer
+
+- **GIVEN** an admin connected the catalogue `store.example.nl` in the Buildiq setup
+- **AND** the catalogue holds the templates "Vergunningen volgen" and "Meldingen openbare ruimte"
+- **WHEN** a maker opens the app store
+- **THEN** a section "Shared catalogue" shows between "Built-in templates" and "Apps on GitHub"
+- **AND** it shows both templates, each with an "Install" action
+
+#### Scenario: A catalogue card shows what a maker needs to choose
+
+@e2e exclude no live remote catalogue in CI; the card fields are CnStoreSection's (category, description, version) plus the section's `fields.meta` in src/manifest.json
+
+- **GIVEN** the catalogue returns a template with a title, category, description, publisher and version
+- **WHEN** a maker opens the app store
+- **THEN** its card shows the title, the category, the description, the publisher and the version
+- **AND** an "Install" action
+
+#### Scenario: No catalogue configured
+
+@e2e exclude the left-out section is CnStoreSection's `hideWhenEmpty`, tested in CnStoreSection.spec.js; buildiq declares it in src/manifest.json
+
+- **GIVEN** no catalogue is configured
+- **WHEN** a maker opens the app store
+- **THEN** no "Shared catalogue" section renders
+- **AND** the built-in templates and GitHub apps show as before
+
+### Requirement: The shared catalogue can be searched and filtered (REQ-BQRS-002)
+
+The store page's one search field SHALL search the catalogue on the server: the catalogue section SHALL call `GET /api/store/templates?q=<term>` after a 300 ms pause in typing (`queryParam: q`). The store page's category filter SHALL narrow the catalogue cards by their `category`, as it narrows the other sections.
+
+#### Scenario: A maker searches the catalogue
+
+@e2e exclude no live remote catalogue in CI; the debounced server search is CnStoreSection's `queryParam`, tested in CnStoreSection.spec.js
+
+- **GIVEN** a configured catalogue with a template "Vergunningen volgen"
+- **WHEN** a maker types "vergunning" in the store page's search field
+- **THEN** the catalogue section calls the marketplace search with `q=vergunning`
+- **AND** the section shows "Vergunningen volgen"
+
+#### Scenario: The category filter narrows the catalogue
+
+@e2e exclude the category narrowing is CnStoreSection's, tested in CnStoreSection.spec.js
+
+- **GIVEN** catalogue templates in the categories "Field work" and "Citizen engagement"
+- **WHEN** a maker picks "Field work" in the category filter
+- **THEN** the section shows only the field work templates
+
+### Requirement: A maker installs a catalogue template (REQ-BQRS-004)
+
+"Install" on a catalogue card SHALL lead to `/templates/{slug}/use?source=catalogue`, which opens `CloneTemplateDialog` in store mode with that template, so a valid submit calls `POST /api/store/templates/{slug}/install` and redirects to the new app. A `template_not_found` answer SHALL show "This template is no longer in the catalogue." in the dialog; closing the dialog SHALL go back to the Templates page, which reads the catalogue again.
+
+#### Scenario: A maker installs a template from the catalogue
+
+@e2e exclude covered by tests/views/TemplateUsePage.spec.js > 'installs a catalogue template in store mode' and tests/modals/CloneTemplateDialogStore.spec.js > 'installs through the store endpoint' (vitest)
+
+- **GIVEN** a catalogue card "Vergunningen volgen"
+- **WHEN** a maker clicks "Install", names the app "Vergunningen Zuiddrecht" and confirms
+- **THEN** the store install endpoint is called for slug `vergunningen-volgen`
+- **AND** the maker lands on the new app
+
+#### Scenario: The template was removed from the catalogue
+
+@e2e exclude covered by tests/modals/CloneTemplateDialogStore.spec.js > 'says a template left the catalogue and asks for a reload' (vitest)
+
+- **GIVEN** a catalogue card whose template was removed from the catalogue since the page loaded
+- **WHEN** a maker installs it
+- **THEN** the dialog shows "This template is no longer in the catalogue."
+- **AND** back on the Templates page the section shows the catalogue without that card
+
+### Requirement: Admins without a catalogue are pointed to the setup (REQ-BQRS-005)
+
+When no catalogue is configured and the user is a Nextcloud admin, the Templates page SHALL draw, in place of the left-out catalogue section, one note "Connect a shared template catalogue in the Buildiq setup." with a button that opens the setup wizard at the step `store` (the section's `setupNote`, added by `main.js` for admins only). Non-admin users SHALL NOT see the note.
+
+#### Scenario: An admin sees the setup hint
+
+@e2e exclude covered by tests/vitest/templatesStorePage.spec.js > 'adds the setup note to the catalogue section for an admin only' (vitest; the note's drawing is nextcloud-vue's, tested in CnStoreSection.spec.js)
+
+- **GIVEN** no catalogue is configured
+- **WHEN** an admin opens the app store
+- **THEN** the note "Connect a shared template catalogue in the Buildiq setup." shows
+- **AND** its button opens the setup wizard at "Remote template marketplace"
+
+#### Scenario: A maker does not see the setup hint
+
+@e2e exclude covered by tests/vitest/templatesStorePage.spec.js > 'leaves the manifest as it is for anyone else' (vitest)
+
+- **GIVEN** no catalogue is configured
+- **WHEN** a maker who is not an admin opens the app store
+- **THEN** no setup note shows
+
 ## REMOVED Requirements
 
 ### Requirement: No-registry fallback shows built-in templates as the primary surface
