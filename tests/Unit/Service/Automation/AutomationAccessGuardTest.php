@@ -41,6 +41,8 @@ use RuntimeException;
 #[CoversClass(AutomationAccessGuard::class)]
 #[UsesClass(AutomationAccess::class)]
 #[UsesClass(ErrorEnvelope::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 final class AutomationAccessGuardTest extends TestCase {
 
 	/**

@@ -35,6 +35,8 @@ use OCP\AppFramework\Http\JSONResponse;
 /**
  * Compile, apply and persist an automation's provenance.
  *
+ * @SuppressWarnings(PHPMD.StaticAccess) AgentPlanStore::asArray() is a pure coercion with no state to inject.
+ *
  * @spec openspec/specs/automation-designer/spec.md#req-autd-008
  */
 final class AutomationRecompiler {

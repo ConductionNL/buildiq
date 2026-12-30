@@ -55,6 +55,7 @@ use RuntimeException;
 #[UsesClass(VersionRegister::class)]
 #[UsesClass(VersionSchemaLocator::class)]
 #[UsesClass(ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterObjectPurger::class)]
 class ApplicationDeletionServiceListingCoverageTest extends TestCase {
 
 	/**
