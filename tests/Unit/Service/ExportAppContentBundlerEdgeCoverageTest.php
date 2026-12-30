@@ -45,6 +45,7 @@ use RecursiveIteratorIterator;
 #[UsesClass(RepoDescriptor::class)]
 #[UsesClass(TokenScrubber::class)]
 #[UsesClass(ExportAppTranslationWriter::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\ExportAppReadme::class)]
 final class ExportAppContentBundlerEdgeCoverageTest extends TestCase {
 
 	private string $root;

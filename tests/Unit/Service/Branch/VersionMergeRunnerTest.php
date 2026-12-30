@@ -59,6 +59,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(\OCA\Buildiq\Service\ApplicationVersionService::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\Branch\MergeUnitForms::class)]
 final class VersionMergeRunnerTest extends TestCase {
 
 	/**

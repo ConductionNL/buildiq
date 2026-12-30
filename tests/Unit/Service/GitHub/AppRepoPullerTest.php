@@ -46,6 +46,7 @@ use Psr\Log\NullLogger;
 #[UsesClass(RepoSource::class)]
 #[UsesClass(LocalApplicationRef::class)]
 #[UsesClass(ObjectRecord::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\AppTemplateCapture::class)]
 class AppRepoPullerTest extends TestCase {
 	/**
 	 * A puller over the given catalogue and object service.
