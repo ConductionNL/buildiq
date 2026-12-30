@@ -588,7 +588,10 @@ class AutomationsController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function withAutomation(string $uuid, array $roles, ?array $productionRoles, callable $action): JSONResponse {
-		return $this->guard->guardedFor(uuid: $uuid, roles: $roles, productionRoles: $productionRoles, action: $action);
+		return $this->guard->guardedFor(
+			access: ['uuid' => $uuid, 'roles' => $roles, 'productionRoles' => $productionRoles],
+			action: $action
+		);
 	}//end withAutomation()
 
 	/**
