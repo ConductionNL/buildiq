@@ -51,4 +51,18 @@ describe('withCatalogueSetupNote', () => {
 		expect(github.fields.available).toBe('installable')
 		expect(github.unavailableLabel).toBe('Unreadable app descriptor')
 	})
+
+	it('says when GitHub rate-limits or cannot be reached', () => {
+		const github = sectionsOf(manifest).find((s) => s.id === 'github')
+		const notes = github.notes
+		const rateLimit = notes.find((note) => note.when === 'rateLimited' && note.unless === undefined)
+		expect(rateLimit.text).toContain('rate-limiting anonymous browsing')
+		expect(rateLimit.type).toBe('warning')
+		const credential = notes.find((note) => note.unless === 'brokerUsed')
+		expect(credential.when).toBe('rateLimited')
+		expect(credential.text).toContain('GitHub credential')
+		const unreachable = notes.find((note) => note.when === 'outcome')
+		expect(unreachable.equals).toBe('unreachable')
+		expect(unreachable.text).toContain('could not be reached')
+	})
 })

@@ -57,3 +57,13 @@ The `/templates` page MUST be declared in the manifest as a `type: "store"` page
 - WHEN the GitHub section searches without naming a credential
 - THEN the search runs with the reader's own credential
 - AND a search that names a credential keeps that one
+
+#### Scenario: a degraded GitHub search says so above its cards
+
+@e2e exclude covered by tests/vitest/templatesStorePage.spec.js > 'says when GitHub rate-limits or cannot be reached' (vitest; drawing the notes is nextcloud-vue's, tested in CnStoreSectionNotes.spec.js)
+
+- GIVEN the GitHub section of the Templates page
+- WHEN its search answers `rateLimited: true` without the reader's own credential (`brokerUsed: false`)
+- THEN the section warns that GitHub is rate-limiting anonymous browsing
+- AND points to the credentials settings to raise the limit
+- AND a search that answers `outcome: "unreachable"` warns that GitHub could not be reached
