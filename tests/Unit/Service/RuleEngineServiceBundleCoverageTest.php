@@ -28,6 +28,7 @@ use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\Buildiq\Service\RuleEngineService;
 use OCA\Buildiq\Service\RuleExecutionLogWriter;
 use OCA\Buildiq\Service\RuleEvaluators;
+use OCA\Buildiq\Service\RuleBundles;
 use OCA\Buildiq\Service\RuleObjectReader;
 use OCA\Buildiq\Service\RuleSetCacheManager;
 use OCA\Buildiq\Service\StoredDecisionTables;
@@ -94,9 +95,7 @@ final class RuleEngineServiceBundleCoverageTest extends TestCase {
 				cacheManager: $this->cache
 			),
 			userSession: $userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cache, logger: $this->createMock(LoggerInterface::class)),
 		);
 	}//end setUp()
 
