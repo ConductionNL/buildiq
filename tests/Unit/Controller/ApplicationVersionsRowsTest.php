@@ -133,7 +133,7 @@ class ApplicationVersionsRowsTest extends TestCase {
 			$this->schemas(missing: '');
 			$this->objectService->method('searchObjects')->willReturn($versions);
 			$controller = $this->controller();
-			return (new ReflectionMethod($controller, 'findVersionRowBySlug'))->invoke($controller, ['id' => 'app-uuid'], $slug);
+			return (new \ReflectionProperty($controller, 'rows'))->getValue($controller)->findVersionRowBySlug(['id' => 'app-uuid'], $slug);
 		};
 
 		self::assertSame('v-3', $lookup('staging', $this->rows())['id']);

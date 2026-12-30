@@ -52,6 +52,7 @@ use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\VersionMergeRunnerInterface;
 use OCA\Buildiq\Service\Branch\VersionBranchRefused;
 use OCA\Buildiq\Service\AppRolePrincipals;
+use OCA\Buildiq\Service\AppVersionRows;
 use OCA\Buildiq\Service\CallerGroups;
 use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Service\PageCodePolicy;
@@ -65,7 +66,6 @@ use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
@@ -130,6 +130,13 @@ class ApplicationVersionsController extends Controller {
 	private const EVENT_ADMIN_BYPASS = 'rbac.admin_bypass';
 
 	/**
+	 * The Application and version reads.
+	 *
+	 * @var AppVersionRows
+	 */
+	private readonly AppVersionRows $rows;
+
+	/**
 	 * The principals in an Application's role buckets.
 	 *
 	 * @var AppRolePrincipals
@@ -164,6 +171,7 @@ class ApplicationVersionsController extends Controller {
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 		$this->principals = new AppRolePrincipals(caller: $caller);
+		$this->rows = new AppVersionRows(objectService: $objectService, ids: $ids, logger: $logger);
 	}//end __construct()
 
 	/**
@@ -184,12 +192,12 @@ class ApplicationVersionsController extends Controller {
 		}
 
 		try {
-			$application = $this->loadApplication(slug: $appSlug);
+			$application = $this->rows->loadApplication(slug: $appSlug);
 			if ($application === null) {
 				return $this->errorResponse(code: 'not_found', detail: 'Application ' . $appSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 			}
 
-			$versions = $this->versionRowsOf(application: $application);
+			$versions = $this->rows->versionRowsOf(application: $application);
 			if ($versions === null) {
 				return $this->errorResponse(code: 'not_found', detail: 'Application ' . $appSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 			}
@@ -221,7 +229,7 @@ class ApplicationVersionsController extends Controller {
 			return $authError;
 		}
 
-		$version = $this->findVersionForApplication(slug: $appSlug, versionSlug: $versionSlug);
+		$version = $this->rows->findVersionForApplication(slug: $appSlug, versionSlug: $versionSlug);
 		if ($version === null) {
 			return $this->errorResponse(code: 'not_found', detail: $versionSlug, status: Http::STATUS_NOT_FOUND);
 		}
@@ -247,7 +255,7 @@ class ApplicationVersionsController extends Controller {
 		}
 
 		try {
-			$application = $this->loadApplication(slug: $appSlug);
+			$application = $this->rows->loadApplication(slug: $appSlug);
 			if ($application === null) {
 				return $this->errorResponse(code: 'not_found', detail: 'Application ' . $appSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 			}
@@ -356,7 +364,7 @@ class ApplicationVersionsController extends Controller {
 	 * @return JSONResponse|null
 	 */
 	private function slugTaken(array $application, string $slug): ?JSONResponse {
-		if ($slug === '' || $this->findVersionRowBySlug(application: $application, versionSlug: $slug) === null) {
+		if ($slug === '' || $this->rows->findVersionRowBySlug(application: $application, versionSlug: $slug) === null) {
 			return null;
 		}
 
@@ -435,14 +443,14 @@ class ApplicationVersionsController extends Controller {
 			return $authError ?? $this->errorResponse(code: 'unavailable', status: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
-		$application = $this->loadApplication(slug: $appSlug);
-		$source      = $this->findVersionRowBySlug(application: (array)$application, versionSlug: $versionSlug);
+		$application = $this->rows->loadApplication(slug: $appSlug);
+		$source      = $this->rows->findVersionRowBySlug(application: (array)$application, versionSlug: $versionSlug);
 		if ($application === null || $source === null) {
 			return $this->errorResponse(code: 'not_found', detail: $versionSlug, status: Http::STATUS_NOT_FOUND);
 		}
 
 		$name = trim((string)$this->request->getParam('name', ''));
-		if ($this->findVersionRowBySlug(application: $application, versionSlug: $name) !== null) {
+		if ($this->rows->findVersionRowBySlug(application: $application, versionSlug: $name) !== null) {
 			return $this->errorResponse(code: 'name_taken', detail: 'A version named "' . $name . '" already exists.', status: Http::STATUS_CONFLICT);
 		}
 
@@ -474,7 +482,7 @@ class ApplicationVersionsController extends Controller {
 			return $authError ?? $this->errorResponse(code: 'unavailable', status: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
-		$application = $this->loadApplication(slug: $appSlug);
+		$application = $this->rows->loadApplication(slug: $appSlug);
 		$versions    = $this->mergeVersions(application: (array)$application, source: $source, target: $target);
 		if ($application === null || $versions === null) {
 			return $this->errorResponse(code: 'not_found', detail: $source . ' / ' . $target, status: Http::STATUS_NOT_FOUND);
@@ -519,8 +527,8 @@ class ApplicationVersionsController extends Controller {
 	 * @return array{source: array<string,mixed>, target: array<string,mixed>}|null
 	 */
 	private function mergeVersions(array $application, string $source, string $target): ?array {
-		$from = $this->findVersionRowBySlug(application: $application, versionSlug: $source);
-		$into = $this->findVersionRowBySlug(application: $application, versionSlug: $target);
+		$from = $this->rows->findVersionRowBySlug(application: $application, versionSlug: $source);
+		$into = $this->rows->findVersionRowBySlug(application: $application, versionSlug: $target);
 		if ($from === null || $into === null || $source === $target) {
 			return null;
 		}
@@ -571,7 +579,7 @@ class ApplicationVersionsController extends Controller {
 		}
 
 		try {
-			$current = $this->findVersionForApplication(slug: $appSlug, versionSlug: $versionSlug);
+			$current = $this->rows->findVersionForApplication(slug: $appSlug, versionSlug: $versionSlug);
 			if ($current === null) {
 				return $this->errorResponse(code: 'not_found', detail: $versionSlug, status: Http::STATUS_NOT_FOUND);
 			}
@@ -579,7 +587,7 @@ class ApplicationVersionsController extends Controller {
 			$currentUuid = (string)($current['id'] ?? $current['uuid'] ?? '');
 			$payload = $this->buildUpdatePayload(current: $current, currentUuid: $currentUuid);
 
-			$application = (array)$this->loadApplication(slug: $appSlug);
+			$application = (array)$this->rows->loadApplication(slug: $appSlug);
 
 			// Acquire an optimistic lock before the read-modify-write to prevent
 			// concurrent UI / MCP writes silently losing each other's changes (issue #159).
@@ -910,7 +918,7 @@ class ApplicationVersionsController extends Controller {
 		}
 
 		try {
-			$current = $this->findVersionForApplication(slug: $appSlug, versionSlug: $versionSlug);
+			$current = $this->rows->findVersionForApplication(slug: $appSlug, versionSlug: $versionSlug);
 			if ($current === null) {
 				return $this->errorResponse(code: 'not_found', detail: $versionSlug, status: Http::STATUS_NOT_FOUND);
 			}
@@ -982,7 +990,7 @@ class ApplicationVersionsController extends Controller {
 			return $this->errorResponse(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$application = $this->loadApplication(slug: $appSlug);
+		$application = $this->rows->loadApplication(slug: $appSlug);
 		if ($application === null) {
 			return $this->errorResponse(code: 'not_found', detail: 'Application ' . $appSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 		}
@@ -1004,7 +1012,7 @@ class ApplicationVersionsController extends Controller {
 	 */
 	private function releaseVersionOf(array $auth, string $versionSlug): JSONResponse {
 		$application = $auth['application'];
-		$version = $this->findVersionRowBySlug(application: $application, versionSlug: $versionSlug);
+		$version = $this->rows->findVersionRowBySlug(application: $application, versionSlug: $versionSlug);
 		if ($version === null) {
 			return $this->errorResponse(code: 'not_found', detail: $versionSlug, status: Http::STATUS_NOT_FOUND);
 		}
@@ -1122,93 +1130,8 @@ class ApplicationVersionsController extends Controller {
 			return null;
 		}
 
-		return $this->registerOfVersion(versionUuid: $versionUuid);
+		return $this->rows->registerOfVersion(versionUuid: $versionUuid);
 	}//end resolveProductionRegister()
-
-	/**
-	 * Resolve the Buildiq register + one of its schemas to the numeric IDs
-	 * OR's `searchObjects` expects in `@self`.
-	 *
-	 * Both mapper find() calls THROW DoesNotExistException when absent — they do
-	 * not return null, so uncaught they turn a #[NoAdminRequired] endpoint into a
-	 * framework 500. Translated in ONE place so the four call sites cannot drift.
-	 *
-	 * @param string $schemaSlug Schema slug to resolve alongside the register.
-	 *
-	 * @return array{0:int,1:int}|null `[registerId, schemaId]`, null when absent.
-	 */
-	private function resolveRegisterAndSchema(string $schemaSlug): ?array {
-		try {
-			return [
-				$this->ids->registerId(ApplicationVersionServiceInterface::REGISTER_SLUG),
-				$this->ids->schemaId($schemaSlug),
-			];
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: could not resolve register/schema {schema}: {message}',
-				['schema' => $schemaSlug, 'message' => $e->getMessage(), 'exception' => $e]
-			);
-			return null;
-		}//end try
-	}//end resolveRegisterAndSchema()
-
-	/**
-	 * Find a version row by slug, scoped to the parent Application (robust).
-	 *
-	 * Mirrors {@see index()}'s client-side filter (OR relation-equality filters
-	 * are unreliable on some installs), so release resolves the version reliably.
-	 *
-	 * @param array<string,mixed> $application Normalised Application data
-	 * @param string $versionSlug The version slug to find
-	 *
-	 * @return array<string,mixed>|null The version row, or null on miss
-	 */
-	private function findVersionRowBySlug(array $application, string $versionSlug): ?array {
-		foreach (($this->versionRowsOf(application: $application) ?? []) as $version) {
-			if ((string)($version['slug'] ?? '') === $versionSlug) {
-				return $version;
-			}
-		}
-
-		return null;
-	}//end findVersionRowBySlug()
-
-	/**
-	 * Every ApplicationVersion row of an Application, normalised, in stored order.
-	 *
-	 * OR's searchObjects doesn't reliably filter by relation-string equality on
-	 * the `application` field (the value is stored both inline AND in the
-	 * `@self.relations` block, and the matcher matches neither shape
-	 * consistently). Fetch every ApplicationVersion row and filter client-side
-	 * by the parent Application UUID. Cheap — we expect ~3 rows per app.
-	 *
-	 * @param array<string,mixed> $application Normalised Application data
-	 *
-	 * @return array<int,array<string,mixed>>|null The rows, or null when the version schema cannot be resolved
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function versionRowsOf(array $application): ?array {
-		$ids = $this->resolveRegisterAndSchema(schemaSlug: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA);
-		if ($ids === null) {
-			return null;
-		}
-
-		$applicationUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
-		$rows = $this->objectService->searchObjects(query: ['@self' => ['register' => $ids[0], 'schema' => $ids[1]]]);
-		if (is_array($rows) === false) {
-			$rows = [];
-		}
-
-		$mine = [];
-		foreach ($rows as $row) {
-			$version = ObjectRecord::toArray(object: $row);
-			if ((string)($version['application'] ?? '') === $applicationUuid) {
-				$mine[] = $version;
-			}
-		}
-
-		return $mine;
-	}//end versionRowsOf()
 
 	/**
 	 * Owner-only check with NO admin bypass (REQ-OBV-110).
@@ -1227,73 +1150,6 @@ class ApplicationVersionsController extends Controller {
 
 		return $this->principals->holdsAnyRole(authorised: $owners, user: $user);
 	}//end isOwnerStrict()
-
-	/**
-	 * Resolve the parent Application by slug, returning a normalised array.
-	 *
-	 * @param string $slug Parent Application slug
-	 *
-	 * @return array<string,mixed>|null Application record or null when missing
-	 */
-	private function loadApplication(string $slug): ?array {
-		return $this->findFirst(schemaSlug: ApplicationVersionServiceInterface::APPLICATION_SCHEMA, filters: ['slug' => $slug]);
-	}//end loadApplication()
-
-	/**
-	 * Resolve an ApplicationVersion by version slug, scoped to the parent Application.
-	 *
-	 * Returns null when either the Application or the version is missing,
-	 * or when the version's `application` relation does not back-reference
-	 * this Application (IDOR-safe).
-	 *
-	 * @param string $slug Parent Application slug
-	 * @param string $versionSlug ApplicationVersion slug
-	 *
-	 * @return array<string,mixed>|null Version record or null on miss
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-24
-	 */
-	private function findVersionForApplication(string $slug, string $versionSlug): ?array {
-		$application = $this->loadApplication(slug: $slug);
-		if ($application === null) {
-			return null;
-		}
-
-		$applicationUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
-
-		return $this->findFirst(
-			schemaSlug: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA,
-			filters: ['slug' => $versionSlug, 'application' => $applicationUuid]
-		);
-	}//end findVersionForApplication()
-
-	/**
-	 * The first object of a schema in buildiq's register matching the filters.
-	 *
-	 * @param string $schemaSlug The schema to search.
-	 * @param array<string,string> $filters Property filters, added after the `@self` scope.
-	 *
-	 * @return array<string,mixed>|null The normalised object, or null on a miss
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function findFirst(string $schemaSlug, array $filters): ?array {
-		$ids = $this->resolveRegisterAndSchema(schemaSlug: $schemaSlug);
-		if ($ids === null) {
-			return null;
-		}
-
-		[$registerId, $schemaId] = $ids;
-
-		$rows = $this->objectService->searchObjects(
-			query: ['@self' => ['register' => $registerId, 'schema' => $schemaId]] + $filters
-		);
-
-		if (is_array($rows) === false || $rows === []) {
-			return null;
-		}
-
-		return ObjectRecord::toArray(object: $rows[0]);
-	}//end findFirst()
 
 	/**
 	 * Verify the current user has any of the named roles on the parent Application.
@@ -1315,7 +1171,7 @@ class ApplicationVersionsController extends Controller {
 			return $this->errorResponse(code: 'unauthenticated', status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$application = $this->loadApplication(slug: $slug);
+		$application = $this->rows->loadApplication(slug: $slug);
 		if ($application === null) {
 			return $this->errorResponse(
 				code: 'not_found',
@@ -1365,7 +1221,7 @@ class ApplicationVersionsController extends Controller {
 		if ($this->auditTrailMapper !== null) {
 			try {
 				// Attempt to find the Application entity for the audit-trail key.
-				$appEntity = $this->findApplicationEntity(slug: $slug);
+				$appEntity = $this->rows->findApplicationEntity(slug: $slug);
 				if ($appEntity instanceof ObjectEntity) {
 					$this->auditTrailMapper->recordObjectEvent(
 						event: new ObjectAuditEvent(object: $appEntity, action: self::EVENT_ADMIN_BYPASS, context: $context)
@@ -1416,57 +1272,5 @@ class ApplicationVersionsController extends Controller {
 
 		return new JSONResponse(data: $body, statusCode: $status);
 	}//end errorResponse()
-
-	/**
-	 * The Application entity with this slug, for the admin-bypass audit key.
-	 *
-	 * A lookup failure yields null: it must not abort the bypass audit.
-	 *
-	 * @param string $slug The Application slug
-	 *
-	 * @return ObjectEntity|null The entity, or null when absent or unreadable
-	 */
-	private function findApplicationEntity(string $slug): ?ObjectEntity {
-		try {
-			$registerId = $this->ids->registerId(ApplicationVersionServiceInterface::REGISTER_SLUG);
-			$schemaId = $this->ids->schemaId(ApplicationVersionServiceInterface::APPLICATION_SCHEMA);
-			$rows = $this->objectService->searchObjects(query: ['@self' => ['register' => $registerId, 'schema' => $schemaId], 'slug' => $slug]);
-		} catch (Throwable $_e) {
-			return null;
-		}
-
-		if (is_array($rows) === true && ($rows[0] ?? null) instanceof ObjectEntity) {
-			return $rows[0];
-		}
-
-		return null;
-	}//end findApplicationEntity()
-
-	/**
-	 * The register slug an ApplicationVersion object carries.
-	 *
-	 * @param string $versionUuid The ApplicationVersion UUID
-	 *
-	 * @return string|null The register slug, or null when the version is unreadable or has none
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function registerOfVersion(string $versionUuid): ?string {
-		$options = new ObjectFindOptions(
-			register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-			schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-		);
-		try {
-			// A missing version reads as an empty array, so it has no register either.
-			$register = (string)(ObjectRecord::toArray(object: $this->objectService->find(id: $versionUuid, options: $options))['register'] ?? '');
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if ($register === '') {
-			return null;
-		}
-
-		return $register;
-	}//end registerOfVersion()
 
 }//end class
