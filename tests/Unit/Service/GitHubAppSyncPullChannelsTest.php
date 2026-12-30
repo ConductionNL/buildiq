@@ -55,6 +55,13 @@ use RuntimeException;
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 #[UsesClass(\OCA\Buildiq\Service\AppRepoCodec::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\AppTemplateCapture::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppSyncRecords::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\BrokeredGitApi::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\DraftRegisterProvisioner::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\RepoCreator::class)]
 class GitHubAppSyncPullChannelsTest extends TestCase {
 
 	/**

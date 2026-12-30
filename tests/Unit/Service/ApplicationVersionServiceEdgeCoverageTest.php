@@ -47,6 +47,8 @@ use RuntimeException;
 #[UsesClass(ObjectRecord::class)]
 #[UsesClass(ReleaseRequest::class)]
 #[UsesClass(ReleaseRecords::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\AutomationVersionCloner::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Support\VersionBranch::class)]
 class ApplicationVersionServiceEdgeCoverageTest extends TestCase {
 
 	/**

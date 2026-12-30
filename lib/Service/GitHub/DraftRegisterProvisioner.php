@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\GitHub;
 
+use OCA\Buildiq\Service\AppTemplateCapture;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
@@ -199,19 +200,6 @@ final class DraftRegisterProvisioner {
 	 * @spec openspec/changes/github-app-sync/specs/github-app-sync/spec.md
 	 */
 	public function rewriteSchemaRefs(mixed $node, array $map): mixed {
-		if (is_array($node) === false) {
-			return $node;
-		}
-
-		foreach ($node as $key => $value) {
-			if (($key === 'schema' || $key === 'relatedSchema') && is_string($value) === true && isset($map[$value]) === true) {
-				$node[$key] = $map[$value];
-				continue;
-			}
-
-			$node[$key] = $this->rewriteSchemaRefs(node: $value, map: $map);
-		}
-
-		return $node;
+		return (new AppTemplateCapture())->rewriteSchemaRefs(node: $node, map: $map);
 	}//end rewriteSchemaRefs()
 }//end class

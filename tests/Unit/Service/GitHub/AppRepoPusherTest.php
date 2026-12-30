@@ -27,6 +27,7 @@ use OCA\Buildiq\Service\GitHub\BrokeredGitApi;
 use OCA\Buildiq\Service\GitHub\CredentialBrokerClient;
 use OCA\Buildiq\Service\GitHub\FileCommit;
 use OCA\Buildiq\Service\GitHub\RepoCreator;
+use OCA\Buildiq\Service\RegisterStore;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
@@ -43,6 +44,7 @@ use Psr\Log\NullLogger;
  */
 #[CoversClass(AppRepoPusher::class)]
 #[UsesClass(AppSyncRecords::class)]
+#[UsesClass(RegisterStore::class)]
 #[UsesClass(BrokeredGitApi::class)]
 #[UsesClass(CredentialBrokerClient::class)]
 #[UsesClass(RepoCreator::class)]
@@ -72,7 +74,7 @@ class AppRepoPusherTest extends TestCase {
 
 		return new AppRepoPusher(
 			serializer: $serializer,
-			records: new AppSyncRecords(objectService: $objects, registerMapper: $registers, schemaMapper: $schemas, logger: new NullLogger()),
+			records: new AppSyncRecords(store: new RegisterStore(objectService: $objects, registerMapper: $registers, schemaMapper: $schemas), logger: new NullLogger()),
 			logger: new NullLogger(),
 			container: $broker
 		);
