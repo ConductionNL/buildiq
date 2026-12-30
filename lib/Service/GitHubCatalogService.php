@@ -164,7 +164,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		ContainerInterface $container,
 	) {
 		$this->transport = new GitHubTransport(clientService: $clientService, logger: $logger, container: $container);
-		$this->reader    = new GitHubRepoReader(transport: $this->transport, logger: $logger);
+		$this->reader    = new GitHubRepoReader(transport: $this->transport);
 		$this->channels  = new GitHubChannelReader(transport: $this->transport, reader: $this->reader, logger: $logger);
 		$cache = null;
 		if ($cacheFactory->isAvailable() === true) {
