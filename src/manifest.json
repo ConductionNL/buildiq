@@ -549,6 +549,14 @@
 			"_note": "Templates renders the TemplateGallery view: built-in templates first, then the shared catalogue section (reuse-remote-store-section, SharedCatalogueSection) when an administrator configured a remote catalogue, then apps on GitHub. With no catalogue the section is absent. Install opens CloneTemplateDialog: clone for a built-in template, store install for a catalogue template, GitHub install for a GitHub app."
 		},
 		{
+			"id": "TemplateUse",
+			"route": "/templates/:key/use",
+			"type": "custom",
+			"title": "Use this template",
+			"component": "TemplateUsePage",
+			"_note": "Where a card of the Templates store sections leads (actionRoute /templates/{key}/use?source=builtin|catalogue|github): opens CloneTemplateDialog for that one template, with the rights checks of the clone, store-install and GitHub-install routes. Install stays buildiq's own (ADR-080 Decision 3). Not in the menu."
+		},
+		{
 			"id": "SchemaDesignerList",
 			"route": "/builder/:slug/schemas",
 			"type": "detail",

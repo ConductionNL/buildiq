@@ -128,6 +128,9 @@ const SchemaDesignerView = lazy(() => import('./views/SchemaDesigner.vue'))
 // search (when a registry is configured) primary + built-in local templates,
 // install via CloneTemplateDialog (buildiq-remote-template-store).
 const TemplateGalleryView = lazy(() => import('./views/TemplateGallery.vue'))
+// TemplateUsePage — where a Templates store-section card leads: the clone
+// dialog for one template, from its section (ConductionNL/buildiq#2876).
+const TemplateUsePageView = lazy(() => import('./views/TemplateUsePage.vue'))
 // Visual walkthrough designer — form-based editor for the manifest `walkthrough`
 // block (ADR-043); persists onto the active ApplicationVersion like PageDesigner.
 const WalkthroughDesignerView = lazy(
@@ -280,6 +283,7 @@ export default {
 	BuilderHostView: page(BuilderHostView),
 	DashboardIndex: page(DashboardIndex),
 	TemplateGallery: page(TemplateGalleryView),
+	TemplateUsePage: page(TemplateUsePageView),
 
 	// NOTE: no `audit-trail` entry. VirtualAppDetail's `audit` sidebar tab
 	// declares no `component`, so it resolves to nc-vue's built-in audit tab —
