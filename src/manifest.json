@@ -344,7 +344,8 @@
 			"section": "footer",
 			"children": [
 				{ "id": "StoreTemplates", "label": "Templates", "route": "Templates", "order": 1 },
-				{ "id": "StoreBlocks", "label": "Blocks", "route": "TemplateBlocks", "order": 2 }
+				{ "id": "StoreBlocks", "label": "Blocks", "route": "TemplateBlocks", "order": 2 },
+				{ "id": "StoreForms", "label": "Forms", "route": "TemplateForms", "order": 3 }
 			]
 		},
 		{
@@ -607,6 +608,14 @@
 				"showDeleteAction": false
 			},
 			"_note": "The Blocks tab of the old TemplateGallery as its own page: browse-only, no clone action, because a block is inserted from the page designer's block library (component-blocks, REQ-OBTC-003). The category filter is the index page's own search and column filter."
+		},
+		{
+			"id": "TemplateForms",
+			"route": "/templates/forms",
+			"type": "custom",
+			"title": "Forms",
+			"component": "TemplateFormsPage",
+			"_note": "The Forms tab of the old TemplateGallery as its own page under Marketplace: FormLibraryView with the template categories, the chosen one kept in ?category= (REQ-BQGL-003). Custom until nextcloud-vue has a library page type."
 		},
 		{
 			"id": "TemplateUse",

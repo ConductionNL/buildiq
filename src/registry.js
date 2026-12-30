@@ -127,6 +127,8 @@ const SchemaDesignerView = lazy(() => import('./views/SchemaDesigner.vue'))
 // TemplateUsePage — where a Templates store-section card leads: the clone
 // dialog for one template, from its section (ConductionNL/buildiq#2876).
 const TemplateUsePageView = lazy(() => import('./views/TemplateUsePage.vue'))
+// TemplateFormsPage — the form library as its own page under Marketplace.
+const TemplateFormsPageView = lazy(() => import('./views/TemplateFormsPage.vue'))
 // Visual walkthrough designer — form-based editor for the manifest `walkthrough`
 // block (ADR-043); persists onto the active ApplicationVersion like PageDesigner.
 const WalkthroughDesignerView = lazy(
@@ -279,6 +281,7 @@ export default {
 	BuilderHostView: page(BuilderHostView),
 	DashboardIndex: page(DashboardIndex),
 	TemplateUsePage: page(TemplateUsePageView),
+	TemplateFormsPage: page(TemplateFormsPageView),
 
 	// NOTE: no `audit-trail` entry. VirtualAppDetail's `audit` sidebar tab
 	// declares no `component`, so it resolves to nc-vue's built-in audit tab —
