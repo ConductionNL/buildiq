@@ -660,6 +660,54 @@ async function seedRoleUsersAndSessions(
 	}
 }
 
+/**
+ * Set the language of every user the suite signs in as.
+ *
+ * The specs assert English labels. A user without a language of their own
+ * gets the instance's `default_language`, so on an instance that defaults to
+ * Dutch every label assertion fails although the page is right. Override the
+ * language with BUILDIQ_E2E_LANGUAGE.
+ *
+ * @param baseURL Absolute base URL of the instance under test.
+ * @param adminUser Admin username.
+ * @param adminPassword Admin password.
+ * @param userIds The users to set the language for.
+ * @return {Promise<void>}
+ */
+async function pinUserLanguage(
+	baseURL: string,
+	adminUser: string,
+	adminPassword: string,
+	userIds: string[],
+): Promise<void> {
+	const language = process.env.BUILDIQ_E2E_LANGUAGE || 'en'
+	const headers = {
+		Authorization:
+			'Basic ' + Buffer.from(`${adminUser}:${adminPassword}`).toString('base64'),
+		'OCS-APIRequest': 'true',
+		'Content-Type': 'application/x-www-form-urlencoded',
+		Accept: 'application/json',
+	}
+	for (const userId of userIds) {
+		try {
+			const resp = await fetch(
+				`${baseURL}/ocs/v2.php/cloud/users/${encodeURIComponent(userId)}`,
+				{
+					method: 'PUT',
+					headers,
+					body: new URLSearchParams({ key: 'language', value: language }).toString(),
+				},
+			)
+			if (resp.ok === false) {
+				console.warn(`[globalSetup] language of ${userId} not set: HTTP ${resp.status}`)
+			}
+		} catch (e) {
+			console.warn(`[globalSetup] language of ${userId} not set: ${(e as Error).message}`)
+		}
+	}
+	console.log(`[globalSetup] language '${language}' set for ${userIds.join(', ')}`)
+}
+
 export default async function globalSetup(config: FullConfig): Promise<void> {
 	// `E2E_BASE_URL` rather than a third private chain ending in a literal:
 	// that literal is the shared development instance, and it is the value a
@@ -848,4 +896,9 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
 
 	// RBAC fixture users + one stored session per role (idempotent).
 	await seedRoleUsersAndSessions(baseURL, adminUser, adminPassword)
+
+	await pinUserLanguage(baseURL, adminUser, adminPassword, [
+		adminUser,
+		...ROLE_USERS.map((u) => u.id),
+	])
 }
