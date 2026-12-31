@@ -24,6 +24,7 @@
 import type { APIResponse, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { setUserPassword } from './support/adminBasicAuth.ts'
 import {
 	dismissOverlays,
 	ensureApp,
@@ -31,7 +32,6 @@ import {
 } from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
-import { setUserPassword } from './support/userPassword.ts'
 
 const ADMIN_STORAGE_STATE = 'tests/e2e/.auth/admin.json'
 const SOURCE_APP = process.env.NC_BUILDIQ_TEST_SLUG ?? 'hello-world'

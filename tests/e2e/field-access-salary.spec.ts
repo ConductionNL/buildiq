@@ -18,6 +18,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, request as playwrightRequest, test } from '@playwright/test'
 import path from 'node:path'
+import { setUserPassword } from './support/adminBasicAuth.ts'
 import {
 	dismissOverlays,
 	ensureApp,
@@ -26,7 +27,6 @@ import {
 } from './support/appFixture.ts'
 import { E2E_BASE_URL } from './support/baseUrl.ts'
 import { saveSchemaAndAwait } from './support/schemaSave.ts'
-import { setUserPassword } from './support/userPassword.ts'
 
 const ADMIN = {
 	baseURL: E2E_BASE_URL,
