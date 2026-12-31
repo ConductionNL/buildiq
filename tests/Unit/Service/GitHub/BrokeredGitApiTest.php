@@ -39,6 +39,7 @@ use RuntimeException;
 #[UsesClass(BrokeredRepo::class)]
 #[UsesClass(PushTarget::class)]
 #[UsesClass(BrokerAccess::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
 class BrokeredGitApiTest extends TestCase {
 	/**
 	 * The repository acme/app under credential cred-1.

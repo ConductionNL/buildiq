@@ -14,7 +14,6 @@ use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\GitHubRepoReader;
 use OCA\Buildiq\Service\GitHub\GitHubTransport;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 
 /**
  * Reading files, commits and the root file set of an app repository.
@@ -41,7 +40,7 @@ class GitHubRepoReaderTest extends TestCase {
 			}
 		);
 
-		return new GitHubRepoReader(transport: $transport, logger: new NullLogger());
+		return new GitHubRepoReader(transport: $transport);
 	}//end reader()
 
 	/**
@@ -52,10 +51,10 @@ class GitHubRepoReaderTest extends TestCase {
 	public function testValidRepo(): void {
 		$reader = $this->reader(bodies: []);
 
-		self::assertTrue($reader->validRepo(owner: 'Conduction', repo: 'app.x', ref: 'feature/1'));
-		self::assertTrue($reader->validRepo(owner: 'o', repo: 'r', ref: null));
-		self::assertFalse($reader->validRepo(owner: 'o/x', repo: 'r', ref: null));
-		self::assertFalse($reader->validRepo(owner: 'o', repo: 'r', ref: 'a b'));
+		self::assertTrue($reader->validRepo(source: new RepoSource(owner: 'Conduction', repo: 'app.x', ref: 'feature/1', credentialId: null)));
+		self::assertTrue($reader->validRepo(source: new RepoSource(owner: 'o', repo: 'r', ref: null, credentialId: null)));
+		self::assertFalse($reader->validRepo(source: new RepoSource(owner: 'o/x', repo: 'r', ref: null, credentialId: null)));
+		self::assertFalse($reader->validRepo(source: new RepoSource(owner: 'o', repo: 'r', ref: 'a b', credentialId: null)));
 	}//end testValidRepo()
 
 	/**

@@ -59,7 +59,6 @@ use OCA\Buildiq\Exception\NoPromoteTargetException;
 use OCA\Buildiq\Exception\PromotionFailedException;
 use OCA\Buildiq\Exception\VersionLockedException;
 use OCA\Buildiq\Kernel\Contracts\VersionPromotionServiceInterface;
-use OCA\Buildiq\Service\Promotion\PromotionRowShape;
 use OCA\Buildiq\Service\Promotion\RegisterRowCopier;
 use OCA\Buildiq\Service\Promotion\VersionRecordStore;
 use OCA\Buildiq\Support\ReleaseOverride;
@@ -110,7 +109,6 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	 * @param ReleaseTestGate $testGate Runs the app's test suite before a promotion onto production
 	 * @param VersionRecordStore $store Loads and saves versions and holds the promotion lock
 	 * @param RegisterRowCopier $copier Empties or fills the target version's register
-	 * @param PromotionRowShape $rows Reads uuids, schemas and plain arrays out of rows
 	 *
 	 * @return void
 	 */
@@ -120,7 +118,6 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 		private readonly ReleaseTestGate $testGate,
 		private readonly VersionRecordStore $store,
 		private readonly RegisterRowCopier $copier,
-		private readonly PromotionRowShape $rows,
 	) {
 	}//end __construct()
 

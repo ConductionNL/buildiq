@@ -162,10 +162,10 @@ final class AutomationAccessGuardTest extends TestCase {
 		$writes->method('loadApplication')->willReturn(['permissions' => [], 'productionVersion' => ['id' => 'v1']]);
 		$guard = $this->guard(user: $this->user(), writes: $writes);
 
-		$ok = $guard->guardedFor(uuid: 'auto-1', roles: ['editors'], productionRoles: ['owners'], action: static fn (array $a) => new \OCP\AppFramework\Http\JSONResponse(['slug' => $a['applicationSlug']]));
+		$ok = $guard->guardedFor(access: ['uuid' => 'auto-1', 'roles' => ['editors'], 'productionRoles' => ['owners']], action: static fn (array $a) => new \OCP\AppFramework\Http\JSONResponse(['slug' => $a['applicationSlug']]));
 		self::assertSame(['slug' => 'app'], $ok->getData());
 
 		$anonymous = $this->guard(user: null, writes: $this->createMock(AutomationWriteServiceInterface::class));
-		self::assertSame(401, $anonymous->guardedFor(uuid: 'auto-1', roles: ['owners'], productionRoles: null, action: static fn (array $a) => self::fail('ran'))->getStatus());
+		self::assertSame(401, $anonymous->guardedFor(access: ['uuid' => 'auto-1', 'roles' => ['owners'], 'productionRoles' => null], action: static fn (array $a) => self::fail('ran'))->getStatus());
 	}//end testGuardedForGuardsTheAutomationWithThatUuid()
 }//end class

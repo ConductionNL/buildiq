@@ -100,20 +100,10 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 		LoggerInterface $logger,
 		ContainerInterface $container,
 	) {
-		$this->records = new AppSyncRecords(
-			objectService: $store->objectService,
-			registerMapper: $store->registerMapper,
-			schemaMapper: $store->schemaMapper,
-			logger: $logger
-		);
-		$this->pusher = new AppRepoPusher(serializer: $codec->serializer, records: $this->records, logger: $logger, container: $container);
-		$this->puller = new AppRepoPuller(
-			catalogService: $catalogService,
-			parser: $codec->parser,
-			channelApplier: $channelApplier,
-			records: $this->records,
-			store: $store,
-			logger: $logger
+		$this->records = new AppSyncRecords(store: $store, logger: $logger);
+		$this->pusher  = new AppRepoPusher(serializer: $codec->serializer, records: $this->records, logger: $logger, container: $container);
+		$this->puller  = new AppRepoPuller(
+			catalogService: $catalogService, parser: $codec->parser, channelApplier: $channelApplier, records: $this->records, store: $store, logger: $logger
 		);
 	}//end __construct()
 
@@ -237,7 +227,8 @@ class GitHubAppSyncService implements GitHubAppSyncServiceInterface {
 			return $linked;
 		}
 
-		return $this->puller->pull(application: $application, linked: $linked, ref: $ref, credentialId: $credentialId, actingUserId: $actingUserId);
+		$request = ['linked' => $linked, 'ref' => $ref, 'credentialId' => $credentialId, 'actingUserId' => $actingUserId];
+		return $this->puller->pull(application: $application, request: $request);
 	}//end pull()
 
 }//end class

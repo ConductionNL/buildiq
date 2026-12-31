@@ -111,7 +111,6 @@ class VersionPromotionServiceTest extends TestCase {
 			// behind a double: the point is that the query reaching
 			// searchObjects() names a schema.
 			copier: new RegisterRowCopier(objectService: $this->objectService, registerMapper: $this->registerMapper, rowReader: new RegisterRowReader($this->objectService), rows: new PromotionRowShape(logger: $this->logger)),
-			rows: new PromotionRowShape(logger: $this->logger),
 		);
 	}//end setUp()
 
