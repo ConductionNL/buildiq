@@ -40,6 +40,7 @@ test('REQ-OBSD-001 — schema designer route renders for hello-world', async ({
 	// The schema designer should show a schema list or an empty state
 	// The hello-world app has a hello-message schema in its register
 	const schemaEntry = page
+		.locator('main')
 		.locator('[class*="schema"], [class*="list"], tr, li')
 		.filter({ hasText: /hello.message|hello message/i })
 		.first()

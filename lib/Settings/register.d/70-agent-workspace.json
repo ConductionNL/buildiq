@@ -157,7 +157,7 @@
             "title": "Agent UUID",
             "type": "string",
             "format": "uuid",
-            "$ref": "Agent",
+            "$ref": "buildAgent",
             "description": "UUID of the Agent this run belongs to."
           },
           "applicationSlug": {

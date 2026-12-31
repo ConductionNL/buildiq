@@ -200,9 +200,11 @@ test.describe('Business rules: decision-table editor', () => {
 					.fill(path)
 			}
 			await dialog.getByRole('button', { name: 'Add rule' }).click()
-			await dialog.getByLabel('age').fill('>=18')
-			await dialog.getByLabel('income').fill('>=2000')
-			await dialog.getByLabel('creditScore').fill('>=600')
+			// The editor's preview has an input per column too, under the same
+			// label, so a rule cell is looked up inside the rule rows.
+			await dialog.getByTestId('decision-rule-row').getByLabel('age').fill('>=18')
+			await dialog.getByTestId('decision-rule-row').getByLabel('income').fill('>=2000')
+			await dialog.getByTestId('decision-rule-row').getByLabel('creditScore').fill('>=600')
 			await dialog.getByRole('textbox', { name: 'Decision' }).fill('approve')
 			// Three input columns and the decision column.
 			await expect(dialog.locator('thead th')).toHaveText([
@@ -235,7 +237,7 @@ test.describe('Business rules: decision-table editor', () => {
 				'Decision',
 				'Ask AI',
 			])
-			await expect(again.getByLabel('creditScore')).toHaveValue('>=600')
+			await expect(again.getByTestId('decision-rule-row').getByLabel('creditScore')).toHaveValue('>=600')
 			await expect(
 				again.getByRole('textbox', { name: 'Decision' }),
 			).toHaveValue('approve')
@@ -260,11 +262,11 @@ test.describe('Business rules: decision-table editor', () => {
 			const warning =
 				'A catch-all rule appears before other rules. Later rules are unreachable.'
 			// The stored table ends on its catch-all: nothing is shadowed.
-			await expect(dialog.getByLabel('age')).toHaveCount(2)
+			await expect(dialog.getByTestId('decision-rule-row').getByLabel('age')).toHaveCount(2)
 			await expect(dialog.getByText(warning)).toHaveCount(0)
 			// A rule added after the catch-all can never be reached.
 			await dialog.getByRole('button', { name: 'Add rule' }).click()
-			await dialog.getByLabel('age').nth(2).fill('>=65')
+			await dialog.getByTestId('decision-rule-row').getByLabel('age').nth(2).fill('>=65')
 			await expect(dialog.getByText(warning)).toBeVisible()
 			const rules = dialog.getByTestId('decision-rule-row')
 			await expect(rules.nth(2)).toHaveClass(
@@ -277,7 +279,7 @@ test.describe('Business rules: decision-table editor', () => {
 				rules.nth(0).getByTestId('decision-rule-unreachable'),
 			).toHaveCount(0)
 			// Narrowing the catch-all clears the warning.
-			await dialog.getByLabel('age').nth(1).fill('<18')
+			await dialog.getByTestId('decision-rule-row').getByLabel('age').nth(1).fill('<18')
 			await expect(dialog.getByText(warning)).toHaveCount(0)
 			await expect(
 				dialog.getByTestId('decision-rule-unreachable'),
@@ -300,7 +302,7 @@ test.describe('Business rules: decision-table editor', () => {
 			const dialog = page.getByRole('dialog', {
 				name: /Decision table editor/,
 			})
-			const cell = dialog.getByLabel('age').first()
+			const cell = dialog.getByTestId('decision-rule-row').getByLabel('age').first()
 			await expect(cell).toHaveValue('>=18')
 			await expect(cell).not.toHaveClass(
 				/decision-table-editor__cell--invalid/,
@@ -327,6 +329,7 @@ test.describe('Business rules: decision-table editor', () => {
 			await expect(
 				page
 					.getByRole('dialog', { name: /Decision table editor/ })
+					.getByTestId('decision-rule-row')
 					.getByLabel('age')
 					.first(),
 			).toHaveValue('== 18')

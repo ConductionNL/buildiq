@@ -44,6 +44,7 @@ use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\ConditionActionExecutor;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\OpenRegister\Service\Flow\FlowLifecycleRefusedInterface;
+use OCA\OpenRegister\Service\Flow\FlowNodeRightRefused;
 use OCP\AppFramework\Http;
 use OCP\IGroupManager;
 use OCP\IRequest;
@@ -194,6 +195,30 @@ class AutomationsControllerGuardFailuresTest extends TestCase {
 		self::assertSame('flow_busy', $body['error']);
 		self::assertStringContainsString('has not finished', $body['detail']);
 	}//end testAFlowLifecycleRefusalIsAConflictNotAServerError()
+
+	/**
+	 * Enabling an automation whose notification step the caller may not put in
+	 * a flow: OpenRegister refuses the step, and the caller gets a 403 naming
+	 * the missing right, not a 500.
+	 *
+	 * @return void
+	 */
+	public function testAMissingStepRightIsForbiddenNotAServerError(): void {
+		$this->grantOwner();
+		$refusal = new FlowNodeRightRefused(
+			nodeType: 'openregister.send-notification',
+			step: 'step-1',
+			right: 'flow.node.send-notification'
+		);
+		$this->writeService->method('destroy')->willThrowException($refusal);
+
+		$response = $this->controller->destroy(uuid: 'auto-1');
+		$body = $response->getData();
+
+		self::assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		self::assertSame('node_right_missing', $body['error']);
+		self::assertStringContainsString('flow.node.send-notification', $body['detail']);
+	}//end testAMissingStepRightIsForbiddenNotAServerError()
 
 	/**
 	 * Any other failure inside the action stays an internal error.

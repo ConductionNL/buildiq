@@ -206,6 +206,31 @@ describe('DataModelDiagram', () => {
 		wrapper.unmount()
 	})
 
+	it('keeps the visible text of a box inside its name, word for word, as axe reads it', () => {
+		const wrapper = mountDiagram()
+		// axe's label-content-name-mismatch compares the text nodes joined and
+		// the name with punctuation and case dropped; a field name and its type
+		// that touch in the DOM ("subjectstring") fail it.
+		const words = (text) =>
+			text
+				.toLowerCase()
+				.replace(/[^\p{L}\p{N}\s]/gu, ' ')
+				.split(/\s+/)
+				.filter(Boolean)
+				.join(' ')
+		const visible = words(
+			box(wrapper, '1').find('.buildiq-data-model__box').element.textContent,
+		)
+		const name = wrapper
+			.findComponent({ name: 'CnGraphCanvas' })
+			.props('nodes')
+			.find((n) => n.id === '1').data.ariaLabel
+
+		expect(visible).toBe('permit subject string')
+		expect(words(name)).toContain(visible)
+		wrapper.unmount()
+	})
+
 	it('labels a line with the relation name and its marker', () => {
 		const wrapper = mountDiagram()
 		const labels = wrapper.findAll('.vue-flow__edge').map((e) => e.text())

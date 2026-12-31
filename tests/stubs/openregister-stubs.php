@@ -4707,4 +4707,21 @@ namespace OCA\OpenRegister\Service\Flow {
 		interface FlowLifecycleRefusedInterface extends \Throwable {
 		}
 	}
+
+	if (class_exists(FlowNodeRightRefused::class, autoload: false) === false) {
+		/**
+		 * OpenRegister's refusal of a flow step the author lacks the right for (stub).
+		 */
+		class FlowNodeRightRefused extends \RuntimeException {
+			public function __construct(
+				public readonly string $nodeType,
+				public readonly string $step,
+				public readonly string $right,
+			) {
+				parent::__construct(
+					message: sprintf('The step "%s" (%s) needs the "%s" right, which you do not have. Ask an administrator to grant it.', $step, $nodeType, $right)
+				);
+			}
+		}
+	}
 }

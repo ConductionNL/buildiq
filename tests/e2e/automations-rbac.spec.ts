@@ -189,6 +189,61 @@ async function deleteAutomationsBySlug(page: Page, slugs: string[]): Promise<voi
 }
 
 /**
+ * Let the given groups put a notification step in a flow.
+ *
+ * OpenRegister refuses a flow step that needs an action right the author does
+ * not hold, and `flow.node.send-notification` belongs to `admin` alone until an
+ * administrator grants it. Every automation in this suite carries a
+ * notification step (#2122), and its owner and editor are deliberately no
+ * admins, so without this grant every save and enable here is refused before
+ * Buildiq's own role check is reached. Adds the groups to those already
+ * holding the right; it never takes a group away.
+ *
+ * @param page   Playwright page on an ADMIN session.
+ * @param groups Group ids to grant the right to.
+ * @return {Promise<void>}
+ */
+async function grantNotificationStepRight(page: Page, groups: string[]): Promise<void> {
+	const result = await page.evaluate(
+		async ({ groups }) => {
+			const tok =
+				(window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
+				|| document.querySelector('head')?.getAttribute('data-requesttoken')
+				|| ''
+			const headers = {
+				requesttoken: tok,
+				'OCS-APIRequest': 'true',
+				'Content-Type': 'application/json',
+			}
+			const url = '/index.php/apps/openregister/api/settings/action-rights'
+			const current = await fetch(url, { headers })
+			if (!current.ok) {
+				return `read ${current.status}`
+			}
+			const right = 'flow.node.send-notification'
+			const listed = (await current.json())?.actions ?? []
+			const held: string[] = listed.find((a) => a?.action === right)?.groups ?? []
+			const wanted = [...new Set([...held, ...groups])]
+			if (wanted.length === held.length) {
+				return 'granted'
+			}
+			const saved = await fetch(url, {
+				method: 'PUT',
+				headers,
+				body: JSON.stringify({ groups: { [right]: wanted } }),
+			})
+			return saved.ok ? 'granted' : `write ${saved.status}: ${(await saved.text()).slice(0, 200)}`
+		},
+		{ groups },
+	)
+
+	if (result !== 'granted') {
+		throw new Error(`grantNotificationStepRight failed — ${result}`)
+	}
+}
+
+/**
  * Seed ONE automation on the fixture's production version, DISABLED.
  *
  * The production-scoped test asserts what happens when an editor and then an
@@ -407,6 +462,9 @@ test.describe('automation-designer — RBAC (REQ-AUTD-008)', () => {
 				PROD_AUTOMATION_SLUG,
 				DRAFT_AUTOMATION_SLUG,
 			])
+			// global-setup puts rbac-editor in rbac-editors and rbac-owner in
+			// rbac-owners; the grant goes to those groups.
+			await grantNotificationStepRight(adminPage, ['rbac-editors', 'rbac-owners'])
 			await seedDisabledProductionAutomation(adminPage)
 		} finally {
 			await admin.close()

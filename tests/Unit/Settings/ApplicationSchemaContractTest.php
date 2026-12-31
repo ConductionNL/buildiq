@@ -347,7 +347,7 @@ class ApplicationSchemaContractTest extends TestCase {
 		$schema   = self::schema('Application');
 		$property = $schema['properties']['productionVersion'];
 
-		$this->assertSame('ApplicationVersion', $property['$ref']);
+		$this->assertSame('applicationVersion', $property['$ref']);
 		$this->assertSame('uuid', $property['format']);
 		$this->assertSame(['application' => '@objectId'], $property['x-relation-filter']);
 		$this->assertNotContains('productionVersion', $schema['required']);

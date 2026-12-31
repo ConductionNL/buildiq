@@ -375,7 +375,10 @@ async function seedDocudeskTemplateFixtures(
  * shorter ones and the user is then simply absent.
  */
 export const ROLE_USERS = [
-	{ id: 'rbac-owner', pass: 'RbacOwner-1!', groups: [] as string[] },
+	// rbac-owners exists only so a test can grant the owner an OpenRegister
+	// action right (they go to groups, not users); no Application's
+	// permissions name it.
+	{ id: 'rbac-owner', pass: 'RbacOwner-1!', groups: ['rbac-owners'] },
 	{ id: 'rbac-editor', pass: 'RbacEditor-1!', groups: ['rbac-editors'] },
 	{ id: 'rbac-viewer', pass: 'RbacViewer-1!', groups: ['rbac-viewers'] },
 	// Deliberately in NO group referenced by any Application's permissions.
@@ -657,6 +660,62 @@ async function seedRoleUsersAndSessions(
 	}
 }
 
+/**
+ * Set the language and locale of every user the suite signs in as.
+ *
+ * The specs assert English labels and en_US number formats. A user without a
+ * language or locale of their own gets the instance's `default_language` and
+ * `default_locale`, so on an instance that defaults to Dutch every label and
+ * number assertion fails although the page is right. Override them with
+ * BUILDIQ_E2E_LANGUAGE and BUILDIQ_E2E_LOCALE.
+ *
+ * @param baseURL Absolute base URL of the instance under test.
+ * @param adminUser Admin username.
+ * @param adminPassword Admin password.
+ * @param userIds The users to set the language and locale for.
+ * @return {Promise<void>}
+ */
+async function pinUserLanguage(
+	baseURL: string,
+	adminUser: string,
+	adminPassword: string,
+	userIds: string[],
+): Promise<void> {
+	const settings = {
+		language: process.env.BUILDIQ_E2E_LANGUAGE || 'en',
+		locale: process.env.BUILDIQ_E2E_LOCALE || 'en_US',
+	}
+	const headers = {
+		Authorization:
+			'Basic ' + Buffer.from(`${adminUser}:${adminPassword}`).toString('base64'),
+		'OCS-APIRequest': 'true',
+		'Content-Type': 'application/x-www-form-urlencoded',
+		Accept: 'application/json',
+	}
+	for (const userId of userIds) {
+		for (const [key, value] of Object.entries(settings)) {
+			try {
+				const resp = await fetch(
+					`${baseURL}/ocs/v2.php/cloud/users/${encodeURIComponent(userId)}`,
+					{
+						method: 'PUT',
+						headers,
+						body: new URLSearchParams({ key, value }).toString(),
+					},
+				)
+				if (resp.ok === false) {
+					console.warn(`[globalSetup] ${key} of ${userId} not set: HTTP ${resp.status}`)
+				}
+			} catch (e) {
+				console.warn(`[globalSetup] ${key} of ${userId} not set: ${(e as Error).message}`)
+			}
+		}
+	}
+	console.log(
+		`[globalSetup] language '${settings.language}' and locale '${settings.locale}' set for ${userIds.join(', ')}`,
+	)
+}
+
 export default async function globalSetup(config: FullConfig): Promise<void> {
 	// `E2E_BASE_URL` rather than a third private chain ending in a literal:
 	// that literal is the shared development instance, and it is the value a
@@ -845,4 +904,9 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
 
 	// RBAC fixture users + one stored session per role (idempotent).
 	await seedRoleUsersAndSessions(baseURL, adminUser, adminPassword)
+
+	await pinUserLanguage(baseURL, adminUser, adminPassword, [
+		adminUser,
+		...ROLE_USERS.map((u) => u.id),
+	])
 }

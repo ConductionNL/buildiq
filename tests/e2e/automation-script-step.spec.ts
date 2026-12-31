@@ -35,6 +35,7 @@ import type { Page } from '@playwright/test'
 import type { TemplateApp } from './support/templateApp.ts'
 
 import { expect, test } from '@playwright/test'
+import { adminOcs } from './support/adminBasicAuth.ts'
 import { suppressSupportDialog } from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 import { E2E_BASE_URL } from './support/baseUrl.ts'
@@ -101,29 +102,16 @@ async function codeStepListed(page: Page): Promise<boolean> {
 /**
  * Store an app config value through the provisioning API, or delete it.
  *
- * @param page  An admin page.
  * @param value The value, or null to delete the key.
  * @return Resolves once written.
  */
-async function writeSetting(page: Page, value: string | null): Promise<void> {
-	await page.evaluate(
-		async ({ url, value }) => {
-			const token = (window as any).OC?.requestToken ?? ''
-			await fetch(url, {
-				method: value === null ? 'DELETE' : 'POST',
-				headers: {
-					'OCS-APIRequest': 'true',
-					requesttoken: token,
-					'Content-Type': 'application/x-www-form-urlencoded',
-				},
-				body:
-					value === null
-						? undefined
-						: new URLSearchParams({ value }).toString(),
-			})
-		},
-		{ url: CONFIG, value },
+async function writeSetting(value: string | null): Promise<void> {
+	const written = await adminOcs(
+		value === null ? 'DELETE' : 'POST',
+		CONFIG,
+		value === null ? undefined : { value },
 	)
+	expect(written.status, `write ${SETTING}`).toBe(200)
 }
 
 /**
@@ -263,7 +251,7 @@ test.beforeAll(async ({ browser }) => {
 		const before = await api(page, 'GET', `${CONFIG}?format=json`)
 		previousSetting =
 			before.status === 200 ? String(before.json?.ocs?.data?.data ?? '') : null
-		await writeSetting(page, 'yes')
+		await writeSetting('yes')
 	} finally {
 		await page.close()
 	}
@@ -277,7 +265,7 @@ test.afterAll(async ({ browser }) => {
 				() => undefined,
 			)
 		}
-		await writeSetting(page, previousSetting)
+		await writeSetting(previousSetting)
 		await deleteApp(page, app?.uuid ?? '')
 	} finally {
 		await page.close()

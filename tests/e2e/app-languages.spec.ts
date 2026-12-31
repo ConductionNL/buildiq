@@ -27,6 +27,7 @@ import type { Page } from '@playwright/test'
 import type { TemplateApp } from './support/templateApp.ts'
 
 import { expect, test } from '@playwright/test'
+import { adminOcs } from './support/adminBasicAuth.ts'
 import { suppressSupportDialog } from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 // PLAYWRIGHT_BASE_URL wins; there is no localhost default off CI.
@@ -135,11 +136,10 @@ async function setLanguage(
 	)
 	expect(read.status, `read ${user}`).toBe(200)
 	const before = String(read.data?.ocs?.data?.language ?? '')
-	const write = await call(
-		page,
+	const write = await adminOcs(
 		'PUT',
 		`/ocs/v2.php/cloud/users/${encodeURIComponent(user)}?format=json`,
-		new URLSearchParams({ key: 'language', value: language }),
+		{ key: 'language', value: language },
 	)
 	expect(write.status, `set ${user}'s language`).toBe(200)
 	return before

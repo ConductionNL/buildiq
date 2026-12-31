@@ -127,6 +127,17 @@ test('REQ-NTS-005 — designer degrades when nldesign is missing', async ({
 	await page.waitForSelector('.page-designer__left', { timeout: 60_000 })
 	await dismissOverlays(page).catch(() => {})
 
+	// The designer reads availability from OC.appswebroots, so an instance
+	// with nldesign (now thematiq) installed never takes the degraded branch.
+	const nldesignInstalled = await page.evaluate(() => {
+		const roots = (window as any).OC?.appswebroots ?? {}
+		return roots.thematiq !== undefined || roots.nldesign !== undefined
+	})
+	test.skip(
+		nldesignInstalled,
+		'nldesign (thematiq) is installed here, so the designer does not degrade',
+	)
+
 	const section = page.locator('.ob-theme-section')
 	await section.scrollIntoViewIfNeeded()
 	await expect(section).toBeVisible({ timeout: 30_000 })

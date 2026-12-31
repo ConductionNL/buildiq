@@ -31,6 +31,7 @@ use OCA\Buildiq\Service\AgentPlanStore;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Support\ErrorEnvelope;
 use OCA\OpenRegister\Service\Flow\FlowLifecycleRefusedInterface;
+use OCA\OpenRegister\Service\Flow\FlowNodeRightRefused;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use Psr\Log\LoggerInterface;
@@ -151,6 +152,11 @@ final class AutomationAccessGuard {
 			// a delete while one of its runs has not finished: a conflict the
 			// caller can resolve by waiting, not a server failure.
 			return (new ErrorEnvelope(code: 'flow_busy', status: Http::STATUS_CONFLICT, detail: $e->getMessage()))->toResponse();
+		} catch (FlowNodeRightRefused $e) {
+			// OpenRegister refused a step the caller may not put in a flow (a
+			// notification without `flow.node.send-notification`, say): a right
+			// an administrator grants, so a 403 naming it, not a server failure.
+			return (new ErrorEnvelope(code: 'node_right_missing', status: Http::STATUS_FORBIDDEN, detail: $e->getMessage()))->toResponse();
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: AutomationsController failed for ' . $access->uuid . ': ' . $e->getMessage(), ['exception' => $e]);
 			return (new ErrorEnvelope(code: 'internal_error', status: Http::STATUS_INTERNAL_SERVER_ERROR, detail: $e->getMessage()))->toResponse();

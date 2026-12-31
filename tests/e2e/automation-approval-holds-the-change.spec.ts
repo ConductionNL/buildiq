@@ -24,6 +24,7 @@
 import type { APIResponse, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { adminOcs, setUserPassword } from './support/adminBasicAuth.ts'
 import {
 	dismissOverlays,
 	ensureApp,
@@ -136,36 +137,27 @@ async function call(
  * users (ci-seed.sh creates none of them). Idempotent: an existing group,
  * user or membership is left as it is; the password is set either way.
  *
- * @param page A page on an ADMIN session, already on a Nextcloud page.
  * @return {Promise<void>}
  */
-async function ensureApprover(page: Page): Promise<void> {
+async function ensureApprover(): Promise<void> {
 	const ocs = '/ocs/v2.php/cloud'
 	const user = encodeURIComponent(APPROVER.user)
-	await call(page, 'POST', `${ocs}/groups?format=json`, {
-		groupid: APPROVER_GROUP,
-	})
-	const created = await call(page, 'POST', `${ocs}/users?format=json`, {
+	await adminOcs('POST', `${ocs}/groups?format=json`, { groupid: APPROVER_GROUP })
+	const created = await adminOcs('POST', `${ocs}/users?format=json`, {
 		userid: APPROVER.user,
 		password: APPROVER.pass,
 	})
 	if (created.status !== 200) {
 		// Already there (OCS 102): give it the spec's password.
-		const reset = await call(page, 'PUT', `${ocs}/users/${user}?format=json`, {
-			key: 'password',
-			value: APPROVER.pass,
-		})
+		const reset = await setUserPassword(APPROVER.user, APPROVER.pass)
 		expect(
 			reset.status,
 			`set the approver's password: ${JSON.stringify(reset.data).slice(0, 200)}`,
 		).toBe(200)
 	}
-	const member = await call(
-		page,
-		'POST',
-		`${ocs}/users/${user}/groups?format=json`,
-		{ groupid: APPROVER_GROUP },
-	)
+	const member = await adminOcs('POST', `${ocs}/users/${user}/groups?format=json`, {
+		groupid: APPROVER_GROUP,
+	})
 	expect(
 		member.status,
 		`put the approver in ${APPROVER_GROUP}: ${JSON.stringify(member.data).slice(0, 200)}`,
@@ -228,7 +220,7 @@ test.describe('automation-approval-holds-the-change: a held field waits for the 
 		try {
 			await suppressSupportDialog(page)
 			await ensureApp(page, APP_SLUG, 'PW Approval Hold')
-			await ensureApprover(page)
+			await ensureApprover()
 			await seedApprovalsPage(page)
 			// The approver opens the fixture app, so its group needs a role on it.
 			await grantAppRoles(page, APP_SLUG, {

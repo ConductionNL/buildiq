@@ -79,7 +79,7 @@
 						"title": "Application Version UUID",
 						"type": "string",
 						"format": "uuid",
-						"$ref": "ApplicationVersion",
+						"$ref": "applicationVersion",
 						"description": "UUID of the owning ApplicationVersion. An automation belongs to exactly one version; branching a version clones its automations with new uuids (design.md Decision 6)."
 					},
 					"enabled": {

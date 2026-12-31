@@ -47,32 +47,73 @@ namespace OCA\OpenRegister\Db {
 		}
 	}
 
-	if (class_exists(AutomationRecordFilter::class) === false) {
+	if (class_exists(AutomationRecordScope::class) === false) {
 		/**
-		 * Stub AutomationRecordFilter: which records to read.
+		 * Stub AutomationRecordScope: which automation, schema or object.
 		 */
-		final class AutomationRecordFilter {
+		final class AutomationRecordScope {
 
 			/**
-			 * @param string         $kind      The record kind, or ''.
-			 * @param string         $keyPrefix The automation key prefix, or ''.
-			 * @param string         $schema    The schema id, or ''.
-			 * @param string         $object    The object uuid, or ''.
-			 * @param \DateTime|null $since     The earliest moment.
-			 * @param \DateTime|null $until     The latest moment.
-			 * @param int            $limit     Page size.
-			 * @param int            $offset    Page start.
+			 * @param string $kind      The record kind, or ''.
+			 * @param string $keyPrefix The automation key prefix, or ''.
+			 * @param string $schema    The schema id, or ''.
+			 * @param string $object    The object uuid, or ''.
 			 */
 			public function __construct(
 				public readonly string $kind = '',
 				public readonly string $keyPrefix = '',
 				public readonly string $schema = '',
 				public readonly string $object = '',
-				public readonly ?\DateTime $since = null,
-				public readonly ?\DateTime $until = null,
+			) {
+			}
+		}
+	}
+
+	if (class_exists(AutomationRecordPage::class) === false) {
+		/**
+		 * Stub AutomationRecordPage: which page of records.
+		 */
+		final class AutomationRecordPage {
+
+			/**
+			 * @param int $limit  Page size.
+			 * @param int $offset Page start.
+			 */
+			public function __construct(
 				public readonly int $limit = 50,
 				public readonly int $offset = 0,
 			) {
+			}
+		}
+	}
+
+	if (class_exists(AutomationRecordFilter::class) === false) {
+		/**
+		 * Stub AutomationRecordFilter: which records to read, built from a scope and a page
+		 * as OpenRegister's own filter is.
+		 */
+		final class AutomationRecordFilter {
+
+			public readonly string $kind;
+
+			public readonly string $keyPrefix;
+
+			public readonly int $limit;
+
+			public readonly int $offset;
+
+			/**
+			 * @param AutomationRecordScope $scope Which records.
+			 * @param AutomationRecordPage  $page  Which page.
+			 */
+			public function __construct(
+				AutomationRecordScope $scope = new AutomationRecordScope(),
+				AutomationRecordPage $page = new AutomationRecordPage(),
+			) {
+				$this->kind      = $scope->kind;
+				$this->keyPrefix = $scope->keyPrefix;
+				$this->limit     = $page->limit;
+				$this->offset    = $page->offset;
 			}
 		}
 	}

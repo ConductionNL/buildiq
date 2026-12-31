@@ -85,8 +85,9 @@ final class ListenerRegistrarFilteredListenersTest extends TestCase {
 			actual: $byListener[AutomationCleanupListener::class]
 		);
 		self::assertSame(
-			expected: [PublishedApplicationProvider::APPLICATION_SCHEMA],
-			actual: $byListener[PublishedApplicationCacheListener::class]
+			expected: [PublishedApplicationProvider::APPLICATION_SCHEMA, 'applicationVersion'],
+			actual: $byListener[PublishedApplicationCacheListener::class],
+			message: 'a saved manifest writes a version, so version writes must reach the cache listener too'
 		);
 	}//end testEachSchemaInterestMatchesItsHandlersGuard()
 

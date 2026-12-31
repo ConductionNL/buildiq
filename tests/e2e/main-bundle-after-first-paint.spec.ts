@@ -31,9 +31,10 @@ const LAZY_ONLY =
 function buildiqScripts(page: Page): string[] {
 	const seen: string[] = []
 	page.on('response', (response) => {
-		const url = response.url()
-		if (url.includes('/apps/buildiq/js/')) {
-			seen.push(url.split('/js/')[1].split('?')[0])
+		// The app root is apps/, custom_apps/ or apps-extra/, depending on the install.
+		const match = /\/buildiq\/js\/([^?]+)/.exec(response.url())
+		if (match) {
+			seen.push(match[1])
 		}
 	})
 	return seen

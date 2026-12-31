@@ -27,7 +27,9 @@
  * actionable, so the spec fails with "Target page has been closed" — a timeout
  * wearing a crash's clothes.
  *
- * ⚠️ SETTINGS ENTRIES ARE ATTACHED, NOT VISIBLE, inside a collapsed foldout.
+ * ⚠️ SETTINGS ENTRIES ARE NOT IN THE PAGE UNTIL THE FOLDOUT IS OPENED: the
+ * Nextcloud foldout renders its content on first open, so open it before
+ * asserting on an entry inside it.
  */
 
 import type { Page } from '@playwright/test'
@@ -162,9 +164,12 @@ test.describe('app chrome (ADR-114)', () => {
 	}) => {
 		const nav = page.locator('[data-testid="cn-nav"]')
 
-		await expect(nav.locator('[data-testid="cn-nav-settings"]')).toBeAttached({
+		const foldout = nav.locator('[data-testid="cn-nav-settings"]')
+		await expect(foldout).toBeAttached({
 			timeout: 15_000,
 		})
+		// The foldout renders its entries only once it has been opened.
+		await foldout.getByRole('button', { name: 'Advanced' }).click()
 		await expect(
 			nav.locator('[data-testid="cn-nav-personal-settings"]'),
 		).toBeAttached()

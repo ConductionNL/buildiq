@@ -91,10 +91,7 @@ test('REQ-OBWIZ-002 — wizard preset step skips custom chain composer for canne
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
 	// Open the wizard
-	const addBtn = page
-		.locator('button')
-		.filter({ hasText: /add|new|create/i })
-		.first()
+	const addBtn = page.getByRole('button', { name: /add app/i }).first()
 	await addBtn.click()
 
 	// Wait for the wizard modal
@@ -150,10 +147,7 @@ test('REQ-OBWIZ-002 — selecting Custom preset shows the custom-chain composer 
 	await page.goto(`${BASE}/apps/buildiq/applications`)
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
-	const addBtn = page
-		.locator('button')
-		.filter({ hasText: /add|new|create/i })
-		.first()
+	const addBtn = page.getByRole('button', { name: /add app/i }).first()
 	await addBtn.click()
 
 	const modal = page
@@ -222,10 +216,7 @@ test('REQ-OBWIZ-002 — back navigation in wizard preserves previously entered s
 	await page.goto(`${BASE}/apps/buildiq/applications`)
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
-	const addBtn = page
-		.locator('button')
-		.filter({ hasText: /add|new|create/i })
-		.first()
+	const addBtn = page.getByRole('button', { name: /add app/i }).first()
 	await addBtn.click()
 
 	const modal = page
@@ -271,10 +262,7 @@ test('REQ-OBWIZ-004 — custom chain composer allows adding and reordering versi
 	await page.goto(`${BASE}/apps/buildiq/applications`)
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
-	const addBtn = page
-		.locator('button')
-		.filter({ hasText: /add|new|create/i })
-		.first()
+	const addBtn = page.getByRole('button', { name: /add app/i }).first()
 	await addBtn.click()
 
 	const modal = page
@@ -342,10 +330,7 @@ test('REQ-OBWIZ-004 — custom chain composer enforces minimum one version row',
 	await page.goto(`${BASE}/apps/buildiq/applications`)
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
-	const addBtn = page
-		.locator('button')
-		.filter({ hasText: /add|new|create/i })
-		.first()
+	const addBtn = page.getByRole('button', { name: /add app/i }).first()
 	await addBtn.click()
 
 	const modal = page
@@ -414,10 +399,7 @@ test('REQ-OBWIZ-005 — app name input auto-derives a kebab-case slug', async ({
 	await page.goto(`${BASE}/apps/buildiq/applications`)
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
-	const addBtn = page
-		.locator('button')
-		.filter({ hasText: /add|new|create/i })
-		.first()
+	const addBtn = page.getByRole('button', { name: /add app/i }).first()
 	await addBtn.click()
 
 	const modal = page
@@ -461,10 +443,7 @@ test('REQ-OBWIZ-005 — leading-underscore slug shows inline error and blocks ad
 	await page.goto(`${BASE}/apps/buildiq/applications`)
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
-	const addBtn = page
-		.locator('button')
-		.filter({ hasText: /add|new|create/i })
-		.first()
+	const addBtn = page.getByRole('button', { name: /add app/i }).first()
 	await addBtn.click()
 
 	const modal = page
@@ -526,10 +505,7 @@ test('REQ-OBWIZ-005 — slug with invalid characters shows inline validation err
 	await page.goto(`${BASE}/apps/buildiq/applications`)
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
-	const addBtn = page
-		.locator('button')
-		.filter({ hasText: /add|new|create/i })
-		.first()
+	const addBtn = page.getByRole('button', { name: /add app/i }).first()
 	await addBtn.click()
 
 	const modal = page
@@ -581,10 +557,7 @@ test('REQ-OBWIZ-006 — duplicate version slugs in custom chain shows inline err
 	await page.goto(`${BASE}/apps/buildiq/applications`)
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
-	const addBtn = page
-		.locator('button')
-		.filter({ hasText: /add|new|create/i })
-		.first()
+	const addBtn = page.getByRole('button', { name: /add app/i }).first()
 	await addBtn.click()
 
 	const modal = page

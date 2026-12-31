@@ -38,6 +38,7 @@ use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCP\AppFramework\Db\DoesNotExistException;
 
 /**
  * The write sequence of SeedHelloWorldFixture.
@@ -238,4 +239,63 @@ final class SeedHelloWorldFixtureFlowTest extends TestCase {
 			$tester->getDisplay()
 		);
 	}//end testAFailingWriteFailsTheCommand()
+
+	/**
+	 * On a fresh instance the version register is created before the first
+	 * object is written, so the version that names it can be saved.
+	 *
+	 * @return void
+	 */
+	public function testTheVersionRegisterIsCreatedBeforeTheFirstWrite(): void {
+		$events = [];
+
+		$register = $this->createMock(Register::class);
+		$register->method('getId')->willReturn(1);
+		$register->method('getSchemas')->willReturn([7]);
+
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')->willReturnCallback(
+			static function (string|int $slug) use ($register): Register {
+				if ($slug === 'openbuild-hello-world') {
+					throw new DoesNotExistException('no such register');
+				}
+
+				return $register;
+			}
+		);
+		$registerMapper->method('createFromArray')->willReturnCallback(
+			static function (array $fields) use (&$events, $register): Register {
+				$events[] = 'register:'.$fields['slug'];
+				return $register;
+			}
+		);
+
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturnCallback(
+			function (string|int $slug): Schema {
+				$schema = $this->createMock(Schema::class);
+				$schema->method('getId')->willReturn(['built-app' => 3, 'built-app-route' => 5, 'hello-message' => 7][$slug] ?? 9);
+				return $schema;
+			}
+		);
+
+		$objectService = $this->createMock(ObjectServiceInterface::class);
+		$objectService->method('searchObjects')->willReturn([]);
+		$objectService->method('saveObject')->willReturnCallback(
+			function (array|ObjectEntity $object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$events): ObjectEntity {
+				$events[] = 'object:'.$options->target->schema;
+				$entity   = $this->createMock(ObjectEntity::class);
+				$entity->method('getUuid')->willReturn($options->uuid ?? 'minted-'.count($events));
+				return $entity;
+			}
+		);
+
+		$tester = new CommandTester(new SeedHelloWorldFixture($objectService, $registerMapper, $schemaMapper));
+
+		self::assertSame(Command::SUCCESS, $tester->execute([]));
+		self::assertSame('register:openbuild-hello-world', $events[0]);
+		self::assertSame('object:built-app', $events[1]);
+		self::assertSame('object:applicationVersion', $events[2]);
+		self::assertStringContainsString('Created register openbuild-hello-world.', $tester->getDisplay());
+	}//end testTheVersionRegisterIsCreatedBeforeTheFirstWrite()
 }//end class
