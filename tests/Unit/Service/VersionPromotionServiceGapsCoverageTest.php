@@ -125,7 +125,6 @@ final class VersionPromotionServiceGapsCoverageTest extends TestCase {
 			testGate: $this->createMock(ReleaseTestGate::class),
 			store: new VersionRecordStore(objectService: $this->objects, logger: $this->logger, rows: new PromotionRowShape(logger: $this->logger)),
 			copier: new RegisterRowCopier(objectService: $this->objects, registerMapper: $this->registers, rowReader: $this->rows, rows: new PromotionRowShape(logger: $this->logger)),
-			rows: new PromotionRowShape(logger: $this->logger),
 		);
 	}//end service()
 

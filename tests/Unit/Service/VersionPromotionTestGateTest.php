@@ -93,7 +93,6 @@ final class VersionPromotionTestGateTest extends TestCase {
 			testGate: $this->gate,
 			store: new VersionRecordStore(objectService: $this->objectService, logger: $logger, rows: new PromotionRowShape(logger: $logger)),
 			copier: new RegisterRowCopier(objectService: $this->objectService, registerMapper: $registerMapper, rowReader: new RegisterRowReader($this->objectService), rows: new PromotionRowShape(logger: $logger)),
-			rows: new PromotionRowShape(logger: $logger),
 		);
 	}//end setUp()
 
