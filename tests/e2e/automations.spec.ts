@@ -237,13 +237,13 @@ const RECIPIENT_USER = 'fenna'
  * @param request Playwright APIRequestContext (admin).
  * @param group   The group id.
  * @param user    The user id.
- * @return {Promise<void>}
+ * @return {Promise<string>} The user's display name, which the picker shows.
  */
 async function ensureGroupAndUser(
 	request: APIRequestContext,
 	group: string,
 	user: string,
-): Promise<void> {
+): Promise<string> {
 	const headers = { 'OCS-APIRequest': 'true' }
 	await request.post('/ocs/v2.php/cloud/groups', {
 		headers,
@@ -257,6 +257,7 @@ async function ensureGroupAndUser(
 		headers,
 	})
 	expect(check.ok(), `user ${user} exists`).toBe(true)
+	return String((await check.json())?.ocs?.data?.displayname || user)
 }
 
 /**
@@ -1181,7 +1182,11 @@ test.describe('automation-designer — Automations page', () => {
 			(await automationSchemaIsUsable(request)) === false,
 			'buildiq `automation` schema slug collides with a pre-existing schema of the same slug on this shared instance — see the automationSchemaIsUsable() note at the top of this file',
 		)
-		await ensureGroupAndUser(request, RECIPIENT_GROUP, RECIPIENT_USER)
+		const recipientName = await ensureGroupAndUser(
+			request,
+			RECIPIENT_GROUP,
+			RECIPIENT_USER,
+		)
 
 		await page.getByRole('button', { name: /new automation/i }).click()
 		await page.waitForSelector('.automation-edit')
@@ -1222,11 +1227,12 @@ test.describe('automation-designer — Automations page', () => {
 			})
 			.first()
 			.click()
+		// A shared instance can hold other users whose name starts the same
+		// ("Fenna de Jong"), so the option is the one with this user's exact name.
 		await search.fill('fen')
+		const exactUser = looseOptionName(`User: ${recipientName}`).source
 		await page
-			.getByRole('option', {
-				name: looseOptionName(`User: ${RECIPIENT_USER}`),
-			})
+			.getByRole('option', { name: new RegExp(`^\\s*${exactUser}\\s*$`, 'i') })
 			.first()
 			.click()
 		await page.keyboard.press('Escape')
