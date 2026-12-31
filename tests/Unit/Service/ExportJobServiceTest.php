@@ -636,7 +636,7 @@ final class ExportJobServiceTest extends TestCase {
 		$this->jobOwnerImpersonator
 			->expects(self::once())
 			->method('runAsOwner')
-			->with('job-uuid-owner', self::isType('callable'))
+			->with('job-uuid-owner', self::isCallable())
 			->willReturnCallback(fn (string $objectId, callable $work) => $work());
 
 		$service = new ExportJobService(

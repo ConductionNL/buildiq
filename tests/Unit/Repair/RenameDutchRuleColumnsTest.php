@@ -32,13 +32,11 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Repair;
 
 use OCA\Buildiq\Repair\RenameDutchRuleColumns;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Buildiq\Repair\RenameDutchRuleColumns
- */
 class RenameDutchRuleColumnsTest extends TestCase {
 	/**
 	 * The step under test, wired with doubles.

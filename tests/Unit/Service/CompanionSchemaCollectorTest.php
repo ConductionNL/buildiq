@@ -25,6 +25,8 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -34,10 +36,9 @@ use RuntimeException;
  * Tests for CompanionSchemaCollector.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\CompanionSchemaCollector
- * @uses \OCA\Buildiq\Support\SchemaBlob
  */
+#[CoversClass(\OCA\Buildiq\Service\CompanionSchemaCollector::class)]
+#[UsesClass(\OCA\Buildiq\Support\SchemaBlob::class)]
 class CompanionSchemaCollectorTest extends TestCase {
 
 	/**

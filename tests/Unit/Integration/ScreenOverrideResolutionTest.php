@@ -84,10 +84,7 @@ final class ScreenOverrideResolutionTest extends TestCase {
 
 		// onlyMethods: the double may not invent a method the real contract
 		// lacks, which is how a green suite once covered a call that 500s.
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();

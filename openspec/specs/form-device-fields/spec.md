@@ -73,6 +73,7 @@ others. Audio and location fields SHALL be refused on forms in `public` mode.
 #### Scenario: An app without audio does not get the microphone
 
 
+
 - **GIVEN** an app whose forms use a location field and no audio field
 - **WHEN** an app user opens the app
 - **THEN** the page policy allows geolocation for the page itself and still refuses the microphone

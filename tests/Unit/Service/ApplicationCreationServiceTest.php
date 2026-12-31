@@ -49,6 +49,7 @@ use OCA\OpenRegister\Db\SourceMapperInterface;
 use OCA\OpenRegister\Service\RegisterService;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -140,10 +141,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function substituteRegisterSlugReplacesTokenInPagesConfig(): void {
 		$manifest = [
 			'pages' => [
@@ -158,10 +159,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	}//end substituteRegisterSlugReplacesTokenInPagesConfig()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function substituteRegisterSlugDoesNotTouchNonTokenFields(): void {
 		$manifest = [
 			'pages' => [
@@ -183,10 +184,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	 * doesn't exist in the per-version register, so counts leak the
 	 * same numbers across all tiers.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function substituteVersionContextNamespacesSchemaSlugAlongsideRegister(): void {
 		$manifest = [
 			'pages' => [
@@ -211,10 +212,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	 * cloned template's index and form pages list and write its records.
 	 * A page without a schema is left as it is.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function substituteVersionContextGivesATemplatePageTheVersionsRegister(): void {
 		$manifest = [
 			'pages' => [
@@ -245,10 +246,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	 * its schema slug, next to an own-register page that is still namespaced
 	 * (REQ-BQDB-004, buildiq#991).
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function substituteVersionContextLeavesADataRegisterPageAlone(): void {
 		$manifest = [
 			'pages' => [
@@ -274,10 +275,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	 * substituteVersionContext is idempotent: re-running with the same
 	 * prefix MUST NOT double-prefix the schema slug.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function substituteVersionContextIsIdempotentOnAlreadyNamespacedSlugs(): void {
 		$manifest = [
 			'pages' => [
@@ -305,10 +306,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	 * substituteVersionContext leaves schema alone when no prefix is provided
 	 * (backwards-compat with the legacy substituteRegisterSlug entry point).
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function substituteVersionContextLeavesSchemaAloneWhenPrefixEmpty(): void {
 		$manifest = [
 			'pages' => [
@@ -330,10 +331,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function resolveVersionChainReturnsSinglePreset(): void {
 		$chain = $this->service->resolveVersionChain(['preset' => 'single']);
 		self::assertCount(1, $chain);
@@ -341,10 +342,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	}//end resolveVersionChainReturnsSinglePreset()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function resolveVersionChainReturnsDevProdPreset(): void {
 		$chain = $this->service->resolveVersionChain(['preset' => 'dev-prod']);
 		self::assertCount(2, $chain);
@@ -353,10 +354,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	}//end resolveVersionChainReturnsDevProdPreset()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function resolveVersionChainReturnsDevStagingProdPreset(): void {
 		$chain = $this->service->resolveVersionChain(['preset' => 'dev-staging-prod']);
 		self::assertCount(3, $chain);
@@ -366,10 +367,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	}//end resolveVersionChainReturnsDevStagingProdPreset()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function resolveVersionChainReturnsCustomVersions(): void {
 		$payload = [
 			'preset' => 'custom',
@@ -390,10 +391,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function createApplicationThrowsWizardExceptionOnInvalidSlug(): void {
 		$this->expectException(WizardCreationException::class);
 
@@ -411,10 +412,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	}//end createApplicationThrowsWizardExceptionOnInvalidSlug()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function createApplicationThrowsOnDuplicateVersionSlugs(): void {
 		$this->expectException(WizardCreationException::class);
 
@@ -435,10 +436,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	}//end createApplicationThrowsOnDuplicateVersionSlugs()
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function createApplicationThrowsWhenAppNameEmpty(): void {
 		$this->expectException(WizardCreationException::class);
 
@@ -455,10 +456,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function rollbackIsCompleteWhenAppCreateFails(): void {
 		$this->objectService->method('saveObject')
 			->willThrowException(new RuntimeException('DB unavailable'));
@@ -480,10 +481,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function createApplicationReturnUuidOnSinglePresetSuccess(): void {
 		$this->stubSuccessfulCreation(appUuid: 'app-uuid-001', versionUuids: ['production' => 'ver-uuid-001']);
 
@@ -528,10 +529,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	/**
 	 * Both Application saves carry the sanitised stories, so the production pointer save does not drop them.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function createApplicationKeepsItsStories(): void {
 		$calls = [];
 		$this->stubSuccessfulCreation(appUuid: 'app-uuid-001', versionUuids: ['production' => 'ver-uuid-001'], calls: $calls);
@@ -550,10 +551,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	/**
 	 * An app created without stories saves no stories key, exactly as before.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function createApplicationWithoutStoriesSavesNoStoriesKey(): void {
 		$calls = [];
 		$this->stubSuccessfulCreation(appUuid: 'app-uuid-001', versionUuids: ['production' => 'ver-uuid-001'], calls: $calls);
@@ -711,7 +712,6 @@ class ApplicationCreationServiceTest extends TestCase {
 	/**
 	 * A good fromDatabase payload binds the database and makes its pages on every version, unprefixed.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 *
@@ -719,6 +719,7 @@ class ApplicationCreationServiceTest extends TestCase {
 	 *
 	 * @spec openspec/specs/external-database-sources/spec.md#a-maker-makes-a-permit-app-from-two-tables
 	 */
+	#[Test]
 	public function createApplicationFromADatabaseBindsItAndMakesItsPages(): void {
 		$this->givenPermitsDatabase();
 		$saved = [];
@@ -756,12 +757,12 @@ class ApplicationCreationServiceTest extends TestCase {
 	/**
 	 * An unknown register is refused at validation, before anything is saved.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/external-database-sources/spec.md#a-register-that-is-not-a-database-is-refused
 	 */
+	#[Test]
 	public function createApplicationFromAnUnknownRegisterCreatesNothing(): void {
 		$this->registerMapper->method('find')->willReturnCallback(
 			static function (string|int $id): Register {
@@ -791,10 +792,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	/**
 	 * A register that no database backs is refused by name, before anything is saved.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function createApplicationFromARegisterThatIsNoDatabaseCreatesNothing(): void {
 		$this->givenPermitsDatabase();
 		$this->objectService->expects(self::never())->method('saveObject');
@@ -816,10 +817,10 @@ class ApplicationCreationServiceTest extends TestCase {
 	/**
 	 * A malformed fromDatabase block is refused, and without a reader the path is refused too.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function createApplicationRefusesAMalformedOrUnreadableDatabaseBlock(): void {
 		$this->objectService->expects(self::never())->method('saveObject');
 		$payload = ['name' => 'Vergunningen', 'slug' => 'vergunningen', 'preset' => 'single'];

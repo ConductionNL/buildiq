@@ -38,6 +38,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -46,17 +48,16 @@ use RuntimeException;
 /**
  * Pins the route disambiguation, the inconsistent-state and no-manifest answers,
  * the anonymous refusal, and the diff's miss and failure answers.
- *
- * @covers \OCA\Buildiq\Controller\ApplicationsController
- * @uses   \OCA\Buildiq\Service\RegisterStore
- * @uses   \OCA\Buildiq\Service\CallerContext
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\PageCodeGuard
- * @uses   \OCA\Buildiq\Service\Icon\SvgRasteriser
- * @uses   \OCA\Buildiq\Service\Offline\OfflineWorkerScript
  */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodeGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineWorkerScript::class)]
 final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
 {
     private const ROUTE_SCHEMA = 11;
@@ -298,6 +299,99 @@ final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
     }
 
     /**
+     * Serve the Application named "Pet Store" with a stored manifest, passing it through the caller filter unchanged.
+     *
+     * @param array<string, mixed> $stored The manifest blob the resolver returns.
+     *
+     * @return array<string, mixed> The manifest body of the 200 response.
+     */
+    private function servedManifestOfPetStore(array $stored): array
+    {
+        $this->searches(routes: [['applicationUuid' => 'a1']], apps: []);
+        $this->finds(apps: ['a1' => self::app(uuid: 'a1', extra: ['name' => 'Pet Store'])]);
+        $this->resolver->method('resolveServed')->willReturn($stored);
+        $this->resolver->method('filterManifestForCaller')->willReturnCallback(
+            static fn (array $manifest): array => $manifest
+        );
+
+        $response = $this->controller()->getManifest(slug: 'permits');
+
+        self::assertSame(200, $response->getStatus());
+        self::assertIsArray($response->getData());
+
+        return $response->getData();
+    }
+
+    /**
+     * The response's top-level name is the Application's display name, not the stale slug in the stored blob.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#scenario-manifest-name-always-reflects-the-applications-authoritative-display-name
+     */
+    public function testAStaleManifestNameIsReplacedByTheApplicationName(): void
+    {
+        $body = $this->servedManifestOfPetStore(stored: ['version' => '1', 'name' => 'pet-store', 'pages' => []]);
+
+        self::assertSame('Pet Store', $body['name']);
+    }
+
+    /**
+     * A stored manifest with no name at all still answers with the Application's display name.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#scenario-manifest-name-always-reflects-the-applications-authoritative-display-name
+     */
+    public function testAManifestWithoutANameGetsTheApplicationName(): void
+    {
+        $body = $this->servedManifestOfPetStore(stored: ['version' => '1', 'pages' => []]);
+
+        self::assertSame('Pet Store', $body['name']);
+    }
+
+    /**
+     * A stored name that already equals the Application's name is left as it is.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#scenario-manifest-name-matches-an-already-consistent-manifest-blob
+     */
+    public function testAnAlreadyConsistentManifestNameIsUnchanged(): void
+    {
+        $body = $this->servedManifestOfPetStore(stored: ['version' => '1', 'name' => 'Pet Store', 'pages' => []]);
+
+        self::assertSame('Pet Store', $body['name']);
+        self::assertSame('1', $body['version']);
+    }
+
+    /**
+     * An Application with no route entry resolves by its own slug: the owner gets 200 with the
+     * production manifest, and only the Application whose slug matches exactly is read.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#scenario-an-app-without-a-route-entry-still-resolves
+     */
+    public function testAnAppWithoutARouteEntryResolvesBySlug(): void
+    {
+        $this->searches(
+            routes: [],
+            apps: [['slug' => 'hello-world-2', 'uuid' => 'other'], ['slug' => 'hello-world', 'uuid' => 'a1']]
+        );
+        $asked = [];
+        $this->finds(apps: ['a1' => self::app(uuid: 'a1', extra: ['slug' => 'hello-world'])], asked: $asked);
+        $this->resolver->method('resolveServed')->willReturn(['version' => '1', 'pages' => []]);
+
+        $response = $this->controller()->getManifest(slug: 'hello-world');
+
+        self::assertSame(200, $response->getStatus());
+        self::assertSame(['a1'], $asked);
+        self::assertIsArray($response->getData());
+        self::assertArrayHasKey('runtime', $response->getData());
+    }
+
+    /**
      * A permitted app with no resolvable and no stored manifest is 404 no_manifest.
      *
      * @return void
@@ -313,6 +407,27 @@ final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
 
         self::assertSame(404, $response->getStatus());
         self::assertSame(['error' => 'no_manifest', 'message' => 'Application has no manifest'], $response->getData());
+    }
+
+    /**
+     * A slug with no route and no Application of that name is a 404 with a JSON error
+     * body, and no manifest is resolved.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#unknown-slug-returns-404
+     */
+    public function testAnUnknownSlugIsNotFound(): void
+    {
+        $this->searches(routes: [], apps: []);
+        $this->resolver->expects($this->never())->method('resolveServed');
+
+        $response = $this->controller()->getManifest(slug: 'no-such-app');
+
+        self::assertSame(404, $response->getStatus());
+        self::assertIsArray($response->getData());
+        self::assertArrayHasKey('error', $response->getData());
+        self::assertNotSame('', (string)$response->getData()['error']);
     }
 
     /**
@@ -332,6 +447,31 @@ final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
 
         self::assertSame(403, $response->getStatus());
         self::assertSame(['error' => 'forbidden', 'code' => 'buildiq.rbac.no_role'], $response->getData());
+    }
+
+    /**
+     * A signed-in user the Application's permissions do not admit is refused 403 before either
+     * resolution branch runs, and the answer carries no manifest.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/openbuild-runtime/spec.md#the-permissions-gate-answers-before-any-manifest-is-emitted
+     */
+    public function testAUserTheApplicationDoesNotAdmitGetsNoManifest(): void
+    {
+        $this->searches(routes: [['applicationUuid' => 'a1']], apps: []);
+        $this->finds(apps: ['a1' => self::app(uuid: 'a1', extra: ['manifest' => ['version' => '1', 'pages' => [['id' => 'secret']]]])]);
+        $this->resolver->expects($this->never())->method('resolveServed');
+        $stranger = $this->createMock(IUser::class);
+        $stranger->method('getUID')->willReturn('eve');
+        $session = $this->createMock(IUserSession::class);
+        $session->method('getUser')->willReturn($stranger);
+
+        $response = $this->controller(session: $session)->getManifest(slug: 'permits');
+
+        self::assertSame(403, $response->getStatus());
+        self::assertStringNotContainsString('secret', (string)json_encode($response->getData()));
+        self::assertArrayNotHasKey('pages', (array)$response->getData());
     }
 
     /**

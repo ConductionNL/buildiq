@@ -27,13 +27,15 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AutomationFlowBackend;
 use OCA\Buildiq\Service\Automation\InboundTriggerDeclarations;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -41,23 +43,23 @@ use Psr\Log\NullLogger;
 
 /**
  * Compile, refuse, apply and remove of the inbound triggers.
- *
- * @covers \OCA\Buildiq\Service\AutomationCompilerService
- * @uses \OCA\Buildiq\Service\Automation\AutomationFlowBuilder
- * @uses \OCA\Buildiq\Service\Automation\CompileInput
- * @uses \OCA\Buildiq\Service\Automation\InboundTriggerDeclarations
- * @uses \OCA\Buildiq\Service\Automation\RuleDecisionNodes
- * @uses \OCA\Buildiq\Service\FeelToJsonLogic
- * @uses \OCA\Buildiq\Service\FeelParser
- * @uses \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
- * @uses \OCA\Buildiq\Service\Automation\AiStepNodes
- * @uses \OCA\Buildiq\Service\Automation\FlowNodeAvailability
- * @uses \OCA\Buildiq\Service\Automation\RunAutomationNodes
- * @uses \OCA\Buildiq\Service\Automation\ScriptStepNodes
- * @uses \OCA\Buildiq\Service\Automation\ActionStepConfig
- * @uses \OCA\Buildiq\Service\Automation\FlowBuildScope
- * @uses \OCA\Buildiq\Service\Automation\FlowLookups
  */
+#[CoversClass(\OCA\Buildiq\Service\AutomationCompilerService::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationFlowBuilder::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\CompileInput::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\InboundTriggerDeclarations::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\RuleDecisionNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelToJsonLogic::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AiStepNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\FlowNodeAvailability::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\RunAutomationNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\ScriptStepNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\ActionStepConfig::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\FlowBuildScope::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\FlowLookups::class)]
 final class AutomationCompilerInboundTriggersTest extends TestCase {
 
 	/**
@@ -147,7 +149,7 @@ final class AutomationCompilerInboundTriggersTest extends TestCase {
 			try {
 				$this->compiler->compile(self::automation(type: 'webhook-called', actions: [$action]));
 				$this->fail('A "' . $action['type'] . '" step was accepted on a webhook trigger.');
-			} catch (UnsupportedAutomationCombinationException $e) {
+			} catch (UnsupportedAutomationShapeException $e) {
 				$this->assertStringContainsString('"' . $action['type'] . '"', $e->getMessage());
 			}
 		}
@@ -159,7 +161,7 @@ final class AutomationCompilerInboundTriggersTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMailTriggerWithoutAMailboxIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(InboundTriggerDeclarations::NO_MAILBOX_REFUSAL);
 
 		$this->compiler->compile(self::automation(type: 'email-received'));
@@ -207,12 +209,12 @@ final class AutomationCompilerInboundTriggersTest extends TestCase {
 		$automation = self::automation(type: 'webhook-called', trigger: ['authorization' => 'api-key']);
 		$plan = $this->compiler->compile($automation);
 		$this->inbound->method('assertReady')->willThrowException(
-			new UnsupportedAutomationCombinationException(message: InboundTriggerDeclarations::NO_INTEGRIQ_REFUSAL)
+			new UnsupportedAutomationShapeException(message: InboundTriggerDeclarations::NO_INTEGRIQ_REFUSAL)
 		);
 		$this->flowBackend->expects($this->never())->method('apply');
 		$this->inbound->expects($this->never())->method('apply');
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage(InboundTriggerDeclarations::NO_INTEGRIQ_REFUSAL);
 
 		$this->compiler->apply($automation, $plan, []);

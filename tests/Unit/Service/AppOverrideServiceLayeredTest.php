@@ -62,9 +62,9 @@ class AppOverrideServiceLayeredTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$this->service = new AppOverrideService(
 			objectService: $this->objectService,
 			logger: $logger,
@@ -107,7 +107,7 @@ class AppOverrideServiceLayeredTest extends TestCase {
 			}
 		);
 
-		$adminEntity = $this->createMock(originalClassName: ObjectEntity::class);
+		$adminEntity = $this->createMock(type: ObjectEntity::class);
 		$adminEntity->method('jsonSerialize')->willReturn(
 			[
 				'id' => 'admin-uuid',

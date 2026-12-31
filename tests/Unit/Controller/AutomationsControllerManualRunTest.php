@@ -33,6 +33,9 @@ use OCA\Buildiq\Kernel\Contracts\ObjectSchemaSlugResolverInterface;
 use OCA\Buildiq\Service\Automation\ManualAutomationRun;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\Buildiq\Service\AutomationWriteService;
+use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
+use OCA\Buildiq\Service\Automation\AutomationDryRun;
+use OCA\Buildiq\Service\Automation\AutomationRecompiler;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\ConditionActionExecutor;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -46,6 +49,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -53,16 +58,21 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tests for {@see AutomationsController::run()} and {@see AutomationsController::manual()}.
- *
- * @covers \OCA\Buildiq\Controller\AutomationsController
- * @covers \OCA\Buildiq\Service\Automation\ManualAutomationRun
- * @uses   \OCA\Buildiq\Service\AutomationWriteService
- * @uses   \OCA\Buildiq\Service\CallerContext
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\Automation\AutomationRecords
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
  */
+#[CoversClass(\OCA\Buildiq\Controller\AutomationsController::class)]
+#[CoversClass(\OCA\Buildiq\Service\Automation\ManualAutomationRun::class)]
+#[UsesClass(\OCA\Buildiq\Service\AutomationWriteService::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationAccess::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationAccessGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationDryRun::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecompiler::class)]
+#[UsesClass(\OCA\Buildiq\Support\ErrorEnvelope::class)]
 final class AutomationsControllerManualRunTest extends TestCase {
 
 	private const APPLICATION = [
@@ -123,7 +133,7 @@ final class AutomationsControllerManualRunTest extends TestCase {
 		$this->objectService = $this->createMock(ObjectServiceInterface::class);
 		$this->userSession   = $this->createMock(IUserSession::class);
 		$this->flows         = $this->createMock(FlowService::class);
-		$this->recorder      = $this->createMock(originalClassName: AutomationRunRecorderInterface::class);
+		$this->recorder      = $this->createMock(type: AutomationRunRecorderInterface::class);
 		$groupManager        = $this->createMock(IGroupManager::class);
 		$groupManager->method('getUserGroups')->willReturn([]);
 		$groupManager->method('isAdmin')->willReturn(false);
@@ -131,7 +141,7 @@ final class AutomationsControllerManualRunTest extends TestCase {
 		$compiler           = $this->createMock(AutomationCompilerService::class);
 		$container          = $this->createMock(ContainerInterface::class);
 		// OpenRegister stores a record's schema as its id: schema 43 is `vergunning`.
-		$slugs = $this->createMock(originalClassName: ObjectSchemaSlugResolverInterface::class);
+		$slugs = $this->createMock(type: ObjectSchemaSlugResolverInterface::class);
 		$slugs->method('schemaSlug')->willReturnCallback(
 			static fn (object $entity): string => match ((string)$entity->getSchema()) {
 				'43' => 'vergunning',
@@ -146,19 +156,20 @@ final class AutomationsControllerManualRunTest extends TestCase {
 			}
 		);
 
-		$this->controller = new AutomationsController(
-			request: $this->request,
-			logger: $this->createMock(LoggerInterface::class),
-			compiler: $compiler,
-			conditionExecutor: $this->createMock(ConditionActionExecutor::class),
-			caller: new CallerContext(userSession: $this->userSession, groupManager: $groupManager, permissionResolver: $permissionResolver),
-			writeService: new AutomationWriteService(
+		$writeService = new AutomationWriteService(
 				logger: $this->createMock(LoggerInterface::class),
 				objectService: $this->objectService,
 				compiler: $compiler,
 				permissionResolver: $permissionResolver,
 				userSession: $this->userSession
-			),
+			);
+		$this->controller = new AutomationsController(
+			request: $this->request,
+			compiler: $compiler,
+			writeService: $writeService,
+			guard: new AutomationAccessGuard(caller: new CallerContext(userSession: $this->userSession, groupManager: $groupManager, permissionResolver: $permissionResolver), writeService: $writeService, logger: $this->createMock(LoggerInterface::class)),
+			dryRunner: new AutomationDryRun(compiler: $compiler, executor: $this->createMock(ConditionActionExecutor::class), logger: $this->createMock(LoggerInterface::class)),
+			recompiler: new AutomationRecompiler(compiler: $compiler, writeService: $writeService),
 			manualRuns: new ManualAutomationRun(container: $container, objectService: $this->objectService, runs: $this->recorder)
 		);
 	}//end setUp()
@@ -272,7 +283,7 @@ final class AutomationsControllerManualRunTest extends TestCase {
 	 */
 	public function testTheRecordSchemaIdIsMatchedOnItsSlug(): void {
 		$this->signIn(uid: 'clerk');
-		$run = $this->createMock(originalClassName: FlowRun::class);
+		$run = $this->createMock(type: FlowRun::class);
 		$run->method('jsonSerialize')->willReturn(['uuid' => 'run-6']);
 		$this->flows->expects($this->once())->method('runForAction')->willReturn($run);
 
@@ -302,7 +313,7 @@ final class AutomationsControllerManualRunTest extends TestCase {
 	public function testAStartedRunIsRecordedWaitingWithItsFlowRun(): void {
 		$this->signIn(uid: 'clerk');
 		$this->wireObjects(automation: self::AUTOMATION, record: $this->record(schema: 'vergunning'));
-		$run = $this->createMock(originalClassName: FlowRun::class);
+		$run = $this->createMock(type: FlowRun::class);
 		$run->method('jsonSerialize')->willReturn(['uuid' => 'run-5']);
 		$this->flows->method('runForAction')->willReturn($run);
 		$this->recorder->expects($this->once())->method('start')

@@ -68,10 +68,10 @@ class ApplicationVersionOwnerGuardStoredTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->groupManager = $this->createMock(originalClassName: IGroupManager::class);
-		$this->userManager = $this->createMock(originalClassName: IUserManager::class);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->groupManager = $this->createMock(type: IGroupManager::class);
+		$this->userManager = $this->createMock(type: IUserManager::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
 		$this->objectService->method('find')->willReturnCallback(
 			function (int|string $id): ?ObjectEntity {
@@ -80,7 +80,7 @@ class ApplicationVersionOwnerGuardStoredTest extends TestCase {
 					return null;
 				}
 
-				$entity = $this->createMock(originalClassName: ObjectEntity::class);
+				$entity = $this->createMock(type: ObjectEntity::class);
 				$entity->method('jsonSerialize')->willReturn(
 					['uuid' => $id, 'slug' => $id, 'permissions' => ['owners' => [$owners[$id]], 'editors' => [], 'viewers' => []]]
 				);
@@ -154,13 +154,13 @@ class ApplicationVersionOwnerGuardStoredTest extends TestCase {
 	 * @return void
 	 */
 	private function arrangeCaller(string $uid, array $groups): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		$this->userManager->method('get')->willReturn($user);
 
 		$groupObjects = [];
 		foreach ($groups as $gid) {
-			$group = $this->createMock(originalClassName: IGroup::class);
+			$group = $this->createMock(type: IGroup::class);
 			$group->method('getGID')->willReturn($gid);
 			$groupObjects[] = $group;
 		}
@@ -179,7 +179,7 @@ class ApplicationVersionOwnerGuardStoredTest extends TestCase {
 	 * @return LifecycleGuardContext
 	 */
 	private function context(array $stored, array $payload, string $userId): LifecycleGuardContext {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('getObject')->willReturn($stored);
 
 		return new LifecycleGuardContext(object: $payload, stored: $entity, action: 'publish', userId: $userId);

@@ -37,6 +37,9 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 use OCA\Buildiq\Controller\AutomationsController;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\Buildiq\Service\AutomationWriteService;
+use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
+use OCA\Buildiq\Service\Automation\AutomationDryRun;
+use OCA\Buildiq\Service\Automation\AutomationRecompiler;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\ConditionActionExecutor;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -117,20 +120,21 @@ class AutomationsControllerGuardFailuresTest extends TestCase {
 		$groupManager->method('getUserGroups')->willReturn([]);
 		$groupManager->method('isAdmin')->willReturn(false);
 
+		$writeService = $this->writeService;
 		$this->controller = new AutomationsController(
 			request: $this->request,
-			logger: $this->createMock(LoggerInterface::class),
 			compiler: $this->compiler,
-			conditionExecutor: $this->conditionExecutor,
-			caller: new CallerContext(
+			writeService: $writeService,
+			guard: new AutomationAccessGuard(caller: new CallerContext(
 				userSession: $this->userSession,
 				groupManager: $groupManager,
 				permissionResolver: new PermissionResolver(
 					$groupManager,
 					$this->createMock(LoggerInterface::class)
 				)
-			),
-			writeService: $this->writeService
+			), writeService: $writeService, logger: $this->createMock(LoggerInterface::class)),
+			dryRunner: new AutomationDryRun(compiler: $this->compiler, executor: $this->conditionExecutor, logger: $this->createMock(LoggerInterface::class)),
+			recompiler: new AutomationRecompiler(compiler: $this->compiler, writeService: $writeService)
 		);
 	}//end setUp()
 
@@ -259,7 +263,7 @@ class AutomationsControllerGuardFailuresTest extends TestCase {
 	public function testDryRunReportsAnExecutorFailureWithoutItsMessage(): void {
 		$this->grantOwner();
 		$this->compiler->method('compileDryRunRule')->willReturn(['id' => 'rule-1']);
-		$this->conditionExecutor->method('execute')
+		$this->conditionExecutor->method('preview')
 			->willThrowException(new RuntimeException('expression engine segfault'));
 		$this->params = ['payload' => ['field' => 'value']];
 
@@ -290,7 +294,7 @@ class AutomationsControllerGuardFailuresTest extends TestCase {
 			'permissions' => ['editors' => ['user:alice']],
 		]);
 		$this->compiler->method('compileDryRunRule')->willReturn(['id' => 'rule-1']);
-		$this->conditionExecutor->method('execute')
+		$this->conditionExecutor->method('preview')
 			->willReturn(['triggeredRules' => [], 'errors' => []]);
 		$this->params = ['payload' => []];
 

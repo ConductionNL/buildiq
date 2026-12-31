@@ -22,16 +22,17 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\ActionStepConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Who a notification step tells.
- *
- * @covers \OCA\Buildiq\Service\Automation\ActionStepConfig
- * @uses \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\ActionStepConfig::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 class ActionStepConfigRecipientsTest extends TestCase {
 	/**
 	 * User and group entries and plain ids all count, trimmed and without repeats.
@@ -61,7 +62,7 @@ class ActionStepConfigRecipientsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnAccessListEntryAloneIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 
 		ActionStepConfig::notificationConfig(
 			action: ['subject' => 'Hello', 'recipients' => [['kind' => 'object-acl']]]

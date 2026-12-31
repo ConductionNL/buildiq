@@ -34,6 +34,8 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotPermittedException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -41,10 +43,8 @@ use RuntimeException;
 
 require_once __DIR__ . '/../../../Stubs/Contract/FileTextReaderInterface.php';
 
-/**
- * @covers \OCA\Buildiq\Service\Copilot\CopilotDocumentReader
- * @uses   \OCA\Buildiq\Exception\CopilotException
- */
+#[CoversClass(\OCA\Buildiq\Service\Copilot\CopilotDocumentReader::class)]
+#[UsesClass(\OCA\Buildiq\Exception\CopilotException::class)]
 final class CopilotDocumentReaderTest extends TestCase {
 
 	/**

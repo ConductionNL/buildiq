@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service\Icon;
 
 use OCA\Buildiq\Service\Icon\SvgRasteriser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for {@see SvgRasteriser}.
- *
- * @covers \OCA\Buildiq\Service\Icon\SvgRasteriser
  */
+#[CoversClass(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)]
 class SvgRasteriserTest extends TestCase {
 
 	/**

@@ -28,6 +28,9 @@ use OCA\Buildiq\Service\Automation\ManualRunReconciler;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\Buildiq\Service\AutomationRunHistory;
 use OCA\Buildiq\Service\AutomationWriteService;
+use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
+use OCA\Buildiq\Service\Automation\AutomationDryRun;
+use OCA\Buildiq\Service\Automation\AutomationRecompiler;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\ConditionActionExecutor;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -104,7 +107,7 @@ final class AutomationsControllerRunsTest extends TestCase {
 		$this->request     = $this->createMock(IRequest::class);
 		$this->userSession = $this->createMock(IUserSession::class);
 		$this->runs        = $this->createMock(AutomationRunRecorderInterface::class);
-		$this->reconciler  = $this->createMock(originalClassName: ManualRunReconciler::class);
+		$this->reconciler  = $this->createMock(type: ManualRunReconciler::class);
 		$groupManager      = $this->createMock(IGroupManager::class);
 		$groupManager->method('getUserGroups')->willReturn([]);
 		$groupManager->method('isAdmin')->willReturn(false);
@@ -122,16 +125,17 @@ final class AutomationsControllerRunsTest extends TestCase {
 			userSession: $this->userSession
 		);
 
+		$writeService = $writeService;
 		$this->controller = new AutomationsController(
 			request: $this->request,
-			logger: $this->createMock(LoggerInterface::class),
 			compiler: $compiler,
-			conditionExecutor: $this->createMock(ConditionActionExecutor::class),
-			caller: new CallerContext(userSession: $this->userSession, groupManager: $groupManager, permissionResolver: $permissionResolver),
 			writeService: $writeService,
+			guard: new AutomationAccessGuard(caller: new CallerContext(userSession: $this->userSession, groupManager: $groupManager, permissionResolver: $permissionResolver), writeService: $writeService, logger: $this->createMock(LoggerInterface::class)),
+			dryRunner: new AutomationDryRun(compiler: $compiler, executor: $this->createMock(ConditionActionExecutor::class), logger: $this->createMock(LoggerInterface::class)),
+			recompiler: new AutomationRecompiler(compiler: $compiler, writeService: $writeService),
 			runs: new AutomationRunHistory(recorder: $this->runs),
 			manualRuns: new ManualAutomationRun(
-				container: $this->createMock(originalClassName: ContainerInterface::class),
+				container: $this->createMock(type: ContainerInterface::class),
 				objectService: $objects,
 				runs: $this->runs,
 				reconciler: $this->reconciler

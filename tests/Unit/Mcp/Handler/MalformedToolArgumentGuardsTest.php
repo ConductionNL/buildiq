@@ -48,6 +48,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -100,20 +101,20 @@ class MalformedToolArgumentGuardsTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$this->session = $this->createMock(originalClassName: IUserSession::class);
+		$this->session = $this->createMock(type: IUserSession::class);
 		$this->session->method('getUser')->willReturn($user);
 
-		$this->groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$this->groupManager = $this->createMock(type: IGroupManager::class);
 		$this->groupManager->method('isAdmin')->willReturn(false);
 		$this->groupManager->method('getUserGroups')->willReturn([]);
 
 		$this->objectService = $this->createMock(
-			originalClassName: ObjectServiceInterface::class
+			type: ObjectServiceInterface::class
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')
 			->with('OCA\OpenRegister\Service\ObjectService')
 			->willReturn($this->objectService);
@@ -122,7 +123,7 @@ class MalformedToolArgumentGuardsTest extends TestCase {
 			$this->session,
 			$this->groupManager,
 			$container,
-			$this->createMock(originalClassName: LoggerInterface::class),
+			$this->createMock(type: LoggerInterface::class),
 			$this->objectService,
 		);
 	}//end setUp()
@@ -167,7 +168,7 @@ class MalformedToolArgumentGuardsTest extends TestCase {
 			->willReturnCallback(function (array $object): ObjectEntity {
 				$this->savedManifest = $object['manifest'];
 
-				$saved = $this->createMock(originalClassName: ObjectEntity::class);
+				$saved = $this->createMock(type: ObjectEntity::class);
 				$saved->method('jsonSerialize')
 					->willReturn(['uuid' => 'ver-uuid-1', 'slug' => 'development'] + $object);
 
@@ -216,17 +217,17 @@ class MalformedToolArgumentGuardsTest extends TestCase {
 	 *
 	 * @param mixed $value The malformed config value.
 	 *
-	 * @dataProvider nonArrayValues
 	 *
 	 * @return void
 	 */
+	#[DataProvider('nonArrayValues')]
 	public function testUpsertPageStoresAnEmptyConfigForANonArrayValue(mixed $value): void {
 		$this->wireVersion(manifest: $this->dashboardManifest());
 
 		$handler = new UpsertPageHandler(
 			userSession: $this->session,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			groupManager: $this->groupManager,
 			objectService: $this->objectService
 		);
@@ -270,8 +271,8 @@ class MalformedToolArgumentGuardsTest extends TestCase {
 
 		$handler = new UpsertPageHandler(
 			userSession: $this->session,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			groupManager: $this->groupManager,
 			objectService: $this->objectService
 		);
@@ -302,10 +303,10 @@ class MalformedToolArgumentGuardsTest extends TestCase {
 	 *
 	 * @param mixed $value The malformed widgetConfig value.
 	 *
-	 * @dataProvider nonArrayValues
 	 *
 	 * @return void
 	 */
+	#[DataProvider('nonArrayValues')]
 	public function testAddWidgetDropsANonArrayWidgetConfig(mixed $value): void {
 		$this->wireVersion(manifest: $this->dashboardManifest());
 

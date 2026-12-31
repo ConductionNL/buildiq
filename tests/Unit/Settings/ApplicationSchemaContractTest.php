@@ -318,6 +318,24 @@ class ApplicationSchemaContractTest extends TestCase {
 	}//end testAppTypeDefaultsToVirtual()
 
 	/**
+	 * status is a plain draft, published, archived enum that defaults to
+	 * draft, and no states or transitions block sits behind it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#application-status-is-a-plain-enum-without-a-state-machine
+	 */
+	public function testStatusIsAPlainEnumWithoutAStateMachine(): void {
+		$schema = self::schema('Application');
+
+		$this->assertSame(['draft', 'published', 'archived'], $schema['properties']['status']['enum']);
+		$this->assertSame('draft', $schema['properties']['status']['default']);
+		$lifecycle = ($schema['x-openregister-lifecycle'] ?? []);
+		$this->assertArrayNotHasKey('states', $lifecycle);
+		$this->assertArrayNotHasKey('transitions', $lifecycle);
+	}//end testStatusIsAPlainEnumWithoutAStateMachine()
+
+	/**
 	 * productionVersion is an optional relation to an ApplicationVersion of
 	 * the same Application.
 	 *
@@ -353,6 +371,21 @@ class ApplicationSchemaContractTest extends TestCase {
 
 		$this->assertContains('hybrid', self::schema('Application')['properties']['appType']['enum']);
 	}//end testTheRegisterHasNoAppOverrideSchema()
+
+	/**
+	 * A permissions block with a key other than owners, editors and viewers is
+	 * refused, and the error names the unknown property under permissions.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#saving-with-extra-properties-is-rejected
+	 */
+	public function testAPermissionsBlockWithAnUnknownKeyIsRefused(): void {
+		$errors = self::errors(name: 'Application', object: self::application(['permissions' => ['owners' => ['x'], 'admins' => ['y']]]));
+
+		$this->assertNotSame([], $errors);
+		$this->assertStringContainsString('permissions', implode(' ', array_keys($errors)), json_encode($errors));
+	}//end testAPermissionsBlockWithAnUnknownKeyIsRefused()
 
 	/**
 	 * On the version, baseRef names what the delta extends (a template,

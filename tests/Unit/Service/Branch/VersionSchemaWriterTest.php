@@ -26,16 +26,33 @@ use OCA\Buildiq\Service\Branch\VersionSchemaWriter;
 use OCA\Buildiq\Service\Branch\VersionState;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A merge that removes a schema or a field, changes a field's type or makes a
  * field required names each breaking change in one plain sentence.
- *
- * @covers \OCA\Buildiq\Service\Branch\VersionSchemaWriter
- * @uses   \OCA\Buildiq\Service\Branch\VersionState
  */
+#[CoversClass(\OCA\Buildiq\Service\Branch\VersionSchemaWriter::class)]
+#[UsesClass(\OCA\Buildiq\Service\Branch\VersionState::class)]
 class VersionSchemaWriterTest extends TestCase {
+
+	/**
+	 * A writer over mapper mocks that must never be called.
+	 *
+	 * @return VersionSchemaWriter
+	 */
+	private function writer(): VersionSchemaWriter {
+		$registers = $this->createMock(type: RegisterMapper::class);
+		$schemas   = $this->createMock(type: SchemaMapper::class);
+
+		return new VersionSchemaWriter(
+			registerMapper: $registers,
+			schemaMapper: $schemas,
+			state: new VersionState(registerMapper: $registers, schemaMapper: $schemas),
+		);
+	}//end writer()
 
 	/**
 	 * Every kind of breaking change, in schema and property order.
@@ -64,7 +81,7 @@ class VersionSchemaWriterTest extends TestCase {
 				'The field "meeting.date" becomes required.',
 				'The schema "vote" is removed.',
 			],
-			actual: VersionSchemaWriter::breakingChanges(current: $current, merged: $merged)
+			actual: $this->writer()->breakingChanges(current: $current, merged: $merged)
 		);
 	}//end testEachBreakingChangeIsNamed()
 
@@ -80,7 +97,7 @@ class VersionSchemaWriterTest extends TestCase {
 			'vote'    => ['properties' => []],
 		];
 
-		$this->assertSame(expected: [], actual: VersionSchemaWriter::breakingChanges(current: $current, merged: $merged));
+		$this->assertSame(expected: [], actual: $this->writer()->breakingChanges(current: $current, merged: $merged));
 	}//end testAdditionsBreakNothing()
 
 	/**
@@ -89,9 +106,9 @@ class VersionSchemaWriterTest extends TestCase {
 	 * @return void
 	 */
 	public function testARegisterThatIsNoVersionIsNotWritten(): void {
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->expects(self::never())->method('find');
-		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemas = $this->createMock(type: SchemaMapper::class);
 		$schemas->expects(self::never())->method('createFromArray');
 		$writer = new VersionSchemaWriter(
 			registerMapper: $registers,
@@ -119,10 +136,10 @@ class VersionSchemaWriterTest extends TestCase {
 		$register = new \OCA\OpenRegister\Db\Register();
 		$register->setSchemas([5]);
 
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->method('find')->willReturn($register);
 		$registers->expects(self::once())->method('update')->with($register)->willReturnArgument(0);
-		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemas = $this->createMock(type: SchemaMapper::class);
 		$schemas->method('find')->willReturn($existing);
 		$schemas->expects(self::never())->method('createFromArray');
 		$schemas->expects(self::once())->method('update')->with($existing)->willReturn(new \OCA\OpenRegister\Db\Register());

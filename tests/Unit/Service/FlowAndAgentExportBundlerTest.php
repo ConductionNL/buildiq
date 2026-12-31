@@ -35,15 +35,15 @@ use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Db\FlowMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Buildiq\Service\FlowAndAgentExportBundler
- * @uses   \OCA\Buildiq\Service\FlowBindingWrapperService
- */
+#[CoversClass(\OCA\Buildiq\Service\FlowAndAgentExportBundler::class)]
+#[UsesClass(\OCA\Buildiq\Service\FlowBindingWrapperService::class)]
 final class FlowAndAgentExportBundlerTest extends TestCase {
 
 	/**
@@ -90,9 +90,9 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->flowMapper = $this->createMock(originalClassName: FlowMapper::class);
-		$this->objectService = $this->createMock(originalClassName: ObjectService::class);
-		$this->appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->flowMapper = $this->createMock(type: FlowMapper::class);
+		$this->objectService = $this->createMock(type: ObjectService::class);
+		$this->appManager = $this->createMock(type: IAppManager::class);
 		// Default: hermiq not installed. Tests exercising the hermiq-register
 		// fallback override this explicitly — most fixtures never need it, since
 		// buildiq's own schema already answers with agents.
@@ -102,7 +102,7 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 			flowMapper: $this->flowMapper,
 			objectService: $this->objectService,
 			appManager: $this->appManager,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$this->root = sys_get_temp_dir() . '/ob-bundler-' . uniqid();
@@ -465,13 +465,13 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnAgentLivingOnlyInHermiqsRegisterIsFoundByTheFallback(): void {
-		$this->appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->appManager = $this->createMock(type: IAppManager::class);
 		$this->appManager->method('isEnabledForUser')->with('hermiq')->willReturn(true);
 		$this->bundler = new FlowAndAgentExportBundler(
 			flowMapper: $this->flowMapper,
 			objectService: $this->objectService,
 			appManager: $this->appManager,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$captured = [];
@@ -537,9 +537,9 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheFallbackDegradesToEmptyWhenHermiqsOwnLookupThrows(): void {
-		$this->appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->appManager = $this->createMock(type: IAppManager::class);
 		$this->appManager->method('isEnabledForUser')->with('hermiq')->willReturn(true);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('info');
 		$this->bundler = new FlowAndAgentExportBundler(
 			flowMapper: $this->flowMapper,
@@ -605,13 +605,13 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheFallbackIsSkippedWhenOpenbuildsOwnSchemaAlreadyFoundAgents(): void {
-		$this->appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->appManager = $this->createMock(type: IAppManager::class);
 		$this->appManager->expects($this->never())->method('isEnabledForUser');
 		$this->bundler = new FlowAndAgentExportBundler(
 			flowMapper: $this->flowMapper,
 			objectService: $this->objectService,
 			appManager: $this->appManager,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$captured = [];

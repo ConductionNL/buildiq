@@ -20,11 +20,13 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
 use OCA\Buildiq\Service\Automation\RuleSetActivationRecompiler;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,12 +34,11 @@ use RuntimeException;
 
 /**
  * A new rule set version reaches the flows that copy it (REQ-BQAR-005).
- *
- * @covers \OCA\Buildiq\Service\Automation\RuleSetActivationRecompiler
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\Automation\AutomationRecords
- * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\RuleSetActivationRecompiler::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 final class RuleSetActivationRecompilerTest extends TestCase {
 
 	/**
@@ -134,7 +135,7 @@ final class RuleSetActivationRecompilerTest extends TestCase {
 		$this->compiler->method('compile')->willReturnCallback(
 			static function (array $automation): array {
 				if ($automation['id'] === 'a-1') {
-					throw new UnsupportedAutomationCombinationException(message: 'The rule set "leges-categorie" has more than one outcome.');
+					throw new UnsupportedAutomationShapeException(message: 'The rule set "leges-categorie" has more than one outcome.');
 				}
 
 				return ['flow' => []];

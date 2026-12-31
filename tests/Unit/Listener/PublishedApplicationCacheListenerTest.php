@@ -54,10 +54,10 @@ final class PublishedApplicationCacheListenerTest extends TestCase {
 		int $invalidations,
 		string $matches = PublishedApplicationProvider::APPLICATION_SCHEMA,
 	): PublishedApplicationCacheListener {
-		$applications = $this->createMock(originalClassName: PublishedApplicationProviderInterface::class);
+		$applications = $this->createMock(type: PublishedApplicationProviderInterface::class);
 		$applications->expects($this->exactly(count: $invalidations))->method('invalidate');
 
-		$slugs = $this->createMock(originalClassName: ObjectSchemaSlugResolverInterface::class);
+		$slugs = $this->createMock(type: ObjectSchemaSlugResolverInterface::class);
 		$slugs->method('isBuildiqSchema')
 			->willReturnCallback(
 				static fn (ObjectEntity $entity, string $schemaSlug): bool => $isApplication === true && $schemaSlug === $matches

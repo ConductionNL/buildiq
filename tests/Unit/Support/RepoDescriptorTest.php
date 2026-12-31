@@ -22,6 +22,7 @@ namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\CanonicalJson;
 use OCA\Buildiq\Service\RepoDescriptor;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -30,10 +31,9 @@ use PHPUnit\Framework\TestCase;
  * (TemplateRepoSerializer sortKeysRecursive() and resolveCategory(),
  * LayoutDeltaService normalise(), and TemplateRepoSerializer deriveCredentials()
  * in its own fixture), recorded on the old code.
- *
- * @covers \OCA\Buildiq\Support\CanonicalJson
- * @covers \OCA\Buildiq\Service\RepoDescriptor
  */
+#[CoversClass(\OCA\Buildiq\Support\CanonicalJson::class)]
+#[CoversClass(\OCA\Buildiq\Service\RepoDescriptor::class)]
 class RepoDescriptorTest extends TestCase {
 
 	/**
@@ -65,6 +65,7 @@ class RepoDescriptorTest extends TestCase {
 	public static function categoryCopies(): array {
 		return [
 			'TemplateRepoSerializer' => ['OCA\Buildiq\Service\TemplateRepoSerializer::resolveCategory'],
+			'AppRepoSerializer' => ['OCA\Buildiq\Service\AppRepoSerializer::resolveCategory'],
 		];
 	}//end categoryCopies()
 
@@ -99,6 +100,19 @@ class RepoDescriptorTest extends TestCase {
 			$this->assertSame(expected: $golden[$name], actual: RepoDescriptor::category(record: $record, manifest: $manifest), message: $name);
 		}
 	}//end testCategoryAnswersAsTheFormerCopy()
+
+	/**
+	 * whenNotEmpty() carries a non-empty value under its key and leaves an empty one out.
+	 *
+	 * @return void
+	 */
+	public function testWhenNotEmptyLeavesAnEmptyValueOut(): void {
+		$this->assertSame(expected: [], actual: RepoDescriptor::whenNotEmpty(key: 'channels', value: []));
+		$this->assertSame(
+			expected: ['channels' => ['schemas' => 0]],
+			actual: RepoDescriptor::whenNotEmpty(key: 'channels', value: ['schemas' => 0])
+		);
+	}//end testWhenNotEmptyLeavesAnEmptyValueOut()
 
 	/**
 	 * credentials() derives every recorded manifest's list as before.

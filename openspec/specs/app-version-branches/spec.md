@@ -19,6 +19,8 @@ records, and SHALL record the source version and a snapshot of what it copied.
 
 #### Scenario: A maker branches off to add fees
 
+@e2e exclude covered by tests/Unit/Service/Branch/VersionBranchServiceTest.php::testABranchCopiesTheSchemasAndManifestIntoItsOwnRegister (phpunit)
+
 - **GIVEN** the app `vergunningen` with the draft version `development`
 - **WHEN** a maker chooses "Start a branch" on `development` and names it `permit-fees`
 - **THEN** a draft version `permit-fees` exists with the same pages and schemas as `development`, and editing a page in `permit-fees` leaves `development` unchanged
@@ -31,6 +33,8 @@ does not exist, through the GitHub broker. The production version SHALL push to
 the default branch.
 
 #### Scenario: A maker publishes the branch
+
+@e2e exclude covered by tests/Unit/Service/GitHubAppSyncServiceBranchTest.php::testAMissingVersionBranchIsCreatedFromTheDefaultHead and ::testAnExistingVersionBranchIsPushedTo (phpunit)
 
 - **GIVEN** `vergunningen` linked to `gemeente/vergunningen` with default branch `main`, and the version `permit-fees`
 - **WHEN** the maker publishes `permit-fees` from the GitHub dialog

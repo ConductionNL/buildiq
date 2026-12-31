@@ -50,6 +50,8 @@ and a caller without owner or editor access to the app SHALL get no plan.
 
 #### Scenario: The agent follows the style guide
 
+@e2e exclude covered in part by tests/Unit/Service/CopilotServiceTest.php::testAnAgentPlanReadsItsKnowledgeAfterItsInstructions (phpunit): the plan prompt carries `huisstijl-formulieren.md` after the instructions and before the brief, and the run's trace lists it as knowledge used; that the model then writes sentence case labels depends on the model and is not asserted
+
 - **GIVEN** the agent `Formulierbouwer` with `huisstijl-formulieren.md` saying field labels are in sentence case
 - **WHEN** a maker asks it in the chat panel to add a contact form
 - **THEN** the proposed form fields have sentence case labels, and the run lists `huisstijl-formulieren.md` as knowledge used

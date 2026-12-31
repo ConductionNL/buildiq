@@ -221,6 +221,23 @@ export const PRODUCT_LIST_DEFAULT_ITEMS = 10
 export const PRODUCT_LIST_MAX_ITEMS = 25
 
 /**
+ * The item limit of a product list: the patch's, else the field's, else the
+ * default; rounded and kept between 1 and the maximum.
+ *
+ * @param {{maxItems?: number|string}} patch - changed settings.
+ * @param {object} field - the field as stored.
+ * @return {number} The limit.
+ */
+function productListMaxItems(patch, field) {
+	const wanted = Number(
+		patch.maxItems ?? field.maxItems ?? PRODUCT_LIST_DEFAULT_ITEMS,
+	)
+	return Number.isFinite(wanted)
+		? Math.min(PRODUCT_LIST_MAX_ITEMS, Math.max(1, Math.round(wanted)))
+		: PRODUCT_LIST_DEFAULT_ITEMS
+}
+
+/**
  * A product list field: the sub-objects widget over one answer key, whose
  * first column chooses a product and whose other columns are the details,
  * bounded by `maxItems` (default 10, at most 25). `forEach` names its key.
@@ -241,12 +258,7 @@ export function productListField(field, patch = {}) {
 		?? columns
 			.filter((col) => col && col.key !== 'product')
 			.map((col) => col.key)
-	const wanted = Number(
-		patch.maxItems ?? field.maxItems ?? PRODUCT_LIST_DEFAULT_ITEMS,
-	)
-	const maxItems = Number.isFinite(wanted)
-		? Math.min(PRODUCT_LIST_MAX_ITEMS, Math.max(1, Math.round(wanted)))
-		: PRODUCT_LIST_DEFAULT_ITEMS
+	const maxItems = productListMaxItems(patch, field)
 	return {
 		...field,
 		type: 'product-list',

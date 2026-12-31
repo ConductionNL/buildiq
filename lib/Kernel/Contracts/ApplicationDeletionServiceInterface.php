@@ -38,27 +38,37 @@ namespace OCA\Buildiq\Kernel\Contracts;
 interface ApplicationDeletionServiceInterface {
 
 	/**
-	 * Delete an Application plus its versions and routes, and — only when
-	 * $deleteData is true — its per-version registers, every object stored in
-	 * them, and the schema definitions those registers owned.
+	 * Delete an Application plus its versions and routes, and keep the data.
 	 *
-	 * By default ($deleteData false) the underlying registers and the data
-	 * inside them are PRESERVED: the app wrapper is removed but the user's data
-	 * survives in OpenRegister. The caller must opt in (checkbox) to wipe data.
+	 * The underlying registers and the data inside them are PRESERVED: the app
+	 * wrapper is removed but the user's data survives in OpenRegister. Use
+	 * deleteApplicationAndData() to wipe the data too.
 	 *
 	 * @param string $appUuid The Application UUID.
 	 * @param string $appSlug The Application slug (for log context).
-	 * @param bool $deleteData When true, also delete the per-version registers,
-	 *                         every object stored in them, and their schemas.
 	 *
 	 * @return array<int,string> The resources this call TRIED to remove and
 	 *                           could not, empty when everything attempted was
-	 *                           removed. Data preserved by $deleteData false was
-	 *                           never attempted and is never listed here, so an
-	 *                           empty array does not mean nothing survives the
-	 *                           delete.
+	 *                           removed. Preserved data was never attempted and
+	 *                           is never listed here, so an empty array does not
+	 *                           mean nothing survives the delete.
 	 *
 	 * @spec openspec/specs/application-detail-ui/spec.md
 	 */
-	public function deleteApplication(string $appUuid, string $appSlug, bool $deleteData = false): array;
+	public function deleteApplication(string $appUuid, string $appSlug): array;
+
+	/**
+	 * Delete an Application plus its versions and routes, its per-version
+	 * registers, every object stored in them, and the schema definitions those
+	 * registers owned.
+	 *
+	 * @param string $appUuid The Application UUID.
+	 * @param string $appSlug The Application slug (for log context).
+	 *
+	 * @return array<int,string> The resources this call TRIED to remove and
+	 *                           could not, empty when everything was removed.
+	 *
+	 * @spec openspec/specs/application-detail-ui/spec.md
+	 */
+	public function deleteApplicationAndData(string $appUuid, string $appSlug): array;
 }//end interface

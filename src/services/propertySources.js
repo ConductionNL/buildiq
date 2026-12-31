@@ -177,14 +177,31 @@ function refusalMessages(err) {
 	if (!err || typeof err !== 'object') {
 		return []
 	}
-	const messages = []
-	for (const entry of Array.isArray(err.fields) ? err.fields : []) {
-		if (entry && entry.message) messages.push(String(entry.message))
-	}
-	for (const key of ['details', 'message']) {
-		if (typeof err[key] === 'string' && err[key] !== '') messages.push(err[key])
-	}
-	return messages
+	return [...fieldMessages(err), ...textMessages(err)]
+}
+
+/**
+ * The messages of a refusal's field list.
+ *
+ * @param {object} err The store's error.
+ * @return {Array<string>} The messages.
+ */
+function fieldMessages(err) {
+	return (Array.isArray(err.fields) ? err.fields : [])
+		.filter((entry) => entry && entry.message)
+		.map((entry) => String(entry.message))
+}
+
+/**
+ * The details and message of a refusal, when they are text.
+ *
+ * @param {object} err The store's error.
+ * @return {Array<string>} The messages.
+ */
+function textMessages(err) {
+	return ['details', 'message']
+		.filter((key) => typeof err[key] === 'string' && err[key] !== '')
+		.map((key) => err[key])
 }
 
 /**

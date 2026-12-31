@@ -22,14 +22,14 @@ namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Service\ManifestDataBinding;
 use OCA\Buildiq\Support\ManifestRoute;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins the overlong menu-target refusal and the data-register slug reader.
- *
- * @covers \OCA\Buildiq\Support\ManifestRoute
- * @covers \OCA\Buildiq\Service\ManifestDataBinding
  */
+#[CoversClass(\OCA\Buildiq\Support\ManifestRoute::class)]
+#[CoversClass(\OCA\Buildiq\Service\ManifestDataBinding::class)]
 class ManifestGuardEdgesTest extends TestCase {
 
 	/**

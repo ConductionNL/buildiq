@@ -34,6 +34,8 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use OCA\Buildiq\Kernel\Values\RepoSource;
 use PHPUnit\Framework\TestCase;
@@ -48,16 +50,22 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
  * and the resolved commit, never writes the Application (so productionVersion
  * is untouched), and creates nothing when the app is unlinked, the repo is
  * unreachable or the strict parse fails.
- *
- * @covers \OCA\Buildiq\Service\GitHubAppSyncService
- * @uses   \OCA\Buildiq\Exception\AppRepoParseException
- * @uses   \OCA\Buildiq\Service\GitHub\CredentialBrokerClient
- * @uses   \OCA\Buildiq\Kernel\Values\LocalApplicationRef
- * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\AppRepoCodec
- * @uses   \OCA\Buildiq\Service\RegisterStore
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHubAppSyncService::class)]
+#[UsesClass(\OCA\Buildiq\Exception\AppRepoParseException::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\CredentialBrokerClient::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\LocalApplicationRef::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoCodec::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\AppTemplateCapture::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppSyncRecords::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\BrokeredGitApi::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\DraftRegisterProvisioner::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\RepoCreator::class)]
 class GitHubAppSyncPullDraftTest extends TestCase {
 
 	/**

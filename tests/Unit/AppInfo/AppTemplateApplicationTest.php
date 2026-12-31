@@ -43,8 +43,6 @@ use ReflectionClass;
 /**
  * Registration wires exactly the deep-link listener; boot does nothing.
  */
-#[CoversClass(Application::class)]
-#[UsesClass(OpenRegisterAutoloader::class)]
 final class AppTemplateApplicationTest extends TestCase {
 	/**
 	 * The application, made without the container-bound constructor.

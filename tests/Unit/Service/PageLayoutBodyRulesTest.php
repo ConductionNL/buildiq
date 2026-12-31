@@ -22,6 +22,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use InvalidArgumentException;
 use OCA\Buildiq\Service\PageLayoutBodyRules;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -29,9 +30,8 @@ use PHPUnit\Framework\TestCase;
  * Tests for PageLayoutBodyRules.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\PageLayoutBodyRules
  */
+#[CoversClass(\OCA\Buildiq\Service\PageLayoutBodyRules::class)]
 class PageLayoutBodyRulesTest extends TestCase {
 
 	/**

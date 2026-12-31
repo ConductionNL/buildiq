@@ -29,6 +29,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationVersionsController;
+use OCA\Buildiq\Service\CallerGroups;
+use OCA\Buildiq\Service\PageCodePolicy;
+use OCA\Buildiq\Service\RegisterSchemaIds;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
@@ -205,10 +208,8 @@ class ApplicationVersionsRowsTest extends TestCase {
 			request: $this->createMock(IRequest::class),
 			logger: $this->createMock(LoggerInterface::class),
 			objectService: $this->objectService,
-			registerMapper: $registerMapper,
-			schemaMapper: $this->schemaMapper,
-			userSession: $session,
-			groupManager: $groupManager,
+			ids: new RegisterSchemaIds(registerMapper: $registerMapper, schemaMapper: $this->schemaMapper),
+			caller: new CallerGroups(userSession: $session, groupManager: $groupManager),
 			versionService: $this->createMock(ApplicationVersionService::class),
 			auditTrailMapper: null,
 		);

@@ -18,17 +18,18 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Middleware\Support;
 
 use OCA\Buildiq\Middleware\Support\ApiPathAliases;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins the alias de-duplication by verb and path, the insert position after
  * the last declared versioned route, declarations without routes, the
  * fallback detection and the version pattern.
- *
- * @covers \OCA\Buildiq\Middleware\Support\ApiPathAliases
- * @uses   \OCA\Buildiq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Buildiq\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\Buildiq\Middleware\Support\StandardProtocolPaths::class)]
 class ApiPathAliasesEdgesTest extends TestCase {
 
 	/**

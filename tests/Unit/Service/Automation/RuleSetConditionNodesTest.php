@@ -23,16 +23,17 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\RuleSetConditionNodes;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for RuleSetConditionNodes.
- *
- * @covers \OCA\Buildiq\Service\Automation\RuleSetConditionNodes
- * @uses \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\RuleSetConditionNodes::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 final class RuleSetConditionNodesTest extends TestCase {
 
 	/**
@@ -96,7 +97,7 @@ final class RuleSetConditionNodesTest extends TestCase {
 			try {
 				self::nodes()->build(condition: ['type' => 'rule-set'] + $condition);
 				self::fail(message: 'Expected a refusal: ' . $message);
-			} catch (UnsupportedAutomationCombinationException $e) {
+			} catch (UnsupportedAutomationShapeException $e) {
 				self::assertSame(expected: trim(string: $message), actual: $e->getMessage());
 			}
 		}

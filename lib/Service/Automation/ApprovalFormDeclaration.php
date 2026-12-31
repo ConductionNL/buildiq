@@ -28,7 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Checks the approval forms of an automation (design D2 and D3).
@@ -117,7 +117,7 @@ final class ApprovalFormDeclaration {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException For the first field refused, or for a form OpenRegister cannot carry.
+	 * @throws UnsupportedAutomationShapeException For the first field refused, or for a form OpenRegister cannot carry.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/specs/automation-approval-action/spec.md#requirement-the-form-is-compiled-into-the-approval-chain-or-refused-req-bqtf-002
 	 */
@@ -129,7 +129,7 @@ final class ApprovalFormDeclaration {
 
 		$declared = ($this->properties)();
 		if (is_array($declared) === false) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The fields of the approval form cannot be checked: schema "' . $this->schemaSlug . '" could not be read.'
 			);
 		}
@@ -139,7 +139,7 @@ final class ApprovalFormDeclaration {
 		}
 
 		if (($this->carried)() !== true) {
-			throw new UnsupportedAutomationCombinationException(message: self::NOT_CARRIED);
+			throw new UnsupportedAutomationShapeException(message: self::NOT_CARRIED);
 		}
 	}//end check()
 
@@ -169,7 +169,7 @@ final class ApprovalFormDeclaration {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException Naming the field.
+	 * @throws UnsupportedAutomationShapeException Naming the field.
 	 */
 	private function checkFields(array $fields, array $properties): void {
 		$seen = [];
@@ -177,7 +177,7 @@ final class ApprovalFormDeclaration {
 			$name = $entry['field'];
 			$reason = self::listingRefusal(name: $name, seen: $seen) ?? self::refusal(property: ($properties[$name] ?? null));
 			if ($reason !== null) {
-				throw new UnsupportedAutomationCombinationException(
+				throw new UnsupportedAutomationShapeException(
 					message: 'The approval form cannot ask for "' . $name . '": ' . $reason . ' in schema "' . $this->schemaSlug . '".'
 				);
 			}

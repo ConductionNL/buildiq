@@ -40,6 +40,9 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -47,21 +50,20 @@ use RuntimeException;
 
 /**
  * Pins the 503/500 answers of the install seam and how an existing per-app register is reused.
- *
- * @covers \OCA\Buildiq\Controller\ApplicationsController
- * @uses   \OCA\Buildiq\Service\RegisterStore
- * @uses   \OCA\Buildiq\Service\CallerContext
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Support\PageRegisterBinding
- * @uses   \OCA\Buildiq\Service\SchemaExportFlag
- * @uses   \OCA\Buildiq\Service\PageCodeGuard
- * @uses   \OCA\Buildiq\Service\Icon\SvgRasteriser
- * @uses   \OCA\Buildiq\Service\Offline\OfflineWorkerScript
- * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
- * @uses   \OCA\Buildiq\Kernel\Values\LocalApplicationRef
- * @uses   \OCA\Buildiq\Service\TemplateInstall
  */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\PageRegisterBinding::class)]
+#[UsesClass(\OCA\Buildiq\Service\SchemaExportFlag::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageCodeGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineWorkerScript::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\LocalApplicationRef::class)]
+#[UsesClass(\OCA\Buildiq\Service\TemplateInstall::class)]
 final class ApplicationsControllerInstallFailuresCoverageTest extends TestCase
 {
     private LoggerInterface&MockObject $logger;
@@ -412,9 +414,8 @@ final class ApplicationsControllerInstallFailuresCoverageTest extends TestCase
      * @param string   $expected `legacy` or `namespaced`.
      *
      * @return void
-     *
-     * @dataProvider existingRegisters
      */
+    #[DataProvider('existingRegisters')]
     public function testExistingLegacyRegisterReuse(Register $existing, string $expected): void
     {
         $existing->setId(3000);

@@ -254,28 +254,10 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 */
 	private function runCreation(array $payload): string {
 		// ---- Step 1: Validate -----------------------------------------------
-		$database = $this->validatePayload(payload: $payload);
-		$plan = [
-			'slug' => (string)($payload['slug'] ?? ''),
-			'database' => $database,
-			'file' => $this->validateFile(payload: $payload, database: $database),
-			'name' => (string)($payload['name'] ?? ''),
-			'description' => (string)($payload['description'] ?? ''),
-			'versions' => $this->resolveVersionChain(payload: $payload),
-			'stories' => ApplicationStories::sanitise(stories: ($payload['stories'] ?? [])),
-		];
+		$plan = $this->creationPlan(payload: $payload);
 
 		// ---- State tracker for rollback -------------------------------------
-		// Indexed by version slug.
-		$state = [
-			'applicationUuid' => null,
-			'versionUuids' => [],
-			'registerSlugs' => [],
-			'versionPayloads' => [],
-			'routeUuids' => [],
-			'fileSchemas' => [],
-			'importJobId' => null,
-		];
+		$state = self::emptyCreationState();
 
 		// ---- Step 2: Create Application -------------------------------------
 		$state['applicationUuid'] = $this->createApplicationRecord(plan: $plan);
@@ -301,6 +283,51 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 
 		return $state['applicationUuid'];
 	}//end runCreation()
+
+	/**
+	 * Validate the payload and gather what the creation steps read from it.
+	 *
+	 * @param array<string,mixed> $payload The wizard POST payload
+	 *
+	 * @return array<string,mixed> The plan: slug, database, file, name, description, versions and stories
+	 *
+	 * @throws WizardCreationException On validation failure
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ApplicationStories is a pure transformation with no collaborators.
+	 */
+	private function creationPlan(array $payload): array {
+		$database = $this->validatePayload(payload: $payload);
+		$plan = [
+			'slug' => (string)($payload['slug'] ?? ''),
+			'database' => $database,
+			'file' => $this->validateFile(payload: $payload, database: $database),
+			'name' => (string)($payload['name'] ?? ''),
+			'description' => (string)($payload['description'] ?? ''),
+			'versions' => $this->resolveVersionChain(payload: $payload),
+			'stories' => ApplicationStories::sanitise(stories: ($payload['stories'] ?? [])),
+		];
+
+		return $plan;
+	}//end creationPlan()
+
+	/**
+	 * The rollback state before any step ran: what each step created, so a
+	 * later failure can undo it. Versions, registers, payloads, routes and file
+	 * schemas are indexed by version slug.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function emptyCreationState(): array {
+		return [
+			'applicationUuid' => null,
+			'versionUuids' => [],
+			'registerSlugs' => [],
+			'versionPayloads' => [],
+			'routeUuids' => [],
+			'fileSchemas' => [],
+			'importJobId' => null,
+		];
+	}//end emptyCreationState()
 
 	/**
 	 * The Application payload with the plan's stories, when the plan has any;

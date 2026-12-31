@@ -27,12 +27,12 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ManifestDeltaMerger;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Service\ManifestDeltaMerger
- * @covers \OCA\Buildiq\Service\ManifestDeltaShape
- */
+#[CoversClass(\OCA\Buildiq\Service\ManifestDeltaMerger::class)]
+#[CoversClass(\OCA\Buildiq\Service\ManifestDeltaShape::class)]
 final class ManifestDeltaMergerTest extends TestCase {
 
 	private const FIXTURES = __DIR__ . '/../../fixtures/manifest-delta-merge.json';
@@ -58,7 +58,6 @@ final class ManifestDeltaMergerTest extends TestCase {
 	 * @param array<string, mixed> $delta    The delta.
 	 * @param array<string, mixed> $expected What the JS util answered.
 	 *
-	 * @dataProvider recordedCases
 	 *
 	 * @return void
 	 *
@@ -66,6 +65,7 @@ final class ManifestDeltaMergerTest extends TestCase {
 	 *
 	 * @spec openspec/specs/app-delta-storage/spec.md#preview-equals-served-result
 	 */
+	#[DataProvider('recordedCases')]
 	public function testItMatchesTheJsUtil(array $base, array $delta, array $expected): void {
 		$merged = (new ManifestDeltaMerger())->merge(base: $base, delta: $delta);
 

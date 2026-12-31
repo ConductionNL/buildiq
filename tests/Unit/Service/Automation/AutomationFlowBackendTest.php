@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AutomationFlowBackend;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -42,6 +42,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\Flow\FlowService;
 use OCA\OpenRegister\Service\Flow\FlowVersionServiceInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -50,12 +52,11 @@ use RuntimeException;
 
 /**
  * Scope, save, publish, toggle, bind, remove and live read of a flow.
- *
- * @covers \OCA\Buildiq\Service\Automation\AutomationFlowBackend
- * @uses \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
- * @uses \OCA\Buildiq\Support\ObjectRecord
- * @uses \OCA\Buildiq\Service\Automation\AutomationRecords
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\AutomationFlowBackend::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
 final class AutomationFlowBackendTest extends TestCase {
 
 	/**
@@ -257,12 +258,12 @@ final class AutomationFlowBackendTest extends TestCase {
 		try {
 			$this->backend()->scope(versionUuid: self::VERSION);
 			$this->fail('Expected a refusal');
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertStringContainsString('has no register', $e->getMessage());
 		}
 
 		$this->version = null;
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('The app version of this automation could not be read.');
 		$this->backend()->scope(versionUuid: self::VERSION);
 	}//end testScopeRefusesAVersionWithoutARegister()

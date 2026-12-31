@@ -34,6 +34,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -41,12 +43,11 @@ use RuntimeException;
 
 /**
  * Tests who may wire an application's flow bindings, and with which register.
- *
- * @covers \OCA\Buildiq\Controller\FlowBindingsController
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\CallerContext
  */
+#[CoversClass(\OCA\Buildiq\Controller\FlowBindingsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 class FlowBindingsControllerTest extends TestCase {
 
 	/**
@@ -109,27 +110,27 @@ class FlowBindingsControllerTest extends TestCase {
 			self::APP => ['slug' => 'permits', 'productionVersion' => self::VERSION, 'permissions' => ['owners' => ['user:sanne']], 'flows' => []],
 			self::VERSION => ['register' => 'permits-register'],
 		];
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objects->method('find')->willReturnCallback(
 			function (int|string $id): ?ObjectEntityInterface {
 				if (isset($this->stored[$id]) === false) {
 					return null;
 				}
 
-				$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('jsonSerialize')->willReturn($this->stored[$id]);
 				return $entity;
 			}
 		);
 
-		$this->wrappers = $this->createMock(originalClassName: FlowBindingWrapperService::class);
-		$this->permissions = $this->createMock(originalClassName: PermissionResolver::class);
+		$this->wrappers = $this->createMock(type: FlowBindingWrapperService::class);
+		$this->permissions = $this->createMock(type: PermissionResolver::class);
 		$this->permissions->method('resolveUserGroups')->willReturn([]);
 		$this->permissions->method('matchesCaller')->willReturnCallback(
 			static fn (array $permissions, IUser $caller, array $userGroups, ?bool $allowAdminBypass, array $roles): bool => $roles === ['owners']
 				&& in_array('user:' . $caller->getUID(), (array)($permissions['owners'] ?? []), true)
 		);
-		$this->session = $this->createMock(originalClassName: IUserSession::class);
+		$this->session = $this->createMock(type: IUserSession::class);
 
 	}//end setUp()
 
@@ -144,23 +145,23 @@ class FlowBindingsControllerTest extends TestCase {
 	private function controller(?string $uid, ?AppOrganisationGuard $guard=null): FlowBindingsController {
 		$user = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
 		$this->session->method('getUser')->willReturn($user);
 
 		return new FlowBindingsController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			wrappers: $this->wrappers,
 			objectService: $this->objects,
 			caller: new CallerContext(
 				userSession: $this->session,
-				groupManager: $this->createMock(originalClassName: IGroupManager::class),
+				groupManager: $this->createMock(type: IGroupManager::class),
 				permissionResolver: $this->permissions,
 				organisationGuard: $guard
 			),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 	}//end controller()
@@ -243,7 +244,7 @@ class FlowBindingsControllerTest extends TestCase {
 	 */
 	public function testAScopedAppOfAnotherOrganisationIsNotFound(): void {
 		$this->stored[self::APP]['organisationScope'] = 'holder';
-		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$guard = $this->createMock(type: AppOrganisationGuard::class);
 		$guard->expects($this->once())->method('canSee')->willReturn(false);
 		$this->wrappers->expects($this->never())->method('sync');
 
@@ -261,7 +262,7 @@ class FlowBindingsControllerTest extends TestCase {
 	 */
 	public function testAScopedAppSyncsOnlyThroughTheGuard(): void {
 		$this->stored[self::APP]['organisationScope'] = 'holder';
-		$guard = $this->createMock(originalClassName: AppOrganisationGuard::class);
+		$guard = $this->createMock(type: AppOrganisationGuard::class);
 		$guard->method('canSee')->willReturn(true);
 		$this->wrappers->expects($this->once())->method('sync')
 			->with(self::APP, $this->anything(), 'permits-register')

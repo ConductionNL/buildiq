@@ -31,6 +31,7 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -72,9 +73,9 @@ final class FormDestinationControllerGapsTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->applications = $this->createMock(originalClassName: ManifestResolverService::class);
-		$this->permissions  = $this->createMock(originalClassName: PermissionResolver::class);
-		$this->destinations = $this->createMock(originalClassName: ManifestFormDestinations::class);
+		$this->applications = $this->createMock(type: ManifestResolverService::class);
+		$this->permissions  = $this->createMock(type: PermissionResolver::class);
+		$this->destinations = $this->createMock(type: ManifestFormDestinations::class);
 	}//end setUp()
 
 	/**
@@ -107,9 +108,8 @@ final class FormDestinationControllerGapsTest extends TestCase {
 	 * @param int  $status  The expected status.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider adminCases
 	 */
+	#[DataProvider('adminCases')]
 	public function testAnUnknownAppIsCheckableByAnAdminOnly(bool $isAdmin, int $status): void {
 		$this->applications->method('findApplication')->with('draft')->willReturn(null);
 		$this->permissions->expects($this->once())->method('isAdmin')->willReturn($isAdmin);
@@ -171,7 +171,7 @@ final class FormDestinationControllerGapsTest extends TestCase {
 	 * @return FormDestinationController
 	 */
 	private function controller(string $appSlug, bool $signedIn): FormDestinationController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnCallback(
 			static fn (string $key, mixed $default = null): mixed => match ($key) {
 				'manifest' => ['pages' => []],
@@ -182,11 +182,11 @@ final class FormDestinationControllerGapsTest extends TestCase {
 
 		$user = null;
 		if ($signedIn === true) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn('alice');
 		}
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
 		return new FormDestinationController(
@@ -196,10 +196,10 @@ final class FormDestinationControllerGapsTest extends TestCase {
 			applications: $this->applications,
 			caller: new CallerContext(
 				userSession: $session,
-				groupManager: $this->createMock(originalClassName: IGroupManager::class),
+				groupManager: $this->createMock(type: IGroupManager::class),
 				permissionResolver: $this->permissions
 			),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 		);
 	}//end controller()
 }//end class

@@ -30,6 +30,8 @@ use OCA\Buildiq\Service\RegistrationFormTargetWarnings;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OutOfBoundsException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -37,12 +39,12 @@ use RuntimeException;
 /**
  * Tests for {@see FormJourneyAuthor}.
  *
- * @covers \OCA\Buildiq\Service\FormJourneyAuthor
  *
  * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
- * @uses   \OCA\Buildiq\Service\JourneyStore
- * @uses   \OCA\Buildiq\Service\RegistrationFormTargetWarnings
  */
+#[CoversClass(\OCA\Buildiq\Service\FormJourneyAuthor::class)]
+#[UsesClass(\OCA\Buildiq\Service\JourneyStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormTargetWarnings::class)]
 final class FormJourneyAuthorTest extends TestCase {
 
 	/**
@@ -72,11 +74,11 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->writes  = $this->createMock(originalClassName: JourneyWritesCheckInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
+		$this->writes  = $this->createMock(type: JourneyWritesCheckInterface::class);
 		$this->author  = new FormJourneyAuthor(
 			objects: $this->objects,
-			forms: new RegistrationFormTargetWarnings(check: $this->createMock(originalClassName: FormDestinationCheck::class)),
+			forms: new RegistrationFormTargetWarnings(check: $this->createMock(type: FormDestinationCheck::class)),
 			writes: $this->writes,
 			journeys: new JourneyStore(objects: $this->objects)
 		);
@@ -347,7 +349,7 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * @return ObjectEntityInterface The double.
 	 */
 	private function entity(string $uuid, array $data): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn($uuid);
 		$entity->method('getObject')->willReturn($data);
 		return $entity;

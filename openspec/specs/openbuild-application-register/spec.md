@@ -6,13 +6,13 @@
 
 Declares the OR-backed registry that stores every virtual app's `Application`
 record (logical half of the ADR-002 two-object versioning model — `productionVersion`
-pointer, no manifest, no status), plus the `BuiltAppRoute` slug index that powers
+pointer, no manifest, a plain publication status), plus the `BuiltAppRoute` slug index that powers
 runtime slug-to-Application lookup. Adds the optional top-level `icon`/`iconDark`
 ref fields (per ADR-001, sibling to manifest), the `permissions` RBAC block
 (populated for legacy seeds via an idempotent migration), and multi-tenant
 scoping via OR's standard `organisation` field (ADR-022). Lifecycle relocates to
-`ApplicationVersion` under the versioned model — Application carries no
-`status` enum and no state machine.
+`ApplicationVersion` under the versioned model — Application keeps a plain
+`status` enum (`draft`, `published`, `archived`) but no state machine.
 
 **OpenSpec changes**: [unify-apps-with-app-type](../../changes/archive/2026-06-20-unify-apps-with-app-type/) _(archived 2026-06-20)_
 [data-registers-schema-declaration](../../changes/data-registers-schema-declaration/)
@@ -146,12 +146,13 @@ in v1 of this change. No `ApplicationLifecycleService` SHALL be written.
 
 **ID:** REQ-OBA-003
 
-#### Scenario: Application has no status state machine
+#### Scenario: Application status is a plain enum without a state machine
 
 - **WHEN** the Buildiq repair step runs and imports the Application schema
-- **THEN** the imported schema does not expose a `status` enum
-- **AND** the imported schema's `x-openregister-lifecycle` carries no `states` or
-  `transitions` block
+- **THEN** the imported schema declares `status` as an enum of `draft`, `published`
+  and `archived`, defaulting to `draft`
+- **AND** the schema's `x-openregister-lifecycle`, if present, carries no `states` or
+  `transitions` block: the Publish and Unpublish actions set `status` directly
 
 ### Requirement: BuiltAppRoute index for slug lookup
 
@@ -251,6 +252,8 @@ addition to `Application` per ADR-031 (no service class).
   same `permissions` block byte-for-byte
 
 #### Scenario: Saving with extra properties is rejected
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testAPermissionsBlockWithAnUnknownKeyIsRefused (phpunit)
 
 - **WHEN** a client PUTs an Application with
   `permissions = { owners: ["x"], admins: ["y"] }` (note the

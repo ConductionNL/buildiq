@@ -81,7 +81,7 @@ final class AutomationRunHistoryTest extends TestCase {
 	 * @return OpenRegisterAutomationOutcomeReader
 	 */
 	private function reader(array $outcomes, array &$asked = []): OpenRegisterAutomationOutcomeReader {
-		$reader = $this->createMock(originalClassName: OpenRegisterAutomationOutcomeReader::class);
+		$reader = $this->createMock(type: OpenRegisterAutomationOutcomeReader::class);
 		$reader->method('outcomes')->willReturnCallback(
 			static function (string $keyPrefix) use ($outcomes, &$asked): array {
 				$asked[] = $keyPrefix;
@@ -97,7 +97,7 @@ final class AutomationRunHistoryTest extends TestCase {
 	 * @return AutomationRunRecorderInterface
 	 */
 	private function recorder(): AutomationRunRecorderInterface {
-		$recorder = $this->createMock(originalClassName: AutomationRunRecorderInterface::class);
+		$recorder = $this->createMock(type: AutomationRunRecorderInterface::class);
 		$recorder->method('runsOf')->willReturn(
 			['results' => [['id' => 'r1', 'startedAt' => '2026-11-20T10:00:00+00:00', 'outcome' => 'succeeded']], 'total' => 1, 'summary' => []]
 		);
@@ -223,7 +223,7 @@ final class AutomationRunHistoryTest extends TestCase {
 	 */
 	public function testWithoutARecordTheRunLogAnswersUnchanged(): void {
 		$page     = ['results' => [['id' => 'r1']], 'total' => 1, 'summary' => ['lastRunAt' => 'x', 'lastOutcome' => 'failed', 'lastError' => 'boom']];
-		$recorder = $this->createMock(originalClassName: AutomationRunRecorderInterface::class);
+		$recorder = $this->createMock(type: AutomationRunRecorderInterface::class);
 		$recorder->expects($this->once())->method('runsOf')->with('7f3c', ['outcome' => 'failed'], 25, 5)->willReturn($page);
 		$recorder->expects($this->once())->method('summaryOf')->with('7f3c')->willReturn($page['summary']);
 		$runs = new AutomationRunHistory(recorder: $recorder, reader: $this->reader(outcomes: []));

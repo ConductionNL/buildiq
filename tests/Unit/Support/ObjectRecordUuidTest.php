@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\ObjectRecord;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The fixture holds the recorded inputs and the old extractUuid() answers.
- *
- * @covers \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class ObjectRecordUuidTest extends TestCase {
 
 	/**
@@ -80,4 +80,17 @@ class ObjectRecordUuidTest extends TestCase {
 			'no uuid anywhere' => [['name' => 'x'], null],
 		];
 	}//end records()
+
+	/**
+	 * The id comes from a non-empty @self.id, else the top-level id, else the top-level uuid, else ''.
+	 *
+	 * @return void
+	 */
+	public function testTheIdFallsBackFromSelfToIdToUuid(): void {
+		$this->assertSame(expected: 's1', actual: ObjectRecord::idOf(record: ['@self' => ['id' => 's1'], 'id' => 'i1']));
+		$this->assertSame(expected: 'i1', actual: ObjectRecord::idOf(record: ['@self' => ['id' => ''], 'id' => 'i1']));
+		$this->assertSame(expected: 'i1', actual: ObjectRecord::idOf(record: ['@self' => 'not-a-block', 'id' => 'i1']));
+		$this->assertSame(expected: 'u1', actual: ObjectRecord::idOf(record: ['uuid' => 'u1']));
+		$this->assertSame(expected: '', actual: ObjectRecord::idOf(record: []));
+	}//end testTheIdFallsBackFromSelfToIdToUuid()
 }//end class

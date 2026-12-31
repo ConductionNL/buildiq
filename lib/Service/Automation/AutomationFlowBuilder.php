@@ -31,7 +31,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service\Automation;
 
 use InvalidArgumentException;
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\FeelToJsonLogic;
 
 /**
@@ -209,7 +209,7 @@ final class AutomationFlowBuilder {
 	 *
 	 * @return array{name: string, nodes: list<array<string, mixed>>, edges: list<array<string, mixed>>}
 	 *
-	 * @throws UnsupportedAutomationCombinationException When a trigger, action or condition cannot run in a flow.
+	 * @throws UnsupportedAutomationShapeException When a trigger, action or condition cannot run in a flow.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-automations-compile-deterministically-to-declarative-primitives-or-one-openregister-flow-req-bqar-001
 	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-an-ai-step-compiles-to-a-flow-that-writes-the-answer-back-req-bqls-002
@@ -256,7 +256,7 @@ final class AutomationFlowBuilder {
 	 *
 	 * @return list<array<string, mixed>>
 	 *
-	 * @throws UnsupportedAutomationCombinationException When an action cannot run in a flow.
+	 * @throws UnsupportedAutomationShapeException When an action cannot run in a flow.
 	 */
 	private function actionNodes(FlowBuildScope $scope): array {
 		$stepBuilders = $this->stepBuilders(scope: $scope);
@@ -377,13 +377,13 @@ final class AutomationFlowBuilder {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException When one is present.
+	 * @throws UnsupportedAutomationShapeException When one is present.
 	 */
 	private function assertNoOwnBackend(CompileInput $input): void {
 		foreach ($input->actions as $action) {
 			$type = (string)($action['type'] ?? '');
 			if (in_array($type, self::OWN_BACKEND_ACTIONS, true) === true) {
-				throw new UnsupportedAutomationCombinationException(
+				throw new UnsupportedAutomationShapeException(
 					message: 'A "' . $type . '" step cannot share an automation with record, webhook or rule steps in this version.'
 				);
 			}
@@ -398,7 +398,7 @@ final class AutomationFlowBuilder {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a lifecycle transition or an unknown trigger.
+	 * @throws UnsupportedAutomationShapeException For a lifecycle transition or an unknown trigger.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) InboundTriggerDeclarations::check() is a pure settings check with no collaborators.
 	 */
@@ -426,10 +426,10 @@ final class AutomationFlowBuilder {
 		}
 
 		if ($type === 'lifecycle-transition') {
-			throw new UnsupportedAutomationCombinationException(message: self::TRANSITION_REFUSAL);
+			throw new UnsupportedAutomationShapeException(message: self::TRANSITION_REFUSAL);
 		}
 
-		throw new UnsupportedAutomationCombinationException(message: 'Unknown or unsupported trigger type "' . $type . '".');
+		throw new UnsupportedAutomationShapeException(message: 'Unknown or unsupported trigger type "' . $type . '".');
 	}//end triggerNode()
 
 	/**
@@ -443,7 +443,7 @@ final class AutomationFlowBuilder {
 	 *
 	 * @return list<array<string, mixed>>
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the condition cannot be translated or its rule set cannot run.
+	 * @throws UnsupportedAutomationShapeException When the condition cannot be translated or its rule set cannot run.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-a-condition-gates-the-actions-req-bqar-004
 	 */
@@ -458,7 +458,7 @@ final class AutomationFlowBuilder {
 		}
 
 		if ($kind !== 'feel') {
-			throw new UnsupportedAutomationCombinationException(message: 'Unknown condition type "' . $kind . '".');
+			throw new UnsupportedAutomationShapeException(message: 'Unknown condition type "' . $kind . '".');
 		}
 
 		$expression = trim((string)($condition['expression'] ?? ''));
@@ -469,7 +469,7 @@ final class AutomationFlowBuilder {
 		try {
 			$logic = $this->feel->translate(expression: $expression);
 		} catch (InvalidArgumentException $e) {
-			throw new UnsupportedAutomationCombinationException(message: 'The condition cannot run in a flow: ' . $e->getMessage(), previous: $e);
+			throw new UnsupportedAutomationShapeException(message: 'The condition cannot run in a flow: ' . $e->getMessage(), previous: $e);
 		}
 
 		return [['id' => 'condition', 'type' => 'openregister.filter', 'config' => ['condition' => $logic]]];
@@ -485,7 +485,7 @@ final class AutomationFlowBuilder {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For an action a flow cannot run.
+	 * @throws UnsupportedAutomationShapeException For an action a flow cannot run.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ActionStepConfig is pure, with no collaborators.
 	 */
@@ -505,7 +505,7 @@ final class AutomationFlowBuilder {
 				'type' => 'openregister.send-notification',
 				'config' => ActionStepConfig::notificationConfig(action: $action),
 			],
-			default => throw new UnsupportedAutomationCombinationException(message: 'A "' . $type . '" step cannot run in a flow yet.'),
+			default => throw new UnsupportedAutomationShapeException(message: 'A "' . $type . '" step cannot run in a flow yet.'),
 		};
 	}//end actionNode()
 

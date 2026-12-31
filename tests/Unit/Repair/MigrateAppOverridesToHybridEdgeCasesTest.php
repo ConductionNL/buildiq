@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Repair;
 
+use OCA\Buildiq\Kernel\Values\OverrideWriteContext;
 use OCA\Buildiq\Repair\MigrateAppOverridesToHybrid;
 use OCA\Buildiq\Service\AppOverrideService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -30,17 +31,17 @@ use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 
-/**
- * @covers \OCA\Buildiq\Repair\MigrateAppOverridesToHybrid
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Repair\SchemaRowReader
- */
+#[CoversClass(\OCA\Buildiq\Repair\MigrateAppOverridesToHybrid::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Repair\SchemaRowReader::class)]
 class MigrateAppOverridesToHybridEdgeCasesTest extends TestCase {
 	/**
 	 * @var LoggerInterface&MockObject
@@ -258,7 +259,7 @@ class MigrateAppOverridesToHybridEdgeCasesTest extends TestCase {
 			]
 		);
 		$this->appOverrideService->expects($this->once())->method('upsert')
-			->with(['appId' => 'docudesk', 'delta' => [], 'baseRef' => null], '', true)
+			->with(['appId' => 'docudesk', 'delta' => [], 'baseRef' => null], '', OverrideWriteContext::System)
 			->willReturn([]);
 		$this->objectService->expects($this->once())->method('deleteObject')
 			->with(...LegacyObjectArgs::with(method: 'deleteObject', expected: [

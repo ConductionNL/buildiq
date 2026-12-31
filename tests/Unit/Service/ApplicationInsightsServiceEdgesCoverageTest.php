@@ -257,7 +257,7 @@ final class ApplicationInsightsServiceEdgesCoverageTest extends TestCase {
 	public function testMalformedChartsCountZero(): void {
 		$this->wireVirtual(version: ['manifest' => ['pages' => ['not-a-page', ['config' => 'x'], ['config' => ['register' => 'reg', 'schema' => 's']]]]]);
 		$this->sources->expects($this->once())->method('resolve')
-			->with($this->isType('array'), 'reg', ['s'])
+			->with($this->isArray(), 'reg', ['s'])
 			->willReturn([['register' => 'reg', 'schemaId' => 1, 'schemaSlug' => 'a'], ['register' => 'reg', 'schemaId' => 2, 'schemaSlug' => 'b']]);
 		$this->objectService->method('count')->willReturn(1);
 		$this->audit->method('getActionChartData')->willReturnCallback(
@@ -374,7 +374,7 @@ final class ApplicationInsightsServiceEdgesCoverageTest extends TestCase {
 	 */
 	private function register(string $app, int $id, array $schemas): Register {
 		$reg = $this->getMockBuilder(Register::class)->disableOriginalConstructor()
-			->onlyMethods(['getSchemas', 'getId'])->addMethods(['getApplication'])->getMock();
+			->onlyMethods(['getSchemas', 'getId', 'getApplication'])->getMock();
 		$reg->method('getApplication')->willReturn($app);
 		$reg->method('getId')->willReturn($id);
 		$reg->method('getSchemas')->willReturn($schemas);

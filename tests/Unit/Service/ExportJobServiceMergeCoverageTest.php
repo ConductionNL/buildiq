@@ -42,6 +42,7 @@ use RuntimeException;
 #[CoversClass(ExportJobService::class)]
 #[UsesClass(ExportRequestSanitiser::class)]
 #[UsesClass(UuidV4::class)]
+#[UsesClass(\OCA\Buildiq\Service\ExportJobFields::class)]
 final class ExportJobServiceMergeCoverageTest extends TestCase {
 
 	private LoggerInterface&MockObject $logger;

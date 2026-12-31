@@ -18,18 +18,20 @@ namespace OCA\Buildiq\Tests\Unit\Service\GitHub;
 
 use OCA\Buildiq\Service\GitHub\SyncRequestParams;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A blank credential is no credential, a version slug is optional, and a new
  * repository is only taken when every name in it is a valid owner/repo name.
- *
- * @covers \OCA\Buildiq\Service\GitHub\SyncRequestParams
- * @uses   \OCA\Buildiq\Kernel\Values\AppPushRequest
- * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
- * @uses   \OCA\Buildiq\Kernel\Values\BrokeredRepo
- * @uses   \OCA\Buildiq\Kernel\Values\PushTarget
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHub\SyncRequestParams::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\AppPushRequest::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokeredRepo::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
 class SyncRequestParamsTest extends TestCase {
 	/**
 	 * Parameters read from a request carrying the given values.
@@ -39,7 +41,7 @@ class SyncRequestParamsTest extends TestCase {
 	 * @return SyncRequestParams
 	 */
 	private function params(array $params): SyncRequestParams {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnCallback(
 			static fn (string $key, mixed $default = null): mixed => ($params[$key] ?? $default)
 		);
@@ -75,10 +77,10 @@ class SyncRequestParamsTest extends TestCase {
 	 *
 	 * @param mixed $value The credentialId parameter.
 	 *
-	 * @dataProvider noCredential
 	 *
 	 * @return void
 	 */
+	#[DataProvider('noCredential')]
 	public function testAnythingButANonEmptyStringIsNoCredential(mixed $value): void {
 		$this->assertNull(actual: $this->params(params: ['credentialId' => $value])->credential());
 	}//end testAnythingButANonEmptyStringIsNoCredential()
@@ -168,10 +170,10 @@ class SyncRequestParamsTest extends TestCase {
 	 *
 	 * @param mixed $repo The repo parameter.
 	 *
-	 * @dataProvider invalidRepos
 	 *
 	 * @return void
 	 */
+	#[DataProvider('invalidRepos')]
 	public function testAnInvalidNewRepositoryIsDropped(mixed $repo): void {
 		$this->assertNull(
 			actual: $this->params(params: ['repo' => $repo])->pushRequest(credentialId: 'c', actingUserId: null)->newRepo

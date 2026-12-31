@@ -30,6 +30,8 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -40,11 +42,11 @@ use OCP\AppFramework\Db\DoesNotExistException;
 
 /**
  * The write sequence of SeedHelloWorldFixture.
- *
- * @covers \OCA\Buildiq\Command\SeedHelloWorldFixture
- * @uses \OCA\Buildiq\Command\HelloWorldMessagePages
- * @uses   \OCA\Buildiq\Support\UuidV4
  */
+#[CoversClass(\OCA\Buildiq\Command\SeedHelloWorldFixture::class)]
+#[UsesClass(\OCA\Buildiq\Command\HelloWorldMessagePages::class)]
+#[UsesClass(\OCA\Buildiq\Support\UuidV4::class)]
+#[UsesClass(\OCA\Buildiq\Command\FixtureObjectWriter::class)]
 final class SeedHelloWorldFixtureFlowTest extends TestCase {
 
 	/**

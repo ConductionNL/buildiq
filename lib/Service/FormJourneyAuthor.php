@@ -138,28 +138,13 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 */
 	public function journeyOf(array $form, string $formId, array $destination = []): array {
 		$target = $this->targetOf(form: $form, destination: $destination);
-		$write  = [
-			'as'       => 'submission',
-			'register' => $target['register'],
-			'schema'   => $target['schema'],
-			'mapping'  => $this->mappingOf(form: $form, target: $target),
-		];
-
 		$name    = trim((string)($form['name'] ?? ''));
 		$journey = [
 			'title'       => $this->titleOf(name: $name),
 			'description' => 'Authored from the registration form ' . $name . ', so a filer can save part-way and continue later.',
 			'status'      => $this->statusOf(form: $form),
 			'access'      => self::accessOf(form: $form),
-			'steps'       => [
-				[
-					'id'     => self::STEP_ID,
-					'type'   => 'form',
-					'title'  => $this->titleOf(name: $name),
-					'formId' => $formId,
-					'writes' => [$write],
-				],
-			],
+			'steps'       => [$this->formStep(source: ['form' => $form, 'id' => $formId], target: $target)],
 			'sourceForm'  => $formId,
 			'sourceKey'   => self::keyOf(formId: $formId, target: $target),
 		];
@@ -171,6 +156,46 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 
 		return $journey;
 	}//end journeyOf()
+
+	/**
+	 * The journey's one step: it asks the form's fields and writes them to
+	 * the destination as the submission.
+	 *
+	 * @param array{form: array<string, mixed>, id: string} $source The registration form and its uuid.
+	 * @param array{register: string, schema: string, fields: array<string, string>, fixed: array<string, mixed>} $target The destination.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
+	 */
+	private function formStep(array $source, array $target): array {
+		return [
+			'id'     => self::STEP_ID,
+			'type'   => 'form',
+			'title'  => $this->titleOf(name: trim((string)($source['form']['name'] ?? ''))),
+			'formId' => $source['id'],
+			'writes' => [$this->submissionWrite(form: $source['form'], target: $target)],
+		];
+	}//end formStep()
+
+	/**
+	 * The step's write: the form's fields mapped onto the destination, as the submission.
+	 *
+	 * @param array<string, mixed>                                                                     $form   The registration form.
+	 * @param array{register: string, schema: string, fields: array<string, string>, fixed: array<string, mixed>} $target The destination.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
+	 */
+	private function submissionWrite(array $form, array $target): array {
+		return [
+			'as'       => 'submission',
+			'register' => $target['register'],
+			'schema'   => $target['schema'],
+			'mapping'  => $this->mappingOf(form: $form, target: $target),
+		];
+	}//end submissionWrite()
 
 	/**
 	 * Who may run the form's journey, from its sign-in settings.

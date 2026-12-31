@@ -153,6 +153,7 @@ When a RuleSet transitions from `test` to `active`, the system SHALL automatical
 - **WHEN** the analyst modifies a DecisionTable row and transitions from `test` to `active`
 - **THEN** the system increments `versie: "1.0.1"` and sets `geactiveerdOp: "2026-05-22T10:15:00Z"`
 - **AND** the previous version `1.0.0` is archived (still queryable by consumers, but no longer the default active version)
+- @e2e exclude covered by tests/Unit/Service/RuleSetVersioningServiceTest.php testPromotionOfAChangedRuleBumpsThePatchAndStampsTheActivation (the bump to the next patch and the activation stamp; PHPUnit, run green locally)
 
 #### Scenario: Minor-version increment on column addition
 
@@ -169,6 +170,7 @@ When a RuleSet transitions from `test` to `active`, the system SHALL automatical
 The system SHALL provide a PHP runtime service `RuleEngineService` and a controller endpoint `POST /api/rules/{ruleSetSlug}/evaluate` accepting a JSON payload and optional `dryRun: true` flag. The service SHALL load the active RuleSet by slug, evaluate DecisionTables and ConditionActionRules against the payload, execute actions (unless `dryRun: true`), log the execution in `RuleExecutionLog`, and return JSON containing `result` (the output), `triggeredRules` (array of triggered rule IDs), `executionTime` (milliseconds), and `errors` (empty when there are none).
 
 #### Scenario: Synchronous evaluation with output
+<!-- @e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testEvaluateOk and tests/Unit/Service/RuleEngineServiceTest.php::testEvaluateLoanApprove (phpunit) — the route answers 200 with the decision, and the engine returns the approve result with the triggered rules and writes one execution log -->
 
 - **GIVEN** an active RuleSet `loan-eligibility` v1.0.0
 - **WHEN** an integrator POSTs to `/api/rules/loan-eligibility/evaluate` with payload `{ applicant: { age: 25, income: 3000, creditScore: 650 } }`
@@ -209,7 +211,7 @@ The system SHALL provide a PHP runtime service `RuleEngineService` and a control
 
 ### Requirement: REQ-BRE-007 Per-tenant isolation and multitenancy
 
-RuleSet objects SHALL be automatically scoped to the tenant via OpenRegister's multitenancy layer. A RuleSet created by TenantA is not visible to TenantB, and cross-tenant rule-evaluation API calls are forbidden (return 403). If a rule is marked `isGlobal: true`, it is read-only for all tenants; tenants may create an `OverrideRule` that modifies the outcome.
+RuleSet objects SHALL be automatically scoped to the tenant via OpenRegister's multitenancy layer. A RuleSet created by TenantA is not visible to TenantB, and cross-tenant rule-evaluation API calls are forbidden (return 403).
 
 #### Scenario: Tenant isolation
 
@@ -219,12 +221,6 @@ RuleSet objects SHALL be automatically scoped to the tenant via OpenRegister's m
 - **WHEN** TenantB queries `/api/rules/proprietary-pricing/evaluate` (or tries to read the RuleSet)
 - **THEN** the API returns 404 (not found) — not 403 (forbidden) to avoid information leakage
 - **AND** TenantB cannot see `proprietary-pricing` in their RuleSet list
-
-#### Scenario: Global rule with tenant override
-
-- **GIVEN** the platform creates a global rule `gdpr-compliance` with `isGlobal: true`
-- **WHEN** TenantA tries to edit it
-- **THEN** they receive an error "This rule is global (read-only)" but can create an OverrideRule that modifies the outcome
 
 ---
 
@@ -259,23 +255,27 @@ Every call to the runtime-evaluation API SHALL produce a `RuleExecutionLog` reco
 
 #### Scenario: Audit trail queryable for compliance
 
+@e2e exclude covered in part by tests/Unit/Service/RuleEngineServiceTest.php::testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField (phpunit; every evaluation writes its input, output and triggered rules to RuleExecutionLog) and tests/Unit/BackgroundJob/RuleExecutionLogCleanupTest.php::testPurgesOnlyOldRecords (a log inside the 90-day window is left untouched). The read filtered by date and rule set is OpenRegister's and has no buildiq test yet
+
 - **GIVEN** a regulator requests audit of all loan decisions from March 2026
 - **WHEN** the auditor queries `RuleExecutionLog` filtered by date and RuleSet ID
 - **THEN** every logged evaluation (input, output, triggered rules) is visible
-- **AND** no execution log can be deleted — only archived after retention period
+- **AND** no execution log is deleted before its retention window of 90 days has passed
 
 ---
 
-### Requirement: REQ-BRE-010 Impact analysis: notify apps when rules change
+### Requirement: REQ-BRE-010 Impact analysis: list the apps that call a rule set
 
-When a RuleSet version is activated or archived, the system SHALL identify apps that have called this RuleSet via the runtime API in the past 30 days and send a notification to those apps' owners (via openregister-notifications or email) summarizing the change.
+The system SHALL identify the apps that have called a RuleSet via the runtime API in the past 30 days, from the RuleExecutionLog, and report each with its call count and the time of its last call. Notifying those apps' owners is planned (REQ-BRE-024); today the report is the whole of the behaviour.
 
-#### Scenario: Notification on rule update
+#### Scenario: Callers of a rule set are listed
 
-- **GIVEN** a RuleSet `invoice-routing` that has been called 50 times by the invoicing app in the past month
-- **WHEN** a new version is activated
-- **THEN** the invoicing app's owner receives a notification: "Rule set 'invoice-routing' updated from v1.0.0 to v1.0.1. 50 calls in past 30 days."
-- **AND** the notification includes a link to view the RuleExecutionLog
+- **GIVEN** a RuleSet `invoice-routing` that the invoicing app has called 50 times in the past month
+- **WHEN** the impact analysis runs for it
+- **THEN** the report lists the invoicing app with 50 calls and the time of its last call
+- **AND** an app that last called it more than 30 days ago is not listed
+
+@e2e exclude covered by tests/Unit/Service/RuleImpactAnalysisServiceTest.php::testAnalyzeReturnsConsumerAppsFromTwoApps, ::testLastCallAtIsTheMostRecent and ::testOldEntriesExcluded (phpunit)
 
 ---
 
@@ -330,14 +330,16 @@ The DecisionTableEditor SHALL display warnings when: (a) two rules overlap (thei
 
 ### Requirement: REQ-BRE-013 Cleanup job for aged execution logs
 
-A background job `RuleExecutionLogCleanup` (TimedJob, 7-day interval) SHALL archive and purge RuleExecutionLog records older than the configured retention policy (default 90 days). Archived logs are moved to a separate table or marked for deletion; they are no longer queryable via the normal REST API. Purged logs cannot be recovered.
+A background job `RuleExecutionLogCleanup` (TimedJob, 7-day interval) SHALL purge RuleExecutionLog records older than the retention window (90 days). Purged logs cannot be recovered. The job does not archive: no log is marked or moved before it is deleted.
 
-#### Scenario: Old logs archived
+#### Scenario: Old logs are purged
 
-- **GIVEN** RuleExecutionLog records from March 2026, and a 90-day retention policy
+- **GIVEN** RuleExecutionLog records from March 2026, and a 90-day retention window
 - **WHEN** the cleanup job runs in late June 2026
-- **THEN** March logs are archived (still auditable if needed for compliance)
-- **AND** logs older than 90 days are purged (deleted)
+- **THEN** the March logs are deleted
+- **AND** logs younger than 90 days are left untouched
+
+@e2e exclude covered by tests/Unit/BackgroundJob/RuleExecutionLogCleanupTest.php::testPurgesOnlyOldRecords and ::testNoRecordsNoDeletes (phpunit)
 
 ### Requirement: REQ-BRE-020 Rule matching is delegated, translation is not
 
@@ -368,6 +370,8 @@ table reaches today MUST be the decision it reaches after delegation.
 @e2e exclude covered by tests/Unit/Service/DecisionTableEvaluatorTest.php::testTranslatesBuildiqCellDialects (phpunit)
 
 #### Scenario: A decision is unchanged by delegation
+
+@e2e exclude covered in part by tests/Unit/Service/DecisionTableEvaluatorTest.php::testReturnsTheWinningRulesValues, ::testReturnsTheSecondRuleWhenItIsTheWinner, ::testCollectReturnsEveryMatchingRulesValues and ::testUniqueViolationBecomesARuntimeException (the output columns and the triggered rule for each hit policy, with the shared evaluator answering; mutation-checked on `triggeredRuleId`); a service result with no page of its own. No test evaluates the shipped loan-eligibility table before and after delegation (phpunit)
 
 - **GIVEN** the shipped loan-eligibility table under each hit policy
 - **WHEN** the same payload is evaluated before and after delegation
@@ -542,11 +546,14 @@ buildiq row.
 
 #### Scenario: A rule set evaluates its stored table
 
+@e2e exclude covered by tests/Unit/Service/RuleEngineServiceTest.php::testEvaluateLoanApprove (phpunit; the table is stored in OpenRegister's shape, read back and evaluated, and an eligible applicant gets the approve row) and tests/Unit/Service/StoredDecisionTablesTest.php::testAStoredTableReadsBackAsTheAuthoredTable (phpunit)
+
 - GIVEN rule set `loan-eligibility` in organisation A and a table under `buildiq.<A>.loan-eligibility`
 - WHEN the rule set is evaluated with an eligible applicant
 - THEN the result is the table's `approve` row, as before the move
 
 #### Scenario: Two organisations do not share a table
+<!-- @e2e exclude covered by tests/Unit/Service/StoredDecisionTablesTest.php::testTheKeyCarriesTheOrganisation (phpunit) — the same slug in two organisations gives two different table keys; goes red when the organisation drops out of the key -->
 
 - GIVEN rule sets called `loan-eligibility` in organisations A and B
 - THEN their tables are held under two different keys
@@ -561,12 +568,14 @@ OpenRegister refuses the table, and SHALL otherwise replace the row the key name
 @e2e exclude the editor's save is covered by RulesControllerTest; a journey needs an instance with openregister#4572 installed
 
 #### Scenario: An administrator saves a table
+<!-- @e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testAnAdministratorsTableIsStoredInOpenRegister (phpunit) — the table is written once to the decision-tables register under the rule set's key in the stored shape; goes red when the key or shape changes -->
 
 - GIVEN an administrator editing rule set `event-fee`
 - WHEN the table is saved
 - THEN OpenRegister holds it under the rule set's key in the stored shape
 
 #### Scenario: A non-administrator cannot save a table
+<!-- @e2e exclude covered by tests/Unit/Controller/RulesControllerTest.php::testANonAdministratorCannotWriteATable (phpunit) — a non-administrator gets 403 and saveObject is never called -->
 
 - GIVEN a signed-in user who is not an administrator
 - WHEN they save a table
@@ -584,11 +593,15 @@ OpenRegister's register is not readable it SHALL move nothing and rename nothing
 
 #### Scenario: Every table moves and the old slug is released
 
+@e2e exclude covered by tests/Unit/Repair/MoveDecisionTablesToOpenRegisterTest.php::testEveryTableMovesAndTheOldSchemaIsRenamed (phpunit; both tables are held under their organisation's key and the old schema is renamed to `buildiq-decision-table-moved`)
+
 - GIVEN two old tables and OpenRegister's register present
 - WHEN the repair step runs
 - THEN both are in OpenRegister and the old schema is called `buildiq-decision-table-moved`
 
 #### Scenario: A refused table keeps the old slug
+
+@e2e exclude covered by tests/Unit/Repair/MoveDecisionTablesToOpenRegisterTest.php::testARefusedTableKeepsTheOldSchemaItsSlug (phpunit)
 
 - GIVEN an old table OpenRegister's validator refuses
 - WHEN the repair step runs
@@ -600,8 +613,33 @@ The rule sets page SHALL offer an Export action on each rule set. Export SHALL d
 
 #### Scenario: A maker exports a rule set
 
-
 - **GIVEN** a rule set with one decision table and two test cases
 - **WHEN** a maker chooses Export on that rule set
 - **THEN** the browser downloads a JSON file named after the rule set's slug
 - **AND** the file holds the decision table and both test cases, and no execution logs
+
+### Requirement: REQ-BRE-023 Global rules are read-only for tenants (planned)
+
+This requirement is planned and not built: no code reads `isGlobal` today. A rule marked `isGlobal: true` SHALL be read-only for all tenants, and a tenant SHALL be able to create an override rule that modifies the outcome.
+
+#### Scenario: Global rule with tenant override
+
+- **GIVEN** the platform has a global rule `gdpr-compliance` with `isGlobal: true`
+- **WHEN** TenantA tries to edit it
+- **THEN** the edit is refused with "This rule is global (read-only)"
+- **AND** TenantA can create an override rule that modifies the outcome
+
+@e2e exclude planned, not built: no code reads `isGlobal` yet, so there is nothing to test
+
+### Requirement: REQ-BRE-024 Callers are notified when a rule set version is activated (planned)
+
+This requirement is planned and not built: no code sends the notification today. When a RuleSet version is activated, the owners of the apps that called it in the past 30 days (REQ-BRE-010) SHALL receive a notification through OpenRegister's notifications.
+
+#### Scenario: Notification on rule update
+
+- **GIVEN** a RuleSet `invoice-routing` that the invoicing app has called 50 times in the past month
+- **WHEN** a new version is activated
+- **THEN** the invoicing app's owner receives a notification: "Rule set 'invoice-routing' updated from v1.0.0 to v1.0.1. 50 calls in past 30 days."
+- **AND** the notification links to the RuleExecutionLog
+
+@e2e exclude planned, not built: no code sends the notification yet, so there is nothing to test

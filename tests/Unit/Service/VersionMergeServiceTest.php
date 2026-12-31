@@ -24,6 +24,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use InvalidArgumentException;
 use OCA\Buildiq\Service\VersionMergeService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,10 +32,10 @@ use PHPUnit\Framework\TestCase;
  * delete-against-change are conflicts, key order is never a change, and a
  * pair with no common base is refused.
  *
- * @covers \OCA\Buildiq\Service\VersionMergeService
  *
  * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-maker-merges-a-branch-and-picks-a-side-per-conflict-req-bqgb-003
  */
+#[CoversClass(\OCA\Buildiq\Service\VersionMergeService::class)]
 final class VersionMergeServiceTest extends TestCase {
 
 	/**

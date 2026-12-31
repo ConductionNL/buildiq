@@ -26,6 +26,7 @@ use OCA\Buildiq\Service\PermissionResolver;
 use OCP\IGroupManager;
 use OCP\IUser;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -41,10 +42,10 @@ final class PermissionResolverAdminBypassTest extends TestCase {
 	 * @param bool|null $allowAdminBypass The bypass setting.
 	 * @param bool      $expected         Whether the admin matches.
 	 *
-	 * @dataProvider bypassSettings
 	 *
 	 * @return void
 	 */
+	#[DataProvider('bypassSettings')]
 	public function testAnAdminMatchesOnlyWhenTheBypassIsExplicitlyAllowed(?bool $allowAdminBypass, bool $expected): void {
 		$groupManager = $this->createMock(IGroupManager::class);
 		$groupManager->method('isAdmin')->with('root')->willReturn(true);

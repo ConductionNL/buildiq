@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Kernel\Values;
 
 use OCA\Buildiq\Kernel\Values\LocalApplicationRef;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Construction, defaults and immutability of LocalApplicationRef.
- *
- * @covers \OCA\Buildiq\Kernel\Values\LocalApplicationRef
  */
+#[CoversClass(\OCA\Buildiq\Kernel\Values\LocalApplicationRef::class)]
 final class LocalApplicationRefTest extends TestCase {
 
 	/**

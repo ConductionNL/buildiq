@@ -40,6 +40,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ImportRequest;
 use OCA\OpenRegister\Service\RegisterService;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -125,11 +126,11 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->registerService = $this->createMock(originalClassName: RegisterService::class);
-		$this->registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
-		$this->schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
-		$this->importer = $this->createMock(originalClassName: ObjectImporterInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->registerService = $this->createMock(type: RegisterService::class);
+		$this->registerMapper = $this->createMock(type: RegisterMapper::class);
+		$this->schemaMapper = $this->createMock(type: SchemaMapper::class);
+		$this->importer = $this->createMock(type: ObjectImporterInterface::class);
 
 		$this->register = new Register();
 		$this->registerMapper->method('find')->willReturn($this->register);
@@ -151,7 +152,7 @@ class ApplicationCreationFromFileTest extends TestCase {
 		$this->objectService->method('searchObjects')->willReturn([]);
 		$this->objectService->method('saveObject')->willReturnCallback(function (array $object): ObjectEntity {
 			$this->saved[] = $object;
-			$entity = $this->createMock(originalClassName: ObjectEntity::class);
+			$entity = $this->createMock(type: ObjectEntity::class);
 			$id = 'uuid-' . count($this->saved);
 			$entity->method('jsonSerialize')->willReturn(['id' => $id, 'uuid' => $id]);
 			return $entity;
@@ -166,12 +167,12 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * @return ApplicationCreationService
 	 */
 	private function service(bool $withSpreadsheets = true): ApplicationCreationService {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('admin');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('has')->willReturn(true);
 		$container->method('get')->willReturnCallback(fn (): object => $this->importer);
 
@@ -181,7 +182,7 @@ class ApplicationCreationFromFileTest extends TestCase {
 		}
 
 		return new ApplicationCreationService(
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			store: new RegisterStore(
 				objectService: $this->objectService,
 				registerMapper: $this->registerMapper,
@@ -218,12 +219,12 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * Scenario "A maker starts an app from a spreadsheet": one schema with name, address and status,
 	 * 40 records in the first version's register, and a list page first with a detail page.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/data-import-wizard/spec.md#a-maker-starts-an-app-from-a-spreadsheet
 	 */
+	#[Test]
 	public function aMakerStartsAnAppFromASpreadsheet(): void {
 		$imported = [];
 		$this->importer->expects(self::once())->method('importFromCsv')->willReturnCallback(
@@ -267,10 +268,10 @@ class ApplicationCreationFromFileTest extends TestCase {
 	/**
 	 * With several versions every version gets the schema and pages, and only the first gets the records.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function onlyTheFirstVersionGetsTheRecords(): void {
 		$this->importer->expects(self::once())->method('importFromCsv')->willReturn(['created' => 40, 'errors' => []]);
 
@@ -287,12 +288,12 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * Scenario "A file that cannot be read creates nothing": OpenRegister refuses the rows, the wizard
 	 * shows the import error, and the import, schema, register, version and app are all removed.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/data-import-wizard/spec.md#a-file-that-cannot-be-read-creates-nothing
 	 */
+	#[Test]
 	public function aFileOpenRegisterCannotImportCreatesNothing(): void {
 		$this->importer->method('importFromCsv')->willReturn([
 			'permits' => ['created' => 3, 'errors' => [['row' => 4, 'error' => 'Row 4 has 5 cells, the header has 3.']]],
@@ -319,10 +320,10 @@ class ApplicationCreationFromFileTest extends TestCase {
 	/**
 	 * An import that throws rolls back the same way, with nothing to undo.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function anImportThatFailsRollsEverythingBack(): void {
 		$this->importer->method('importFromCsv')->willThrowException(new \RuntimeException('The file is not a valid CSV file.'));
 		$this->importer->expects(self::never())->method('softDeleteByImportJobId');
@@ -342,12 +343,12 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 * A file that cannot be read, or an instance without the importer:
 	 * refused at validation, before anything is saved.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/data-import-wizard/spec.md#a-file-that-cannot-be-read-creates-nothing
 	 */
+	#[Test]
 	public function unusableFilesAreRefusedBeforeAnythingIsSaved(): void {
 		$this->objectService->expects(self::never())->method('saveObject');
 		$this->schemaMapper->expects(self::never())->method('createFromArray');

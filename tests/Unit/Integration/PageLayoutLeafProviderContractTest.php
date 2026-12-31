@@ -33,6 +33,8 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -43,17 +45,16 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
  * Covers the paths around resolution: reading the host when the caller did
  * not hand it over, `get()`, the refused writes, a failed drift flag and the
  * base an override is cut against.
- *
- * @covers \OCA\Buildiq\Integration\PageLayoutLeafProvider
- * @uses   \OCA\Buildiq\Integration\AppLocalLeafProvider
- * @uses   \OCA\Buildiq\Service\LayoutDeltaService
- * @uses   \OCA\Buildiq\Support\CanonicalJson
- * @uses   \OCA\Buildiq\Service\PageLayoutFrozenBase
- * @uses   \OCA\Buildiq\Service\PageLayoutLayerStack
- * @uses   \OCA\Buildiq\Service\PageLayoutParts
- * @uses   \OCA\Buildiq\Service\PageLayoutPresenter
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Integration\PageLayoutLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Integration\AppLocalLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Service\LayoutDeltaService::class)]
+#[UsesClass(\OCA\Buildiq\Support\CanonicalJson::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutFrozenBase::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutLayerStack::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutParts::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutPresenter::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class PageLayoutLeafProviderContractTest extends TestCase {
 	/**
 	 * The register the object service was last pointed at.
@@ -86,10 +87,7 @@ final class PageLayoutLeafProviderContractTest extends TestCase {
 	 * @return PageLayoutLeafProvider The provider.
 	 */
 	private function makeProvider(array $layouts, mixed $hostRows = []): PageLayoutLeafProvider {
-		$this->objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'find', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
 
 		$this->objectService->method('find')->willReturnCallback(
 			function () use ($hostRows): ?ObjectEntityInterface {
@@ -102,7 +100,7 @@ final class PageLayoutLeafProviderContractTest extends TestCase {
 					return null;
 				}
 
-				$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('getObject')->willReturn($host);
 				return $entity;
 			}
@@ -222,7 +220,7 @@ final class PageLayoutLeafProviderContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testARenderedLayoutRowIsServed(): void {
-		$row = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$row = $this->createMock(type: ObjectEntityInterface::class);
 		$row->method('getObject')->willReturn($this->layout());
 		$provider = $this->makeProvider(layouts: [$row]);
 

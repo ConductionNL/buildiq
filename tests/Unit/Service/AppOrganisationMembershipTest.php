@@ -24,6 +24,7 @@ use OCA\Buildiq\Service\AppOrganisationMembership;
 use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -32,9 +33,8 @@ use stdClass;
 
 /**
  * Tests the holder lookup, the membership walk over the parent chain and the multitenancy read, all failing closed.
- *
- * @covers \OCA\Buildiq\Service\AppOrganisationMembership
  */
+#[CoversClass(\OCA\Buildiq\Service\AppOrganisationMembership::class)]
 class AppOrganisationMembershipTest extends TestCase {
 
 	private const HOLDER = 'org-holder';

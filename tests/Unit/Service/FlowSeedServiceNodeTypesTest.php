@@ -39,7 +39,6 @@ use Psr\Log\LoggerInterface;
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  */
-#[CoversClass(FlowSeedService::class)]
 final class FlowSeedServiceNodeTypesTest extends TestCase {
 
 	/**

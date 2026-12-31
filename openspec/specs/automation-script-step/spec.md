@@ -39,6 +39,7 @@ change with "Only app owners can change a script step."
 #### Scenario: An editor cannot change the code
 
 
+
 - **GIVEN** a colleague with the `editors` role on app `permits`
 - **WHEN** they change the code of a script step and save
 - **THEN** the save is refused with "Only app owners can change a script step." and the stored code is unchanged

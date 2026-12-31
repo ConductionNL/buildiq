@@ -231,14 +231,27 @@ function dashboardWithoutWidget(page, widgetId) {
 	if (Array.isArray(config.layout)) {
 		config.layout = layout
 			.filter((item) => item !== cell)
-			.map((item) =>
-				isPlainObject(item) && (Number(item.gridY) || 0) >= below
-					? { ...item, gridY: (Number(item.gridY) || 0) - height }
-					: item,
-			)
+			.map((item) => movedUp(item, { below, height }))
 	}
 	restored.config = config
 	return restored
+}
+
+/**
+ * A layout cell moved up by `height` when it sits at or below `below`.
+ *
+ * @param {object} item The layout cell.
+ * @param {object} gap The removed cell's place.
+ * @param {number} gap.below The row the removed cell ended at.
+ * @param {number} gap.height The removed cell's height.
+ * @return {object} The cell, moved up or as it was.
+ * @spec openspec/changes/archive/2026-11-24-integrations-connector-bound-pages/specs/connector-bound-page-runtime/spec.md#requirement-a-connector-bound-index-page-renders-its-records-req-bqcb-001
+ */
+function movedUp(item, { below, height }) {
+	const row = isPlainObject(item) ? Number(item.gridY) || 0 : 0
+	return isPlainObject(item) && row >= below
+		? { ...item, gridY: row - height }
+		: item
 }
 
 /**

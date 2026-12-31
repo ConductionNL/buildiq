@@ -16,6 +16,8 @@ a public surface unless it is traceable to a concrete class/component.
 
 #### Scenario: Reviewer checks a composition-source claim against code
 
+@e2e exclude a review rule on the product page's prose: it is applied by the reviewer reading `lib/` and `src/`, with no code to run
+
 - **GIVEN** a claim on the product page (e.g. "Procest workflows")
 - **WHEN** the reviewer greps `lib/`/`src/` for the corresponding
   service/component
@@ -23,6 +25,8 @@ a public surface unless it is traceable to a concrete class/component.
   `useProcestCase.js`)
 
 #### Scenario: A fabricated or aspirational integration MUST NOT be marketed
+
+@e2e exclude a review rule on what the product page, info.xml and the docs claim: it is applied by the reviewer, with no code to run
 
 - **GIVEN** a claimed integration (e.g. "LaunchPad dashboards", "n8n workflows")
   with no corresponding service, component, or registered provider in `lib/`/`src/`
@@ -56,6 +60,8 @@ it either.
   license identifier
 
 #### Scenario: Version drift is corrected
+
+@e2e exclude spec drift: the product page hero (docs/src/pages/index.js) reads `v0.x` while info.xml says 0.8.0-dev.0, and no test compares the two, so this cannot be asserted until the page or the spec changes
 
 - **GIVEN** `info.xml` version `X.Y.Z` (for example `0.7.15`)
 - **WHEN** the product page hero is rendered

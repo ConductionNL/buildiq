@@ -30,7 +30,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Builds and refuses the nodes of an AI step.
@@ -172,13 +172,13 @@ final class AiStepNodes {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a deletion, a schedule or a lifecycle transition.
+	 * @throws UnsupportedAutomationShapeException For a deletion, a schedule or a lifecycle transition.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-an-ai-step-compiles-to-a-flow-that-writes-the-answer-back-req-bqls-002
 	 */
 	public static function assertTrigger(string $triggerType): void {
 		if (in_array($triggerType, self::TRIGGERS, true) === false) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'An AI step runs when a record is created, when its source fields change, or by hand, not on "' . $triggerType . '".'
 			);
 		}
@@ -193,7 +193,7 @@ final class AiStepNodes {
 	 *
 	 * @return list<array<string, mixed>>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a step that is incomplete or would write outside its labels.
+	 * @throws UnsupportedAutomationShapeException For a step that is incomplete or would write outside its labels.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-an-ai-step-compiles-to-a-flow-that-writes-the-answer-back-req-bqls-002
 	 */
@@ -254,7 +254,7 @@ final class AiStepNodes {
 	 *
 	 * @return array{preset: string, agent: string, sources: array<mixed>}
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a step that is incomplete.
+	 * @throws UnsupportedAutomationShapeException For a step that is incomplete.
 	 */
 	private function validatedStep(array $action): array {
 		$this->assertSchemaNamed();
@@ -262,12 +262,12 @@ final class AiStepNodes {
 
 		$agent = trim((string)($action['agent'] ?? ''));
 		if ($agent === '') {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick the Hermiq agent that runs the AI step.');
+			throw new UnsupportedAutomationShapeException(message: 'Pick the Hermiq agent that runs the AI step.');
 		}
 
 		$sources = self::sourceFields(action: $action);
 		if ($sources === []) {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick at least one field the AI step reads.');
+			throw new UnsupportedAutomationShapeException(message: 'Pick at least one field the AI step reads.');
 		}
 
 		return ['preset' => $preset, 'agent' => $agent, 'sources' => $sources];
@@ -280,12 +280,12 @@ final class AiStepNodes {
 	 *
 	 * @return string The preset.
 	 *
-	 * @throws UnsupportedAutomationCombinationException For an unknown preset.
+	 * @throws UnsupportedAutomationShapeException For an unknown preset.
 	 */
 	private function presetOf(array $action): string {
 		$preset = (string)($action['preset'] ?? '');
 		if (in_array($preset, self::PRESETS, true) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick what the AI step does: ' . implode(', ', self::PRESETS) . '.');
+			throw new UnsupportedAutomationShapeException(message: 'Pick what the AI step does: ' . implode(', ', self::PRESETS) . '.');
 		}
 
 		return $preset;
@@ -296,11 +296,11 @@ final class AiStepNodes {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the trigger names no schema.
+	 * @throws UnsupportedAutomationShapeException When the trigger names no schema.
 	 */
 	private function assertSchemaNamed(): void {
 		if ($this->schema === '') {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'An AI step writes onto the record that started the automation, so its trigger must name a schema.'
 			);
 		}
@@ -353,7 +353,7 @@ final class AiStepNodes {
 	 *
 	 * @return array<string, string>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a missing or source target, or a classify target that is not its labels.
+	 * @throws UnsupportedAutomationShapeException For a missing or source target, or a classify target that is not its labels.
 	 */
 	private function writtenFields(array $action, string $preset, array $sources): array {
 		if ($preset === 'extract') {
@@ -364,7 +364,7 @@ final class AiStepNodes {
 			}
 
 			if ($fields === []) {
-				throw new UnsupportedAutomationCombinationException(message: 'Pick the fields the AI step extracts.');
+				throw new UnsupportedAutomationShapeException(message: 'Pick the fields the AI step extracts.');
 			}
 
 			ksort($fields);
@@ -373,7 +373,7 @@ final class AiStepNodes {
 
 		$target = trim((string)($action['targetField'] ?? ''));
 		if ($target === '') {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick the field the AI answer is written to.');
+			throw new UnsupportedAutomationShapeException(message: 'Pick the field the AI answer is written to.');
 		}
 
 		self::assertNotSource(field: $target, sources: $sources);
@@ -394,11 +394,11 @@ final class AiStepNodes {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException When it is a source.
+	 * @throws UnsupportedAutomationShapeException When it is a source.
 	 */
 	private static function assertNotSource(string $field, array $sources): void {
 		if (in_array($field, $sources, true) === true) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The AI step reads ' . $field . ', so it cannot also write its answer there.'
 			);
 		}
@@ -412,13 +412,13 @@ final class AiStepNodes {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException When there are no labels or the field is not that choice list.
+	 * @throws UnsupportedAutomationShapeException When there are no labels or the field is not that choice list.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-a-classification-only-lands-on-a-declared-label-req-bqls-003
 	 */
 	private function assertLabelsTarget(string $target, array $labels): void {
 		if ($labels === []) {
-			throw new UnsupportedAutomationCombinationException(message: 'Add the labels the AI step picks from.');
+			throw new UnsupportedAutomationShapeException(message: 'Add the labels the AI step picks from.');
 		}
 
 		$enum = $this->prompts->names(values: (array)(($this->properties[$target] ?? [])['enum'] ?? []));
@@ -426,7 +426,7 @@ final class AiStepNodes {
 		sort($enum);
 		sort($wanted);
 		if ($enum !== $wanted) {
-			throw new UnsupportedAutomationCombinationException(message: 'Make ' . $target . ' a choice list of your labels first.');
+			throw new UnsupportedAutomationShapeException(message: 'Make ' . $target . ' a choice list of your labels first.');
 		}
 	}//end assertLabelsTarget()
 
@@ -479,7 +479,7 @@ final class AiStepNodes {
 	 *
 	 * @return list<array<string, mixed>>
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the step cannot run.
+	 * @throws UnsupportedAutomationShapeException When the step cannot run.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-ai-llm-steps-and-computed-fields/specs/automation-ai-steps/spec.md#requirement-an-ai-step-compiles-to-a-flow-that-writes-the-answer-back-req-bqls-002
 	 */

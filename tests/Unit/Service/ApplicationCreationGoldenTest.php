@@ -36,6 +36,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
 use OCA\OpenRegister\Service\RegisterService;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -51,15 +53,14 @@ use Throwable;
  *
  * Calls are recorded by parameter name, leaving out arguments at their default.
  * Set BUILDIQ_GOLDEN_RECORD=1 to rewrite the fixture.
- *
- * @covers \OCA\Buildiq\Service\ApplicationCreationService
- * @uses   \OCA\Buildiq\Service\SlugValidator
- * @uses   \OCA\Buildiq\Exception\WizardCreationException
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\RegisterStore
- * @uses   \OCA\Buildiq\Support\ApplicationStories
- * @uses   \OCA\Buildiq\Support\PageRegisterBinding
  */
+#[CoversClass(\OCA\Buildiq\Service\ApplicationCreationService::class)]
+#[UsesClass(\OCA\Buildiq\Service\SlugValidator::class)]
+#[UsesClass(\OCA\Buildiq\Exception\WizardCreationException::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[UsesClass(\OCA\Buildiq\Support\ApplicationStories::class)]
+#[UsesClass(\OCA\Buildiq\Support\PageRegisterBinding::class)]
 class ApplicationCreationGoldenTest extends TestCase {
 	private const FIXTURE = __DIR__ . '/fixtures/application-creation.golden.json';
 
@@ -184,10 +185,10 @@ class ApplicationCreationGoldenTest extends TestCase {
 		$this->faults = $setup['faults'];
 		$this->options = $setup['options'];
 
-		$userSession = $this->createMock(originalClassName: IUserSession::class);
+		$userSession = $this->createMock(type: IUserSession::class);
 		$user = null;
 		if (($this->options['noUser'] ?? false) === false) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn('alice');
 		}
 
@@ -234,7 +235,7 @@ class ApplicationCreationGoldenTest extends TestCase {
 	 * @return mixed
 	 */
 	private function recorder(string $class, string $label): mixed {
-		$mock = $this->createMock(originalClassName: $class);
+		$mock = $this->createMock(type: $class);
 		foreach ((new ReflectionClass($class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
 			if ($method->isStatic() === true || $method->isConstructor() === true || $method->isFinal() === true) {
 				continue;
@@ -370,7 +371,7 @@ class ApplicationCreationGoldenTest extends TestCase {
 			$uuid = '';
 		}
 
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('jsonSerialize')->willReturn(array_merge($object, ['id' => $uuid]));
 		return $entity;
 	}//end savedEntity()

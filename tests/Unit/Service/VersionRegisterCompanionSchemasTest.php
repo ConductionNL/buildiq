@@ -27,6 +27,8 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -55,17 +57,14 @@ use RuntimeException;
  * `testAVersionWithoutARegisterFallsBackToTheSlug` passes either way, which is
  * why the old behaviour looked correct: for a record carrying no `register`
  * the derived name is still the right answer.
- *
- * @covers \OCA\Buildiq\Service\AppRepoSerializer
- *
- * @uses \OCA\Buildiq\Service\AppRepoPayloadSafety
- * @uses \OCA\Buildiq\Service\CompanionSchemaCollector
- * @uses \OCA\Buildiq\Service\TemplateRepoSerializer
- * @uses \OCA\Buildiq\Service\RepoDescriptor
- * @uses \OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver
- * @uses \OCA\Buildiq\Service\ConnectorExportRun
- * @uses \OCA\Buildiq\Support\SchemaBlob
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRepoSerializer::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoPayloadSafety::class)]
+#[UsesClass(\OCA\Buildiq\Service\CompanionSchemaCollector::class)]
+#[UsesClass(\OCA\Buildiq\Service\TemplateRepoSerializer::class)]
+#[UsesClass(\OCA\Buildiq\Service\RepoDescriptor::class)]
+#[UsesClass(\OCA\Buildiq\Service\ConnectorExportRun::class)]
+#[UsesClass(\OCA\Buildiq\Support\SchemaBlob::class)]
 final class VersionRegisterCompanionSchemasTest extends TestCase {
 
 	/**
@@ -98,7 +97,7 @@ final class VersionRegisterCompanionSchemasTest extends TestCase {
 		$register->setSlug($presentRegister);
 		$register->setSchemas([7]);
 
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
+		$registerMapper = $this->createMock(type: RegisterMapper::class);
 		$registerMapper->method('find')->willReturnCallback(
 			function (mixed $slug) use ($presentRegister, $register): Register {
 				$this->asked[] = (string)$slug;
@@ -110,10 +109,10 @@ final class VersionRegisterCompanionSchemasTest extends TestCase {
 			}
 		);
 
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemaMapper = $this->createMock(type: SchemaMapper::class);
 		$schemaMapper->method('find')->willReturn($schema);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$serializer = new AppRepoSerializer(
 			registerMapper: $registerMapper,
 			schemaMapper: $schemaMapper,

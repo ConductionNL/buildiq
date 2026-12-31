@@ -25,12 +25,11 @@ namespace OCA\Buildiq\Tests\Unit\Repair;
 use OCA\Buildiq\Repair\SeedApplicationTemplates;
 use OCA\Buildiq\Service\TemplateSeedService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Buildiq\Repair\SeedApplicationTemplates
- */
+#[CoversClass(\OCA\Buildiq\Repair\SeedApplicationTemplates::class)]
 class SeedApplicationTemplatesOutcomesTest extends TestCase {
 	/**
 	 * The step names what it seeds.

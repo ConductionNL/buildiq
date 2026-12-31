@@ -102,9 +102,9 @@ final class RulesControllerExportTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
-		$this->store = $this->createMock(originalClassName: DecisionTableStore::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->userSession = $this->createMock(type: IUserSession::class);
+		$this->store = $this->createMock(type: DecisionTableStore::class);
 		$this->searchedSchemas = [];
 
 	}//end setUp()
@@ -134,22 +134,22 @@ final class RulesControllerExportTest extends TestCase {
 				return [101, 102, 103, 104];
 			}//end getSchemas()
 		};
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
+		$registerMapper = $this->createMock(type: RegisterMapper::class);
 		$registerMapper->method('find')->willReturn(value: $register);
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemaMapper = $this->createMock(type: SchemaMapper::class);
 		$schemaMapper->method('findIdsBySlugs')->willReturnCallback(
 			callback: static fn (array $slugs): array => [$slugs[0] => [(string)self::SCHEMA_IDS[$slugs[0]]]]
 		);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$evaluator = new DecisionTableEvaluator(
 			expressionEvaluator: new ExpressionEvaluator(),
-			sharedEvaluator: $this->createMock(originalClassName: SharedEvaluator::class)
+			sharedEvaluator: $this->createMock(type: SharedEvaluator::class)
 		);
 
 		return new RulesController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			logger: $logger,
-			ruleEngine: $this->createMock(originalClassName: RuleEngineService::class),
+			ruleEngine: $this->createMock(type: RuleEngineService::class),
 			storage: new RuleStorage(
 				reader: new RuleObjectReader(
 					objectService: $this->objectService,
@@ -163,12 +163,12 @@ final class RulesControllerExportTest extends TestCase {
 					shape: new DecisionTableShape(evaluator: $evaluator),
 					logger: $logger
 				),
-				versioningService: $this->createMock(originalClassName: RuleSetVersioningService::class)
+				versioningService: $this->createMock(type: RuleSetVersioningService::class)
 			),
 			caller: new CallerContext(
 				userSession: $this->userSession,
-				groupManager: $this->createMock(originalClassName: IGroupManager::class),
-				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
+				groupManager: $this->createMock(type: IGroupManager::class),
+				permissionResolver: $this->createMock(type: PermissionResolver::class)
 			),
 		);
 
@@ -180,7 +180,7 @@ final class RulesControllerExportTest extends TestCase {
 	 * @return void
 	 */
 	private function signIn(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn(value: 'sanne');
 		$this->userSession->method('getUser')->willReturn(value: $user);
 

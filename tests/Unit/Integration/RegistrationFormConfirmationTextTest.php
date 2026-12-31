@@ -28,18 +28,19 @@ use OCA\Buildiq\Integration\RegistrationFormLeafProvider;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A portal reads a registration form through the leaf provider; the confirmation text travels with it.
- *
- * @covers \OCA\Buildiq\Integration\RegistrationFormLeafProvider
- * @uses   \OCA\Buildiq\Integration\AppLocalLeafProvider
- * @uses   \OCA\Buildiq\Service\RegistrationFormPresenter
- * @uses   \OCA\Buildiq\Service\HelperFactory
- * @uses   \OCA\Buildiq\Service\RegistrationFormFee
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Integration\RegistrationFormLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Integration\AppLocalLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormPresenter::class)]
+#[UsesClass(\OCA\Buildiq\Service\HelperFactory::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormFee::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class RegistrationFormConfirmationTextTest extends TestCase {
 
 	/**
@@ -52,15 +53,15 @@ final class RegistrationFormConfirmationTextTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-form-shows-its-confirmation-text-after-a-submit-req-bqcv-012
 	 */
 	private function providerOver(array $form): RegistrationFormLeafProvider {
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturn(value: [$form]);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn(value: 'buildiq');
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn(value: null);
 
 		return new RegistrationFormLeafProvider(objectService: $objectService, appConfig: $appConfig, userSession: $session);
