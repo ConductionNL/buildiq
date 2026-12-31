@@ -180,7 +180,11 @@ class ApplicationCreationProvisionAndFixtureTest extends TestCase {
 	 * @return mixed
 	 */
 	private function invoke(string $method, array $args): mixed {
-		return (new ReflectionMethod($this->service, $method))->invokeArgs($this->service, $args);
+		$parts = ['loadWizardFixture' => ['fixtures', 'load'], 'provisionRegister' => ['registers', 'provisionRegister']];
+		[$property, $name] = $parts[$method];
+		$part = (new \ReflectionProperty($this->service, $property))->getValue($this->service);
+
+		return $part->$name(...$args);
 	}//end invoke()
 
 	/**
