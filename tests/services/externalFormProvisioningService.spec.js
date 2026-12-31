@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * both READ-MERGE-WRITE — a PATCH/PUT NEVER carries a partial fragment that
  * could silently clobber sibling fields another app/admin set.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))

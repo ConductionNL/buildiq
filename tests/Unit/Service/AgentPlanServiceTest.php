@@ -30,6 +30,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IUser;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -38,13 +40,12 @@ use Psr\Log\NullLogger;
  * Pins that a plan writes nothing to the app, that only an owner or editor
  * (not an admin by bypass) decides it, and that a write call runs only for an
  * approved, correctly signed plan of the same user, matching an unused step.
- *
- * @covers \OCA\Buildiq\Service\AgentPlanService
- * @uses   \OCA\Buildiq\Service\AgentPlanSteps
- * @uses   \OCA\Buildiq\Service\AgentPlanStore
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Support\SlugSearch
  */
+#[CoversClass(\OCA\Buildiq\Service\AgentPlanService::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanSteps::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 class AgentPlanServiceTest extends TestCase {
 
 	private const PLAN_ID = '11111111-2222-3333-4444-555555555555';
@@ -217,18 +218,19 @@ class AgentPlanServiceTest extends TestCase {
 	}//end testOnlyAnOwnerOrEditorDecides()
 
 	/**
-	 * A plan that creates its app is decided by an admin only.
+	 * A plan that creates its app is decided by any signed-in user, admin or not.
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */
-	public function testAPlanForAMissingAppNeedsAnAdmin(): void {
+	public function testAPlanForAMissingAppIsDecidedByAnySignedInUser(): void {
 		$this->apps = [];
 		$this->stored = $this->plan(status: 'pending');
 		$service = $this->service();
 
-		self::assertSame('forbidden', $service->decide(planId: self::PLAN_ID, approve: true, caller: $this->user(uid: 'alice'))['error']);
-		self::assertSame('approved', $service->decide(planId: self::PLAN_ID, approve: true, caller: $this->user(uid: 'root'))['status']);
-	}//end testAPlanForAMissingAppNeedsAnAdmin()
+		self::assertSame('approved', $service->decide(planId: self::PLAN_ID, approve: true, caller: $this->user(uid: 'alice'))['status']);
+	}//end testAPlanForAMissingAppIsDecidedByAnySignedInUser()
 
 	/**
 	 * show() returns the plan without its signature.
@@ -268,6 +270,8 @@ class AgentPlanServiceTest extends TestCase {
 	 * A call that differs from the approved step, or uses another tool, is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-step-that-differs-from-the-plan-is-refused
 	 */
 	public function testACallThatDiffersFromTheStepIsRefused(): void {
 		$this->stored = $this->approvedPlan();

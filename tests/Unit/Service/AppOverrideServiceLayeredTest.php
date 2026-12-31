@@ -62,9 +62,9 @@ class AppOverrideServiceLayeredTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$this->service = new AppOverrideService(
 			objectService: $this->objectService,
 			logger: $logger,
@@ -107,7 +107,7 @@ class AppOverrideServiceLayeredTest extends TestCase {
 			}
 		);
 
-		$adminEntity = $this->createMock(originalClassName: ObjectEntity::class);
+		$adminEntity = $this->createMock(type: ObjectEntity::class);
 		$adminEntity->method('jsonSerialize')->willReturn(
 			[
 				'id' => 'admin-uuid',
@@ -121,6 +121,10 @@ class AppOverrideServiceLayeredTest extends TestCase {
 	 * With the flag on and a user delta present, admin ⊕ user is deep-merged.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#callers-user-delta-is-layered-when-overrides-are-enabled
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#another-users-delta-is-never-returned
 	 */
 	public function testMergesAdminAndUserWhenAllowed(): void {
 		$this->arrange(
@@ -147,6 +151,8 @@ class AppOverrideServiceLayeredTest extends TestCase {
 	 * With the flag off the user delta is ignored — admin delta only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#existing-override-returns-the-stored-delta-from-the-hybrid-application
 	 */
 	public function testAdminOnlyWhenFlagOff(): void {
 		$this->arrange(

@@ -25,11 +25,10 @@ namespace OCA\Buildiq\Tests\Unit\Service\Copilot;
 
 use OCA\Buildiq\Mcp\BuildiqToolProvider;
 use OCA\Buildiq\Service\Copilot\CopilotPromptBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Service\Copilot\CopilotPromptBuilder
- */
+#[CoversClass(\OCA\Buildiq\Service\Copilot\CopilotPromptBuilder::class)]
 class CopilotPromptBuilderTargetTest extends TestCase {
 
 	/**
@@ -146,7 +145,7 @@ class CopilotPromptBuilderTargetTest extends TestCase {
 		$target = ['appSlug' => 'crm', 'manifestSummary' => ['title' => "bad \xB1 bytes"]];
 
 		$prompt = $this->builder()->build(brief: 'b', targetContext: $target, toolDescriptors: []);
-		$repair = $this->builder()->buildRepairPrompt(brief: 'b', previousOutput: 'x', parseError: 'y', targetContext: $target, toolDescriptors: []);
+		$repair = $this->builder()->buildRepairPrompt(brief: 'b', previous: ['output' => 'x', 'error' => 'y'], context: ['targetContext' => $target, 'toolDescriptors' => []]);
 
 		$this->assertStringContainsString("Current manifest summary:\n{}\n", $prompt);
 		$this->assertStringContainsString("Current manifest summary:\n{}\n", $repair);

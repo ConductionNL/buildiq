@@ -34,6 +34,8 @@ rules included.
 
 #### Scenario: a conditional rule survives a save
 
+@e2e exclude covered by tests/components/schema-editor/FieldEditor.fieldAccess.spec.js > 'round-trips a property authorization block, conditional rules included' (vitest)
+
 - GIVEN a field whose `authorization.read` holds `{group: 'team', match: {region: 'north'}}`
 - WHEN the author changes another setting of the field and saves
 - THEN that rule is saved unchanged

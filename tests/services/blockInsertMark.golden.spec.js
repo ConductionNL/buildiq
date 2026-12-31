@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/changes/component-blocks/specs/component-blocks/spec.md
  */
+
 import { describe, expect, it } from 'vitest'
 import { markUnresolvedRefs } from '../../src/services/blockInsert.js'
 

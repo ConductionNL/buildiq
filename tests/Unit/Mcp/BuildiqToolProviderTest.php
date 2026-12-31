@@ -132,6 +132,8 @@ class BuildiqToolProviderTest extends TestCase {
 	 * getTools() returns four well-formed descriptors with buildiq.* ids.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#an-outside-agent-lists-the-builder-tools
 	 */
 	public function testGetToolsCatalogue(): void {
 		$tools = $this->provider->getTools();
@@ -206,6 +208,26 @@ class BuildiqToolProviderTest extends TestCase {
 		$this->assertSame('invalid_arguments', $result['error']);
 
 	}//end testListAppsRejectsInvalidLimit()
+
+	/**
+	 * A limit of 0 or 51 is outside the allowed range and is refused with a message naming it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#listapps-rejects-an-out-of-range-limit
+	 */
+	public function testListAppsNamesTheOutOfRangeLimitItRefuses(): void {
+		$this->container->expects($this->never())->method('get');
+
+		foreach ([0, 51] as $limit) {
+			$result = $this->provider->invokeTool('buildiq.listApps', ['limit' => $limit]);
+
+			$this->assertTrue($result['isError']);
+			$this->assertSame('invalid_arguments', $result['error']);
+			$this->assertSame('Invalid limit ' . $limit . '.', $result['message']);
+		}
+
+	}//end testListAppsNamesTheOutOfRangeLimitItRefuses()
 
 	/**
 	 * listApps returns forbidden when no user is signed in (per-object auth gate).
@@ -296,27 +318,28 @@ class BuildiqToolProviderTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * createApp returns forbidden when caller is not an NC admin (C2/C1 policy).
+	 * createApp is allowed for any signed-in caller, admin or not.
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */
-	public function testCreateAppForbiddenForNonAdmin(): void {
+	public function testCreateAppAllowedForNonAdmin(): void {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('bob');
 		$this->userSession->method('getUser')->willReturn($user);
-		$this->groupManager->method('isAdmin')->with('bob')->willReturn(false);
+		$this->groupManager->method('isAdmin')->willReturn(false);
+		$creation = $this->createMock(\OCA\Buildiq\Kernel\Contracts\ApplicationCreationServiceInterface::class);
+		$creation->expects($this->once())->method('createApplication')->willReturn('uuid-9');
+		$this->container->expects($this->once())->method('get')
+			->with(\OCA\Buildiq\Kernel\Contracts\ApplicationCreationServiceInterface::class)
+			->willReturn($creation);
 
-		$this->container->expects($this->never())->method('get');
+		$result = $this->provider->invokeApprovedTool('buildiq.createApp', ['slug' => 'my-app', 'name' => 'My App']);
 
-		$result = $this->provider->invokeApprovedTool('buildiq.createApp', [
-			'slug' => 'my-app',
-			'name' => 'My App',
-		]);
-
-		$this->assertTrue($result['isError']);
-		$this->assertSame('forbidden', $result['error']);
-
-	}//end testCreateAppForbiddenForNonAdmin()
+		$this->assertTrue($result['success']);
+		$this->assertSame('uuid-9', $result['app']['uuid']);
+	}//end testCreateAppAllowedForNonAdmin()
 
 	/**
 	 * createApp returns forbidden when unauthenticated.
@@ -509,6 +532,37 @@ class BuildiqToolProviderTest extends TestCase {
 		$this->assertSame('forbidden', $result['error']);
 
 	}//end testAddWidgetForbiddenForNonOwner()
+
+	/**
+	 * A user who only holds the viewers role cannot have an agent add a widget: refused, nothing saved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-viewers-agent-cannot-change-the-app
+	 */
+	public function testAViewersAgentCannotChangeTheApp(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('vera');
+		$this->userSession->method('getUser')->willReturn($user);
+		$this->groupManager->method('isAdmin')->with('vera')->willReturn(false);
+		$this->groupManager->method('getUserGroups')->willReturn([]);
+
+		$this->objectService->method('searchObjectsBySlug')->willReturn([
+			['uuid' => 'app-uuid-1', 'slug' => 'my-app', 'permissions' => ['owners' => ['user:alice'], 'editors' => [], 'viewers' => ['user:vera']]],
+		]);
+		$this->objectService->expects($this->never())->method('saveObject');
+		$this->container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($this->objectService);
+
+		$result = $this->provider->invokeApprovedTool('buildiq.addWidget', [
+			'appSlug' => 'my-app',
+			'pageId' => 'home',
+			'widgetType' => 'stats-block',
+		]);
+
+		$this->assertTrue($result['isError']);
+		$this->assertSame('forbidden', $result['error']);
+
+	}//end testAViewersAgentCannotChangeTheApp()
 
 	/**
 	 * upsertMenuItem returns forbidden for a non-owner (C1 gate).

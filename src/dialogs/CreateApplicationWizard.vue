@@ -74,7 +74,10 @@ import { resolveAppIcon } from '../utils/iconCatalogues.js'
  * without an entry always advance.
  */
 const STEP_CHECKS = new Map([
-	['basics', ['_step1Valid', () => t('buildiq', 'Enter a name and a valid slug.')]],
+	[
+		'basics',
+		['_step1Valid', () => t('buildiq', 'Enter a name and a valid slug.')],
+	],
 	['preset', ['_step2Valid', () => t('buildiq', 'Choose a version preset.')]],
 	[
 		'custom',
@@ -424,7 +427,7 @@ export default {
 					.catch(() => {})
 			}
 			// Emit with no uuid so a parent's `created(applicationUuid)` handler
-			// (e.g. DashboardIndex.onAppCreated) refreshes its listing instead of
+			// (e.g. CreateAppAction.onCreated) refreshes its listing instead of
 			// navigating a second time with a slug where it expects a UUID.
 			this.$emit('created')
 		},

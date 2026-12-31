@@ -96,5 +96,7 @@ only the resources it tried and failed to remove.
 
 #### Scenario: A non-owner cannot delete
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishControllerTest.php::testDestroyForbiddenForNonOwner (phpunit)
+
 - **WHEN** a user who is neither an owner of the app nor an admin calls the delete endpoint
 - **THEN** the endpoint SHALL answer 403 and delete nothing

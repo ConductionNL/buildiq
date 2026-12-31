@@ -27,8 +27,10 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Mcp\Handler;
 
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
+use OCA\Buildiq\Service\AdminBypass;
 use OCA\Buildiq\Service\PageCodeGuard;
 use OCA\Buildiq\Service\AppOrganisationGuard;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
@@ -157,17 +159,17 @@ abstract class AbstractToolHandler {
 	 * Verify the current user holds an owners or editors role on the Application
 	 * identified by $appSlug.
 	 *
-	 * When $allowAdminBypass is true (the default) NC admins pass without needing
+	 * When $adminBypass is Allowed (the default) NC admins pass without needing
 	 * an explicit role entry. Set it to false for promotion (spec REQ-OBVP-007).
 	 *
 	 * Returns a forbidden/not_found error envelope on denial, null on allow.
 	 *
 	 * @param string $appSlug Slug of the target Application.
-	 * @param bool $allowAdminBypass Whether NC admin group membership grants access.
+	 * @param AdminBypass $adminBypass Whether NC admin group membership grants access.
 	 *
 	 * @return array{isError: true, error: string, message: string}|null Null on allow.
 	 */
-	protected function requireWriteRole(string $appSlug, bool $allowAdminBypass = true): ?array {
+	protected function requireWriteRole(string $appSlug, AdminBypass $adminBypass = AdminBypass::Allowed): ?array {
 		$uid = $this->requireAuthenticatedUser();
 		if ($uid === null) {
 			return $this->errorResult(error: 'forbidden', message: 'You must be signed in.');
@@ -178,15 +180,15 @@ abstract class AbstractToolHandler {
 			return $this->errorResult(error: 'not_found', message: "No virtual app found for slug '{$appSlug}'.");
 		}
 
-		if ($this->callerHasWriteRole(app: $app, uid: $uid, allowAdminBypass: $allowAdminBypass) === true) {
+		if ($this->callerHasWriteRole(app: $app, uid: $uid, adminBypass: $adminBypass) === true) {
 			// Record only a *genuine* admin bypass: an admin who would NOT pass
 			// without admin-group membership (no owner/editor role on this app).
 			// An admin who also holds a real role is exercising a legitimate grant,
 			// not a bypass — auditing it would produce false compliance records
 			// (harden-rules-authz-and-audit-parity, L2 / #5).
-			$genuineBypass = $allowAdminBypass === true
+			$genuineBypass = $adminBypass === AdminBypass::Allowed
 				&& $this->groupManager->isAdmin($uid) === true
-				&& $this->callerHasWriteRole(app: $app, uid: $uid, allowAdminBypass: false) === false;
+				&& $this->callerHasWriteRole(app: $app, uid: $uid, adminBypass: AdminBypass::Denied) === false;
 			if ($genuineBypass === true) {
 				// Re-resolve the app as an ObjectEntity for the audit write.
 				// searchObjectsBySlug returns rendered arrays (not ObjectEntity)
@@ -194,14 +196,7 @@ abstract class AbstractToolHandler {
 				// _fields are in play, which would otherwise skip the audit; find()
 				// returns a hydrated ObjectEntity regardless, at parity with the
 				// Copilot path (harden-rules-authz-and-audit-parity, L2 / #3).
-				$appEntity = null;
-				try {
-					$appEntity = $this->objectService->find((string)($app['uuid'] ?? ($app['id'] ?? '')));
-				} catch (\Throwable $e) {
-					$appEntity = null;
-				}
-
-				$this->recordAdminBypass(appEntity: $appEntity, appSlug: $appSlug, uid: $uid);
+				$this->recordAdminBypass(appEntity: $this->appEntityOf(app: $app), appSlug: $appSlug, uid: $uid);
 			}
 
 			return null;
@@ -298,6 +293,8 @@ abstract class AbstractToolHandler {
 	 * @param array<string, mixed> $app Application data array.
 	 *
 	 * @return array{isError: true, error: string, message: string}|null Null on allow.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) LiveVersionWriteGuard::permissionsOf is a pure read of the permissions block.
 	 */
 	protected function requireAnyRoleOnApp(array $app): ?array {
 		$uid = $this->requireAuthenticatedUser();
@@ -309,23 +306,15 @@ abstract class AbstractToolHandler {
 		// Organisation scope before any role (REQ-BQOS-002): another
 		// organisation's scoped app answers as an app that does not exist.
 		if ($this->visibleToOrganisation(app: $app, caller: $caller) === false) {
-			$slug = (string)($app['slug'] ?? '');
-			return $this->errorResult(error: 'not_found', message: "No published virtual app found for slug '{$slug}'.");
+			return $this->errorResult(error: 'not_found', message: "No published virtual app found for slug '" . (string)($app['slug'] ?? '') . "'.");
 		}
 
-		$permissions = ($app['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			$permissions = [];
-		}
-
+		$permissions = LiveVersionWriteGuard::permissionsOf(application: $app);
 		if ($this->hasAnyRole(app: $app, permissions: $permissions, caller: $caller, uid: $uid) === true) {
 			return null;
 		}
 
-		return $this->errorResult(
-			error: 'forbidden',
-			message: 'You do not have access to this application.'
-		);
+		return $this->errorResult(error: 'forbidden', message: 'You do not have access to this application.');
 
 	}//end requireAnyRoleOnApp()
 
@@ -341,6 +330,8 @@ abstract class AbstractToolHandler {
 	 * @return bool True when the app is visible to the caller.
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) AppOrganisationGuard::isShared() is a pure scope check with no collaborators.
 	 */
 	protected function visibleToOrganisation(array $app, ?IUser $caller): bool {
 		if (AppOrganisationGuard::isShared(application: $app) === true) {
@@ -374,7 +365,7 @@ abstract class AbstractToolHandler {
 	 */
 	private function hasAnyRole(array $app, array $permissions, IUser $caller, string $uid): bool {
 		if ($this->permissionResolver === null) {
-			return $this->callerHasWriteRole(app: $app, uid: $uid, allowAdminBypass: true);
+			return $this->callerHasWriteRole(app: $app, uid: $uid, adminBypass: AdminBypass::Allowed);
 		}
 
 		$userGroups = $this->permissionResolver->resolveUserGroups($caller);
@@ -398,11 +389,11 @@ abstract class AbstractToolHandler {
 	 *
 	 * @param array<string, mixed> $app Application data.
 	 * @param string $uid Caller's user ID.
-	 * @param bool $allowAdminBypass Whether NC admin bypass applies.
+	 * @param AdminBypass $adminBypass Whether NC admin bypass applies.
 	 *
 	 * @return bool
 	 */
-	private function callerHasWriteRole(array $app, string $uid, bool $allowAdminBypass = true): bool {
+	private function callerHasWriteRole(array $app, string $uid, AdminBypass $adminBypass = AdminBypass::Allowed): bool {
 		$caller = $this->userSession->getUser();
 		if ($caller === null) {
 			return false;
@@ -419,14 +410,14 @@ abstract class AbstractToolHandler {
 				permissions: $permissions,
 				caller: $caller,
 				userGroups: $userGroups,
-				allowAdminBypass: $allowAdminBypass,
+				allowAdminBypass: $adminBypass === AdminBypass::Allowed,
 				roles: self::WRITE_ROLES
 			);
 		}
 
 		// Inline fallback (no resolver injected — used by tests that pre-date
 		// the resolver injection).
-		return $this->fallbackHasWriteRole(permissions: $permissions, uid: $uid, allowAdminBypass: $allowAdminBypass, caller: $caller);
+		return $this->fallbackHasWriteRole(permissions: $permissions, uid: $uid, adminBypass: $adminBypass, caller: $caller);
 	}//end callerHasWriteRole()
 
 	/**
@@ -434,19 +425,19 @@ abstract class AbstractToolHandler {
 	 *
 	 * @param array<string, mixed> $permissions      The Application's permissions block.
 	 * @param string               $uid              Caller's user ID.
-	 * @param bool                 $allowAdminBypass Whether NC admin bypass applies.
+	 * @param AdminBypass          $adminBypass      Whether NC admin bypass applies.
 	 * @param IUser                $caller           The session caller.
 	 *
 	 * @return bool
 	 */
-	private function fallbackHasWriteRole(array $permissions, string $uid, bool $allowAdminBypass, IUser $caller): bool {
+	private function fallbackHasWriteRole(array $permissions, string $uid, AdminBypass $adminBypass, IUser $caller): bool {
 		[$userSet, $groupSet] = $this->writePrincipals(permissions: $permissions);
 
 		if (isset($userSet[$uid]) === true) {
 			return true;
 		}
 
-		if ($allowAdminBypass === true && $this->groupManager->isAdmin($uid) === true) {
+		if ($adminBypass === AdminBypass::Allowed && $this->groupManager->isAdmin($uid) === true) {
 			return true;
 		}
 
@@ -593,46 +584,12 @@ abstract class AbstractToolHandler {
 	 * @return array{isError: true, error: string, message: string}|null Null on pass.
 	 */
 	protected function checkManifestCaps(array $manifest, ?int $pageIdx = null): ?array {
-		// 256 KB total size cap.
-		$json = json_encode($manifest);
-		if ($json !== false && strlen($json) > 256 * 1024) {
-			return $this->errorResult(
-				error: 'invalid_arguments',
-				message: 'Manifest exceeds maximum size of 256 KB.'
-			);
+		$message = self::manifestCapMessage(manifest: $manifest, pageIdx: $pageIdx);
+		if ($message === null) {
+			return null;
 		}
 
-		// 100 pages per manifest.
-		$pages = (array)($manifest['pages'] ?? []);
-		if (count($pages) > 100) {
-			return $this->errorResult(
-				error: 'invalid_arguments',
-				message: 'Manifest exceeds maximum of 100 pages.'
-			);
-		}
-
-		// 30 menu items per manifest.
-		$menu = (array)($manifest['menu'] ?? []);
-		if (count($menu) > 30) {
-			return $this->errorResult(
-				error: 'invalid_arguments',
-				message: 'Manifest exceeds maximum of 30 menu items.'
-			);
-		}
-
-		// 50 widgets per page (only when a specific page is being written).
-		if ($pageIdx !== null && isset($pages[$pageIdx]) === true) {
-			$pageConfig = (array)($pages[$pageIdx]['config'] ?? []);
-			$widgets = (array)($pageConfig['widgets'] ?? []);
-			if (count($widgets) > 50) {
-				return $this->errorResult(
-					error: 'invalid_arguments',
-					message: 'Page exceeds maximum of 50 widgets.'
-				);
-			}
-		}
-
-		return null;
+		return $this->errorResult(error: 'invalid_arguments', message: $message);
 	}//end checkManifestCaps()
 
 	/**
@@ -708,6 +665,21 @@ abstract class AbstractToolHandler {
 
 		return [$cleaned, 'Code and expressions were left out (' . implode(', ', $removed) . '): app owners write code on a page.'];
 	}//end withoutCode()
+
+	/**
+	 * withoutCode() for a config argument as the tool received it: anything but an array reads as [].
+	 *
+	 * @param mixed $config The config argument.
+	 *
+	 * @return array{0: array<mixed>, 1: string|null}
+	 */
+	protected function withoutCodeArg(mixed $config): array {
+		if (is_array($config) === false) {
+			$config = [];
+		}
+
+		return $this->withoutCode(config: $config);
+	}//end withoutCodeArg()
 
 	/**
 	 * The leading keys of a successful upsert result.
@@ -909,4 +881,61 @@ abstract class AbstractToolHandler {
 			multitenancy: false
 		);
 	}//end appsWithSlug()
+
+	/**
+	 * The first manifest cap a manifest breaks, as its message, or null when it keeps every cap:
+	 * 256 KB in total, 100 pages, 30 menu items and, for the page being written, 50 widgets.
+	 *
+	 * @param array<string,mixed> $manifest The manifest about to be stored.
+	 * @param int|null $pageIdx Index of the page being written, or null.
+	 *
+	 * @return string|null
+	 */
+	private static function manifestCapMessage(array $manifest, ?int $pageIdx): ?string {
+		$json = json_encode($manifest);
+		$pages = (array)($manifest['pages'] ?? []);
+		$caps = [
+			'Manifest exceeds maximum size of 256 KB.' => ($json !== false && strlen($json) > 256 * 1024),
+			'Manifest exceeds maximum of 100 pages.' => (count($pages) > 100),
+			'Manifest exceeds maximum of 30 menu items.' => (count((array)($manifest['menu'] ?? [])) > 30),
+			'Page exceeds maximum of 50 widgets.' => (self::pageWidgetCount(pages: $pages, pageIdx: $pageIdx) > 50),
+		];
+		$broken = array_search(true, $caps, true);
+		if (is_string($broken) === true) {
+			return $broken;
+		}
+
+		return null;
+	}//end manifestCapMessage()
+
+	/**
+	 * The app as a hydrated ObjectEntity for an audit write, or null when it cannot be found.
+	 *
+	 * @param array<string,mixed> $app The app as found by slug.
+	 *
+	 * @return mixed
+	 */
+	private function appEntityOf(array $app): mixed {
+		try {
+			return $this->objectService->find((string)($app['uuid'] ?? ($app['id'] ?? '')));
+		} catch (\Throwable $e) {
+			return null;
+		}
+	}//end appEntityOf()
+
+	/**
+	 * How many widgets the page being written carries, 0 when no page is being written.
+	 *
+	 * @param array<int|string,mixed> $pages The manifest's pages.
+	 * @param int|null $pageIdx Index of the page being written, or null.
+	 *
+	 * @return int
+	 */
+	private static function pageWidgetCount(array $pages, ?int $pageIdx): int {
+		if ($pageIdx === null) {
+			return 0;
+		}
+
+		return count((array)($pages[$pageIdx]['config']['widgets'] ?? []));
+	}//end pageWidgetCount()
 }//end class

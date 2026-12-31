@@ -121,7 +121,9 @@ const AUDIT_FIELD_SPELLINGS = {
  * @return {string|undefined}
  */
 function auditField(row, field) {
-	const key = AUDIT_FIELD_SPELLINGS[field].find((k) => row[k] !== null && row[k] !== undefined)
+	const key = AUDIT_FIELD_SPELLINGS[field].find(
+		(k) => row[k] !== null && row[k] !== undefined,
+	)
 	return key === undefined ? undefined : row[key]
 }
 
@@ -294,6 +296,7 @@ export default {
 		},
 
 		/**
+		 * @param {object} entry The audit entry.
 		 * @spec openspec/specs/application-detail-ui/spec.md
 		 */
 		rowClass(entry) {
@@ -304,6 +307,7 @@ export default {
 		},
 
 		/**
+		 * @param {object} entry The audit entry.
 		 * @spec openspec/specs/application-detail-ui/spec.md
 		 */
 		eventLabel(entry) {
@@ -360,13 +364,20 @@ export default {
 }
 
 .buildiq-permission-history__row {
+	position: relative;
 	padding: 12px;
 	background-color: var(--color-background-hover);
 	border-radius: var(--border-radius-large);
 }
 
-.buildiq-permission-history__row--bypass {
-	border-left: 4px solid var(--color-warning);
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.buildiq-permission-history__row--bypass::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius-large);
+	border-inline-start: 4px solid var(--color-warning);
+	pointer-events: none;
 }
 
 .buildiq-permission-history__row-meta {

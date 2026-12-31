@@ -32,20 +32,22 @@ use OCA\Buildiq\Service\ManifestBaseResolver;
 use OCA\Buildiq\Service\RegisterRecordLookup;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * @covers \OCA\Buildiq\Service\EditorBaseService
- * @covers \OCA\Buildiq\Service\ManifestBaseResolver
- * @uses \OCA\Buildiq\Service\ManifestDeltaMerger
- * @uses \OCA\Buildiq\Service\ManifestDeltaShape
- * @uses \OCA\Buildiq\Service\RegisterRecordLookup
- * @uses \OCA\Buildiq\Support\ObjectRecord
- * @uses \OCA\Buildiq\Support\SlugSearch
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-5.1
  */
+#[CoversClass(\OCA\Buildiq\Service\EditorBaseService::class)]
+#[CoversClass(\OCA\Buildiq\Service\ManifestBaseResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaMerger::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaShape::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterRecordLookup::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 final class EditorBaseServiceTest extends TestCase {
 
 	private const TEMPLATE = [
@@ -70,7 +72,7 @@ final class EditorBaseServiceTest extends TestCase {
 			'applicationVersion' => [$version],
 			'application-template' => [self::TEMPLATE],
 		];
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjectsBySlug')->willReturnCallback(
 			static function (string $register, string $schema, array $filters = []) use ($rows): array {
 				return array_values(array_filter(
@@ -80,10 +82,10 @@ final class EditorBaseServiceTest extends TestCase {
 				));
 			}
 		);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$manifests = $this->createMock(originalClassName: ManifestResolverServiceInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
+		$manifests = $this->createMock(type: ManifestResolverServiceInterface::class);
 		$manifests->method('resolveVersionForCaller')->willReturn($ids);
-		$permissions = $this->createMock(originalClassName: PermissionResolverInterface::class);
+		$permissions = $this->createMock(type: PermissionResolverInterface::class);
 		$permissions->method('resolveUserGroups')->willReturn([]);
 		$permissions->method('matchesCaller')->willReturnCallback(
 			static function (array $permissions, IUser $caller, array $userGroups, ?bool $allowAdminBypass, array $roles) use ($designer): bool {
@@ -128,7 +130,7 @@ final class EditorBaseServiceTest extends TestCase {
 	public function testADesignerGetsTheBaseAndTheOrphans(): void {
 		$service = $this->service(ids: ['applicationUuid' => 'app-1', 'versionUuid' => 'v-1'], designer: true, version: self::deltaVersion());
 
-		$result = $service->authorizeBase(appSlug: 'crm', versionSlug: 'next', caller: $this->createMock(originalClassName: IUser::class));
+		$result = $service->authorizeBase(appSlug: 'crm', versionSlug: 'next', caller: $this->createMock(type: IUser::class));
 
 		$this->assertSame(expected: self::TEMPLATE['manifest'], actual: $result['base']);
 		$this->assertNotSame(expected: [], actual: $result['orphanedDeltaPaths']);
@@ -148,7 +150,7 @@ final class EditorBaseServiceTest extends TestCase {
 			version: ['uuid' => 'v-1', 'manifest' => ['pages' => []]]
 		);
 
-		$result = $service->authorizeBase(appSlug: 'crm', versionSlug: null, caller: $this->createMock(originalClassName: IUser::class));
+		$result = $service->authorizeBase(appSlug: 'crm', versionSlug: null, caller: $this->createMock(type: IUser::class));
 
 		$this->assertSame(expected: ['base' => null, 'orphanedDeltaPaths' => []], actual: $result);
 	}//end testABlobVersionHasNoBase()
@@ -161,7 +163,7 @@ final class EditorBaseServiceTest extends TestCase {
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-5.1
 	 */
 	public function testAnyoneElseGetsNothing(): void {
-		$caller = $this->createMock(originalClassName: IUser::class);
+		$caller = $this->createMock(type: IUser::class);
 
 		$viewer = $this->service(ids: ['applicationUuid' => 'app-1', 'versionUuid' => 'v-1'], designer: false, version: self::deltaVersion());
 		$this->assertNull(actual: $viewer->authorizeBase(appSlug: 'crm', versionSlug: null, caller: $caller));

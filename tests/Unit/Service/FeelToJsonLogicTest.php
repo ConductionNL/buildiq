@@ -33,14 +33,16 @@ use InvalidArgumentException;
 use OCA\Buildiq\Service\ExpressionEvaluator;
 use OCA\Buildiq\Service\FeelParser;
 use OCA\Buildiq\Service\FeelToJsonLogic;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Service\FeelToJsonLogic
- * @uses   \OCA\Buildiq\Service\FeelParser
- * @uses   \OCA\Buildiq\Service\ExpressionEvaluator
- * @uses   \OCA\Buildiq\Service\FeelLexer
- */
+#[CoversClass(\OCA\Buildiq\Service\FeelToJsonLogic::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\ExpressionEvaluator::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 final class FeelToJsonLogicTest extends TestCase {
 
 	private FeelToJsonLogic $translator;
@@ -94,9 +96,7 @@ final class FeelToJsonLogicTest extends TestCase {
 		];
 	}//end constructs()
 
-	/**
-	 * @dataProvider constructs
-	 */
+	#[DataProvider('constructs')]
 	public function testEachConstructTranslates(string $expression, mixed $expected): void {
 		$this->assertSame($expected, $this->translator->translate(expression: $expression));
 	}//end testEachConstructTranslates()

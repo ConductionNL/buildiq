@@ -350,7 +350,10 @@ function orDefault(value, fallback) {
  */
 function isCalculatedField(field) {
 	return Boolean(
-		field && field.calculate && field.calculate.ruleSet && field.calculate.output,
+		field
+		&& field.calculate
+		&& field.calculate.ruleSet
+		&& field.calculate.output,
 	)
 }
 
@@ -429,7 +432,9 @@ function calculationJob(state, field) {
 	const { evaluate } = state
 	return evaluate(field.calculate.ruleSet, payload)
 		.then((result) => {
-			state.values[field.key] = result ? result[field.calculate.output] : undefined
+			state.values[field.key] = result
+				? result[field.calculate.output]
+				: undefined
 		})
 		.catch(() => {
 			delete state.lastInputs[field.key]

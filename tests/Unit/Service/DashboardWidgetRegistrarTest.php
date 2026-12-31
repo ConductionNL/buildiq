@@ -84,6 +84,8 @@ class DashboardWidgetRegistrarTest extends TestCase {
 	 * One descriptor per promoted entry, none for an unpromoted one, and the
 	 * panel fields come from ncDashboard while the placement fields do not.
 	 *
+	 * @spec openspec/specs/nc-dashboard-widgets/spec.md#a-widget-with-no-ncdashboard-object-stays-inside-the-app
+	 *
 	 * @return void
 	 */
 	public function testCollectsOneDescriptorPerPromotedEntry(): void {
@@ -433,9 +435,9 @@ class DashboardWidgetRegistrarTest extends TestCase {
 		return new VirtualAppWidgetContext(
 			urlGenerator: $this->createMock(IURLGenerator::class),
 			caller: new CallerContext(
-				userSession: $this->createMock(originalClassName: IUserSession::class),
-				groupManager: $this->createMock(originalClassName: IGroupManager::class),
-				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
+				userSession: $this->createMock(type: IUserSession::class),
+				groupManager: $this->createMock(type: IGroupManager::class),
+				permissionResolver: $this->createMock(type: PermissionResolver::class)
 			),
 			visibility: new AppVisibilityResolver(),
 			projector: $this->createMock(WidgetItemProjector::class),

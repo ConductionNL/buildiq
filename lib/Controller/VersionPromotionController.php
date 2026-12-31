@@ -39,21 +39,11 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Controller;
 
-use OCA\Buildiq\Exception\InsufficientPermissionException;
-use OCA\Buildiq\Exception\InvalidStrategyException;
-use OCA\Buildiq\Exception\NoPromoteTargetException;
-use OCA\Buildiq\Exception\PromotionFailedException;
-use OCA\Buildiq\Exception\ReleaseOverrideRefusedException;
-use OCA\Buildiq\Exception\ReleaseTestsFailedException;
-use OCA\Buildiq\Exception\VersionLockedException;
 use OCA\Buildiq\Kernel\AppIdentity;
-use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
-use OCA\Buildiq\Service\ProductionVersion;
 use OCA\Buildiq\Kernel\Contracts\VersionPromotionServiceInterface;
-use OCA\Buildiq\Support\ObjectRecord;
+use OCA\Buildiq\Service\PromotionAccess;
+use OCA\Buildiq\Service\PromotionFailureResponder;
 use OCA\Buildiq\Support\ReleaseOverride;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -62,7 +52,6 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
-use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -70,38 +59,22 @@ use Throwable;
  */
 class VersionPromotionController extends Controller {
 	/**
-	 * Roles allowed to invoke promotion (spec REQ-OBVP-007).
-	 *
-	 * @var array<int,string>
-	 */
-	private const WRITE_ROLES = ['owners', 'editors'];
-
-	/**
-	 * The role allowed to promote onto production past failing tests (REQ-BQRT-004).
-	 *
-	 * @var array<int,string>
-	 */
-	private const OWNER_ROLES = ['owners'];
-
-	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The current HTTP request
-	 * @param LoggerInterface $logger PSR logger
-	 * @param ObjectServiceInterface $objectService OR object surface (load source + parent)
 	 * @param IUserSession $userSession Current NC user session
 	 * @param VersionPromotionServiceInterface $promotionService Imperative promotion flow owner
-	 * @param PermissionResolverInterface $permissionResolver Shared permission-grammar resolver (H1 fix)
+	 * @param PromotionAccess $access Loads the app and version and checks the caller's role on the app
+	 * @param PromotionFailureResponder $failures Maps a failed promotion to its HTTP answer
 	 *
 	 * @return void
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly LoggerInterface $logger,
-		private readonly ObjectServiceInterface $objectService,
 		private readonly IUserSession $userSession,
 		private readonly VersionPromotionServiceInterface $promotionService,
-		private readonly PermissionResolverInterface $permissionResolver,
+		private readonly PromotionAccess $access,
+		private readonly PromotionFailureResponder $failures,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -121,8 +94,6 @@ class VersionPromotionController extends Controller {
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-59
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-65
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() and ProductionVersion::isProduction() are pure.
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 5, period: 60)]
@@ -133,333 +104,108 @@ class VersionPromotionController extends Controller {
 		}
 
 		try {
-			$application = $this->loadApplication(uuid: $appUuid);
-			if ($application === null) {
-				return $this->errorResponse(
-					code: 'not_found',
-					detail: 'Application ' . $appUuid . ' not found',
-					status: Http::STATUS_NOT_FOUND
-				);
+			$pair = $this->loadPair(appUuid: $appUuid, versionUuid: $versionUuid);
+			if ($pair instanceof JSONResponse) {
+				return $pair;
 			}
 
-			$source = $this->loadVersion(uuid: $versionUuid);
-			if ($source === null) {
-				return $this->errorResponse(
-					code: 'not_found',
-					detail: 'ApplicationVersion ' . $versionUuid . ' not found',
-					status: Http::STATUS_NOT_FOUND
-				);
-			}
-
-			// IDOR-safe — verify the source's parent matches the URL appUuid.
-			if ((string)($source['application'] ?? '') !== $appUuid) {
-				return $this->errorResponse(
-					code: 'not_found',
-					detail: 'ApplicationVersion ' . $versionUuid . ' does not belong to Application ' . $appUuid,
-					status: Http::STATUS_NOT_FOUND
-				);
-			}
-
-			// RBAC check (spec REQ-OBVP-007) — owners + editors only;
-			// NC admins NOT auto-granted.
-			$this->assertEditorOrOwner(application: $application, user: $user);
-			// Only an owner changes what is live: promoting onto production is a release (REQ-BQCV-027).
-			$byOwner = $this->isOwner(application: $application, user: $user);
-			if ($byOwner === false && ProductionVersion::isProduction(application: $application, version: ($source['promotesTo'] ?? null)) === true) {
-				return $this->errorResponse(
-					code: 'buildiq.rbac.owner_required',
-					detail: 'Only an owner of the app releases a version to production.',
-					status: Http::STATUS_FORBIDDEN
-				);
-			}
-
-			$strategy = (string)$this->request->getParam('strategy', '');
-			$override = ReleaseOverride::fromRequest(
-				param: $this->request->getParam('override'),
-				userId: $user->getUID(),
-				byOwner: $byOwner
-			);
-
-			$updated = $this->promotionService->promote(source: $source, strategy: $strategy, override: $override);
-			return new JSONResponse(data: $updated, statusCode: Http::STATUS_OK);
+			return $this->release(pair: $pair, user: $user);
 		} catch (Throwable $e) {
-			return $this->mapExceptionToResponse(error: $e);
+			return $this->failures->respond(error: $e);
 		}//end try
 	}//end promote()
 
 	/**
-	 * Map a thrown exception to its HTTP response.
+	 * Load the app and the version to promote, or answer why not.
 	 *
-	 * Split out from {@see promote()} to keep the controller method below
-	 * PHPMD's cyclomatic-complexity threshold and to keep the response
-	 * mapping in one auditable surface (spec REQ-OBVP-001..-009).
+	 * @param string $appUuid     The Application uuid from the URL.
+	 * @param string $versionUuid The ApplicationVersion uuid from the URL.
 	 *
-	 * @param Throwable $error The thrown exception
-	 *
-	 * @return JSONResponse Error envelope with the spec-defined code + status
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-64
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-67
+	 * @return array{application: array<string,mixed>, source: array<string,mixed>}|JSONResponse The pair, or a 404.
 	 */
-	private function mapExceptionToResponse(Throwable $error): JSONResponse {
-		$rejection = $this->rejectionResponse(error: $error);
-		if ($rejection !== null) {
-			return $rejection;
+	private function loadPair(string $appUuid, string $versionUuid): array|JSONResponse {
+		$application = $this->access->loadApplication(uuid: $appUuid);
+		if ($application === null) {
+			return $this->notFound(detail: 'Application ' . $appUuid . ' not found');
 		}
 
-		if ($error instanceof VersionLockedException) {
-			return $this->buildLockedResponse(error: $error);
+		$source = $this->access->loadVersion(uuid: $versionUuid);
+		if ($source === null) {
+			return $this->notFound(detail: 'ApplicationVersion ' . $versionUuid . ' not found');
 		}
 
-		if ($error instanceof PromotionFailedException) {
-			$this->logger->error('Buildiq: promotion failed (500): ' . $error->getMessage(), ['exception' => $error]);
-			return new JSONResponse(
-				data: [
-					'error' => $error->getErrorCode(),
-					'strategy' => $error->getStrategy(),
-					'message' => $error->getMessage(),
-				],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+		// IDOR-safe — verify the source's parent matches the URL appUuid.
+		if ((string)($source['application'] ?? '') !== $appUuid) {
+			return $this->notFound(detail: 'ApplicationVersion ' . $versionUuid . ' does not belong to Application ' . $appUuid);
 		}
 
-		$this->logger->error(
-			'Buildiq: VersionPromotionController::promote unexpected failure: ' . $error->getMessage(),
-			['exception' => $error]
-		);
-		return $this->errorResponse(
-			code: 'internal_error',
-			detail: $error->getMessage(),
-			status: Http::STATUS_INTERNAL_SERVER_ERROR
-		);
-	}//end mapExceptionToResponse()
+		return ['application' => $application, 'source' => $source];
+	}//end loadPair()
 
 	/**
-	 * The response to a rejected promotion (no target, invalid strategy,
-	 * missing role), or null for any other error.
+	 * The 404 envelope of a promotion whose app or version cannot be found.
 	 *
-	 * @param Throwable $error The caught error.
-	 *
-	 * @return JSONResponse|null
-	 */
-	private function rejectionResponse(Throwable $error): JSONResponse|null {
-		if ($error instanceof NoPromoteTargetException) {
-			$this->logger->info('Buildiq: promote rejected (no target): ' . $error->getMessage());
-			return $this->errorResponse(
-				code: $error->getErrorCode(),
-				detail: $error->getMessage(),
-				status: Http::STATUS_UNPROCESSABLE_ENTITY
-			);
-		}
-
-		if ($error instanceof InvalidStrategyException) {
-			$this->logger->info('Buildiq: promote rejected (invalid strategy): ' . $error->getMessage());
-			return $this->errorResponse(
-				code: $error->getErrorCode(),
-				detail: $error->getMessage(),
-				status: Http::STATUS_BAD_REQUEST
-			);
-		}
-
-		if ($error instanceof ReleaseTestsFailedException) {
-			$this->logger->info('Buildiq: promote rejected (tests failed): ' . $error->getMessage());
-			return new JSONResponse(
-				data: ['error' => $error->getErrorCode(), 'detail' => $error->getMessage(), 'testRun' => $error->getRun()],
-				statusCode: Http::STATUS_UNPROCESSABLE_ENTITY
-			);
-		}
-
-		if ($error instanceof ReleaseOverrideRefusedException) {
-			$this->logger->info('Buildiq: promote rejected (override refused): ' . $error->getMessage());
-			return $this->errorResponse(
-				code: $error->getErrorCode(),
-				detail: $error->getMessage(),
-				status: $error->getStatus()
-			);
-		}
-
-		if ($error instanceof InsufficientPermissionException) {
-			$this->logger->info('Buildiq: promote rejected (rbac): ' . $error->getMessage());
-			return $this->errorResponse(
-				code: $error->getErrorCode(),
-				detail: $error->getMessage(),
-				status: Http::STATUS_FORBIDDEN
-			);
-		}
-
-		return null;
-	}//end rejectionResponse()
-
-	/**
-	 * Build the 409 response for a VersionLockedException with optional lock context.
-	 *
-	 * @param VersionLockedException $error The contention exception
+	 * @param string $detail What was not found.
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-64
+	 * @spec openspec/specs/version-promotion/spec.md
 	 */
-	private function buildLockedResponse(VersionLockedException $error): JSONResponse {
-		$this->logger->info('Buildiq: promote rejected (locked): ' . $error->getMessage());
-		$body = [
-			'error' => $error->getErrorCode(),
-			'detail' => $error->getMessage(),
-		];
-
-		if ($error->getLockedBy() !== null) {
-			$body['lockedBy'] = $error->getLockedBy();
-		}
-
-		if ($error->getExpiresAt() !== null) {
-			$body['expiresAt'] = $error->getExpiresAt();
-		}
-
-		return new JSONResponse(data: $body, statusCode: Http::STATUS_CONFLICT);
-	}//end buildLockedResponse()
+	private function notFound(string $detail): JSONResponse {
+		return $this->errorResponse(code: 'not_found', detail: $detail, status: Http::STATUS_NOT_FOUND);
+	}//end notFound()
 
 	/**
-	 * Load the parent Application by UUID via OR's object service.
+	 * Promote the source version once the caller's role allows it.
 	 *
-	 * `ObjectService::find()` throws when the object is not found rather than
-	 * returning null, so without this catch the caller's `null` branch — the
-	 * 404 — was unreachable and a missing Application became a 500.
+	 * @param array{application: array<string,mixed>, source: array<string,mixed>} $pair The app and version.
+	 * @param IUser                                                               $user The signed-in user.
 	 *
-	 * @param string $uuid Application UUID
+	 * @return JSONResponse The promoted version, or the owner-required refusal.
 	 *
-	 * @return array<string,mixed>|null
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ReleaseOverride::fromRequest() is pure.
 	 */
-	private function loadApplication(string $uuid): ?array {
-		try {
-			$entity = $this->objectService->find(
-				id: $uuid,
-				options: new ObjectFindOptions(
-					register: VersionPromotionServiceInterface::REGISTER_SLUG,
-					schema: VersionPromotionServiceInterface::APPLICATION_SCHEMA
-				)
-			);
-		} catch (Throwable $e) {
-			$this->logger->debug(
-				'Buildiq: Application {uuid} could not be loaded: {message}',
-				['uuid' => $uuid, 'message' => $e->getMessage(), 'exception' => $e]
-			);
-			return null;
-		}//end try
+	private function release(array $pair, IUser $user): JSONResponse {
+		$application = $pair['application'];
+		$source = $pair['source'];
 
-		if ($entity === null) {
-			return null;
+		// RBAC check (spec REQ-OBVP-007) — owners + editors only;
+		// NC admins NOT auto-granted.
+		$this->access->assertEditorOrOwner(application: $application, user: $user);
+		// Only an owner changes what is live: promoting onto production is a release (REQ-BQCV-027).
+		$byOwner = $this->access->isOwner(application: $application, user: $user);
+		$refusal = $this->ownerRequired(pair: $pair, byOwner: $byOwner);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		return ObjectRecord::toArray(object: $entity);
-	}//end loadApplication()
+		$override = ReleaseOverride::fromRequest(param: $this->request->getParam('override'), userId: $user->getUID(), byOwner: $byOwner);
+
+		$updated = $this->promotionService->promote(source: $source, strategy: (string)$this->request->getParam('strategy', ''), override: $override);
+		return new JSONResponse(data: $updated, statusCode: Http::STATUS_OK);
+	}//end release()
 
 	/**
-	 * Load an ApplicationVersion by UUID via OR's object service.
+	 * The 403 for a non-owner promoting onto production, or null when the release may go on.
 	 *
-	 * Same shape as {@see loadApplication()}: `ObjectService::find()` throws
-	 * on a miss rather than returning null, so the caller's 404 branch only
-	 * becomes reachable once that is caught here.
+	 * @param array{application: array<string, mixed>, source: array<string, mixed>} $pair    The application and the source version.
+	 * @param bool                                                                    $byOwner Whether the caller owns the app.
 	 *
-	 * @param string $uuid ApplicationVersion UUID
+	 * @return JSONResponse|null The refusal, or null.
 	 *
-	 * @return array<string,mixed>|null
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) The flag is the caller's ownership, already resolved.
 	 */
-	private function loadVersion(string $uuid): ?array {
-		try {
-			$entity = $this->objectService->find(
-				id: $uuid,
-				options: new ObjectFindOptions(
-					register: VersionPromotionServiceInterface::REGISTER_SLUG,
-					schema: VersionPromotionServiceInterface::APPLICATION_VERSION_SCHEMA
-				)
-			);
-		} catch (Throwable $e) {
-			$this->logger->debug(
-				'Buildiq: ApplicationVersion {uuid} could not be loaded: {message}',
-				['uuid' => $uuid, 'message' => $e->getMessage(), 'exception' => $e]
-			);
-			return null;
-		}//end try
-
-		if ($entity === null) {
+	private function ownerRequired(array $pair, bool $byOwner): ?JSONResponse {
+		if ($this->access->releaseNeedsOwner(pair: $pair, byOwner: $byOwner) === false) {
 			return null;
 		}
 
-		return ObjectRecord::toArray(object: $entity);
-	}//end loadVersion()
-
-	/**
-	 * Verify the calling user holds `owners` or `editors` role on the Application.
-	 *
-	 * Spec REQ-OBVP-007 — NC admins are NOT auto-granted. The check is
-	 * performed in-controller (NOT via `#[AuthorizedAdminSetting]`) so it
-	 * does not collide with the `#[NoAdminRequired]` annotation.
-	 *
-	 * @param array<string,mixed> $application Application data
-	 * @param IUser $user Current Nextcloud user
-	 *
-	 * @return void
-	 *
-	 * @throws InsufficientPermissionException When the user lacks owner/editor role
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-65
-	 */
-	private function assertEditorOrOwner(array $application, IUser $user): void {
-		$permissions = ($application['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			throw new InsufficientPermissionException(
-				message: 'Application has no permissions block; no caller may promote.'
-			);
-		}
-
-		// Use PermissionResolver for consistent grammar (H1 fix).
-		// NC admin bypass is NOT applied here (spec REQ-OBVP-007 — allowAdminBypass:false).
-		$userGroups = $this->permissionResolver->resolveUserGroups($user);
-		$allowed = $this->permissionResolver->matchesCaller(
-			permissions: $permissions,
-			caller: $user,
-			userGroups: $userGroups,
-			allowAdminBypass: false,
-			roles: self::WRITE_ROLES
+		return $this->errorResponse(
+			code: 'buildiq.rbac.owner_required',
+			detail: 'Only an owner of the app releases a version to production.',
+			status: Http::STATUS_FORBIDDEN
 		);
-
-		if ($allowed === true) {
-			return;
-		}
-
-		throw new InsufficientPermissionException(
-			message: 'User ' . $user->getUID() . ' is not an owner or editor on Application '
-				. (string)($application['slug'] ?? ($application['id'] ?? '?'))
-		);
-	}//end assertEditorOrOwner()
-
-	/**
-	 * Whether the calling user owns the Application: only an owner may release
-	 * past failing tests (lifecycle-release-test-gate REQ-BQRT-004). NC admins
-	 * are not auto-granted, as for the promotion itself.
-	 *
-	 * @param array<string,mixed> $application Application data
-	 * @param IUser $user Current Nextcloud user
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-release-waits-for-a-green-suite-req-bqrt-004
-	 */
-	private function isOwner(array $application, IUser $user): bool {
-		$permissions = ($application['permissions'] ?? []);
-		if (is_array($permissions) === false) {
-			return false;
-		}
-
-		return $this->permissionResolver->matchesCaller(
-			permissions: $permissions,
-			caller: $user,
-			userGroups: $this->permissionResolver->resolveUserGroups($user),
-			allowAdminBypass: false,
-			roles: self::OWNER_ROLES
-		);
-	}//end isOwner()
+	}//end ownerRequired()
 
 	/**
 	 * Build a uniform error envelope.

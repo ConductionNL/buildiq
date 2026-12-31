@@ -41,6 +41,8 @@ any upstream coupling with `@conduction/nextcloud-vue`.
 
 #### Scenario: Application with top-level icon fields validates successfully
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit)
+
 - **WHEN** a client saves an Application carrying
   `"icon": { "ref": "app-icon.svg" }` and `"iconDark": { "ref": "app-icon-dark.svg" }` at
   the top level (sibling to `manifest`)
@@ -48,10 +50,14 @@ any upstream coupling with `@conduction/nextcloud-vue`.
 
 #### Scenario: Application without icon fields validates successfully
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit)
+
 - **WHEN** a client saves an Application that omits both `icon` and `iconDark`
 - **THEN** OR accepts the object and persists the record without validation errors
 
 #### Scenario: Icon field with missing ref key is rejected
+
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaRefusesTheObject (phpunit)
 
 - **WHEN** a client saves an Application carrying `"icon": {}` (empty object, missing the
   `ref` key)
@@ -68,7 +74,7 @@ The system SHALL expose `GET /index.php/apps/buildiq/icons/{slug}.svg` backed by
    `Content-Type: image/svg+xml`.
 3. If the icon ref is absent or the attached file cannot be retrieved, fall back to
    Buildiq's own `/img/app.svg` filesystem asset.
-4. Set `Cache-Control: public, max-age=60` on every successful response.
+4. Set `Cache-Control: private, max-age=60` on every successful response.
 5. Require any valid NC session (`#[NoAdminRequired]`); return `401` when no session exists.
 
 @e2e exclude pure-backend REST endpoint — icon serving, fallback chain, cache headers, and 401 rejection verified by Newman; no separate UI surface beyond the <img> covered by applicationCard.spec.ts
@@ -80,10 +86,12 @@ The system SHALL expose `GET /index.php/apps/buildiq/icons/{slug}.svg` backed by
 - **WHEN** an authenticated user requests `/icons/hello-world.svg`
 - **AND** the hello-world Application has `icon.ref = "app-icon.svg"` at the top level
 - **AND** an OR-attached file named `"app-icon.svg"` exists on the Application record
-- **THEN** the response is `200 image/svg+xml` with `Cache-Control: public, max-age=60`
+- **THEN** the response is `200 image/svg+xml` with `Cache-Control: private, max-age=60`
   and the body is the SVG bytes of the attached file
 
 #### Scenario: Endpoint falls back to filesystem icon when ref absent
+
+@e2e exclude covered by tests/Unit/Service/IconServiceFallbackTest.php::testLightFallsBackToTheBundledIconWhenNoRef (phpunit)
 
 - **WHEN** an authenticated user requests `/icons/no-icon-app.svg`
 - **AND** the no-icon-app Application has no `icon` field
@@ -91,6 +99,8 @@ The system SHALL expose `GET /index.php/apps/buildiq/icons/{slug}.svg` backed by
   Buildiq's `/img/app.svg`
 
 #### Scenario: Unauthenticated request is rejected
+
+@e2e exclude covered by tests/Unit/Controller/IconControllerTest.php::testIconLightReturns401WhenNoSession (phpunit)
 
 - **WHEN** a request arrives at `/icons/{slug}.svg` with no NC session cookie or token
 - **THEN** the response is `401`
@@ -121,11 +131,15 @@ Cache and auth posture SHALL be identical to REQ-OBICON-002.
 
 #### Scenario: Dark icon falls back to light icon when dark ref absent
 
+@e2e exclude covered by tests/Unit/Service/IconServiceTest.php::testGetIconStreamDarkFallsBackToLightRef (phpunit)
+
 - **WHEN** an authenticated user requests `/icons/light-only-app-dark.svg`
 - **AND** the Application has `icon.ref = "app-icon.svg"` at the top level but no `iconDark`
 - **THEN** the response is `200 image/svg+xml` containing the light icon SVG bytes
 
 #### Scenario: Falls back to filesystem dark icon when no icon refs present
+
+@e2e exclude covered by tests/Unit/Service/IconServiceFallbackTest.php::testDarkFallsBackToTheBundledDarkIconWhenNoRefs (phpunit)
 
 - **WHEN** an authenticated user requests `/icons/no-icon-app-dark.svg`
 - **AND** the Application has neither `icon` nor `iconDark`
@@ -168,6 +182,7 @@ goes through OR's existing files-attached-to-object endpoint (ADR-001).
 
 #### Scenario: Non-SVG file is rejected client-side
 
+
 - **WHEN** a user attempts to upload a file with a non-`.svg` extension in either icon slot
 - **THEN** the uploader displays an inline error message and does not submit the file to OR
 
@@ -191,12 +206,16 @@ exception.
 
 #### Scenario: UUID lifted from @self.id
 
+@e2e exclude covered by tests/Unit/Support/ObjectRecordUuidTest.php::testTheUuidFallsBackInOrder (phpunit)
+
 - **GIVEN** an Application array of shape
   `{ '@self': { id: 'abc-123' }, ... }`
 - **WHEN** `IconService::extractUuid` is called
 - **THEN** the returned UUID is `'abc-123'`
 
 #### Scenario: UUID lifted from @self.uuid when @self.id is missing
+
+@e2e exclude covered by tests/Unit/Support/ObjectRecordUuidTest.php::testTheUuidFallsBackInOrder (phpunit)
 
 - **GIVEN** an Application array of shape
   `{ '@self': { uuid: 'def-456' }, ... }` (no `@self.id`)
@@ -205,12 +224,16 @@ exception.
 
 #### Scenario: UUID lifted from top-level uuid when @self is absent
 
+@e2e exclude covered by tests/Unit/Support/ObjectRecordUuidTest.php::testTheUuidFallsBackInOrder (phpunit)
+
 - **GIVEN** an Application array of shape
   `{ uuid: 'ghi-789' }` (no `@self`)
 - **WHEN** `extractUuid` is called
 - **THEN** the returned UUID is `'ghi-789'`
 
 #### Scenario: Empty string candidates are skipped
+
+@e2e exclude covered by tests/Unit/Support/ObjectRecordUuidTest.php::testTheUuidFallsBackInOrder (phpunit)
 
 - **GIVEN** an Application array of shape
   `{ '@self': { id: '' }, uuid: 'fallback-uuid' }`
@@ -219,6 +242,8 @@ exception.
   `'fallback-uuid'`
 
 #### Scenario: No usable UUID returns null
+
+@e2e exclude covered by tests/Unit/Support/ObjectRecordUuidTest.php::testTheUuidFallsBackInOrder (phpunit)
 
 - **GIVEN** an Application array of shape `{ name: 'x' }` (no UUID
   anywhere)
@@ -238,6 +263,8 @@ per-app viewer check is added, or the rationale is corrected to state session-on
 enforcement.
 
 #### Scenario: The documented rationale is accurate
+
+@e2e exclude covered by tests/Unit/Controller/IconControllerDocumentationTest.php::testTheNoteStatesSessionOnlyEnforcement and ::testTheNoteDescribesTheHeaderTheCodeSends (phpunit; the session-only enforcement itself is asserted by IconControllerTest and IconControllerRefusalsCoverageTest)
 - **WHEN** a developer reads the `IconController` docblock / `Cache-Control` note
 - **THEN** it states the actual enforcement (session-only) and does not assert an
   access-scoped personalisation the code does not perform
@@ -255,11 +282,15 @@ later served as an `<img>` under `IconController`'s `default-src 'none'` CSP),
 the value MUST be sanitized regardless.
 
 #### Scenario: Malicious SVG is sanitized before preview
+
+@e2e exclude covered by tests/utils/iconCatalogues.spec.js > 'strips a <script> element from author SVG' (vitest)
 - **WHEN** an author supplies an SVG containing a `<script>` element or an event
   handler attribute
 - **THEN** `resolveAppIcon` returns SVG with the script/handler removed, and the
   preview renders no executable content
 
 #### Scenario: Valid SVG icon is preserved
+
+@e2e exclude covered by tests/utils/iconCatalogues.spec.js > 'preserves a benign author SVG' (vitest)
 - **WHEN** an author supplies a well-formed decorative SVG
 - **THEN** the sanitized SVG renders identically as an icon

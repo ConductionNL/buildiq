@@ -33,12 +33,12 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Listener\DeviceFeaturesListener
- * @uses \OCA\Buildiq\Service\DeviceFeatures
- */
+#[CoversClass(\OCA\Buildiq\Listener\DeviceFeaturesListener::class)]
+#[UsesClass(\OCA\Buildiq\Service\DeviceFeatures::class)]
 class DeviceFeaturesListenerTest extends TestCase {
 
 	/**

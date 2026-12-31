@@ -18,14 +18,14 @@ namespace OCA\Buildiq\Tests\Unit\Service\GitHub;
 
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCP\ICache;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * With a cache, reads and writes go through it with the configured lifetime;
  * without one, every read misses and writes are dropped.
- *
- * @covers \OCA\Buildiq\Service\GitHub\ShortLivedCache
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHub\ShortLivedCache::class)]
 class ShortLivedCacheTest extends TestCase {
 	/**
 	 * A read returns what the cache holds under the key.
@@ -33,7 +33,7 @@ class ShortLivedCacheTest extends TestCase {
 	 * @return void
 	 */
 	public function testAReadAsksTheCache(): void {
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(type: ICache::class);
 		$cache->expects($this->once())->method('get')->with('repo:1')->willReturn(['id' => 1]);
 
 		$this->assertSame(expected: ['id' => 1], actual: (new ShortLivedCache(cache: $cache, ttl: 30))->get(key: 'repo:1'));
@@ -45,7 +45,7 @@ class ShortLivedCacheTest extends TestCase {
 	 * @return void
 	 */
 	public function testAWriteUsesTheConfiguredLifetime(): void {
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(type: ICache::class);
 		$cache->expects($this->once())->method('set')->with('repo:1', 'value-1', 45);
 
 		(new ShortLivedCache(cache: $cache, ttl: 45))->set(key: 'repo:1', value: 'value-1');

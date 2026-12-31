@@ -140,10 +140,7 @@ final class PageLayoutAuthoringServiceTest extends TestCase {
 	 * @return ObjectServiceInterface The double.
 	 */
 	private function makeObjectService(): ObjectServiceInterface {
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
@@ -278,6 +275,21 @@ final class PageLayoutAuthoringServiceTest extends TestCase {
 		$this->assertNotSame('wat-de-client-zei', $saved['layout']['baseFingerprint']);
 		$this->assertSame([], $this->withheld());
 	}//end testAFingerprintInThePayloadIsNotTaken()
+
+	/**
+	 * A whole layout is not pinned to anything: a fingerprint left on it by an earlier save is dropped.
+	 *
+	 * @return void
+	 */
+	public function testAWholeLayoutDropsAStaleFingerprint(): void {
+		$saved = $this->service->save(
+			['baseFingerprint' => 'stale', 'baseCutAt' => '2026-01-01T00:00:00Z'] + $this->schemaWide(),
+			'beheerder'
+		);
+
+		$this->assertArrayNotHasKey('baseFingerprint', $saved['layout']);
+		$this->assertArrayNotHasKey('baseCutAt', $saved['layout']);
+	}//end testAWholeLayoutDropsAStaleFingerprint()
 
 	/**
 	 * An override with nothing published beneath it would be served on its own,
@@ -664,10 +676,7 @@ final class PageLayoutAuthoringServiceTest extends TestCase {
 	 * @return ObjectServiceInterface The double.
 	 */
 	private function recordingObjectService(array $rows, array &$calls): ObjectServiceInterface {
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnCallback(function (string $slug) use (&$calls, $objectService) {
 			$calls[] = ['setRegister', $slug];
 			return $objectService;
@@ -730,7 +739,7 @@ final class PageLayoutAuthoringServiceTest extends TestCase {
 	 * @return ObjectEntityInterface The entity.
 	 */
 	private function entity(array $object): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getObject')->willReturn($object);
 
 		return $entity;

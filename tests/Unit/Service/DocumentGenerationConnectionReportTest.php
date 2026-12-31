@@ -30,7 +30,9 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\Connection\ConnectionObservations;
 use OCA\Buildiq\Service\Connection\ConnectionReporter;
+use OCA\Buildiq\Service\DocumentGenerateClient;
 use OCA\Buildiq\Service\DocumentGenerationService;
+use OCA\Buildiq\Service\DocumentOutputWriter;
 use OCA\Buildiq\Service\JobOwnerImpersonator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -44,20 +46,20 @@ use OCP\Http\Client\IResponse;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
-use ReflectionMethod;
 use RuntimeException;
 use Throwable;
 
 /**
  * Unit tests for the report DocumentGenerationService sends after the Filinq call.
- *
- * @covers \OCA\Buildiq\Service\DocumentGenerationService
- * @uses \OCA\Buildiq\Service\Connection\ConnectionObservations
  */
+#[CoversClass(\OCA\Buildiq\Service\DocumentGenerationService::class)]
+#[UsesClass(\OCA\Buildiq\Service\Connection\ConnectionObservations::class)]
 class DocumentGenerationConnectionReportTest extends TestCase {
 
 	/**
@@ -127,9 +129,9 @@ class DocumentGenerationConnectionReportTest extends TestCase {
 	 * @return DocumentGenerationService
 	 */
 	private function service(string $routeUrl, int|Throwable $answer, ?ConnectionReporter $reporter): DocumentGenerationService {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('owner');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
 		$test     = $this;
@@ -166,15 +168,15 @@ class DocumentGenerationConnectionReportTest extends TestCase {
 			}//end invalidateToken()
 		};
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('has')->willReturn(true);
 		$container->method('get')->willReturn($provider);
 
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturn($routeUrl);
 		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $path): string => self::ROOT_URL . ltrim($path, '/'));
 
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('post')->willReturnCallback(
 			function () use ($answer): IResponse {
 				$this->posts++;
@@ -182,29 +184,38 @@ class DocumentGenerationConnectionReportTest extends TestCase {
 					throw $answer;
 				}
 
-				$response = $this->createMock(originalClassName: IResponse::class);
+				$response = $this->createMock(type: IResponse::class);
 				$response->method('getStatusCode')->willReturn($answer);
 				$response->method('getBody')->willReturn('%PDF%');
 				return $response;
 			}
 		);
-		$clients = $this->createMock(originalClassName: IClientService::class);
+		$clients = $this->createMock(type: IClientService::class);
 		$clients->method('newClient')->willReturn($client);
 
 		return new DocumentGenerationService(
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
-			registerMapper: $this->createMock(originalClassName: RegisterMapper::class),
-			schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
-			ownerImpersonator: $this->createMock(originalClassName: JobOwnerImpersonator::class),
-			ruleActionDispatcher: $this->createMock(originalClassName: RuleActionDispatcher::class),
+			objectService: $this->createMock(type: ObjectServiceInterface::class),
+			registerMapper: $this->createMock(type: RegisterMapper::class),
+			schemaMapper: $this->createMock(type: SchemaMapper::class),
+			ownerImpersonator: $this->createMock(type: JobOwnerImpersonator::class),
+			ruleActionDispatcher: $this->createMock(type: RuleActionDispatcher::class),
 			userSession: $session,
-			urlGenerator: $urls,
-			httpClientService: $clients,
-			rootFolder: $this->createMock(originalClassName: IRootFolder::class),
-			appDataFactory: $this->createMock(originalClassName: IAppDataFactory::class),
-			container: $container,
 			logger: new NullLogger(),
-			connectionReporter: $reporter
+			generateClient: new DocumentGenerateClient(
+				userSession: $session,
+				urlGenerator: $urls,
+				httpClientService: $clients,
+				container: $container,
+				logger: new NullLogger(),
+				connectionReporter: $reporter,
+			),
+			outputWriter: new DocumentOutputWriter(
+				userSession: $session,
+				urlGenerator: $urls,
+				rootFolder: $this->createMock(type: IRootFolder::class),
+				appDataFactory: $this->createMock(type: IAppDataFactory::class),
+				logger: new NullLogger(),
+			),
 		);
 	}//end service()
 
@@ -225,9 +236,10 @@ class DocumentGenerationConnectionReportTest extends TestCase {
 	 * @return array<string, mixed>|null What callGenerate() answered.
 	 */
 	private function call(DocumentGenerationService $service): ?array {
-		$method = new ReflectionMethod(DocumentGenerationService::class, 'callGenerate');
+		$property = new \ReflectionProperty(DocumentGenerationService::class, 'generateClient');
+		$client   = $property->getValue($service);
 
-		return $method->invoke($service, 'tpl-1', [['register' => 'buildiq', 'schema' => 'permit', 'id' => 'obj-1']], 'doc.pdf');
+		return $client->callGenerate('tpl-1', [['register' => 'buildiq', 'schema' => 'permit', 'id' => 'obj-1']], 'doc.pdf');
 	}//end call()
 
 	/**

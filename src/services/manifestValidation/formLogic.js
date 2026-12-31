@@ -342,10 +342,14 @@ function childRecordsErrors(field, fieldPath) {
 	}
 	const errors = []
 	if (typeof field.schema !== 'string' || field.schema.trim() === '') {
-		errors.push(`${fieldPath}/schema: buildiq.formLogic.error.child-records-schema-required`)
+		errors.push(
+			`${fieldPath}/schema: buildiq.formLogic.error.child-records-schema-required`,
+		)
 	}
 	if (typeof field.parentField !== 'string' || field.parentField.trim() === '') {
-		errors.push(`${fieldPath}/parentField: buildiq.formLogic.error.child-records-parent-field-required`)
+		errors.push(
+			`${fieldPath}/parentField: buildiq.formLogic.error.child-records-parent-field-required`,
+		)
 	}
 	return errors
 }
@@ -398,7 +402,9 @@ function assignRuleErrors(rule, ctx) {
 	if (isPlainObject(when) && !when.endpoint && !when.source) {
 		errors.push(...assignReadErrors(when.field, `${ctx.path}/when/field`, ctx))
 		if (when.op !== undefined && !VISIBLE_WHEN_OPS.includes(when.op)) {
-			errors.push(`${ctx.path}/when/op: buildiq.formLogic.error.condition-op-not-allowed`)
+			errors.push(
+				`${ctx.path}/when/op: buildiq.formLogic.error.condition-op-not-allowed`,
+			)
 		}
 	}
 	if (typeof rule.value === 'string' && rule.value.startsWith(ANSWER_PREFIX)) {
@@ -523,7 +529,8 @@ function formPageErrors(config, pathBase) {
 		...smartPasteErrors(config, { pathBase, fieldList }),
 		...fieldList.flatMap((field, fIndex) =>
 			deviceFieldProblems(field, mode).map(
-				(code) => `${pathBase}/fields/${fIndex}: buildiq.formLogic.error.${code}`,
+				(code) =>
+					`${pathBase}/fields/${fIndex}: buildiq.formLogic.error.${code}`,
 			),
 		),
 	]
@@ -589,27 +596,61 @@ function smartPasteErrors(config, ctx) {
 	if (!isPlainObject(smartPaste)) {
 		return [`${path}: buildiq.formLogic.error.smart-paste-invalid-shape`]
 	}
-	const errors = []
-	if (smartPaste.hint !== undefined && typeof smartPaste.hint !== 'string') {
-		errors.push(`${path}/hint: buildiq.formLogic.error.smart-paste-hint-not-string`)
-	}
+	const shapeErrors = smartPasteShapeErrors(smartPaste, path)
 	if (smartPaste.fields !== undefined && !Array.isArray(smartPaste.fields)) {
-		errors.push(`${path}/fields: buildiq.formLogic.error.smart-paste-fields-not-array`)
-		return errors
+		return shapeErrors
 	}
 	const keys = Array.isArray(smartPaste.fields) ? smartPaste.fields : []
-	if (smartPaste.enabled === true) {
-		if (formMode(config) === 'public') {
-			errors.push(`${path}/enabled: buildiq.formLogic.error.smart-paste-public-form`)
-		}
-		if (keys.length === 0) {
-			errors.push(`${path}/fields: buildiq.formLogic.error.smart-paste-no-fields`)
-		}
+	return [
+		...shapeErrors,
+		...smartPasteEnabledErrors(config, { keys, path }),
+		...keys.flatMap((key, index) => smartPasteFieldErrors(key, {
+			path: `${path}/fields/${index}`,
+			fieldList: ctx.fieldList,
+		})),
+	]
+}
+
+/**
+ * The type errors of `smartPaste.hint` and `smartPaste.fields`.
+ *
+ * @param {object} smartPaste - the form's `config.smartPaste` object.
+ * @param {string} path - the `<pathBase>/smartPaste` pointer.
+ * @return {string[]}
+ */
+function smartPasteShapeErrors(smartPaste, path) {
+	const errors = []
+	if (smartPaste.hint !== undefined && typeof smartPaste.hint !== 'string') {
+		errors.push(
+			`${path}/hint: buildiq.formLogic.error.smart-paste-hint-not-string`,
+		)
 	}
-	keys.forEach((key, index) => {
-		errors.push(...smartPasteFieldErrors(key, { path: `${path}/fields/${index}`, fieldList: ctx.fieldList }))
-	})
+	if (smartPaste.fields !== undefined && !Array.isArray(smartPaste.fields)) {
+		errors.push(
+			`${path}/fields: buildiq.formLogic.error.smart-paste-fields-not-array`,
+		)
+	}
 	return errors
+}
+
+/**
+ * The errors of an enabled smart paste: enabled on a `public` form, or
+ * enabled with no fields.
+ *
+ * @param {object} config - the form page config.
+ * @param {{keys: Array, path: string}} paste - the listed field keys and the `<pathBase>/smartPaste` pointer.
+ * @return {string[]}
+ */
+function smartPasteEnabledErrors(config, { keys, path }) {
+	if (config.smartPaste.enabled !== true) {
+		return []
+	}
+	return [
+		formMode(config) === 'public'
+			&& `${path}/enabled: buildiq.formLogic.error.smart-paste-public-form`,
+		keys.length === 0
+			&& `${path}/fields: buildiq.formLogic.error.smart-paste-no-fields`,
+	].filter(Boolean)
 }
 
 /**
@@ -622,10 +663,14 @@ function smartPasteErrors(config, ctx) {
 function smartPasteFieldErrors(key, ctx) {
 	const field = ctx.fieldList.find((f) => isPlainObject(f) && f.key === key)
 	if (typeof key !== 'string' || !field) {
-		return [`${ctx.path}: buildiq.formLogic.error.smart-paste-unknown-field(${key})`]
+		return [
+			`${ctx.path}: buildiq.formLogic.error.smart-paste-unknown-field(${key})`,
+		]
 	}
 	if (!isSmartPasteFillable(field)) {
-		return [`${ctx.path}: buildiq.formLogic.error.smart-paste-unfillable-type(${key})`]
+		return [
+			`${ctx.path}: buildiq.formLogic.error.smart-paste-unfillable-type(${key})`,
+		]
 	}
 	return []
 }

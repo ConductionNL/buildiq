@@ -37,11 +37,12 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
+use InvalidArgumentException;
+use OCA\Buildiq\BackgroundJob\RunExportJob;
 use OCA\Buildiq\Kernel\Contracts\ExportJobServiceInterface;
-use OCA\Buildiq\Support\UuidV4;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\BackgroundJob\IJobList;
+use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -70,18 +71,11 @@ class ExportJobService implements ExportJobServiceInterface {
 	public const EXPORT_JOB_SCHEMA = 'export-job';
 
 	/**
-	 * Normalises the untrusted parts of a submit payload.
+	 * Builds the record fields of a job from the submit payload.
 	 *
-	 * @var ExportRequestSanitiser
+	 * @var ExportJobFields
 	 */
-	private ExportRequestSanitiser $sanitiser;
-
-	/**
-	 * Mints the UUIDs objects are created with.
-	 *
-	 * @var UuidV4
-	 */
-	private readonly UuidV4 $uuids;
+	private readonly ExportJobFields $fields;
 
 	/**
 	 * Constructor.
@@ -100,8 +94,7 @@ class ExportJobService implements ExportJobServiceInterface {
 		private LoggerInterface $logger,
 		private JobOwnerImpersonator $jobOwnerImpersonator,
 	) {
-		$this->sanitiser = new ExportRequestSanitiser();
-		$this->uuids = new UuidV4();
+		$this->fields = new ExportJobFields();
 	}//end __construct()
 
 	/**
@@ -117,98 +110,36 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @return string Job UUID (UUIDv4).
 	 *
-	 * @throws \InvalidArgumentException When required fields are missing.
+	 * @throws InvalidArgumentException When required fields are missing.
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-33
 	 * @spec openspec/changes/archive/2026-10-07-data-registers-runtime/tasks.md#task-4.3
 	 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T08
 	 */
-	#[\Override]
+	#[Override]
 	public function queue(
 		string $applicationSlug,
 		array $payload,
 		?string $requestedBy = null,
 	): string {
 		$jobUuid = $this->uuid4();
-		$target = (string)($payload['target'] ?? 'zip');
-
-		$githubOrg = null;
-		$githubRepo = null;
-		$githubVisibility = 'private';
-		if (isset($payload['githubOrg']) === true) {
-			$githubOrg = (string)$payload['githubOrg'];
-		}
-
-		if (isset($payload['githubRepo']) === true) {
-			$githubRepo = (string)$payload['githubRepo'];
-		}
-
-		if (isset($payload['githubVisibility']) === true) {
-			$githubVisibility = (string)$payload['githubVisibility'];
-		}
-
-		$mobile = $this->mobileProjectChoice(payload: $payload);
-
-		$job = [
-			'uuid' => $jobUuid,
-			'applicationSlug' => $applicationSlug,
-			'applicationUuid' => (string)($payload['applicationUuid'] ?? ''),
-			'applicationVersion' => (string)($payload['applicationVersion'] ?? ''),
-			// Which version row to export; the semver alone is shared by a draft and its production.
-			'applicationVersionSlug' => $this->sanitiser->slug(raw: $payload['applicationVersionSlug'] ?? ''),
-			'target' => $target,
-			'status' => 'queued',
-			'githubOrg' => $githubOrg,
-			'githubRepo' => $githubRepo,
-			'githubVisibility' => $githubVisibility,
-			// A broker credential UUID, not a token — safe on the record by construction.
-			'githubCredentialId' => (string)($payload['githubCredentialId'] ?? ''),
-			'requestedBy' => (string)($requestedBy ?? ''),
-			'includeSeedData' => (bool)($payload['includeSeedData'] ?? false),
-			// Only an own-server export carries the server bundle.
-			'includeServerBundle' => $target === 'server' && (bool)($payload['includeServerBundle'] ?? true),
-			// The app-store wrapper project, for any target (REQ-BQOM-006).
-			'includeMobileProject' => $mobile['include'],
-			'mobileBundleId' => $mobile['bundleId'],
-			'dataRegisters' => $this->sanitiser->dataRegisters(raw: $payload['dataRegisters'] ?? []),
-			'flows' => $this->sanitiser->flows(raw: $payload['flows'] ?? []),
-			'license' => (string)($payload['license'] ?? 'EUPL-1.2'),
-			'log' => [],
-		];
+		$job     = array_merge(
+			['uuid' => $jobUuid, 'applicationSlug' => $applicationSlug],
+			$this->fields->applicationFields(payload: $payload),
+			['target' => (string)($payload['target'] ?? 'zip'), 'status' => 'queued'],
+			$this->fields->githubFields(payload: $payload),
+			['requestedBy' => (string)($requestedBy ?? '')],
+			$this->fields->contentFields(payload: $payload)
+		);
 
 		$this->persistJob(job: $job);
 		$this->jobList->add(
-			\OCA\Buildiq\BackgroundJob\RunExportJob::class,
+			RunExportJob::class,
 			['jobUuid' => $jobUuid]
 		);
 
 		return $jobUuid;
 	}//end queue()
-
-	/**
-	 * The mobile app project choice of a payload: whether to write it, and its bundle id (empty for the default).
-	 *
-	 * @param array<string,mixed> $payload The payload.
-	 *
-	 * @return array{include: bool, bundleId: string}
-	 *
-	 * @throws \InvalidArgumentException When a bundle id is given in a shape the app stores refuse.
-	 *
-	 * @spec openspec/changes/archive/2026-11-28-pages-installable-offline-and-mobile/tasks.md#T08
-	 */
-	private function mobileProjectChoice(array $payload): array {
-		$include = ($payload['includeMobileProject'] ?? false) === true;
-		$bundleId = '';
-		if ($include === true && is_string($payload['mobileBundleId'] ?? null) === true) {
-			$bundleId = trim($payload['mobileBundleId']);
-		}
-
-		if ($bundleId !== '' && MobileProjectWriter::isValidBundleId(bundleId: $bundleId) === false) {
-			throw new \InvalidArgumentException('The bundle id "' . $bundleId . '" is not valid: use parts like nl.example.app.');
-		}
-
-		return ['include' => $include, 'bundleId' => $bundleId];
-	}//end mobileProjectChoice()
 
 	/**
 	 * Run a queued export now, in this request, instead of waiting for cron.
@@ -223,17 +154,17 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @spec openspec/specs/openbuild-exporter/spec.md#requirement-export-is-asynchronous-via-nextcloud-s-ijob
 	 */
-	#[\Override]
+	#[Override]
 	public function runNow(string $jobUuid): bool {
 		$argument = ['jobUuid' => $jobUuid];
-		if ($this->jobList->has(\OCA\Buildiq\BackgroundJob\RunExportJob::class, $argument) === false) {
+		if ($this->jobList->has(RunExportJob::class, $argument) === false) {
 			return false;
 		}
 
 		// Take it off the list first, so cron cannot start it while it runs here.
-		$this->jobList->remove(\OCA\Buildiq\BackgroundJob\RunExportJob::class, $argument);
+		$this->jobList->remove(RunExportJob::class, $argument);
 
-		$job = $this->container->get(\OCA\Buildiq\BackgroundJob\RunExportJob::class);
+		$job = $this->container->get(RunExportJob::class);
 		$job->runFor(jobUuid: $jobUuid);
 
 		return true;
@@ -289,10 +220,7 @@ class ExportJobService implements ExportJobServiceInterface {
 
 				$service->saveObject(
 					$job,
-					new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::EXPORT_JOB_SCHEMA),
-						uuid: $explicitUuid
-					)
+					$this->fields->saveOptions(uuid: $explicitUuid, target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::EXPORT_JOB_SCHEMA))
 				);
 			}
 		} catch (\Throwable $e) {
@@ -352,7 +280,7 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-38
 	 */
-	#[\Override]
+	#[Override]
 	public function transitionJob(
 		string $jobUuid,
 		string $action,
@@ -459,10 +387,7 @@ class ExportJobService implements ExportJobServiceInterface {
 				// existing record.
 				$service->saveObject(
 					$merged,
-					new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::EXPORT_JOB_SCHEMA),
-						uuid: $jobUuid
-					)
+					$this->fields->saveOptions(uuid: $jobUuid, target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::EXPORT_JOB_SCHEMA))
 				);
 			}
 		} catch (\Throwable $e) {
@@ -481,7 +406,7 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-35
 	 */
-	#[\Override]
+	#[Override]
 	public function resolveDownload(string $uuid): ?array {
 		// Look for the ZIP in the deterministic location.
 		$candidate = sys_get_temp_dir() . '/buildiq-exports/' . $uuid . '.zip';
@@ -510,7 +435,7 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-apps-standalone-deploy/tasks.md#task-T07
 	 */
-	#[\Override]
+	#[Override]
 	public function runAsJobOwner(string $jobUuid, callable $work): mixed {
 		return $this->jobOwnerImpersonator->runAsOwner(objectId: $jobUuid, work: $work);
 	}//end runAsJobOwner()
@@ -528,39 +453,15 @@ class ExportJobService implements ExportJobServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-33
 	 */
-	#[\Override]
+	#[Override]
 	public function loadJob(string $jobUuid): ?array {
 		try {
-			if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
+			$service = $this->findingObjectService();
+			if ($service === null) {
 				return null;
 			}
 
-			$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
-			if (method_exists($service, 'find') === false) {
-				return null;
-			}
-
-			$object = $service->find($jobUuid);
-			if ($object === null) {
-				return null;
-			}
-
-			// Some OR versions return the array directly. Checked first:
-			// method_exists() throws a TypeError on an array.
-			if (is_array($object) === true) {
-				return $object;
-			}
-
-			if (is_object($object) === true && method_exists($object, 'getObject') === true) {
-				$data = $object->getObject() ?? [];
-				if (is_array($data) === true) {
-					return $data;
-				}
-
-				return null;
-			}
-
-			return null;
+			return self::jobDataOf(object: $service->find($jobUuid));
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'Buildiq ExportJobService: loadJob failed for job ' . $jobUuid . ': ' . $e->getMessage()
@@ -570,15 +471,54 @@ class ExportJobService implements ExportJobServiceInterface {
 	}//end loadJob()
 
 	/**
+	 * OpenRegister's ObjectService, when it is installed and can find by UUID.
+	 *
+	 * @return object|null The service, or null when it is absent or has no `find()`.
+	 */
+	private function findingObjectService(): ?object {
+		if ($this->container->has('OCA\\OpenRegister\\Service\\ObjectService') === false) {
+			return null;
+		}
+
+		$service = $this->container->get('OCA\\OpenRegister\\Service\\ObjectService');
+		if (method_exists($service, 'find') === true) {
+			return $service;
+		}
+
+		return null;
+	}//end findingObjectService()
+
+	/**
+	 * The job data of what `find()` returned: the array itself (some OR
+	 * versions), or the entity's `getObject()` array.
+	 *
+	 * @param mixed $object What ObjectService::find() returned.
+	 *
+	 * @return array<string, mixed>|null The job data, or null when there is none.
+	 */
+	private static function jobDataOf(mixed $object): ?array {
+		// The object test comes first: method_exists() throws a TypeError on an array.
+		if (is_object($object) === true && method_exists($object, 'getObject') === true) {
+			$object = ($object->getObject() ?? []);
+		}
+
+		if (is_array($object) === true) {
+			return $object;
+		}
+
+		return null;
+	}//end jobDataOf()
+
+	/**
 	 * Generate a UUIDv4.
 	 *
-	 * Delegates to {@see UuidV4}, which carries the #104 history.
+	 * Delegates to {@see ExportJobFields::uuid()}, which carries the #104 history.
 	 *
 	 * @return string UUIDv4 in canonical 8-4-4-4-12 form.
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-37
 	 */
 	public function uuid4(): string {
-		return $this->uuids->generate();
+		return $this->fields->uuid();
 	}//end uuid4()
 }//end class

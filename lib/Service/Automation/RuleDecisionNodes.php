@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Builds and refuses the nodes of a rule decision.
@@ -59,7 +59,7 @@ final class RuleDecisionNodes {
 	 *
 	 * @return list<array<string, mixed>>
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a missing, condition-action or tableless rule set, or no record to write to.
+	 * @throws UnsupportedAutomationShapeException For a missing, condition-action or tableless rule set, or no record to write to.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-a-step-decides-with-a-rule-set-req-bqar-005
 	 */
@@ -67,7 +67,7 @@ final class RuleDecisionNodes {
 		[$slug, $ruleSet] = $this->ruleSet(action: $action);
 		$tableRef = self::tableRef(slug: $slug, ruleSet: $ruleSet);
 		if ($this->schema === '') {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'A rule decision writes onto the record that started the automation, so its trigger must name a schema.'
 			);
 		}
@@ -94,13 +94,13 @@ final class RuleDecisionNodes {
 	 *
 	 * @return array{0: string, 1: array<string, mixed>}
 	 *
-	 * @throws UnsupportedAutomationCombinationException When no known rule set is picked.
+	 * @throws UnsupportedAutomationShapeException When no known rule set is picked.
 	 */
 	private function ruleSet(array $action): array {
 		$slug = trim((string)($action['ruleSetSlug'] ?? ''));
 		$ruleSet = ($this->ruleSets[$slug] ?? null);
 		if ($slug === '' || is_array($ruleSet) === false) {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick a rule set for the rule decision step.');
+			throw new UnsupportedAutomationShapeException(message: 'Pick a rule set for the rule decision step.');
 		}
 
 		return [$slug, $ruleSet];
@@ -114,18 +114,18 @@ final class RuleDecisionNodes {
 	 *
 	 * @return string
 	 *
-	 * @throws UnsupportedAutomationCombinationException For a condition-action or tableless rule set.
+	 * @throws UnsupportedAutomationShapeException For a condition-action or tableless rule set.
 	 */
 	private static function tableRef(string $slug, array $ruleSet): string {
 		if ((string)($ruleSet['ruleType'] ?? '') !== 'decision-table') {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The rule set "' . $slug . '" is not a decision table; a step can only decide with a decision table.'
 			);
 		}
 
 		$tableRef = (string)($ruleSet['tableRef'] ?? '');
 		if ($tableRef === '') {
-			throw new UnsupportedAutomationCombinationException(message: 'The rule set "' . $slug . '" has no decision table to run.');
+			throw new UnsupportedAutomationShapeException(message: 'The rule set "' . $slug . '" has no decision table to run.');
 		}
 
 		return $tableRef;
@@ -138,27 +138,32 @@ final class RuleDecisionNodes {
 	 * @param array<string, string> $outputMapping Output column => field.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) recordWriteNode is a pure node shape shared by the step builders.
 	 */
 	private function writeNode(string $id, array $outputMapping): array {
+		return AutomationFlowBuilder::recordWriteNode(
+			id: $id,
+			target: ['register' => $this->register, 'schema' => $this->schema, 'fields' => $this->templateFields(outputMapping: $outputMapping)]
+		);
+	}//end writeNode()
+
+	/**
+	 * Each mapped output field as its own `{{field}}` template, sorted by field.
+	 *
+	 * @param array<string,string> $outputMapping The output column => field map; the fields are the values.
+	 *
+	 * @return array<string,string>
+	 */
+	private function templateFields(array $outputMapping): array {
 		$fields = [];
 		foreach ($outputMapping as $field) {
 			$fields[$field] = '{{' . $field . '}}';
 		}
 
 		ksort($fields);
-
-		return [
-			'id' => $id,
-			'type' => 'openregister.object-write',
-			'config' => [
-				'register' => $this->register,
-				'schema' => $this->schema,
-				'operation' => 'update',
-				'match' => ['uuid' => AutomationFlowBuilder::RECORD_ID],
-				'fields' => $fields,
-			],
-		];
-	}//end writeNode()
+		return $fields;
+	}//end templateFields()
 
 	/**
 	 * Where each table output is written: the action's own mapping, or its one
@@ -169,7 +174,7 @@ final class RuleDecisionNodes {
 	 *
 	 * @return array<string, string>
 	 *
-	 * @throws UnsupportedAutomationCombinationException When it is not clear where an output goes.
+	 * @throws UnsupportedAutomationShapeException When it is not clear where an output goes.
 	 */
 	private static function outputMapping(array $action, array $ruleSet): array {
 		$mapping = array_filter(array_map('strval', (array)($action['outputMapping'] ?? [])), static fn (string $field): bool => $field !== '');
@@ -180,17 +185,31 @@ final class RuleDecisionNodes {
 
 		$field = trim((string)($action['outputField'] ?? ''));
 		if ($field === '') {
-			throw new UnsupportedAutomationCombinationException(message: 'Pick the field the rule decision is written to.');
+			throw new UnsupportedAutomationShapeException(message: 'Pick the field the rule decision is written to.');
 		}
 
+		return [self::singleOutput(action: $action, ruleSet: $ruleSet) => $field];
+	}//end outputMapping()
+
+	/**
+	 * The one output a rule set decides; a rule set with more (or none) needs an explicit mapping.
+	 *
+	 * @param array<string, mixed> $action  The rule-decision action.
+	 * @param array<string, mixed> $ruleSet The rule set.
+	 *
+	 * @return string
+	 *
+	 * @throws UnsupportedAutomationShapeException When the rule set does not decide exactly one output.
+	 */
+	private static function singleOutput(array $action, array $ruleSet): string {
 		$outputs = array_values((array)($ruleSet['outputs'] ?? []));
 		if (count($outputs) !== 1) {
 			$slug = trim((string)($action['ruleSetSlug'] ?? ''));
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The rule set "' . $slug . '" decides ' . count($outputs) . ' outputs; say which field each one is written to.'
 			);
 		}
 
-		return [(string)$outputs[0] => $field];
-	}//end outputMapping()
+		return (string)$outputs[0];
+	}//end singleOutput()
 }//end class

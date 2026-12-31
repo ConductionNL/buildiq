@@ -25,17 +25,18 @@ namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 use OCA\Buildiq\Service\Automation\AutomationSubFlowTargets;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * The named automations are read with their app, sharing and compiled flow.
- *
- * @covers \OCA\Buildiq\Service\Automation\AutomationSubFlowTargets
- * @uses   \OCA\Buildiq\Service\Automation\AutomationRecords
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\AutomationSubFlowTargets::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class AutomationSubFlowTargetsTest extends TestCase {
 
 	/**
@@ -70,7 +71,7 @@ final class AutomationSubFlowTargetsTest extends TestCase {
 	 * @return void
 	 */
 	public function testReadableAutomationsAreReturnedAndOthersLeftOut(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			callback: static function (string $id): ?ObjectEntity {
 				return match ($id) {

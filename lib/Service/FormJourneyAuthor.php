@@ -138,28 +138,13 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 	 */
 	public function journeyOf(array $form, string $formId, array $destination = []): array {
 		$target = $this->targetOf(form: $form, destination: $destination);
-		$write  = [
-			'as'       => 'submission',
-			'register' => $target['register'],
-			'schema'   => $target['schema'],
-			'mapping'  => $this->mappingOf(form: $form, target: $target),
-		];
-
 		$name    = trim((string)($form['name'] ?? ''));
 		$journey = [
 			'title'       => $this->titleOf(name: $name),
 			'description' => 'Authored from the registration form ' . $name . ', so a filer can save part-way and continue later.',
 			'status'      => $this->statusOf(form: $form),
 			'access'      => self::accessOf(form: $form),
-			'steps'       => [
-				[
-					'id'     => self::STEP_ID,
-					'type'   => 'form',
-					'title'  => $this->titleOf(name: $name),
-					'formId' => $formId,
-					'writes' => [$write],
-				],
-			],
+			'steps'       => [$this->formStep(source: ['form' => $form, 'id' => $formId], target: $target)],
 			'sourceForm'  => $formId,
 			'sourceKey'   => self::keyOf(formId: $formId, target: $target),
 		];
@@ -171,6 +156,46 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 
 		return $journey;
 	}//end journeyOf()
+
+	/**
+	 * The journey's one step: it asks the form's fields and writes them to
+	 * the destination as the submission.
+	 *
+	 * @param array{form: array<string, mixed>, id: string} $source The registration form and its uuid.
+	 * @param array{register: string, schema: string, fields: array<string, string>, fixed: array<string, mixed>} $target The destination.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
+	 */
+	private function formStep(array $source, array $target): array {
+		return [
+			'id'     => self::STEP_ID,
+			'type'   => 'form',
+			'title'  => $this->titleOf(name: trim((string)($source['form']['name'] ?? ''))),
+			'formId' => $source['id'],
+			'writes' => [$this->submissionWrite(form: $source['form'], target: $target)],
+		];
+	}//end formStep()
+
+	/**
+	 * The step's write: the form's fields mapped onto the destination, as the submission.
+	 *
+	 * @param array<string, mixed>                                                                     $form   The registration form.
+	 * @param array{register: string, schema: string, fields: array<string, string>, fixed: array<string, mixed>} $target The destination.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
+	 */
+	private function submissionWrite(array $form, array $target): array {
+		return [
+			'as'       => 'submission',
+			'register' => $target['register'],
+			'schema'   => $target['schema'],
+			'mapping'  => $this->mappingOf(form: $form, target: $target),
+		];
+	}//end submissionWrite()
 
 	/**
 	 * Who may run the form's journey, from its sign-in settings.
@@ -266,28 +291,42 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 			return null;
 		}
 
-		try {
-			$entity = $this->objects->find(
-				id: $formId,
-				options: new ObjectFindOptions(register: self::FORM_REGISTER, schema: self::FORM_SCHEMA, audit: false),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable) {
-			return null;
-		}
-
-		if ($entity === null) {
-			return null;
-		}
-
-		$form = $entity->getObject();
-		if (trim((string)($form['register'] ?? '')) === '' || trim((string)($form['schema'] ?? '')) === '') {
+		$form = $this->storedForm(formId: $formId);
+		if ($form === null || self::isBound(form: $form) === false) {
 			return null;
 		}
 
 		return $form;
 	}//end formOf()
+
+	/**
+	 * The stored data of the registration form with this id, or null when it cannot be read.
+	 *
+	 * @param string $formId The form's uuid.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function storedForm(string $formId): ?array {
+		$options = new ObjectFindOptions(register: self::FORM_REGISTER, schema: self::FORM_SCHEMA, audit: false);
+		try {
+			$entity = $this->objects->find(id: $formId, options: $options, _rbac: false, _multitenancy: false);
+		} catch (Throwable) {
+			return null;
+		}
+
+		return $entity?->getObject();
+	}//end storedForm()
+
+	/**
+	 * Whether a form names both its destination register and schema.
+	 *
+	 * @param array<string, mixed> $form The form's data.
+	 *
+	 * @return bool
+	 */
+	private static function isBound(array $form): bool {
+		return trim((string)($form['register'] ?? '')) !== '' && trim((string)($form['schema'] ?? '')) !== '';
+	}//end isBound()
 
 	/**
 	 * Where the journey writes: the caller's destination, else the form's own target.
@@ -305,22 +344,47 @@ final class FormJourneyAuthor implements FormJourneyAuthorInterface {
 			$schema   = trim((string)($form['schema'] ?? ''));
 		}
 
+		$fields = self::trimmedFields(entries: (array)($destination['fields'] ?? []));
+		$fixed  = self::trimmedFixed(entries: (array)($destination['fixed'] ?? []));
+
+		return ['register' => $register, 'schema' => $schema, 'fields' => $fields, 'fixed' => $fixed];
+	}//end targetOf()
+
+	/**
+	 * The field-to-property pairs that name both sides, trimmed.
+	 *
+	 * @param array<mixed> $entries The declared pairs.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function trimmedFields(array $entries): array {
 		$fields = [];
-		foreach ((array)($destination['fields'] ?? []) as $field => $property) {
+		foreach ($entries as $field => $property) {
 			if (is_string($property) === true && trim($property) !== '' && trim((string)$field) !== '') {
 				$fields[trim((string)$field)] = trim($property);
 			}
 		}
 
+		return $fields;
+	}//end trimmedFields()
+
+	/**
+	 * The fixed values whose property is named, keyed by the trimmed name.
+	 *
+	 * @param array<mixed> $entries The declared values.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function trimmedFixed(array $entries): array {
 		$fixed = [];
-		foreach ((array)($destination['fixed'] ?? []) as $property => $value) {
+		foreach ($entries as $property => $value) {
 			if (trim((string)$property) !== '') {
 				$fixed[trim((string)$property)] = $value;
 			}
 		}
 
-		return ['register' => $register, 'schema' => $schema, 'fields' => $fields, 'fixed' => $fixed];
-	}//end targetOf()
+		return $fixed;
+	}//end trimmedFixed()
 
 	/**
 	 * The write's mapping: the form's own mapping, with the destination's renames and fixed values on top.

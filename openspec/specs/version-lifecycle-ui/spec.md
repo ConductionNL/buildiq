@@ -51,11 +51,13 @@ param (canonical production URL).
 
 #### Scenario: Click a non-production version opens it scoped
 
+
 - **GIVEN** a version list with a non-production version whose slug is `draft-2`
 - **WHEN** the user activates that row
 - **THEN** the builder opens at `/apps/buildiq/builder/<slug>?_version=draft-2`
 
 #### Scenario: Click the production version opens the canonical URL
+
 
 - **GIVEN** the production version row
 - **WHEN** the user activates it
@@ -82,6 +84,8 @@ that version via `buildVersionedRoute(<designerRouteName>, { slug }, versionSlug
 - **GIVEN** a caller whose role on the app is viewer only
 - **WHEN** the version list renders
 - **THEN** no per-row Edit affordance is shown
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.lifecycle.spec.js > 'shows no Edit affordance to a viewer', 'shows an Edit link on every row to an editor' (vitest)
 
 ### Requirement: Production and active versions are visually marked
 
@@ -123,6 +127,8 @@ mint a per-version register — see `application-versions` delta and design.md D
 
 #### Scenario: New draft is offered to editors and owners only
 
+@e2e exclude covered by tests/views/ManifestLayersDetail.spec.js > 'offers New draft to an editor and an owner, and not to a viewer' (vitest)
+
 - **WHEN** the surface renders for a caller whose role is viewer
 - **THEN** the New draft action is not shown
 
@@ -147,10 +153,15 @@ the production role. After a successful release exactly one version is productio
 - **AND** `V_old` no longer holds the production role
 - **AND** the version list re-renders with `V_new` marked as production
 
+@e2e exclude partly covered by tests/vitest/views/VersionHistory.lifecycle.spec.js > 'posts the release for the draft, emits released and reloads the list' (vitest); which row holds the production role on the server after the release is not tested here
+
 #### Scenario: Release is owner-only in the UI
+
 
 - **WHEN** the surface renders for a caller whose role is editor (not owner)
 - **THEN** the Release action is not shown
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.lifecycle.spec.js > 'hides Release from an editor who is not an owner', 'shows Release to an owner on the draft only, not on the published production row' (vitest)
 
 #### Scenario: Release failure surfaces an error and does not silently double-produce
 
@@ -158,6 +169,8 @@ the production role. After a successful release exactly one version is productio
 - **WHEN** an owner activates Release
 - **THEN** the surface shows an error message
 - **AND** the production marker is unchanged in the list (still the prior production)
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.lifecycle.spec.js > 'shows the error and keeps the prior production row when the release fails' (vitest)
 
 ### Requirement: "Open app" split button switches versions
 
@@ -196,6 +209,8 @@ NOT list archived versions (a provisional default; see design.md Open Questions)
 - **WHEN** the chevron opens with no "show archived" toggle engaged
 - **THEN** the archived version is not listed
 
+@e2e exclude partly covered by tests/vitest/views/VersionHistory.lifecycle.spec.js > 'leaves an archived version out of the list' (vitest); the chevron switcher that lists versions in the Open app split button is not tested here
+
 ### Requirement: Release and new-draft UI strings are translated EN + NL
 
 The system SHALL translate all user-facing strings introduced by this capability into
@@ -208,6 +223,8 @@ Translation keys SHALL be the English source strings.
 
 #### Scenario: New strings appear in the NL catalogue
 
+@e2e exclude covered by tests/l10n/versionLifecycleStrings.spec.js > 'gives every new label a Dutch value in the buildiq nl catalogue' + 'uses no Dutch string as a translation key' (vitest)
+
 - **WHEN** the build extracts translatable strings
 - **THEN** every new label has an entry in the `buildiq` `nl` translation file
 - **AND** no Dutch string is used as a translation key
@@ -218,6 +235,8 @@ Editors SHALL make changes on a draft version. A draft SHALL reach the app's use
 
 #### Scenario: An editor's change waits for the owner
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.releaseScenarios.spec.js > 'an editor sees no release action on the draft' (vitest)
+
 - **GIVEN** an editor who changed a page on the draft version 1.3.0 of an app whose production version is 1.2.0
 - **WHEN** they open the version history
 - **THEN** no release action is shown to them
@@ -225,11 +244,15 @@ Editors SHALL make changes on a draft version. A draft SHALL reach the app's use
 
 #### Scenario: The owner releases the draft
 
+@e2e exclude covered by tests/vitest/views/VersionHistory.releaseScenarios.spec.js > 'an owner releases 1.3.0 through the release endpoint' (vitest)
+
 - **GIVEN** the same draft
 - **WHEN** an owner releases 1.3.0
 - **THEN** 1.3.0 becomes the production version and users see the changed page
 
 #### Scenario: A release by someone else is refused
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationVersionReleaseScenariosTest.php::testAReleaseBySomeoneElseIsRefused (phpunit)
 
 - **WHEN** an editor calls the release endpoint for 1.3.0 directly
 - **THEN** the call is refused and 1.2.0 stays in production

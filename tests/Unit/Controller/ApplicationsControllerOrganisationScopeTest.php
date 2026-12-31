@@ -40,23 +40,24 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Organisation scope on the controller's slug and list doors.
- *
- * @covers \OCA\Buildiq\Controller\ApplicationsController
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Service\AppOrganisationMembership
- * @uses   \OCA\Buildiq\Service\RegisterStore
- * @uses   \OCA\Buildiq\Service\CallerContext
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\Icon\SvgRasteriser
- * @uses   \OCA\Buildiq\Service\Offline\OfflineWorkerScript
  */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationMembership::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineWorkerScript::class)]
 class ApplicationsControllerOrganisationScopeTest extends TestCase {
 
 	/**
@@ -126,9 +127,29 @@ class ApplicationsControllerOrganisationScopeTest extends TestCase {
 
 		$response = $this->controller(guard: $guard)->webManifest(slug: 'toezicht');
 
-		self::assertSame(404, $response->getStatus());
+		self::assertSame(expected: 404, actual: $response->getStatus());
 		self::assertSame(['error' => 'not_found'], $response->getData());
 	}//end testAnotherOrganisationsScopedAppIsNotFoundEvenForItsOwner()
+
+	/**
+	 * The manifest of another organisation's app answers the unknown-slug 404.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#an-app-outside-the-callers-organisation-is-not-found
+	 */
+	public function testTheManifestOfAnotherOrganisationsAppIsNotFound(): void {
+		$guard = $this->createMock(AppOrganisationGuard::class);
+		$guard->method('canSee')->willReturn(false);
+		$this->resolvable(app: $this->app(scope: 'holder'));
+
+		$response = $this->controller(guard: $guard)->getManifest(slug: 'toezicht');
+
+		self::assertSame(expected: 404, actual: $response->getStatus());
+		self::assertSame(expected: 'not_found', actual: $response->getData()['error']);
+		self::assertArrayNotHasKey(key: 'pages', array: $response->getData());
+		self::assertArrayNotHasKey(key: 'name', array: $response->getData());
+	}//end testTheManifestOfAnotherOrganisationsAppIsNotFound()
 
 	/**
 	 * A member of the holder organisation opens the scoped app.

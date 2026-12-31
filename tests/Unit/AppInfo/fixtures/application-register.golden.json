@@ -365,7 +365,7 @@
     {
         "method": "registerServiceAlias",
         "args": {
-            "alias": "OCA\\Buildiq\\Kernel\\Contracts\\RegistrationFormAuthoringServiceInterface",
+            "alias": "OCA\\Buildiq\\Kernel\\Contracts\\RegistrationFormAuthorInterface",
             "target": "OCA\\Buildiq\\Service\\RegistrationFormAuthoringService"
         }
     },

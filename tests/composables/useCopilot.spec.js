@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  *  - canApprove false on a v2-invalid predicted manifest, true on a valid one
  *  - discard() resets to idle without sending any request
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const axiosGet = vi.fn()
@@ -210,7 +211,7 @@ describe('useCopilot — spec ai-copilot REQ-OBAIC-001/002/003', () => {
 			data: { summary: 'x', steps: [], manifests: {} },
 		})
 		const copilot = useCopilot()
-		await copilot.generatePlan('add a page', 'tool-library', 'agent-1')
+		await copilot.generatePlan('add a page', { appSlug: 'tool-library', agentId: 'agent-1' })
 
 		expect(axiosPost).toHaveBeenCalledWith(
 			'/apps/buildiq/api/copilot/plan',
@@ -219,6 +220,19 @@ describe('useCopilot — spec ai-copilot REQ-OBAIC-001/002/003', () => {
 				appSlug: 'tool-library',
 				agentId: 'agent-1',
 			}),
+		)
+	})
+
+	it('generatePlan() sends the version and the requirements document from its options', async () => {
+		axiosPost.mockResolvedValueOnce({
+			data: { summary: 'x', steps: [], manifests: {} },
+		})
+		const copilot = useCopilot()
+		await copilot.generatePlan('a permit app', { versionSlug: 'v2', documentFileId: 42 })
+
+		expect(axiosPost).toHaveBeenCalledWith(
+			'/apps/buildiq/api/copilot/plan',
+			{ brief: 'a permit app', appSlug: undefined, agentId: undefined, versionSlug: 'v2', documentFileId: 42 },
 		)
 	})
 
@@ -234,7 +248,7 @@ describe('useCopilot — spec ai-copilot REQ-OBAIC-001/002/003', () => {
 			.mockResolvedValueOnce({ data: { results: [{ success: true }] } })
 
 		const copilot = useCopilot()
-		await copilot.generatePlan('add a page', undefined, 'agent-1')
+		await copilot.generatePlan('add a page', { agentId: 'agent-1' })
 		await copilot.approve('agent-1')
 
 		expect(axiosPost).toHaveBeenNthCalledWith(
@@ -250,7 +264,7 @@ describe('useCopilot — spec ai-copilot REQ-OBAIC-001/002/003', () => {
 			data: { summary: 'x', steps: [], manifests: {} },
 		})
 		const copilot = useCopilot()
-		await copilot.generatePlan('add a page', undefined, 'agent-1')
+		await copilot.generatePlan('add a page', { agentId: 'agent-1' })
 		axiosPost.mockClear()
 		axiosPost.mockResolvedValueOnce({ data: { status: 'logged' } })
 

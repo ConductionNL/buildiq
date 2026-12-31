@@ -30,6 +30,8 @@ The editor SHALL save a chart's type as `props.chartKind` and its data binding a
 
 #### Scenario: A saved chart opens with its choices filled in
 
+@e2e exclude covered by tests/components/page-editor/WidgetBuilder.spec.js > 'pre-fills the form from a saved pie chart grouped by status' (vitest)
+
 - **GIVEN** a saved chart widget with `props.chartKind` `pie` and a `dataSource` grouped by `status`
 - **WHEN** a maker opens the dashboard page editor again
 - **THEN** the chart form shows "Pie", "By category" and `status`

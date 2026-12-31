@@ -18,16 +18,17 @@ namespace OCA\Buildiq\Tests\Unit\Service\GitHub;
 
 use OCA\Buildiq\Kernel\Values\BrokerAccess;
 use OCA\Buildiq\Service\GitHub\CredentialBrokerClient;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * The request goes to the OpenRegister credential broker under this app's id,
  * with GitHub JSON headers, the body JSON-encoded and the acting user passed on.
- *
- * @covers \OCA\Buildiq\Service\GitHub\CredentialBrokerClient
- * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHub\CredentialBrokerClient::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
 class CredentialBrokerClientTest extends TestCase {
 	/**
 	 * A broker stand-in that records its calls and answers with a fixed response.
@@ -65,7 +66,7 @@ class CredentialBrokerClientTest extends TestCase {
 	 * @return CredentialBrokerClient
 	 */
 	private function client(object $broker): CredentialBrokerClient {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->once())->method('get')
 			->with('OCA\\OpenRegister\\Service\\Credential\\CredentialBrokerService')
 			->willReturn($broker);

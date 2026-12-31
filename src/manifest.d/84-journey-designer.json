@@ -29,22 +29,14 @@
 			}
 		},
 		{
-			"id": "JourneyNew",
-			"route": "/journeys/new",
-			"type": "custom",
-			"title": "New journey",
-			"permission": "admin",
-			"component": "JourneyDesignerView",
-			"config": {}
-		},
-		{
 			"id": "JourneyDesigner",
 			"route": "/journeys/:id",
 			"type": "custom",
 			"title": "Journey designer",
 			"permission": "admin",
 			"component": "JourneyDesignerView",
-			"config": {}
+			"config": {},
+			"_note": "Custom page hosting the Journey Designer (JourneyDesignerView) on an existing journey (:id), or on a new one when :id is `new` (the view reads `new` as no journey yet, so /journeys/new needs no page of its own). type:custom because the step canvas and register mappings are a bespoke editor, and a journey is saved only through buildiq's admin save route, which no built-in page type calls."
 		}
 	]
 }

@@ -28,6 +28,9 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,15 +40,14 @@ use Psr\Log\LoggerInterface;
  * without a matching approved plan; that a call without planId is submitted
  * as a one-step plan instead; and that an authorised step reaches the
  * Copilot's own handler with planId removed.
- *
- * @covers \OCA\Buildiq\Mcp\BuildiqToolProvider
- * @uses   \OCA\Buildiq\Service\AgentPlanService
- * @uses   \OCA\Buildiq\Mcp\Handler\AbstractToolHandler
- * @uses   \OCA\Buildiq\Mcp\Handler\UpsertPageHandler
- * @uses   \OCA\Buildiq\Mcp\Handler\ListAppsHandler
- * @uses   \OCA\Buildiq\Service\AgentPlanSteps
- * @uses   \OCA\Buildiq\Support\ManifestRoute
  */
+#[CoversClass(\OCA\Buildiq\Mcp\BuildiqToolProvider::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanService::class)]
+#[UsesClass(\OCA\Buildiq\Mcp\Handler\AbstractToolHandler::class)]
+#[UsesClass(\OCA\Buildiq\Mcp\Handler\UpsertPageHandler::class)]
+#[UsesClass(\OCA\Buildiq\Mcp\Handler\ListAppsHandler::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanSteps::class)]
+#[UsesClass(\OCA\Buildiq\Support\ManifestRoute::class)]
 class BuildiqToolProviderPlanGateTest extends TestCase {
 
 	/**
@@ -67,14 +69,16 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	/**
 	 * Without the plan store every write is refused and no handler is built.
 	 *
-	 * @dataProvider writeCalls
 	 *
 	 * @param string              $tool      The tool id.
 	 * @param array<string,mixed> $arguments The call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-write-without-an-approved-plan-is-refused
 	 */
-	public function testWithoutAPlanStoreEveryWriteIsRefused(string $tool, array $arguments): void {
+	#[DataProvider('writeCalls')]
+	public function testWithoutAPlanStoreEveryWriteIsRefused(string $tool, array $arguments, string ...$app): void {
 		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->expects(self::never())->method(self::anything());
 
@@ -87,14 +91,16 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	/**
 	 * A write without planId is submitted as a one-step plan and nothing is written.
 	 *
-	 * @dataProvider writeCalls
 	 *
 	 * @param string              $tool      The tool id.
 	 * @param array<string,mixed> $arguments The call.
 	 * @param string              $appSlug   The app it targets.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-write-without-an-approved-plan-is-refused
 	 */
+	#[DataProvider('writeCalls')]
 	public function testAWriteWithoutPlanIdBecomesAPendingPlan(string $tool, array $arguments, string $appSlug): void {
 		$plans = $this->createMock(AgentPlanService::class);
 		$plans->expects(self::once())->method('submit')
@@ -114,14 +120,14 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	/**
 	 * A refused step check is returned as is and no handler runs.
 	 *
-	 * @dataProvider writeCalls
 	 *
 	 * @param string              $tool      The tool id.
 	 * @param array<string,mixed> $arguments The call.
 	 *
 	 * @return void
 	 */
-	public function testARefusedStepWritesNothing(string $tool, array $arguments): void {
+	#[DataProvider('writeCalls')]
+	public function testARefusedStepWritesNothing(string $tool, array $arguments, string ...$app): void {
 		$refusal = ['isError' => true, 'error' => 'plan_step_mismatch', 'message' => 'no'];
 		$plans = $this->createMock(AgentPlanService::class);
 		$plans->expects(self::once())->method('authorizeStep')
@@ -138,6 +144,8 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	 * An authorised step runs the Copilot's handler: its route guard still refuses a javascript: route.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#an-agents-write-runs-the-copilots-handler
 	 */
 	public function testAnAuthorisedStepRunsTheSameHandler(): void {
 		$arguments = ['appSlug' => 'my-app', 'pageId' => 'p', 'title' => 'P', 'type' => 'dashboard', 'route' => 'javascript:alert(1)'];

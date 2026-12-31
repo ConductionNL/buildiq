@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -23,13 +23,13 @@ vi.mock('@nextcloud/axios', () => ({
 import axios from '@nextcloud/axios'
 import RuleSetTestSandboxModal from '../../src/modals/RuleSetTestSandboxModal.vue'
 
-function field (name) {
-  return {
-	name,
-	props: ['modelValue', 'label'],
-	emits: ['update:modelValue'],
-	render: () => h('div'),
-}
+function field(name) {
+	return {
+		name,
+		props: ['modelValue', 'label'],
+		emits: ['update:modelValue'],
+		render: () => h('div'),
+	}
 }
 
 const stubs = {
@@ -37,7 +37,8 @@ const stubs = {
 		name: 'CnDialog',
 		props: ['name', 'subtitle', 'size'],
 		emits: ['closing'],
-		template: '<div class="modal"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name="actions" /></div>',
+		template:
+			'<div class="modal"><h2>{{ name }}: {{ subtitle }}</h2><slot /><slot name="actions" /></div>',
 	},
 	NcButton: {
 		props: ['disabled'],
@@ -67,8 +68,8 @@ async function mountModal() {
 }
 
 const buttons = (wrapper) => wrapper.findAll('button')
-function results (wrapper) {
-  return wrapper
+function results(wrapper) {
+	return wrapper
 		.findAll('[data-testid="test-case-row"] td:nth-child(3) span')
 		.map((s) => [s.text(), s.classes()[1]])
 }
@@ -127,6 +128,56 @@ describe('RuleSetTestSandboxModal rendered', () => {
 			['Failed', 'rule-set-test-sandbox__result--fail'],
 		])
 		expect(buttons(wrapper)[0].text()).toBe('Run all tests')
+	})
+
+	it('shows a single passing case as "Passed: 1 / 1" with no diff', async () => {
+		axios.get.mockResolvedValue({
+			data: {
+				results: [
+					{ name: 'adult', description: 'Over 18', ruleSetId: 'eligibility' },
+				],
+			},
+		})
+		axios.post.mockResolvedValueOnce({
+			data: { passed: 1, failed: 0, total: 1, failures: [], details: [] },
+		})
+		const wrapper = await mountModal()
+		await buttons(wrapper)[0].trigger('click')
+		await flushPromises()
+		expect(
+			wrapper.find('[data-testid="test-summary"]').text().replace(/\s+/g, ' '),
+		).toBe('Passed: 1 / 1')
+		expect(results(wrapper)).toEqual([
+			['Passed', 'rule-set-test-sandbox__result--pass'],
+		])
+		expect(wrapper.find('[data-testid="test-case-diff"]').exists()).toBe(false)
+	})
+
+	it('shows what was expected and what came out under the failed case only', async () => {
+		axios.post.mockResolvedValueOnce({
+			data: {
+				passed: 1,
+				failed: 1,
+				total: 2,
+				failures: ['minor'],
+				details: [
+					{
+						name: 'minor',
+						expected: { decision: 'approve' },
+						actual: { decision: 'review' },
+					},
+				],
+			},
+		})
+		const wrapper = await mountModal()
+		await buttons(wrapper)[0].trigger('click')
+		await flushPromises()
+		const rows = wrapper.findAll('[data-testid="test-case-row"]')
+		expect(rows[0].find('[data-testid="test-case-diff"]').exists()).toBe(false)
+		expect(rows[1].find('[data-testid="test-case-diff"]').text()).toBe(
+			'Expected: {"decision":"approve"}\nActual: {"decision":"review"}',
+		)
+		expect(results(wrapper)[1][0]).toBe('Failed')
 	})
 
 	it('leaves the failed count out when everything passed, and shows a failed run', async () => {

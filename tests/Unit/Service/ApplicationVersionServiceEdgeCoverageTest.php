@@ -26,6 +26,8 @@ use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\Buildiq\Service\ReleaseTestGate;
 use OCA\Buildiq\Support\ObjectRecord;
+use OCA\Buildiq\Support\ReleaseRecords;
+use OCA\Buildiq\Support\ReleaseRequest;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
@@ -43,6 +45,10 @@ use RuntimeException;
  */
 #[CoversClass(ApplicationVersionService::class)]
 #[UsesClass(ObjectRecord::class)]
+#[UsesClass(ReleaseRequest::class)]
+#[UsesClass(ReleaseRecords::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\AutomationVersionCloner::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Support\VersionBranch::class)]
 class ApplicationVersionServiceEdgeCoverageTest extends TestCase {
 
 	/**
@@ -244,6 +250,8 @@ class ApplicationVersionServiceEdgeCoverageTest extends TestCase {
 	 * A previous production that is missing, or still a draft, is not archived.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/application-versions/spec.md#releasing-when-the-previous-production-is-an-unpublished-draft
 	 */
 	public function testAPreviousProductionThatIsMissingOrDraftIsNotArchived(): void {
 		foreach (['missing' => null, 'draft' => ['application' => 'uuid-app', 'status' => 'draft']] as $name => $previous) {

@@ -84,8 +84,7 @@ class EditorBaseService {
 			return null;
 		}
 
-		$application = $this->records->byUuid(schema: self::APPLICATION_SCHEMA, uuid: $ids['applicationUuid']);
-		if ($application === null || $this->designs(application: $application, caller: $caller) === false) {
+		if ($this->designedApplication(uuid: $ids['applicationUuid'], caller: $caller) === false) {
 			return null;
 		}
 
@@ -99,6 +98,23 @@ class EditorBaseService {
 			visible: fn (array $base): bool => $this->permissions->seesApplication(application: $base, caller: $caller)
 		);
 	}//end authorizeBase()
+
+	/**
+	 * Whether the Application exists and the caller may design it.
+	 *
+	 * @param string $uuid   The Application uuid.
+	 * @param IUser  $caller The caller.
+	 *
+	 * @return bool True when the Application is found and the caller is an owner or editor of it.
+	 */
+	private function designedApplication(string $uuid, IUser $caller): bool {
+		$application = $this->records->byUuid(schema: self::APPLICATION_SCHEMA, uuid: $uuid);
+		if ($application === null) {
+			return false;
+		}
+
+		return $this->designs(application: $application, caller: $caller);
+	}//end designedApplication()
 
 	/**
 	 * Whether the caller is an owner or editor of the app, without an admin bypass.

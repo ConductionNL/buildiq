@@ -35,18 +35,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Listener;
 
 use OCA\Buildiq\Kernel\Contracts\RegistrationFormTargetWarningsInterface;
-use OCA\OpenRegister\Contract\ObjectEntityInterface;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\Buildiq\Service\RegistrationFormStore;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Event\FormDestinationDependentsEvent;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\Form\FormDependent;
 use OCA\OpenRegister\Service\Form\PublishedForm;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
-use OCP\IAppConfig;
-use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -58,29 +53,18 @@ use Throwable;
  */
 final class FormDestinationDependentsListener implements IEventListener {
 	/**
-	 * The schema holding registration forms.
-	 *
-	 * @var string
-	 */
-	private const SCHEMA = 'registrationForm';
-
-	/**
 	 * Constructor.
 	 *
-	 * @param ObjectServiceInterface $objectService OpenRegister's object service.
+	 * @param RegistrationFormStore $store Lists the published forms and unpublishes one.
 	 * @param RegisterMapper $registerMapper Resolves a form's destination register.
-	 * @param IAppConfig $appConfig App config, for buildiq's own register slug.
 	 * @param RegistrationFormTargetWarningsInterface $forms Maps a form the way the save-time check does.
-	 * @param LoggerInterface $logger Logger.
 	 *
 	 * @return void
 	 */
 	public function __construct(
-		private readonly ObjectServiceInterface $objectService,
+		private readonly RegistrationFormStore $store,
 		private readonly RegisterMapper $registerMapper,
-		private readonly IAppConfig $appConfig,
 		private readonly RegistrationFormTargetWarningsInterface $forms,
-		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
 
@@ -106,89 +90,53 @@ final class FormDestinationDependentsListener implements IEventListener {
 			return;
 		}
 
-		foreach ($this->publishedForms(schemaSlug: $slug) as $form) {
+		foreach ($this->store->publishedFor(schemaSlug: $slug) as $form) {
 			if ($this->registerHolds(register: (string)($form['register'] ?? ''), schemaId: $schemaId) === false) {
 				continue;
 			}
 
-			$audience = null;
-			if (($form['isPublic'] ?? false) === true) {
-				$audience = 'public';
-			}
-
-			$event->addForm(
-				new FormDependent(
-					form: new PublishedForm(
-						id: (string)($form['id'] ?? ''),
-						app: 'buildiq',
-						title: (string)($form['name'] ?? ''),
-						audience: $audience,
-					),
-					author: $this->authorOf(form: $form),
-					mapping: $this->forms->mappingOf(form: $form),
-					unpublish: function () use ($form): void {
-						$this->unpublish(form: $form);
-					},
-				)
-			);
+			$event->addForm($this->dependentOf(form: $form));
 		}
 	}//end handle()
 
 	/**
-	 * Set a form back to draft, so its author fixes it before it is served again.
+	 * One published form as a dependent of its destination: the form, its
+	 * author, its mapping and how to unpublish it.
 	 *
 	 * @param array<string, mixed> $form The form.
 	 *
-	 * @return void
+	 * @return FormDependent The dependent.
 	 */
-	private function unpublish(array $form): void {
-		$form['status'] = 'draft';
-		unset($form['@self']);
-		$this->objectService->saveObject(
-			object: $form,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $this->registerSlug(), schema: self::SCHEMA),
-				uuid: (string)($form['id'] ?? '')
+	private function dependentOf(array $form): FormDependent {
+		return new FormDependent(
+			form: new PublishedForm(
+				id: (string)($form['id'] ?? ''),
+				app: 'buildiq',
+				title: (string)($form['name'] ?? ''),
+				audience: self::audienceOf(form: $form),
 			),
-			_rbac: false,
-			_multitenancy: false
+			author: $this->authorOf(form: $form),
+			mapping: $this->forms->mappingOf(form: $form),
+			unpublish: function () use ($form): void {
+				$this->store->unpublish(form: $form);
+			},
 		);
-	}//end unpublish()
+	}//end dependentOf()
 
 	/**
-	 * The published registration forms that name this schema.
+	 * The audience a form is published to: `public`, or null when it is not public.
 	 *
-	 * @param string $schemaSlug The schema slug, lower case.
+	 * @param array<string, mixed> $form The form.
 	 *
-	 * @return array<int, array<string, mixed>> The forms.
+	 * @return string|null The audience.
 	 */
-	private function publishedForms(string $schemaSlug): array {
-		try {
-			$rows = $this->objectService
-				->setRegister($this->registerSlug())
-				->setSchema(self::SCHEMA)
-				->findAll(['filters' => ['status' => 'published'], 'limit' => 1000], _rbac: false, _multitenancy: false);
-		} catch (Throwable $e) {
-			// A schema save is not blocked by buildiq failing to list its forms,
-			// but the miss is logged: an unannounced form is a form nobody re-checks.
-			$this->logger->error('Buildiq: could not list registration forms for a schema change: ' . $e->getMessage(), ['exception' => $e]);
-			return [];
+	private static function audienceOf(array $form): ?string {
+		if (($form['isPublic'] ?? false) === true) {
+			return 'public';
 		}
 
-		$forms = [];
-		foreach ((array)$rows as $row) {
-			$form = $this->asArray(row: $row);
-			if ((string)($form['status'] ?? '') !== 'published'
-				|| strtolower((string)($form['schema'] ?? '')) !== $schemaSlug
-			) {
-				continue;
-			}
-
-			$forms[] = $form;
-		}
-
-		return $forms;
-	}//end publishedForms()
+		return null;
+	}//end audienceOf()
 
 	/**
 	 * Whether a register holds the schema with this id.
@@ -216,28 +164,6 @@ final class FormDestinationDependentsListener implements IEventListener {
 	}//end registerHolds()
 
 	/**
-	 * A stored row as a plain array, with its id and owner.
-	 *
-	 * @param mixed $row The row as findAll returned it.
-	 *
-	 * @return array<string, mixed> The form.
-	 */
-	private function asArray(mixed $row): array {
-		if ($row instanceof ObjectEntityInterface) {
-			$form = $row->getObject();
-			$form['id'] = ($form['id'] ?? $row->getUuid());
-			$form['@self'] = ['owner' => $row->getOwner()];
-			return $form;
-		}
-
-		if (is_array($row) === false) {
-			return [];
-		}
-
-		return $row;
-	}//end asArray()
-
-	/**
 	 * The user to tell when the form is unpublished.
 	 *
 	 * @param array<string, mixed> $form The form.
@@ -252,18 +178,4 @@ final class FormDestinationDependentsListener implements IEventListener {
 
 		return null;
 	}//end authorOf()
-
-	/**
-	 * The register slug holding buildiq's own objects.
-	 *
-	 * @return string The slug.
-	 */
-	private function registerSlug(): string {
-		$slug = $this->appConfig->getValueString('buildiq', 'register', 'buildiq');
-		if ($slug === '') {
-			return 'buildiq';
-		}
-
-		return $slug;
-	}//end registerSlug()
 }//end class

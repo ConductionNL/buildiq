@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,7 +14,9 @@ import { describe, expect, it } from 'vitest'
 import DeleteFieldDialog from '../../src/modals/DeleteFieldDialog.vue'
 
 function mountDialog() {
-	return shallowMount(DeleteFieldDialog, { props: { open: true, fieldName: 'title' } })
+	return shallowMount(DeleteFieldDialog, {
+		props: { open: true, fieldName: 'title' },
+	})
 }
 
 describe('DeleteFieldDialog', () => {

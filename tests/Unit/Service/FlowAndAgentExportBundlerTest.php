@@ -35,15 +35,15 @@ use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Db\FlowMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Buildiq\Service\FlowAndAgentExportBundler
- * @uses   \OCA\Buildiq\Service\FlowBindingWrapperService
- */
+#[CoversClass(\OCA\Buildiq\Service\FlowAndAgentExportBundler::class)]
+#[UsesClass(\OCA\Buildiq\Service\FlowBindingWrapperService::class)]
 final class FlowAndAgentExportBundlerTest extends TestCase {
 
 	/**
@@ -90,9 +90,9 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->flowMapper = $this->createMock(originalClassName: FlowMapper::class);
-		$this->objectService = $this->createMock(originalClassName: ObjectService::class);
-		$this->appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->flowMapper = $this->createMock(type: FlowMapper::class);
+		$this->objectService = $this->createMock(type: ObjectService::class);
+		$this->appManager = $this->createMock(type: IAppManager::class);
 		// Default: hermiq not installed. Tests exercising the hermiq-register
 		// fallback override this explicitly — most fixtures never need it, since
 		// buildiq's own schema already answers with agents.
@@ -102,7 +102,7 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 			flowMapper: $this->flowMapper,
 			objectService: $this->objectService,
 			appManager: $this->appManager,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$this->root = sys_get_temp_dir() . '/ob-bundler-' . uniqid();
@@ -146,6 +146,8 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * in the imported application pointing at nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#a-bound-flow-is-written-into-the-export
 	 */
 	public function testABoundFlowIsWrittenWithItsUuid(): void {
 		$uuid = '6b14a1fd-0cab-40c0-a3e7-7fea3be29bdc';
@@ -159,10 +161,56 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 
 		$written = json_decode((string)file_get_contents($path), true);
 		$this->assertSame(expected: $uuid, actual: $written['uuid'], message: 'the UUID must travel with the definition');
-		$this->assertCount(expectedCount: 1, haystack: $written['nodes']);
+		$this->assertSame(
+			expected: [['id' => 'start', 'type' => 'openregister.trigger-schedule']],
+			actual: $written['nodes'],
+			message: 'the nodes must match the Flow entity node for node'
+		);
+		$this->assertSame(expected: [['from' => 'a', 'to' => 'b']], actual: $written['edges']);
 		$this->assertSame(expected: [], actual: $skipped);
 
 	}//end testABoundFlowIsWrittenWithItsUuid()
+
+	/**
+	 * Every field of a bound flow's definition travels in the written file.
+	 *
+	 * @return void
+	 */
+	public function testTheWholeDefinitionOfABoundFlowIsWritten(): void {
+		$uuid = '6b14a1fd-0cab-40c0-a3e7-7fea3be29bdc';
+		$flow = $this->flow($uuid, [['id' => 'start']]);
+		$flow->setDescription('Runs nightly');
+		$flow->setEnabled(true);
+		$flow->setTrigger('schedule');
+		$flow->setTriggerRegister('claims');
+		$flow->setTriggerSchema('claim');
+		$flow->setCron('0 2 * * *');
+		$flow->setExecutionMode('async');
+		$flow->setLimits(['maxRuns' => 3]);
+		$this->flowMapper->method('findByUuid')->willReturn($flow);
+		$this->objectService->method('findAll')->willReturn([]);
+
+		$this->bundler->bundle($this->root, [['flow' => $uuid]], 'hydra-console');
+
+		$written = json_decode((string)file_get_contents($this->root . '/lib/Settings/flows/' . $uuid . '.json'), true);
+		$this->assertSame(
+			expected: [
+				'uuid' => $uuid,
+				'name' => 'Hydra sequencer',
+				'description' => 'Runs nightly',
+				'enabled' => true,
+				'trigger' => 'schedule',
+				'triggerRegister' => 'claims',
+				'triggerSchema' => 'claim',
+				'cron' => '0 2 * * *',
+				'executionMode' => 'async',
+				'nodes' => [['id' => 'start']],
+				'edges' => [['from' => 'a', 'to' => 'b']],
+				'limits' => ['maxRuns' => 3],
+			],
+			actual: $written
+		);
+	}//end testTheWholeDefinitionOfABoundFlowIsWritten()
 
 	/**
 	 * A wrapper flow of a `runOn` entry is not exported: the install rebuilds
@@ -207,6 +255,10 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * would have answered with one. The export must carry three.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#the-entity-is-the-source-not-the-mirror
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#resolution-reads-the-entity
 	 */
 	public function testTheEntityIsTheSourceWhenTheMirrorDisagrees(): void {
 		$uuid = '6b14a1fd-0cab-40c0-a3e7-7fea3be29bdc';
@@ -241,6 +293,8 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * file shape.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#an-agentic-flow-exports-like-any-other
 	 */
 	public function testAnAgenticFlowIsBundledLikeAnyOther(): void {
 		$plain = '11111111-1111-4111-8111-111111111111';
@@ -276,6 +330,10 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * looks like. The operator reads the finished job, never the log.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#a-dangling-flow-binding-is-named-in-the-result
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#a-bound-flow-that-no-longer-exists-does-not-make-the-app-invalid
 	 */
 	public function testADanglingBindingIsReturnedAsASkip(): void {
 		$missing = '00000000-0000-0000-0000-000000000000';
@@ -287,6 +345,7 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 		$this->assertCount(expectedCount: 1, haystack: $skipped);
 		$this->assertSame(expected: 'flow', actual: $skipped[0]['kind']);
 		$this->assertSame(expected: $missing, actual: $skipped[0]['ref']);
+		$this->assertSame(expected: 'no flow with that UUID', actual: $skipped[0]['reason']);
 		$this->assertDirectoryDoesNotExist(
 			$this->root . '/lib/Settings/flows',
 			'nothing should be written for a binding that resolved to nothing'
@@ -302,6 +361,10 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * with the first.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#an-apps-agents-are-resolved-without-a-binding
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#an-apps-agents-are-found-without-a-binding
 	 */
 	public function testAgentsAreResolvedByApplicationSlugRatherThanABinding(): void {
 		$captured = [];
@@ -402,13 +465,13 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnAgentLivingOnlyInHermiqsRegisterIsFoundByTheFallback(): void {
-		$this->appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->appManager = $this->createMock(type: IAppManager::class);
 		$this->appManager->method('isEnabledForUser')->with('hermiq')->willReturn(true);
 		$this->bundler = new FlowAndAgentExportBundler(
 			flowMapper: $this->flowMapper,
 			objectService: $this->objectService,
 			appManager: $this->appManager,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$captured = [];
@@ -474,9 +537,9 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheFallbackDegradesToEmptyWhenHermiqsOwnLookupThrows(): void {
-		$this->appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->appManager = $this->createMock(type: IAppManager::class);
 		$this->appManager->method('isEnabledForUser')->with('hermiq')->willReturn(true);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('info');
 		$this->bundler = new FlowAndAgentExportBundler(
 			flowMapper: $this->flowMapper,
@@ -542,13 +605,13 @@ final class FlowAndAgentExportBundlerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheFallbackIsSkippedWhenOpenbuildsOwnSchemaAlreadyFoundAgents(): void {
-		$this->appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->appManager = $this->createMock(type: IAppManager::class);
 		$this->appManager->expects($this->never())->method('isEnabledForUser');
 		$this->bundler = new FlowAndAgentExportBundler(
 			flowMapper: $this->flowMapper,
 			objectService: $this->objectService,
 			appManager: $this->appManager,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$captured = [];

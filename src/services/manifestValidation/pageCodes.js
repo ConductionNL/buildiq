@@ -84,7 +84,9 @@ function embeddedProperties(manifest, slug) {
  */
 function schemaEntry(schemas, slug) {
 	if (Array.isArray(schemas)) {
-		return schemas.find((s) => isPlainObject(s) && schemaName(s) === slug) || null
+		return (
+			schemas.find((s) => isPlainObject(s) && schemaName(s) === slug) || null
+		)
 	}
 	if (isPlainObject(schemas)) {
 		return isPlainObject(schemas[slug]) ? schemas[slug] : null
@@ -166,7 +168,9 @@ function scanFieldErrors(field, ctx) {
 	} else {
 		formats.forEach((format, index) => {
 			if (!CODE_FORMATS.includes(format)) {
-				errors.push(`${ctx.pointer}/formats/${index}: ${ERROR}format-unknown`)
+				errors.push(
+					`${ctx.pointer}/formats/${index}: ${ERROR}format-unknown`,
+				)
 			}
 		})
 	}
@@ -234,7 +238,10 @@ function pageErrors(manifest, page, pointer) {
 	const config = isPlainObject(page.config) ? page.config : {}
 	const properties = embeddedProperties(manifest, config.schema)
 	if (page.type === 'index' && config.scan !== undefined) {
-		return scanErrors(config.scan, { pointer: `${pointer}/config/scan`, properties })
+		return scanErrors(config.scan, {
+			pointer: `${pointer}/config/scan`,
+			properties,
+		})
 	}
 	if (page.type === 'form' && Array.isArray(config.fields)) {
 		return formScanErrors(config, pointer)
@@ -256,8 +263,12 @@ function formScanErrors(config, pointer) {
 	const isPublic = (config.mode || 'public') === 'public'
 	return config.fields.flatMap((field, index) =>
 		isPlainObject(field) && field.type === 'scan'
-			? scanFieldErrors(field, { pointer: `${pointer}/config/fields/${index}`, isPublic })
-			: [])
+			? scanFieldErrors(field, {
+					pointer: `${pointer}/config/fields/${index}`,
+					isPublic,
+				})
+			: [],
+	)
 }
 
 /**
@@ -294,5 +305,6 @@ function detailCodeErrors(widgets, pointer, properties) {
 export function validatePageCodes(manifest) {
 	const pages = manifest && Array.isArray(manifest.pages) ? manifest.pages : []
 	return pages.flatMap((page, index) =>
-		isPlainObject(page) ? pageErrors(manifest, page, `/pages/${index}`) : [])
+		isPlainObject(page) ? pageErrors(manifest, page, `/pages/${index}`) : [],
+	)
 }

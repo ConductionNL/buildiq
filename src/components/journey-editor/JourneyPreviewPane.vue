@@ -16,9 +16,17 @@
 		<header class="journey-preview__head">
 			<h3>{{ t('buildiq', 'Preview') }}</h3>
 			<p class="journey-preview__note">
-				{{ t('buildiq', 'The preview saves nothing and writes into no register.') }}
+				{{
+					t(
+						'buildiq',
+						'The preview saves nothing and writes into no register.',
+					)
+				}}
 			</p>
-			<button type="button" data-testid="journey-preview-restart" @click="restart">
+			<button
+				type="button"
+				data-testid="journey-preview-restart"
+				@click="restart">
 				{{ t('buildiq', 'Start over') }}
 			</button>
 		</header>
@@ -27,7 +35,11 @@
 			:journey="rendered"
 			:store="store"
 			@submitted="onSubmitted" />
-		<p v-if="submitted" class="journey-preview__done" role="status" data-testid="journey-preview-submitted">
+		<p
+			v-if="submitted"
+			class="journey-preview__done"
+			role="status"
+			data-testid="journey-preview-submitted">
 			{{ t('buildiq', 'Preview finished. Nothing was sent.') }}
 		</p>
 	</section>
@@ -35,7 +47,10 @@
 
 <script>
 import { CnJourney } from '@conduction/nextcloud-vue'
-import { createPreviewRunStore, previewJourney } from '../../services/journeyPreview.js'
+import {
+	createPreviewRunStore,
+	previewJourney,
+} from '../../services/journeyPreview.js'
 
 export default {
 	name: 'JourneyPreviewPane',

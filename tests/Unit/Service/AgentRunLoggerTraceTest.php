@@ -129,11 +129,7 @@ final class AgentRunLoggerTraceTest extends TestCase {
 		$logger->log(
 			agent: ['id' => $agentId, 'applicationSlug' => 'permits'],
 			userId: $userId,
-			prompt: 'Add a contact form',
-			plan: ['summary' => 's', 'steps' => []],
-			toolCalls: [['tool' => 'buildiq.upsertPage', 'arguments' => [], 'result' => []]],
-			outcome: 'applied',
-			traceId: $traceId
+			run: ['prompt' => 'Add a contact form', 'plan' => ['summary' => 's', 'steps' => []], 'toolCalls' => [['tool' => 'buildiq.upsertPage', 'arguments' => [], 'result' => []]], 'outcome' => 'applied', 'traceId' => $traceId]
 		);
 
 		return end($this->saved);
@@ -165,6 +161,8 @@ final class AgentRunLoggerTraceTest extends TestCase {
 	 * An expired trace is recorded as lost, with the tool calls as before.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-workspace/spec.md#a-lost-trace-is-recorded-as-lost
 	 */
 	public function testAnExpiredTraceIsRecordedAsLost(): void {
 		$logger  = $this->logger();
@@ -202,11 +200,11 @@ final class AgentRunLoggerTraceTest extends TestCase {
 	 */
 	public function testStepsInHandAndNoTraceAtAll(): void {
 		$logger = $this->logger();
-		$logger->log(agent: ['id' => 'agent-1'], userId: 'alice', prompt: 'x', plan: [], toolCalls: [], outcome: 'plan-rejected', trace: self::TRACE);
+		$logger->log(agent: ['id' => 'agent-1'], userId: 'alice', run: ['prompt' => 'x', 'plan' => [], 'toolCalls' => [], 'outcome' => 'plan-rejected', 'trace' => self::TRACE]);
 		$this->assertSame(self::TRACE['modelSteps'], end($this->saved)['modelSteps']);
 		$this->assertFalse(end($this->saved)['traceMissing']);
 
-		$logger->log(agent: ['id' => 'agent-1'], userId: 'alice', prompt: 'x', plan: [], toolCalls: [], outcome: 'discarded');
+		$logger->log(agent: ['id' => 'agent-1'], userId: 'alice', run: ['prompt' => 'x', 'plan' => [], 'toolCalls' => [], 'outcome' => 'discarded']);
 		$this->assertTrue(end($this->saved)['traceMissing']);
 	}//end testStepsInHandAndNoTraceAtAll()
 

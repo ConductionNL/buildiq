@@ -33,6 +33,19 @@ export function clearCopilotHealthCache() {
 }
 
 /**
+ * The plan request body for a brief and the options that narrow it.
+ *
+ * @param {string} brief - natural-language brief.
+ * @param {object} options - `{ appSlug, agentId, versionSlug, documentFileId }`, each optional.
+ * @return {object} The request body.
+ * @spec openspec/specs/ai-copilot/spec.md
+ */
+function planRequest(brief, options) {
+	const { appSlug, agentId, versionSlug, documentFileId } = options
+	return { brief, appSlug, agentId, versionSlug, documentFileId }
+}
+
+/**
  * Validate every predicted manifest in a plan response with the canonical
  * manifest v2 validator.
  *
@@ -150,50 +163,66 @@ export function useCopilot() {
 	 * Request a plan for a brief, moving to the `review` state on success.
 	 *
 	 * @param {string} brief - natural-language brief.
-	 * @param {string} [appSlug] - optional existing target app slug. Ignored
+	 * @param {object} [options] - what narrows the plan.
+	 * @param {string} [options.appSlug] - existing target app slug. Ignored
 	 *   server-side when `agentId` is given.
-	 * @param {string} [agentId] - optional Agent id narrowing the effective tool
+	 * @param {string} [options.agentId] - Agent id narrowing the effective tool
 	 *   allow-list and prefixing its instructions onto the system prompt
 	 *   (spec `agent-workspace`).
-	 * @param {string} [versionSlug] - the version the caller is editing; steps that
+	 * @param {string} [options.versionSlug] - the version the caller is editing; steps that
 	 *   omit a version are settled on it server-side.
-	 * @param {number} [documentFileId] - Files id of a requirements document read server-side.
+	 * @param {number} [options.documentFileId] - Files id of a requirements document read server-side.
 	 * @return {Promise<void>}
 	 * @spec openspec/specs/ai-copilot/spec.md
 	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/ai-copilot/spec.md
 	 */
-	async function generatePlan(brief, appSlug, agentId, versionSlug, documentFileId) {
+	async function generatePlan(brief, options = {}) {
 		const thisTurn = ++turn
+		startPlanning(brief)
+		try {
+			const result = await requestPlan(planRequest(brief, options))
+			if (thisTurn !== turn) {
+				return
+			}
+			plan.value = result
+			manifestErrors.value = validatePredictedManifests(result?.manifests)
+			state.value = 'review'
+		} catch (err) {
+			if (thisTurn !== turn) {
+				return
+			}
+			showError(err, 'Failed to generate a plan.')
+		}
+	}
+
+	/**
+	 * Clear the previous turn and enter the `planning` state for a new brief.
+	 *
+	 * @param {string} brief - natural-language brief.
+	 * @return {void}
+	 * @spec openspec/specs/ai-copilot/spec.md
+	 */
+	function startPlanning(brief) {
 		state.value = 'planning'
 		errorMessage.value = ''
 		errorDetail.value = ''
 		plan.value = null
 		manifestErrors.value = new Map()
 		lastPrompt.value = brief
-		try {
-			const result = await requestPlan({
-				brief,
-				appSlug,
-				agentId,
-				versionSlug,
-				documentFileId,
-			})
-			if (thisTurn !== turn) {
-				return
-			}
-			plan.value = result
-			manifestErrors.value = validatePredictedManifests(
-				result && result.manifests,
-			)
-			state.value = 'review'
-		} catch (err) {
-			if (thisTurn !== turn) {
-				return
-			}
-			errorMessage.value = (err && err.message) || 'Failed to generate a plan.'
-			errorDetail.value = (err && err.providerMessage) || ''
-			state.value = 'error'
-		}
+	}
+
+	/**
+	 * Enter the `error` state with a request's message and the provider's detail.
+	 *
+	 * @param {Error|null} err - what the request threw.
+	 * @param {string} fallback - the message when the error carries none.
+	 * @return {void}
+	 * @spec openspec/specs/ai-copilot/spec.md
+	 */
+	function showError(err, fallback) {
+		errorMessage.value = (err && err.message) || fallback
+		errorDetail.value = (err && err.providerMessage) || ''
+		state.value = 'error'
 	}
 
 	/**
@@ -217,16 +246,17 @@ export function useCopilot() {
 		try {
 			const result = await executePlan(
 				// traceId: the run keeps this plan's model steps (REQ-BQAG-004).
-				{ summary: plan.value.summary, steps: plan.value.steps, traceId: plan.value.traceId },
+				{
+					summary: plan.value.summary,
+					steps: plan.value.steps,
+					traceId: plan.value.traceId,
+				},
 				{ agentId, prompt: lastPrompt.value },
 			)
 			executeResult.value = result
 			state.value = 'done'
 		} catch (err) {
-			errorMessage.value =
-				(err && err.message) || 'Failed to execute the plan.'
-			errorDetail.value = (err && err.providerMessage) || ''
-			state.value = 'error'
+			showError(err, 'Failed to execute the plan.')
 		}
 	}
 
@@ -248,7 +278,11 @@ export function useCopilot() {
 			discardRun({
 				agentId,
 				prompt: lastPrompt.value,
-				plan: { summary: plan.value.summary, steps: plan.value.steps, traceId: plan.value.traceId },
+				plan: {
+					summary: plan.value.summary,
+					steps: plan.value.steps,
+					traceId: plan.value.traceId,
+				},
 			})
 		}
 		state.value = 'idle'
@@ -260,18 +294,7 @@ export function useCopilot() {
 	}
 
 	return {
-		state,
-		health,
-		isAvailable,
-		plan,
-		manifestErrors,
-		errorMessage,
-		errorDetail,
-		executeResult,
-		canApprove,
-		checkHealth,
-		generatePlan,
-		approve,
-		discard,
+		state, health, isAvailable, plan, manifestErrors, errorMessage, errorDetail, executeResult, canApprove,
+		checkHealth, generatePlan, approve, discard,
 	}
 }

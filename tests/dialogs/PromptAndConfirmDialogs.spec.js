@@ -1,24 +1,44 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The two generic dialogs: PromptTextDialog submits a trimmed, non-blank value;
  * ConfirmActionDialog confirms or cancels and locks itself while busy.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ConfirmActionDialog from '../../src/dialogs/ConfirmActionDialog.vue'
 import PromptTextDialog from '../../src/dialogs/PromptTextDialog.vue'
 
 const stubs = {
-	CnDialog: { props: ['noClose'], emits: ['closing'], template: '<div class="dialog" :data-no-close="String(noClose)"><slot /><slot name="actions" /></div>' },
-	NcButton: { props: ['disabled', 'variant'], emits: ['click'], template: '<button :disabled="disabled" :data-variant="variant" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>' },
-	NcTextField: { props: ['modelValue'], emits: ['update:modelValue', 'keydown'], template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" @keydown="$emit(\'keydown\', $event)" />' },
+	CnDialog: {
+		props: ['noClose'],
+		emits: ['closing'],
+		template:
+			'<div class="dialog" :data-no-close="String(noClose)"><slot /><slot name="actions" /></div>',
+	},
+	NcButton: {
+		props: ['disabled', 'variant'],
+		emits: ['click'],
+		template:
+			'<button :disabled="disabled" :data-variant="variant" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	},
+	NcTextField: {
+		props: ['modelValue'],
+		emits: ['update:modelValue', 'keydown'],
+		template:
+			'<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" @keydown="$emit(\'keydown\', $event)" />',
+	},
 	NcLoadingIcon: { template: '<span class="loading" />' },
 }
 
 describe('PromptTextDialog', () => {
-	const mountPrompt = (props = {}) => mount(PromptTextDialog, { props: { open: true, ...props }, global: { stubs } })
+	const mountPrompt = (props = {}) =>
+		mount(PromptTextDialog, {
+			props: { open: true, ...props },
+			global: { stubs },
+		})
 
 	it('renders nothing while closed', () => {
 		expect(mountPrompt({ open: false }).find('.dialog').exists()).toBe(false)
@@ -71,7 +91,11 @@ describe('PromptTextDialog', () => {
 })
 
 describe('ConfirmActionDialog', () => {
-	const mountConfirm = (props = {}) => mount(ConfirmActionDialog, { props: { open: true, message: 'Delete it?', ...props }, global: { stubs } })
+	const mountConfirm = (props = {}) =>
+		mount(ConfirmActionDialog, {
+			props: { open: true, message: 'Delete it?', ...props },
+			global: { stubs },
+		})
 
 	it('renders nothing while closed', () => {
 		expect(mountConfirm({ open: false }).find('.dialog').exists()).toBe(false)
@@ -81,7 +105,9 @@ describe('ConfirmActionDialog', () => {
 		expect(mountConfirm().find('.confirm-action__detail').exists()).toBe(false)
 		const wrapper = mountConfirm({ detail: 'It cannot be undone.' })
 		expect(wrapper.find('.confirm-action__message').text()).toBe('Delete it?')
-		expect(wrapper.find('.confirm-action__detail').text()).toBe('It cannot be undone.')
+		expect(wrapper.find('.confirm-action__detail').text()).toBe(
+			'It cannot be undone.',
+		)
 	})
 
 	it('confirms and cancels', async () => {
@@ -94,13 +120,23 @@ describe('ConfirmActionDialog', () => {
 	})
 
 	it('styles a destructive confirm as an error', () => {
-		expect(mountConfirm().findAll('button')[1].attributes('data-variant')).toBe('primary')
-		expect(mountConfirm({ destructive: true }).findAll('button')[1].attributes('data-variant')).toBe('error')
+		expect(mountConfirm().findAll('button')[1].attributes('data-variant')).toBe(
+			'primary',
+		)
+		expect(
+			mountConfirm({ destructive: true })
+				.findAll('button')[1]
+				.attributes('data-variant'),
+		).toBe('error')
 	})
 
 	it('locks both buttons and closing, with a spinner, while busy', () => {
 		const wrapper = mountConfirm({ busy: true, confirmLabel: 'Delete' })
-		expect(wrapper.findAll('button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
+		expect(
+			wrapper
+				.findAll('button')
+				.every((b) => b.attributes('disabled') !== undefined),
+		).toBe(true)
 		expect(wrapper.find('.dialog').attributes('data-no-close')).toBe('true')
 		expect(wrapper.find('.loading').exists()).toBe(true)
 		expect(wrapper.findAll('button')[1].text()).toBe('Delete')

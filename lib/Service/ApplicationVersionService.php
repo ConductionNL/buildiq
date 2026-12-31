@@ -47,15 +47,15 @@ namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Support\ObjectRecord;
-use OCA\Buildiq\Support\ReleaseOverride;
+use OCA\Buildiq\Support\ReleaseRecords;
+use OCA\Buildiq\Support\ReleaseRequest;
+use OCA\Buildiq\Support\VersionBranch;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\RegisterService;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -78,6 +78,11 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * Prevents runaway traversal on data corruption (spec REQ-OBV-104).
 	 */
 	private const CYCLE_GUARD_HOPS = 100;
+
+	/**
+	 * The refusal when the `promotesTo` walk reaches the cap: the hop count and the row the walk started at.
+	 */
+	private const HOPS_EXCEEDED = 'promotesTo chain exceeded %d hops starting from %s — chain corrupted, aborting cycle check.';
 
 	/**
 	 * Initial semver assigned to a freshly-created ApplicationVersion
@@ -234,21 +239,33 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			return $next;
 		}
 
-		$newHash = $this->hashManifest(manifest: $manifest);
-
-		if ($current === null) {
-			// CREATE path — default the initial semver and stamp the hash.
-			if (isset($next['semver']) === false || (string)$next['semver'] === '') {
-				$next['semver'] = self::INITIAL_SEMVER;
-			}
-
-			$next['manifestHash'] = $newHash;
-			return $next;
+		$next['manifestHash'] = $this->hashManifest(manifest: $manifest);
+		if ($current !== null) {
+			return $this->afterEdit(current: $current, next: $next);
 		}
 
+		// CREATE path — default the initial semver; the hash is stamped above.
+		if (isset($next['semver']) === false || (string)$next['semver'] === '') {
+			$next['semver'] = self::INITIAL_SEMVER;
+		}
+
+		return $next;
+	}//end onSave()
+
+	/**
+	 * The semver and hash of an edited row: kept on a metadata-only edit, patch-bumped when the manifest changed.
+	 *
+	 * @param array<string,mixed> $current The persisted state.
+	 * @param array<string,mixed> $next    The candidate state, its `manifestHash` already the new manifest's hash.
+	 *
+	 * @return array<string,mixed> The candidate state to save.
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-22
+	 */
+	private function afterEdit(array $current, array $next): array {
 		$oldHash = $current['manifestHash'] ?? null;
 
-		if ((string)$oldHash === (string)$newHash) {
+		if ((string)$oldHash === (string)$next['manifestHash']) {
 			// Metadata-only edit — preserve the existing semver / hash.
 			$next['manifestHash'] = $oldHash;
 			if (isset($next['semver']) === false || (string)$next['semver'] === '') {
@@ -258,11 +275,10 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			return $next;
 		}
 
-		// Manifest content has changed — patch-bump and stamp the new hash.
+		// Manifest content has changed — patch-bump; the new hash is already stamped.
 		$next['semver'] = $this->bumpPatch(semver: (string)($current['semver'] ?? self::INITIAL_SEMVER));
-		$next['manifestHash'] = $newHash;
 		return $next;
-	}//end onSave()
+	}//end afterEdit()
 
 	/**
 	 * Reject a `promotesTo` assignment that would form a cycle (spec REQ-OBV-104).
@@ -288,40 +304,53 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			return;
 		}
 
-		$current = self::canonicalUuid(uuid: $currentUuid);
-		if (self::canonicalUuid(uuid: $proposedTargetUuid) === $current) {
+		if (self::canonicalUuid(uuid: $proposedTargetUuid) === self::canonicalUuid(uuid: $currentUuid)) {
 			throw new RuntimeException(
 				message: sprintf('promotesTo cycle: ApplicationVersion %s cannot promote to itself.', $currentUuid)
 			);
 		}
 
-		$cursor = $proposedTargetUuid;
-		$hops = 0;
-		while ($cursor !== null && $cursor !== '') {
-			if ($hops >= self::CYCLE_GUARD_HOPS) {
-				throw new RuntimeException(
-					message: sprintf(
-						'promotesTo chain exceeded %d hops starting from %s — chain corrupted, aborting cycle check.',
-						self::CYCLE_GUARD_HOPS,
-						$proposedTargetUuid
-					)
-				);
-			}
-
-			if (self::canonicalUuid(uuid: $cursor) === $current) {
-				throw new RuntimeException(
-					message: sprintf(
-						'promotesTo cycle: setting promotesTo on %s would loop back through %s.',
-						$currentUuid,
-						$proposedTargetUuid
-					)
-				);
-			}
-
-			$hops++;
-			$cursor = $this->resolveNextPromotesTo(versionUuid: $cursor);
-		}//end while
+		if ($this->chainReaches(from: $proposedTargetUuid, target: $currentUuid) === true) {
+			throw new RuntimeException(
+				message: sprintf(
+					'promotesTo cycle: setting promotesTo on %s would loop back through %s.',
+					$currentUuid,
+					$proposedTargetUuid
+				)
+			);
+		}
 	}//end guardNoCycle()
+
+	/**
+	 * Whether walking `promotesTo` forward from one row reaches another.
+	 *
+	 * @param string $from   The row the walk starts at.
+	 * @param string $target The row to look for.
+	 *
+	 * @return bool
+	 *
+	 * @throws RuntimeException When the walk takes more than CYCLE_GUARD_HOPS hops.
+	 *
+	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-23
+	 */
+	private function chainReaches(string $from, string $target): bool {
+		$target = self::canonicalUuid(uuid: $target);
+		$cursor = $from;
+		for ($hops = 0; $cursor !== null && $cursor !== ''; $hops++) {
+			if ($hops >= self::CYCLE_GUARD_HOPS) {
+				throw new RuntimeException(message: sprintf(self::HOPS_EXCEEDED, self::CYCLE_GUARD_HOPS, $from));
+			}
+
+			if (self::canonicalUuid(uuid: $cursor) === $target) {
+				return true;
+			}
+
+			$cursor = $this->resolveNextPromotesTo(versionUuid: $cursor);
+		}
+
+		return false;
+	}//end chainReaches()
+
 
 	/**
 	 * A uuid in one form for comparison: lower case, without hyphens, braces or a `urn:uuid:` prefix.
@@ -413,12 +442,12 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 *
 	 * Before step 2 the app's test suite runs (lifecycle-release-test-gate D2):
 	 * a failing suite throws {@see \OCA\Buildiq\Exception\ReleaseTestsFailedException}
-	 * with the stored run and nothing is written, unless `$override` is an
+	 * with the stored run and nothing is written, unless `$request->override` is an
 	 * owner's "release anyway" with a reason.
 	 *
 	 * @param string $applicationUuid Parent Application UUID
 	 * @param string $versionUuid ApplicationVersion UUID to release
-	 * @param ReleaseOverride|null $override An owner's "release anyway", when asked for
+	 * @param ReleaseRequest|null $request Who releases it, their notes and an owner's "release anyway"
 	 *
 	 * @return array{productionVersion: string, published: string, archived: string|null, testRun?: array<string, mixed>}
 	 *
@@ -427,39 +456,24 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * @throws \OCA\Buildiq\Exception\ReleaseOverrideRefusedException When the override is not an owner's or has no reason
 	 *
 	 * @spec openspec/specs/application-versions/spec.md
+	 * @spec openspec/specs/openbuild-runtime/spec.md#requirement-versionhistoryvue-lists-snapshots-for-an-application
 	 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-release-waits-for-a-green-suite-req-bqrt-004
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	#[\Override]
-	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseOverride $override = null): array {
+	public function releaseVersion(string $applicationUuid, string $versionUuid, ?ReleaseRequest $request = null): array {
 		// 1. Back-reference integrity (REQ-OBV-105) — surfaced as 422 by the caller.
 		$this->guardProductionVersionOwnership(
 			applicationUuid: $applicationUuid,
 			proposedVersionUuid: $versionUuid
 		);
 
-		$application = $this->objectService->find(
-			id: $applicationUuid,
-			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_SCHEMA)
-		);
-		if ($application === null) {
-			throw new RuntimeException(message: sprintf('Application %s does not exist.', $applicationUuid));
-		}
-
-		$applicationData = ObjectRecord::toArray(object: $application);
+		$records = new ReleaseRecords(objectService: $this->objectService);
+		$applicationData = $records->application(applicationUuid: $applicationUuid);
 		$previousProduction = (string)($applicationData['productionVersion'] ?? '');
 
 		// 2. Publish the chosen version (draft → published) — fires the lifecycle.
-		$version = $this->objectService->find(
-			id: $versionUuid,
-			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA)
-		);
-		if ($version === null) {
-			throw new RuntimeException(message: sprintf('ApplicationVersion %s does not exist.', $versionUuid));
-		}
-
-		$versionData = ObjectRecord::toArray(object: $version);
-		unset($versionData['@self']);
+		$versionData = $records->version(versionUuid: $versionUuid);
 
 		// 2a. The app's test suite runs before anything is written (REQ-BQRT-004):
 		// a failure throws with the stored run, unless the owner overrode it.
@@ -467,28 +481,13 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			application: $applicationData + ['id' => $applicationUuid],
 			version: $versionData + ['id' => $versionUuid],
 			trigger: ReleaseTestGate::TRIGGER_RELEASE,
-			override: $override
+			override: $request?->override
 		);
 
-		$versionData['status'] = 'published';
-		$this->objectService->saveObject(
-			object: $versionData,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA),
-				uuid: $versionUuid
-			)
-		);
+		$records->publish(version: ['uuid' => $versionUuid, 'data' => $versionData], request: $request);
 
 		// 3. Move the single production pointer (single-production invariant).
-		unset($applicationData['@self']);
-		$applicationData['productionVersion'] = $versionUuid;
-		$this->objectService->saveObject(
-			object: $applicationData,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_SCHEMA),
-				uuid: $applicationUuid
-			)
-		);
+		$records->pointProductionAt(application: ['uuid' => $applicationUuid, 'data' => $applicationData], versionUuid: $versionUuid);
 
 		// 4. Demote the previous production. The single-production invariant is
 		// already satisfied by the pointer move (step 3); archiving is the
@@ -496,7 +495,7 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 		// (x-openregister-lifecycle has no draft→archived edge), so a draft
 		// ex-production is demoted by the pointer move alone and left as a
 		// draft the maintainer can keep editing or delete.
-		$archived = $this->archivePreviousProduction(previousProduction: $previousProduction, versionUuid: $versionUuid);
+		$archived = $records->archivePrevious(previousProduction: $previousProduction, versionUuid: $versionUuid);
 
 		[$previousLabel, $archivedLabel] = $this->releaseLabels(previousProduction: $previousProduction, archived: $archived);
 		$this->logger->info(
@@ -516,65 +515,6 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			'testRun' => $testRun,
 		];
 	}//end releaseVersion()
-
-	/**
-	 * Archive the previous production version when it is published and not the released one.
-	 *
-	 * Only a `published` version can transition to `archived`, so a draft
-	 * ex-production is left as a draft.
-	 *
-	 * @param string $previousProduction The previous production version uuid, or ''.
-	 * @param string $versionUuid        The version being released.
-	 *
-	 * @return string|null The archived version uuid, or null when none was archived.
-	 *
-	 * @spec openspec/specs/application-versions/spec.md
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function archivePreviousProduction(string $previousProduction, string $versionUuid): ?string {
-		if ($previousProduction === '' || $previousProduction === $versionUuid) {
-			return null;
-		}
-
-		return $this->archiveIfPublished(versionUuid: $previousProduction);
-	}//end archivePreviousProduction()
-
-	/**
-	 * Archive a version when it is published.
-	 *
-	 * @param string $versionUuid The version to archive.
-	 *
-	 * @return string|null The archived version uuid, or null when it was not archived.
-	 *
-	 * @spec openspec/specs/application-versions/spec.md
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function archiveIfPublished(string $versionUuid): ?string {
-		$previous = $this->objectService->find(
-			id: $versionUuid,
-			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA)
-		);
-		if ($previous === null) {
-			return null;
-		}
-
-		$previousData = ObjectRecord::toArray(object: $previous);
-		if ((string)($previousData['status'] ?? '') !== 'published') {
-			return null;
-		}
-
-		unset($previousData['@self']);
-		$previousData['status'] = 'archived';
-		$this->objectService->saveObject(
-			object: $previousData,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA),
-				uuid: $versionUuid
-			)
-		);
-
-		return $versionUuid;
-	}//end archiveIfPublished()
 
 	/**
 	 * The log labels of a release: the previous production and whether it was archived.
@@ -803,29 +743,9 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 			return false;
 		}
 
-		$applicationData = ObjectRecord::toArray(object: $application);
-		$productionVersion = ($applicationData['productionVersion'] ?? null);
-
-		$productionRegister = '';
-		if (is_array($productionVersion) === true) {
-			$productionRegister = (string)($productionVersion['register'] ?? '');
-		}
-
-		if (is_array($productionVersion) === false) {
-			$productionUuid = (string)($productionVersion ?? '');
-			if ($productionUuid !== '') {
-				$prod = $this->objectService->find(
-					id: $productionUuid,
-					options: new ObjectFindOptions(
-						register: self::REGISTER_SLUG,
-						schema: self::APPLICATION_VERSION_SCHEMA
-					)
-				);
-				if ($prod !== null) {
-					$productionRegister = (string)(ObjectRecord::toArray(object: $prod)['register'] ?? '');
-				}
-			}
-		}
+		$productionRegister = $this->productionRegisterOf(
+			productionVersion: (ObjectRecord::toArray(object: $application)['productionVersion'] ?? null)
+		);
 
 		return ($productionRegister !== '' && $productionRegister === $registerSlug);
 	}//end registerSharedWithProduction()
@@ -999,11 +919,7 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * Clone every `automation` object belonging to a source ApplicationVersion
 	 * onto a newly-created version (automation-designer design.md Decision 6).
 	 *
-	 * Each clone gets a fresh object uuid and is recompiled from scratch
-	 * (fresh `aut-<uuid8>` rule-set slug when it compiles to the rules
-	 * backend) so `promotesTo` chain members never share a mutable compiled
-	 * artifact. A per-automation failure is logged and skipped — it must not
-	 * abort the rest of the clone batch or the version-creation flow itself.
+	 * The work is done by {@see AutomationVersionCloner}.
 	 *
 	 * @param string $applicationSlug The owning Application's slug.
 	 * @param string $sourceVersionUuid The ApplicationVersion being branched from.
@@ -1015,118 +931,17 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-009
 	 */
 	public function cloneAutomationsToVersion(string $applicationSlug, string $sourceVersionUuid, string $newVersionUuid): int {
-		if ($sourceVersionUuid === '' || $newVersionUuid === '' || $sourceVersionUuid === $newVersionUuid) {
-			return 0;
-		}
+		$cloner = new AutomationVersionCloner(
+			logger: $this->logger,
+			objectService: $this->objectService,
+			automationCompiler: $this->automationCompiler
+		);
 
-		$automations = $this->findAutomationsForVersion(applicationSlug: $applicationSlug, versionUuid: $sourceVersionUuid);
-
-		$cloned = 0;
-		foreach ($automations as $source) {
-			try {
-				$this->cloneOneAutomation(source: $source, newVersionUuid: $newVersionUuid);
-				$cloned++;
-			} catch (Throwable $e) {
-				$sourceSlug = (string)($source['slug'] ?? '');
-				$this->logger->error(
-					'Buildiq: failed to clone automation "' . $sourceSlug . '" onto new version ' . $newVersionUuid . ': ' . $e->getMessage()
-				);
-			}
-		}
-
-		return $cloned;
+		return $cloner->cloneToVersion(
+			applicationSlug: $applicationSlug,
+			branch: new VersionBranch(sourceVersionUuid: $sourceVersionUuid, newVersionUuid: $newVersionUuid)
+		);
 	}//end cloneAutomationsToVersion()
-
-	/**
-	 * Find every `automation` object for an Application scoped to one version.
-	 *
-	 * @param string $applicationSlug The owning Application's slug.
-	 * @param string $versionUuid The ApplicationVersion uuid to filter on.
-	 *
-	 * @return array<int,array<string,mixed>>
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function findAutomationsForVersion(string $applicationSlug, string $versionUuid): array {
-		try {
-			$results = $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => self::REGISTER_SLUG,
-						'schema' => 'automation',
-						'applicationSlug' => $applicationSlug,
-						'versionUuid' => $versionUuid,
-					],
-				]
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('Buildiq: cloneAutomationsToVersion lookup failed: ' . $e->getMessage());
-			return [];
-		}
-
-		$normalised = [];
-		foreach ($results as $row) {
-			$normalised[] = ObjectRecord::toArray(object: $row);
-		}
-
-		return $normalised;
-	}//end findAutomationsForVersion()
-
-	/**
-	 * Clone one automation object onto the new version and recompile it there.
-	 *
-	 * @param array<string,mixed> $source The source automation object.
-	 * @param string $newVersionUuid The target ApplicationVersion uuid.
-	 *
-	 * @return void
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function cloneOneAutomation(array $source, string $newVersionUuid): void {
-		$payload = $source;
-		unset($payload['id'], $payload['uuid'], $payload['@self'], $payload['provenance']);
-		$payload['versionUuid'] = $newVersionUuid;
-
-		$created = $this->objectService->saveObject(
-			object: $payload,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: 'automation'))
-		);
-		$createdArray = ObjectRecord::toArray(object: $created);
-
-		// Prefer the entity's own uuid (NC Entity's magic getUuid() — not
-		// detectable via method_exists(), same reasoning as
-		// JobOwnerImpersonator::impersonate()) since jsonSerialize()/getObject()
-		// do not reliably merge the uuid into an `id` key on every OR entity shape.
-		// `saveObject()` returns ObjectEntityInterface, so the `is_object()`
-		// guard this replaces could never be false.
-		$newUuid = '';
-		try {
-			$newUuid = (string)$created->getUuid();
-		} catch (Throwable $e) {
-			$newUuid = '';
-		}
-
-		if ($newUuid === '') {
-			$newUuid = (string)($createdArray['id'] ?? $createdArray['uuid'] ?? '');
-		}
-
-		if ($newUuid === '') {
-			$sourceSlug = (string)($source['slug'] ?? '');
-			$this->logger->warning(
-				'Buildiq: cloned automation "' . $sourceSlug . '" did not yield a new uuid — skipping recompile.'
-			);
-			return;
-		}
-
-		$createdArray['id'] = $newUuid;
-
-		$plan = $this->automationCompiler->compile(automation: $createdArray);
-		$provenance = $this->automationCompiler->apply(automation: $createdArray, plan: $plan, priorProvenance: []);
-
-		$createdArray['provenance'] = $provenance;
-		$this->objectService->saveObject(
-			object: $createdArray,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: 'automation'), uuid: $newUuid)
-		);
-	}//end cloneOneAutomation()
 
 	/**
 	 * Describe a Register entity for diagnostic strings.
@@ -1150,4 +965,31 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 
 		return (string)$register->getSlug();
 	}//end describeRegister()
+
+	/**
+	 * The register slug of an application's production version, inline or referenced.
+	 *
+	 * @param mixed $productionVersion The application's `productionVersion` value.
+	 *
+	 * @return string The register slug, '' when none can be read.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 */
+	private function productionRegisterOf(mixed $productionVersion): string {
+		if (is_array($productionVersion) === true) {
+			return (string)($productionVersion['register'] ?? '');
+		}
+
+		$productionUuid = (string)($productionVersion ?? '');
+		if ($productionUuid === '') {
+			return '';
+		}
+
+		$options = new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA);
+		$prod = $this->objectService->find(id: $productionUuid, options: $options);
+		if ($prod === null) {
+			return '';
+		}
+
+		return (string)(ObjectRecord::toArray(object: $prod)['register'] ?? '');
+	}//end productionRegisterOf()
 }//end class

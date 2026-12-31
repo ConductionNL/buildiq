@@ -37,6 +37,8 @@ SHALL return this array as a `JSONResponse`, rejecting unauthenticated
 callers with HTTP 401.
 
 #### Scenario: Authenticated read
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerWriteTest.php::testIndexReturnsTheSettingsToASignedInUser (phpunit; a signed-in user gets status 200 and the settings the service read)
+
 
 - **WHEN** a signed-in user calls the settings index endpoint
 - **THEN** the response contains the `register` config value plus
@@ -44,6 +46,8 @@ callers with HTTP 401.
 - **AND** the HTTP status is 200
 
 #### Scenario: Unauthenticated read
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerWriteTest.php::testIndexRefusesAnUnauthenticatedCaller (phpunit; status 401 with `Unauthenticated.`, and the service is not asked)
+
 
 - **WHEN** an unauthenticated request hits the settings index endpoint
 - **THEN** the response is `{"error":"Unauthenticated."}` with HTTP 401
@@ -59,12 +63,15 @@ It SHALL return the freshly re-read settings array (REQ-OBS-001 shape).
 rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: Persist a known key
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerWriteTest.php::testUpdatePersistsTheRequestParametersAndReturnsTheStoredConfig (phpunit; the write reaches the service with the submitted keys and the response is success:true with the stored config)
+
 
 - **WHEN** an authenticated caller POSTs `{"register":"buildiq"}`
 - **THEN** the `register` app-config value is set to `buildiq`
 - **AND** the response echoes `success:true` and the updated config
 
 #### Scenario: Unknown key ignored
+
 
 - **WHEN** the payload contains a key not in `CONFIG_KEYS`
 - **THEN** that key is not written to app config
@@ -88,6 +95,7 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: First import succeeds
 
+
 - **WHEN** `loadConfiguration()` runs with OpenRegister installed and a
   valid config file
 - **THEN** `importFromApp` is called with `force:false`
@@ -95,11 +103,13 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: OpenRegister absent
 
+
 - **WHEN** the import runs and OpenRegister is not installed
 - **THEN** the result is `{success:false}` with an explanatory message
 - **AND** no import is attempted
 
 #### Scenario: Forced reload
+
 
 - **WHEN** an admin triggers the reload endpoint
 - **THEN** `importFromApp` is called with `force:true`
@@ -117,6 +127,8 @@ through the repair output / logger.
 @e2e exclude pure-backend repair-step: PHPUnit tests verify IRepairStep invokes reloadConfiguration(); no Playwright-testable UI surface for OCC install/upgrade hooks
 
 #### Scenario: Install triggers import
+
+@e2e exclude covered by tests/Unit/Repair/InitializeSettingsTest.php::testRunCallsReloadConfigurationOnSuccess (phpunit)
 
 - **WHEN** the Buildiq app is installed or upgraded
 - **THEN** the `InitializeSettings` repair step runs
@@ -248,11 +260,16 @@ session. The SPA already sends the request token (`requesttoken` header on its f
 enforcing CSRF breaks no legitimate caller.
 
 #### Scenario: Settings write without a valid token is rejected
+
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerCsrfTest.php::testWriteRouteDoesNotSkipCsrf (phpunit)
 - **WHEN** a POST to `/api/settings` or `/api/settings/load` arrives without a
   valid Nextcloud request token
 - **THEN** the request is rejected by CSRF middleware before the controller runs
 
 #### Scenario: Settings write from the SPA succeeds
+
+@e2e exclude covered by tests/vitest/store/settingsStore.spec.js > 'saveSettings POSTs the settings as JSON and caches what the server echoes' (vitest)
+
 - **WHEN** the Buildiq SPA posts settings with the request token attached
 - **THEN** the request is accepted and processed as before
 
@@ -264,6 +281,8 @@ cannot flip a victim's per-user preference flags. The read-only
 `getPreference` GET may retain its no-CSRF stance.
 
 #### Scenario: Preference write without a valid token is rejected
+
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerCsrfTest.php::testWriteRouteDoesNotSkipCsrf (phpunit)
 - **WHEN** a PUT to `/api/preferences/{key}` arrives without a valid request token
 - **THEN** the request is rejected before the preference is written
 
@@ -273,11 +292,15 @@ Buildiq SHALL register a section in the Nextcloud admin settings. On it an admin
 
 #### Scenario: An administrator changes a builder setting
 
+@e2e exclude covered by tests/Unit/Controller/AdminSettingsScenariosTest.php::testAnAdministratorChangesABuilderSetting (phpunit)
+
 - **GIVEN** an administrator on the Buildiq section of the admin settings
 - **WHEN** they change the register the builder uses and save
 - **THEN** the new value is stored in the app configuration and the page shows it after a reload
 
 #### Scenario: A user who is not an administrator cannot change them
+
+@e2e exclude covered by tests/Unit/Controller/AdminSettingsScenariosTest.php::testAUserWhoIsNotAnAdministratorCannotChangeThem (phpunit)
 
 - **GIVEN** a signed-in user who is not an administrator
 - **WHEN** they send a settings update to the builder
@@ -311,21 +334,25 @@ each save on their own and send only their own keys. Features MUST hold the thre
 offline, Allow script steps in automations and Allow code on pages. Health and Language model MUST only read.
 
 #### Scenario: A card saves only its own settings
+
 - GIVEN an administrator on the General tab
 - WHEN they switch on Let apps work offline and press Save on the Features card
 - THEN the update MUST carry the three switches and no register or registry key
 - AND only the Features card MUST say the settings were saved
 
 #### Scenario: Health shows what buildiq needs
+
 - GIVEN an administrator on the General tab, OpenRegister enabled and the background jobs run two minutes ago
 - THEN the Health card MUST show OpenRegister as OK and Background jobs as OK, with when they last ran
 - AND when the background jobs last ran more than an hour ago, that row MUST show Late
 
 #### Scenario: Language model says whether a text model answers
+
 - GIVEN an administrator on the General tab of an instance whose Task Processing has no text provider
 - THEN the Language model card MUST say that no text model is set up and the AI features stay off
 
 #### Scenario: Only an administrator learns when the background jobs ran
+
 - GIVEN a signed-in user who is not an administrator
 - WHEN they read the builder settings
 - THEN `last_cron` MUST be 0

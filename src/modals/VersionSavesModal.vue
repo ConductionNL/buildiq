@@ -27,13 +27,21 @@
 			<NcEmptyContent
 				v-else-if="saves.length === 0 && !error"
 				:name="t('buildiq', 'No saves kept yet')"
-				:description="t('buildiq', 'Each save of this version from now on is kept here, so you can roll back to it.')">
+				:description="
+					t(
+						'buildiq',
+						'Each save of this version from now on is kept here, so you can roll back to it.',
+					)
+				">
 				<template #icon>
 					<RestoreIcon :size="48" />
 				</template>
 			</NcEmptyContent>
 
-			<ol v-else class="buildiq-version-saves__list" data-testid="version-saves-list">
+			<ol
+				v-else
+				class="buildiq-version-saves__list"
+				data-testid="version-saves-list">
 				<li
 					v-for="(save, index) in saves"
 					:key="save.id"
@@ -41,16 +49,27 @@
 					:data-testid="'version-save-' + save.id">
 					<div class="buildiq-version-saves__what">
 						<strong>{{ formatStamp(save.savedAt) }}</strong>
-						<span v-if="index === 0" class="buildiq-version-saves__current">
+						<span
+							v-if="index === 0"
+							class="buildiq-version-saves__current">
 							{{ t('buildiq', 'current') }}
 						</span>
 						<span class="buildiq-version-saves__meta">
-							{{ save.user || t('buildiq', 'system') }} · {{ pagesLabel(save) }}
+							{{ save.user || t('buildiq', 'system') }} ·
+							{{ pagesLabel(save) }}
 						</span>
 					</div>
 					<template v-if="index > 0 && canEdit">
-						<div v-if="confirming === save.id" class="buildiq-version-saves__confirm" role="group">
-							<span>{{ t('buildiq', 'Replace this version\'s pages with this save?') }}</span>
+						<div
+							v-if="confirming === save.id"
+							class="buildiq-version-saves__confirm"
+							role="group">
+							<span>{{
+								t(
+									'buildiq',
+									"Replace this version's pages with this save?",
+								)
+							}}</span>
 							<NcButton
 								variant="error"
 								:disabled="restoring"
@@ -79,7 +98,13 @@
 </template>
 
 <script>
-import { CnDialog, NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@conduction/nextcloud-vue'
+import {
+	CnDialog,
+	NcButton,
+	NcEmptyContent,
+	NcLoadingIcon,
+	NcNoteCard,
+} from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import RestoreIcon from 'vue-material-design-icons/Restore.vue'
@@ -95,7 +120,9 @@ import RestoreIcon from 'vue-material-design-icons/Restore.vue'
  */
 export function savesUrl(appSlug, versionSlug, saveId) {
 	const base = `/apps/buildiq/api/applications/${encodeURIComponent(appSlug)}/versions/${encodeURIComponent(versionSlug)}`
-	return generateUrl(saveId ? `${base}/saves/${encodeURIComponent(saveId)}` : `${base}/saves`)
+	return generateUrl(
+		saveId ? `${base}/saves/${encodeURIComponent(saveId)}` : `${base}/saves`,
+	)
 }
 
 /**
@@ -223,9 +250,13 @@ export default {
 			} catch (e) {
 				this.saves = []
 				const status = e && e.response && e.response.status
-				this.error = status === 403
-					? t('buildiq', 'You need a role on this app to see its saves.')
-					: t('buildiq', 'The saves could not be loaded.')
+				this.error =
+					status === 403
+						? t(
+								'buildiq',
+								'You need a role on this app to see its saves.',
+							)
+						: t('buildiq', 'The saves could not be loaded.')
 			} finally {
 				this.loading = false
 			}
@@ -242,13 +273,17 @@ export default {
 			this.restoring = true
 			this.error = ''
 			try {
-				const res = await axios.get(savesUrl(this.appSlug, this.versionSlug, save.id))
+				const res = await axios.get(
+					savesUrl(this.appSlug, this.versionSlug, save.id),
+				)
 				const manifest = res && res.data && res.data.manifest
 				if (!manifest || typeof manifest !== 'object') {
 					throw new Error('no manifest')
 				}
 				await axios.put(
-					generateUrl(`/apps/buildiq/api/applications/${encodeURIComponent(this.appSlug)}/versions/${encodeURIComponent(this.versionSlug)}`),
+					generateUrl(
+						`/apps/buildiq/api/applications/${encodeURIComponent(this.appSlug)}/versions/${encodeURIComponent(this.versionSlug)}`,
+					),
 					{ manifest },
 				)
 				this.confirming = null
@@ -256,9 +291,16 @@ export default {
 				await this.load()
 			} catch (e) {
 				const status = e && e.response && e.response.status
-				this.error = status === 403
-					? t('buildiq', 'You need to be an owner or editor of this app to roll it back.')
-					: t('buildiq', 'The rollback failed. The version is unchanged.')
+				this.error =
+					status === 403
+						? t(
+								'buildiq',
+								'You need to be an owner or editor of this app to roll it back.',
+							)
+						: t(
+								'buildiq',
+								'The rollback failed. The version is unchanged.',
+							)
 			} finally {
 				this.restoring = false
 			}
@@ -288,7 +330,9 @@ export default {
 		 */
 		formatStamp(stamp) {
 			const date = new Date(stamp || '')
-			return Number.isNaN(date.getTime()) ? String(stamp || '') : date.toLocaleString()
+			return Number.isNaN(date.getTime())
+				? String(stamp || '')
+				: date.toLocaleString()
 		},
 	},
 }

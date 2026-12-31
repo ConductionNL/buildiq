@@ -29,7 +29,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -107,7 +107,7 @@ class AutomationFlowBackend {
 	 *
 	 * @return array{register: string, schemas: list<string>}
 	 *
-	 * @throws UnsupportedAutomationCombinationException When the version or its register cannot be read.
+	 * @throws UnsupportedAutomationShapeException When the version or its register cannot be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-automation-actions-that-run/specs/automation-designer/spec.md#requirement-a-record-step-runs-outside-an-approval-req-bqar-002
 	 */
@@ -115,7 +115,7 @@ class AutomationFlowBackend {
 		$version = $this->loadVersion(uuid: $versionUuid);
 		$register = (string)($version['register'] ?? '');
 		if ($register === '') {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The app version of this automation has no register, so its steps cannot be compiled.'
 			);
 		}
@@ -123,14 +123,28 @@ class AutomationFlowBackend {
 		try {
 			$schemaIds = ($this->registerMapper->find($register, _rbac: false, _multitenancy: false)->getSchemas() ?? []);
 		} catch (Throwable $e) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The register "' . $register . '" of this automation\'s app version could not be read.',
 				previous: $e
 			);
 		}
 
+		$schemas = $this->schemaSlugs(schemaIds: (array)$schemaIds);
+		sort($schemas);
+
+		return ['register' => $register, 'schemas' => $schemas];
+	}//end scope()
+
+	/**
+	 * The slugs of the schemas a register holds; an unreadable schema is skipped.
+	 *
+	 * @param array<int, mixed> $schemaIds The register's schema ids.
+	 *
+	 * @return list<string>
+	 */
+	private function schemaSlugs(array $schemaIds): array {
 		$schemas = [];
-		foreach ((array)$schemaIds as $schemaId) {
+		foreach ($schemaIds as $schemaId) {
 			try {
 				$slug = (string)$this->schemaMapper->find($schemaId, _rbac: false, _multitenancy: false)->getSlug();
 			} catch (Throwable $e) {
@@ -143,10 +157,8 @@ class AutomationFlowBackend {
 			}
 		}
 
-		sort($schemas);
-
-		return ['register' => $register, 'schemas' => $schemas];
-	}//end scope()
+		return $schemas;
+	}//end schemaSlugs()
 
 	/**
 	 * Save the flow, publish a changed definition, set its enabled state and
@@ -357,7 +369,7 @@ class AutomationFlowBackend {
 	private function application(string $versionUuid): array {
 		try {
 			$version = $this->loadVersion(uuid: $versionUuid);
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			return ['', null];
 		}
 
@@ -413,13 +425,13 @@ class AutomationFlowBackend {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @throws UnsupportedAutomationCombinationException When it cannot be read.
+	 * @throws UnsupportedAutomationShapeException When it cannot be read.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) AutomationRecords is a pure coercion with no collaborators.
 	 */
 	private function loadVersion(string $uuid): array {
 		if ($uuid === '') {
-			throw new UnsupportedAutomationCombinationException(message: 'This automation belongs to no app version, so its steps cannot be compiled.');
+			throw new UnsupportedAutomationShapeException(message: 'This automation belongs to no app version, so its steps cannot be compiled.');
 		}
 
 		try {
@@ -435,7 +447,7 @@ class AutomationFlowBackend {
 		}
 
 		if ($found === null) {
-			throw new UnsupportedAutomationCombinationException(message: 'The app version of this automation could not be read.');
+			throw new UnsupportedAutomationShapeException(message: 'The app version of this automation could not be read.');
 		}
 
 		return AutomationRecords::toArray(object: $found);

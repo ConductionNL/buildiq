@@ -53,6 +53,8 @@ final class AutomationOutcomeKeysTest extends TestCase {
 	/**
 	 * The automation's own key and its notifications match; a longer uuid sharing the prefix does not.
 	 *
+	 * @spec automation-designer#another-automations-outcomes-are-not-shown
+	 *
 	 * @return void
 	 */
 	public function testOnlyTheAutomationsOwnKeysMatch(): void {

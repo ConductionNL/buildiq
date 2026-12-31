@@ -34,7 +34,10 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
+use OCA\Buildiq\Kernel\Values\RepoSource;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -47,16 +50,22 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
  * and the resolved commit, never writes the Application (so productionVersion
  * is untouched), and creates nothing when the app is unlinked, the repo is
  * unreachable or the strict parse fails.
- *
- * @covers \OCA\Buildiq\Service\GitHubAppSyncService
- * @uses   \OCA\Buildiq\Exception\AppRepoParseException
- * @uses   \OCA\Buildiq\Service\GitHub\CredentialBrokerClient
- * @uses   \OCA\Buildiq\Kernel\Values\LocalApplicationRef
- * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\AppRepoCodec
- * @uses   \OCA\Buildiq\Service\RegisterStore
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHubAppSyncService::class)]
+#[UsesClass(\OCA\Buildiq\Exception\AppRepoParseException::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\CredentialBrokerClient::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\LocalApplicationRef::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoCodec::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\AppTemplateCapture::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppSyncRecords::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\BrokeredGitApi::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\DraftRegisterProvisioner::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\RepoCreator::class)]
 class GitHubAppSyncPullDraftTest extends TestCase {
 
 	/**
@@ -112,11 +121,15 @@ class GitHubAppSyncPullDraftTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * A pull creates one draft version stamped with ref and commit, and never saves the Application.
+	 * A pull creates one draft version stamped with ref and commit; the Application
+	 * only gains the pulled sha, its production version is untouched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#pull-creates-a-draft-version-stamped-with-provenance
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-status-reports-the-linked-repo-and-provenance
 	 */
-	public function testPullCreatesOneDraftVersionAndLeavesTheApplicationAlone(): void {
+	public function testPullCreatesOneDraftVersionAndKeepsTheProductionVersion(): void {
 		$this->catalog->method('fetchRepoFiles')->willReturn(['manifest.json' => '{}']);
 		$this->catalog->method('resolveCommitSha')->willReturn('c0ffee');
 		$this->parser->method('parse')->willReturn(['manifest' => ['pages' => ['home']], 'version' => '2.4.1']);
@@ -124,7 +137,7 @@ class GitHubAppSyncPullDraftTest extends TestCase {
 
 		$result = $this->service()->pull(application: self::APPLICATION, ref: 'release-2', credentialId: null, actingUserId: 'alice');
 
-		self::assertCount(1, $this->saves);
+		self::assertCount(2, $this->saves);
 		[$object, $register, $schema] = $this->saves[0];
 		self::assertSame('buildiq', $register);
 		self::assertSame('applicationVersion', $schema);
@@ -143,7 +156,43 @@ class GitHubAppSyncPullDraftTest extends TestCase {
 		self::assertSame('c0ffee', $result['commitSha']);
 		self::assertSame('release-2', $result['sourceRef']);
 		self::assertSame($object['slug'], $result['versionSlug']);
-	}//end testPullCreatesOneDraftVersionAndLeavesTheApplicationAlone()
+
+		[$app, , $appSchema] = $this->saves[1];
+		self::assertNotSame('applicationVersion', $appSchema);
+		self::assertSame('c0ffee', $app['lastPulledSha']);
+		self::assertSame('prod-version-uuid', $app['productionVersion']);
+		self::assertSame(self::APPLICATION['githubRepo'], $app['githubRepo']);
+	}//end testPullCreatesOneDraftVersionAndKeepsTheProductionVersion()
+
+	/**
+	 * A pull with no credential asks the catalogue for the repo with no
+	 * credential at all (its anonymous path) and still creates the draft.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-public-repo-pull-works-without-a-credential
+	 */
+	public function testAPullWithoutACredentialFetchesAnonymouslyAndCreatesTheDraft(): void {
+		$sources = [];
+		$this->catalog->method('fetchRepoFiles')->willReturnCallback(
+			static function (RepoSource $source, ?string $actingUserId) use (&$sources): array {
+				$sources[] = $source;
+				return ['manifest.json' => '{}'];
+			}
+		);
+		$this->catalog->method('resolveCommitSha')->willReturn('c0ffee');
+		$this->parser->method('parse')->willReturn(['manifest' => [], 'version' => '1.0.0']);
+		$this->applier->method('apply')->willReturn([]);
+
+		$result = $this->service()->pull(application: self::APPLICATION, ref: 'main', credentialId: null, actingUserId: 'alice');
+
+		self::assertCount(1, $sources);
+		self::assertNull($sources[0]->credentialId);
+		self::assertSame(['Conduction', 'permit-tracker', 'main'], [$sources[0]->owner, $sources[0]->repo, $sources[0]->ref]);
+		self::assertSame('ok', $result['outcome']);
+		self::assertCount(2, $this->saves, 'the draft, then the Application with the pulled sha');
+		self::assertSame('draft', $this->saves[0][0]['status']);
+	}//end testAPullWithoutACredentialFetchesAnonymouslyAndCreatesTheDraft()
 
 	/**
 	 * Without a resolvable commit the draft carries no commitSha, and a non-semver version falls back to 0.1.0.
@@ -209,6 +258,8 @@ class GitHubAppSyncPullDraftTest extends TestCase {
 	 * A strict-parse failure reaches the caller with its code and file, and nothing is created.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#pull-of-a-malformed-repo-creates-nothing
 	 */
 	public function testAParseFailurePropagatesAndCreatesNothing(): void {
 		$this->catalog->method('fetchRepoFiles')->willReturn(['manifest.json' => 'not json']);

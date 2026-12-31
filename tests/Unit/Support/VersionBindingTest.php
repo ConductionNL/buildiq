@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Support;
 
 use OCA\Buildiq\Support\VersionBinding;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for VersionBinding.
- *
- * @covers \OCA\Buildiq\Support\VersionBinding
  */
+#[CoversClass(\OCA\Buildiq\Support\VersionBinding::class)]
 final class VersionBindingTest extends TestCase {
 
 	/**

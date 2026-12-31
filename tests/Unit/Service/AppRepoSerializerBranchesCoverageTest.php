@@ -25,6 +25,8 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\AppRepoPayloadSafety;
 use OCA\Buildiq\Service\AppRepoSerializer;
+use OCA\Buildiq\Service\AutomationChannelCollector;
+use OCA\Buildiq\Service\ConnectorChannelCollector;
 use OCA\Buildiq\Service\ConnectorExportRun;
 use OCA\Buildiq\Service\ConnectorReference;
 use OCA\Buildiq\Service\LocatedConnector;
@@ -91,7 +93,30 @@ class AppRepoSerializerBranchesCoverageTest extends TestCase {
 	}//end serializer()
 
 	/**
-	 * Call a private method of the serializer.
+	 * The connector collector under test, built the way the serializer builds its default one.
+	 *
+	 * @param ObjectServiceInterface|null $objects The object service, if any.
+	 * @param array<int,string>           $present The registers present on the instance.
+	 *
+	 * @return ConnectorChannelCollector
+	 */
+	private function collector(?ObjectServiceInterface $objects, array $present = ['integriq', 'buildiq']): ConnectorChannelCollector {
+		return new ConnectorChannelCollector($this->logger, new FakeSlugResolver($present), $objects);
+	}//end collector()
+
+	/**
+	 * The automation collector under test.
+	 *
+	 * @param ObjectServiceInterface|null $objects The object service, if any.
+	 *
+	 * @return AutomationChannelCollector
+	 */
+	private function automations(?ObjectServiceInterface $objects): AutomationChannelCollector {
+		return new AutomationChannelCollector($this->logger, new FakeSlugResolver(['integriq', 'buildiq']), $objects);
+	}//end automations()
+
+	/**
+	 * Call a private method of an object.
 	 *
 	 * @param AppRepoSerializer $serializer The serializer.
 	 * @param string            $method     The method name.
@@ -99,8 +124,8 @@ class AppRepoSerializerBranchesCoverageTest extends TestCase {
 	 *
 	 * @return mixed
 	 */
-	private static function call(AppRepoSerializer $serializer, string $method, mixed ...$args): mixed {
-		return (new ReflectionMethod(AppRepoSerializer::class, $method))->invoke($serializer, ...$args);
+	private static function call(object $serializer, string $method, mixed ...$args): mixed {
+		return (new ReflectionMethod($serializer::class, $method))->invoke($serializer, ...$args);
 	}//end call()
 
 	/**
@@ -110,7 +135,7 @@ class AppRepoSerializerBranchesCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testFindConnectorFailures(): void {
-		self::assertNull(self::call($this->serializer(null), 'findConnector', kind: 'source', uuid: 'u-1'));
+		self::assertNull(self::call($this->collector(null), 'findConnector', kind: 'source', uuid: 'u-1'));
 
 		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->method('find')->willThrowException(new RuntimeException('db down'));
@@ -119,8 +144,8 @@ class AppRepoSerializerBranchesCoverageTest extends TestCase {
 			$warnings[] = $message;
 		});
 
-		self::assertNull(self::call($this->serializer($objects, present: []), 'findConnector', kind: 'source', uuid: 'u-1'));
-		self::assertNull(self::call($this->serializer($objects), 'findConnector', kind: 'source', uuid: 'u-1'));
+		self::assertNull(self::call($this->collector($objects, present: []), 'findConnector', kind: 'source', uuid: 'u-1'));
+		self::assertNull(self::call($this->collector($objects), 'findConnector', kind: 'source', uuid: 'u-1'));
 
 		self::assertCount(2, $warnings);
 		self::assertStringContainsString('the connector register is not on this instance', $warnings[0]);
@@ -140,7 +165,7 @@ class AppRepoSerializerBranchesCoverageTest extends TestCase {
 		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->method('find')->willReturn($entity);
 
-		$located = self::call($this->serializer($objects), 'locateConnector', reference: new ConnectorReference(kind: 'source', uuid: 'ref-uuid'));
+		$located = self::call($this->collector($objects), 'locateConnector', reference: new ConnectorReference(kind: 'source', uuid: 'ref-uuid'));
 
 		self::assertInstanceOf(LocatedConnector::class, $located);
 		self::assertSame('ref-uuid', $located->identity);
@@ -163,7 +188,7 @@ class AppRepoSerializerBranchesCoverageTest extends TestCase {
 			identity: 's-1'
 		);
 
-		self::assertSame(0, self::call($this->serializer($objects), 'collectDirectReferences', run: $run, located: $located));
+		self::assertSame(0, self::call($this->collector($objects), 'collectDirectReferences', run: $run, located: $located));
 	}//end testFullChannelFollowsNoReferences()
 
 	/**
@@ -176,7 +201,7 @@ class AppRepoSerializerBranchesCoverageTest extends TestCase {
 		$failing = $this->createMock(ObjectServiceInterface::class);
 		$failing->method('findAll')->willThrowException(new RuntimeException('nope'));
 		$this->logger->expects(self::once())->method('debug')->with(self::stringContains('automations for "my-app" not resolvable: nope'));
-		self::assertSame([], self::call($this->serializer($failing), 'collectAutomations', slug: 'my-app'));
+		self::assertSame([], self::call($this->automations($failing), 'collect', slug: 'my-app'));
 
 		$entity = new class {
 			/**
@@ -193,7 +218,7 @@ class AppRepoSerializerBranchesCoverageTest extends TestCase {
 
 		self::assertSame(
 			['from-entity' => ['slug' => 'from-entity', 'n' => 1], 'from-array' => ['slug' => 'from-array']],
-			self::call($this->serializer($objects), 'collectAutomations', slug: 'my-app')
+			self::call($this->automations($objects), 'collect', slug: 'my-app')
 		);
 	}//end testCollectAutomations()
 

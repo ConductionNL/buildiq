@@ -19,7 +19,11 @@ const REQUIREMENTS = Object.freeze({
 	},
 	'rule-decision': {
 		fields: ['ruleSetSlug', 'outputField'],
-		message: () => t('buildiq', 'Pick a rule set and the field its decision is written to.'),
+		message: () =>
+			t(
+				'buildiq',
+				'Pick a rule set and the field its decision is written to.',
+			),
 	},
 	'run-automation': {
 		fields: ['automation'],
@@ -34,10 +38,15 @@ const REQUIREMENTS = Object.freeze({
  * @return {string} The refusal.
  */
 export function missingStepField(action) {
-	const requirement = action && Object.hasOwn(REQUIREMENTS, action.type) ? REQUIREMENTS[action.type] : null
+	const requirement =
+		action && Object.hasOwn(REQUIREMENTS, action.type)
+			? REQUIREMENTS[action.type]
+			: null
 	if (requirement === null) {
 		return ''
 	}
-	const missing = requirement.fields.some((field) => String(action[field] || '').trim() === '')
+	const missing = requirement.fields.some(
+		(field) => String(action[field] || '').trim() === '',
+	)
 	return missing ? requirement.message() : ''
 }

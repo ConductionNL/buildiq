@@ -24,6 +24,8 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Exception\AppRepoParseException;
 use OCA\Buildiq\Service\AppRepoParser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,12 +34,11 @@ use PHPUnit\Framework\TestCase;
  * v1 and v2 payload shapes, and every channel path rule (safe paths,
  * prefixes, `.json` suffix, slug / uuid / connector-kind keys, size and
  * depth bounds, verbatim skills).
- *
- * @covers \OCA\Buildiq\Service\AppRepoParser
- * @uses \OCA\Buildiq\Exception\AppRepoParseException
- * @uses \OCA\Buildiq\Service\AppRepoChannelReader
- * @uses \OCA\Buildiq\Service\SchemaSlugClaims
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRepoParser::class)]
+#[UsesClass(\OCA\Buildiq\Exception\AppRepoParseException::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoChannelReader::class)]
+#[UsesClass(\OCA\Buildiq\Service\SchemaSlugClaims::class)]
 final class AppRepoParserGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/app-repo-parser-golden.json';
@@ -46,6 +47,22 @@ final class AppRepoParserGoldenTest extends TestCase {
 	 * Every recorded case parses, or is refused, exactly as recorded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-repo-without-a-root-descriptor-is-not-an-buildiq-app-repo
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-descriptor-with-an-unknown-apptype-is-rejected
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#an-invalid-manifest-is-rejected-on-parse
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-schema-file-with-a-non-slug-base-name-is-rejected
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#one-malformed-schema-file-fails-the-whole-parse
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#companion-schemas-are-collected-into-the-payload
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-conforming-repo-carries-descriptor-manifest-and-schemas
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-valid-descriptor-exposes-the-identity-and-version-fields
 	 */
 	public function testCasesReplayAsRecorded(): void {
 		$fixture = json_decode((string)file_get_contents(self::FIXTURE), true);

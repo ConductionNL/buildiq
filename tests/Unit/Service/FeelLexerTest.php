@@ -22,15 +22,19 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use InvalidArgumentException;
 use OCA\Buildiq\Service\FeelLexer;
+use OCA\Buildiq\Service\FeelParser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for FeelLexer.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\FeelLexer
  */
+#[CoversClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 class FeelLexerTest extends TestCase {
 
 	/**
@@ -83,6 +87,35 @@ class FeelLexerTest extends TestCase {
 	}//end testStringLiteralIsUnquoted()
 
 	/**
+	 * A double-quoted string is one string token, and may hold a single quote.
+	 *
+	 * @return void
+	 */
+	public function testDoubleQuotedStringLiteralIsUnquoted(): void {
+		$tokens = (new FeelLexer('"it\'s ok"'))->tokenize();
+
+		$this->assertSame([['string', "it's ok"], ['eof', '']], $this->pairs($tokens));
+	}//end testDoubleQuotedStringLiteralIsUnquoted()
+
+	/**
+	 * The spec's three example expressions parse to evaluable condition nodes, double quotes included.
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#valid-feel-expressions-parsed
+	 *
+	 * @return void
+	 */
+	public function testSpecExpressionsWithDoubleQuotesParse(): void {
+		$parser = new FeelParser();
+
+		$this->assertSame('binary', $parser->parse('age >= 18')['type']);
+		$in = $parser->parse('status in ("active", "pending")');
+		$this->assertSame('in', $in['type']);
+		$this->assertSame('active', $in['list'][0]['value']);
+		$this->assertSame('pending', $in['list'][1]['value']);
+		$this->assertSame('logical', $parser->parse('amount >= 1000 and amount <= 5000')['type']);
+	}//end testSpecExpressionsWithDoubleQuotesParse()
+
+	/**
 	 * An unterminated string literal reports a syntax error at its start position.
 	 *
 	 * @return void
@@ -91,7 +124,8 @@ class FeelLexerTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		$this->expectExceptionMessage('Syntax error at position 0: unterminated string literal.');
 
-		(new FeelLexer("'oops"))->tokenize();
+		// A double-quoted literal that is only closed by a single quote is unterminated too.
+		(new FeelLexer("\"oops'"))->tokenize();
 	}//end testUnterminatedStringThrows()
 
 	/**

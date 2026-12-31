@@ -79,6 +79,36 @@ describe('FormPageEditor Steps fieldset', () => {
 		expect(next.unknownKey).toBe('preserved')
 	})
 
+	it('editing the submit label leaves raw-JSON-authored steps, advanced visibleWhen, validation and unknown keys byte-for-byte identical', async () => {
+		const authored = {
+			submitLabel: 'Send',
+			customKey: { nested: [1, 2, { deep: true }] },
+			steps: [{ id: 'a', title: 'A', fields: ['email'], stepExtra: 'x' }],
+			fields: [
+				{
+					key: 'email',
+					type: 'string',
+					visibleWhen: { endpoint: '/api/check', source: 'remote' },
+					validation: { required: true, pattern: '^\\\\S+@\\\\S+$' },
+				},
+			],
+		}
+		const before = JSON.stringify(authored)
+		const wrapper = mountEditor(authored)
+		const input = wrapper.find(
+			'input[data-testid="submit-label"], input[type="text"][value="Send"]',
+		)
+		expect(input.exists()).toBe(true)
+		await input.setValue('Submit')
+		const next = wrapper.emitted('update:config').at(-1)[0]
+		expect(next.submitLabel).toBe('Submit')
+		const { submitLabel: _before, ...restBefore } = JSON.parse(before)
+		const { submitLabel: _after, ...restAfter } = next
+		expect(JSON.stringify(restAfter)).toBe(JSON.stringify(restBefore))
+		// The component never mutates the config it was handed.
+		expect(JSON.stringify(authored)).toBe(before)
+	})
+
 	it('emitting null from FormStepsManager removes the steps key', async () => {
 		const wrapper = mountEditor({
 			steps: [{ id: 'a', title: 'A', fields: ['x'] }],

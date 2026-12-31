@@ -59,15 +59,9 @@ use OCA\Buildiq\Exception\NoPromoteTargetException;
 use OCA\Buildiq\Exception\PromotionFailedException;
 use OCA\Buildiq\Exception\VersionLockedException;
 use OCA\Buildiq\Kernel\Contracts\VersionPromotionServiceInterface;
+use OCA\Buildiq\Service\Promotion\RegisterRowCopier;
+use OCA\Buildiq\Service\Promotion\VersionRecordStore;
 use OCA\Buildiq\Support\ReleaseOverride;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Db\RegisterMapper;
-use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
@@ -108,32 +102,22 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	private const STATUS_ARCHIVED = 'archived';
 
 	/**
-	 * Default lock duration in seconds passed to OR's `lockObject()`.
-	 *
-	 * OR auto-extends the lock on save; this value is the safety net if
-	 * the caller's flow stalls.
-	 */
-	private const LOCK_DURATION_SECONDS = 60;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param LoggerInterface $logger PSR logger
-	 * @param ObjectServiceInterface $objectService OR object surface (lock, save, search, delete)
-	 * @param RegisterMapper $registerMapper Resolves register slugs to entities
 	 * @param VersionSchemaCarrier $schemaCarrier Carries schemas and manifest wiring to the target version
-	 * @param RegisterRowReader $rowReader Reads a register's rows across every schema it owns
 	 * @param ReleaseTestGate $testGate Runs the app's test suite before a promotion onto production
+	 * @param VersionRecordStore $store Loads and saves versions and holds the promotion lock
+	 * @param RegisterRowCopier $copier Empties or fills the target version's register
 	 *
 	 * @return void
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
-		private readonly ObjectServiceInterface $objectService,
-		private readonly RegisterMapper $registerMapper,
 		private readonly VersionSchemaCarrier $schemaCarrier,
-		private readonly RegisterRowReader $rowReader,
 		private readonly ReleaseTestGate $testGate,
+		private readonly VersionRecordStore $store,
+		private readonly RegisterRowCopier $copier,
 	) {
 	}//end __construct()
 
@@ -198,11 +182,11 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 		$this->assertValidStrategy(strategy: $strategy);
 
 		$targetUuid = $this->resolveTargetUuid(source: $source);
-		$target = $this->loadVersion(uuid: $targetUuid);
+		$target = $this->store->loadVersion(uuid: $targetUuid);
 
 		$this->guardProductionPromotion(source: $source, targetUuid: $targetUuid, override: $override);
 
-		$this->acquireLock(targetUuid: $targetUuid);
+		$this->store->acquireLock(targetUuid: $targetUuid);
 
 		try {
 			$updated = $this->runStrategy(strategy: $strategy, source: $source, target: $target);
@@ -214,7 +198,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 			// Convert any other failure into the on-failure flow.
 			$this->handlePromotionFailure(targetUuid: $targetUuid, strategy: $strategy, error: $e);
 		} finally {
-			$this->releaseLock(targetUuid: $targetUuid);
+			$this->store->releaseLock(targetUuid: $targetUuid);
 		}//end try
 	}//end promote()
 
@@ -272,8 +256,8 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	 */
 	private function runStartWithSourceData(array $source, array $target): array {
 		$maps = $this->schemaCarrier->carrySchemas(source: $source, target: $target);
-		$this->wipeTargetRegister(target: $target);
-		$this->copyRowsFromSource(source: $source, target: $target, schemaIds: $maps['schemaIds']);
+		$this->copier->wipeTargetRegister(target: $target);
+		$this->copier->copyRowsFromSource(source: $source, target: $target, schemaIds: $maps['schemaIds']);
 		return $this->applyManifestAndSemver(source: $source, target: $target, maps: $maps);
 	}//end runStartWithSourceData()
 
@@ -308,111 +292,10 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-62
 	 */
 	private function runEmptyStart(array $source, array $target): array {
-		$this->wipeTargetRegister(target: $target);
+		$this->copier->wipeTargetRegister(target: $target);
 		$maps = $this->schemaCarrier->carrySchemas(source: $source, target: $target);
 		return $this->applyManifestAndSemver(source: $source, target: $target, maps: $maps);
 	}//end runEmptyStart()
-
-	/**
-	 * Delete every row in the target version's register (used by REQ-OBVP-002 / -004).
-	 *
-	 * The target ApplicationVersion row itself is NOT deleted — only the
-	 * companion data rows hosted in its per-version register.
-	 *
-	 * @param array<string,mixed> $target Target ApplicationVersion
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-60
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-62
-	 */
-	private function wipeTargetRegister(array $target): void {
-		$targetRegisterSlug = (string)($target['register'] ?? '');
-		if ($targetRegisterSlug === '') {
-			return;
-		}
-
-		$register = $this->registerMapper->find($targetRegisterSlug, _multitenancy: false);
-
-		// Per schema, not per register. A register-only search names no table
-		// for OpenRegister to read, so it answered [] for every target and
-		// this wipe deleted nothing while empty-start reported published.
-		$rows = $this->rowReader->rowsInRegister(
-			register: $register,
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		if ($rows === []) {
-			return;
-		}
-
-		foreach ($rows as $row) {
-			$uuid = $this->extractUuid(row: $row);
-			if ($uuid === '') {
-				continue;
-			}
-
-			$this->objectService->deleteObject(new ObjectDeletion(uuid: $uuid), _rbac: false, _multitenancy: false);
-		}
-	}//end wipeTargetRegister()
-
-	/**
-	 * Copy every row from source register into target register (used by REQ-OBVP-002).
-	 *
-	 * Rows are written via `ObjectService::saveObject` against the target
-	 * register's slug; OR assigns fresh UUIDs (we explicitly strip any
-	 * source-side identifiers before save).
-	 *
-	 * @param array<string,mixed> $source Source ApplicationVersion
-	 * @param array<string,mixed> $target Target ApplicationVersion
-	 * @param array<string,string> $schemaIds Source schema id to target schema id
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-60
-	 */
-	private function copyRowsFromSource(array $source, array $target, array $schemaIds = []): void {
-		$sourceRegisterSlug = (string)($source['register'] ?? '');
-		$targetRegisterSlug = (string)($target['register'] ?? '');
-
-		if ($sourceRegisterSlug === '' || $targetRegisterSlug === '') {
-			return;
-		}
-
-		$sourceRegister = $this->registerMapper->find($sourceRegisterSlug, _multitenancy: false);
-
-		// Per schema, not per register: see wipeTargetRegister(). This read
-		// answered [] for every source, so start-with-source-data copied
-		// nothing into a target it had also failed to wipe.
-		$rows = $this->rowReader->rowsInRegister(
-			register: $sourceRegister,
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		if ($rows === []) {
-			return;
-		}
-
-		foreach ($rows as $row) {
-			$payload = $this->normaliseObjectArray(object: $row);
-			$schemaIdHint = $this->extractSchemaSlug(row: $row, payload: $payload);
-			// A copied row belongs to the target version's own schema.
-			if ($schemaIdHint !== null && isset($schemaIds[$schemaIdHint]) === true) {
-				$schemaIdHint = $schemaIds[$schemaIdHint];
-			}
-
-			unset($payload['id'], $payload['uuid'], $payload['@self']);
-
-			$this->objectService->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $targetRegisterSlug, schema: $schemaIdHint)),
-				_rbac: false,
-				_multitenancy: false
-			);
-		}
-	}//end copyRowsFromSource()
 
 	/**
 	 * Write the source's manifest + semver onto the target row, then save (spec REQ-OBVP-008).
@@ -447,17 +330,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 		$target['semver'] = (string)($source['semver'] ?? ($target['semver'] ?? '0.1.0'));
 		$target['status'] = 'published';
 
-		$saved = $this->objectService->saveObject(
-			object: $target,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA),
-				uuid: $targetUuid
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return $this->normaliseObjectArray(object: $saved);
+		return $this->store->saveVersion(version: $target, uuid: $targetUuid);
 	}//end applyManifestAndSemver()
 
 	/**
@@ -485,7 +358,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 		);
 
 		try {
-			$current = $this->loadVersion(uuid: $targetUuid);
+			$current = $this->store->loadVersion(uuid: $targetUuid);
 			$current['status'] = self::STATUS_ARCHIVED;
 
 			$self = ($current['_self'] ?? []);
@@ -496,18 +369,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 			$self['promotionFailedAt'] = gmdate(format: 'Y-m-d\TH:i:s\Z');
 			$current['_self'] = $self;
 
-			$this->objectService->saveObject(
-				object: $current,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: self::REGISTER_SLUG,
-							schema: self::APPLICATION_VERSION_SCHEMA
-						),
-					uuid: $targetUuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->store->saveVersion(version: $current, uuid: $targetUuid);
 		} catch (Throwable $persistError) {
 			// Persisting the archived flip itself failed — log and continue
 			// so we still surface the original failure to the caller.
@@ -524,119 +386,6 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 			previous: $error
 		);
 	}//end handlePromotionFailure()
-
-	/**
-	 * Acquire OR's object lock on the target ApplicationVersion row (spec REQ-OBVP-006).
-	 *
-	 * On contention we surface a 409-mapped {@see VersionLockedException}
-	 * with `lockedBy` + `expiresAt` read from the target row's `@self.locked`.
-	 *
-	 * @param string $targetUuid UUID of the target row
-	 *
-	 * @return void
-	 *
-	 * @throws VersionLockedException When OR's lockObject reports contention
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-64
-	 */
-	private function acquireLock(string $targetUuid): void {
-		try {
-			$this->objectService->lockObject(
-				new LockRequest(
-					identifier: $targetUuid,
-					process: 'buildiq.version-promotion',
-					duration: self::LOCK_DURATION_SECONDS
-				)
-			);
-		} catch (Throwable $e) {
-			// ObjectService surfaces OR's LockedException + any other lock
-			// failure. We translate both into VersionLockedException with
-			// best-effort metadata; if OR didn't supply the lock context,
-			// the controller still returns 409 + `code: "version_locked"`.
-			$lock = $this->readLock(targetUuid: $targetUuid);
-			$lockedBy = $this->stringOrNull(value: ($lock['user'] ?? null));
-			$expiresAt = $this->stringOrNull(value: ($lock['expiration'] ?? null));
-
-			throw new VersionLockedException(
-				lockedBy: $lockedBy,
-				expiresAt: $expiresAt,
-				message: 'Target ApplicationVersion ' . $targetUuid . ' is locked: ' . $e->getMessage(),
-				previous: $e
-			);
-		}//end try
-	}//end acquireLock()
-
-	/**
-	 * Release the OR object lock on the target ApplicationVersion row.
-	 *
-	 * Failures are logged and swallowed — the lock release is a cleanup
-	 * step that must not mask the surrounding success or failure.
-	 *
-	 * @param string $targetUuid UUID of the target row
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-64
-	 */
-	private function releaseLock(string $targetUuid): void {
-		try {
-			$this->objectService->unlockObject(new UnlockRequest(identifier: $targetUuid));
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Buildiq: failed to release lock on target ' . $targetUuid . ': ' . $e->getMessage()
-			);
-		}
-	}//end releaseLock()
-
-	/**
-	 * Read the lock payload stored on the target row (`@self.locked`).
-	 *
-	 * Best effort: a failed lookup yields an empty array so the 409 still
-	 * goes out, only without the holder and expiry.
-	 *
-	 * @param string $targetUuid UUID of the locked row
-	 *
-	 * @return array<string,mixed>
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-64
-	 */
-	private function readLock(string $targetUuid): array {
-		try {
-			$target = $this->loadVersion(uuid: $targetUuid);
-		} catch (Throwable $e) {
-			$this->logger->debug(
-				'Buildiq: lock lookup for ' . $targetUuid . ' failed: ' . $e->getMessage()
-			);
-			return [];
-		}
-
-		$lock = ($target['@self']['locked'] ?? null);
-		if (is_array($lock) === false) {
-			return [];
-		}
-
-		return $lock;
-	}//end readLock()
-
-	/**
-	 * Load an ApplicationVersion row by UUID via OR's object service.
-	 *
-	 * @param string $uuid UUID to fetch
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function loadVersion(string $uuid): array {
-		$entity = $this->objectService->find(
-			id: $uuid,
-			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_VERSION_SCHEMA)
-		);
-
-		if ($entity === null) {
-			return [];
-		}
-
-		return $this->normaliseObjectArray(object: $entity);
-	}//end loadVersion()
 
 	/**
 	 * Run the test gate when the promotion lands on the Application's production version.
@@ -659,13 +408,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 		$applicationUuid = (string)($source['application'] ?? '');
 		$application = [];
 		if ($applicationUuid !== '') {
-			$entity = $this->objectService->find(
-				id: $applicationUuid,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_SCHEMA)
-			);
-			if ($entity !== null) {
-				$application = $this->normaliseObjectArray(object: $entity);
-			}
+			$application = $this->store->loadApplication(uuid: $applicationUuid);
 		}
 
 		if ($application === []) {
@@ -727,109 +470,4 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 		}
 	}//end assertValidStrategy()
 
-	/**
-	 * Pull the UUID off an OR row entry (entity or array shape).
-	 *
-	 * @param mixed $row OR row entry
-	 *
-	 * @return string UUID, or empty string when unavailable
-	 */
-	private function extractUuid(mixed $row): string {
-		if (is_array($row) === true) {
-			$value = ($row['id'] ?? ($row['uuid'] ?? ''));
-			return (string)$value;
-		}
-
-		if (is_object($row) === true && method_exists($row, 'getUuid') === true) {
-			$uuid = $row->getUuid();
-			if (is_string($uuid) === true) {
-				return $uuid;
-			}
-		}
-
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			$payload = $row->jsonSerialize();
-			if (is_array($payload) === true) {
-				return (string)($payload['id'] ?? ($payload['uuid'] ?? ''));
-			}
-		}
-
-		return '';
-	}//end extractUuid()
-
-	/**
-	 * Read a schema-slug hint off an OR row (for copyRowsFromSource's save call).
-	 *
-	 * @param mixed $row The OR row entry
-	 * @param array<string,mixed> $payload Pre-normalised payload of the row
-	 *
-	 * @return string|null Schema slug if available, else null
-	 */
-	private function extractSchemaSlug(mixed $row, array $payload): ?string {
-		$self = ($payload['@self'] ?? []);
-		if (is_array($self) === true) {
-			$schema = ($self['schema'] ?? null);
-			if (is_string($schema) === true && $schema !== '') {
-				return $schema;
-			}
-		}
-
-		if (is_object($row) === true && method_exists($row, 'getSchema') === true) {
-			try {
-				// @phpstan-ignore-next-line method.notFound
-				$hint = $row->getSchema();
-				if (is_string($hint) === true && $hint !== '') {
-					return $hint;
-				}
-			} catch (Throwable $e) {
-				$this->logger->debug('Buildiq: extractSchemaSlug fallthrough: ' . $e->getMessage());
-			}
-		}
-
-		return null;
-	}//end extractSchemaSlug()
-
-	/**
-	 * Coerce an OR result entry to a plain associative array.
-	 *
-	 * @param mixed $object The OR object/result entry
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function normaliseObjectArray(mixed $object): array {
-		if (is_array($object) === true) {
-			return $object;
-		}
-
-		if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
-			$serialised = $object->jsonSerialize();
-			if (is_array($serialised) === true) {
-				return $serialised;
-			}
-		}
-
-		if (is_object($object) === true && method_exists($object, 'getObject') === true) {
-			$inner = $object->getObject();
-			if (is_array($inner) === true) {
-				return $inner;
-			}
-		}
-
-		return [];
-	}//end normaliseObjectArray()
-
-	/**
-	 * Reduce a mixed scalar/null to a non-empty string or null.
-	 *
-	 * @param mixed $value Arbitrary scalar
-	 *
-	 * @return string|null
-	 */
-	private function stringOrNull(mixed $value): ?string {
-		if (is_string($value) === true && $value !== '') {
-			return $value;
-		}
-
-		return null;
-	}//end stringOrNull()
 }//end class

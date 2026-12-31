@@ -112,6 +112,15 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	private ?string $lastFailureDetail = null;
 
 	/**
+	 * The warning line for the most recent failed {@see brokerCall()}, or `null`
+	 * when it succeeded. {@see loggedBrokerCall()} writes it; the quiet caller
+	 * (`assertRepoAbsent()`) leaves it unlogged.
+	 *
+	 * @var string|null
+	 */
+	private ?string $lastFailureLog = null;
+
+	/**
 	 * Sends the JSON calls through OpenRegister's credential broker.
 	 *
 	 * @var CredentialBrokerClient
@@ -210,8 +219,7 @@ class GitHubPushService implements GitHubPushServiceInterface {
 		// only a successful 200 means the repo already exists.
 		$existing = $this->brokerCall(
 			request: ['method' => 'GET', 'path' => $target->repoPath(), 'body' => null],
-			access: $access,
-			failQuietly: true
+			access: $access
 		);
 
 		if ($existing !== null) {
@@ -234,19 +242,7 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	 * @spec openspec/changes/archive/2026-06-14-openbuild-exporter/tasks.md#task-6.2
 	 */
 	public function createRepo(PushTarget $target, BrokerAccess $access): array {
-		$created = $this->brokerCall(
-			request: [
-				'method' => 'POST',
-				'path' => '/orgs/' . rawurlencode($target->org) . '/repos',
-				'body' => [
-					'name' => $target->repo,
-					'private' => ($target->visibility === 'private'),
-					'auto_init' => true,
-					'description' => 'Bootstrapped from Buildiq',
-				],
-			],
-			access: $access
-		);
+		$created = $this->loggedBrokerCall(request: $this->createRepoRequest(target: $target), access: $access);
 
 		if ($created === null) {
 			throw new RuntimeException('GitHub create-repo failed.' . $this->failureSuffix());
@@ -254,6 +250,26 @@ class GitHubPushService implements GitHubPushServiceInterface {
 
 		return $created;
 	}//end createRepo()
+
+	/**
+	 * The broker request that creates the target repository in its organisation.
+	 *
+	 * @param PushTarget $target The push target.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function createRepoRequest(PushTarget $target): array {
+		return [
+			'method' => 'POST',
+			'path' => '/orgs/' . rawurlencode($target->org) . '/repos',
+			'body' => [
+				'name' => $target->repo,
+				'private' => ($target->visibility === 'private'),
+				'auto_init' => true,
+				'description' => 'Bootstrapped from Buildiq',
+			],
+		];
+	}//end createRepoRequest()
 
 	/**
 	 * Push the generated tree as a single commit on a new branch.
@@ -274,21 +290,10 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	 */
 	public function pushTree(PushTarget $target, string $branch, string $treeDir, BrokerAccess $access): string {
 		$base = $target->repoPath();
-		$entries = [];
-
-		foreach ($this->walkTree(root: $treeDir) as $relativePath) {
-			$contents = (string)file_get_contents($treeDir . '/' . $relativePath);
-			$entries[] = [
-				'path' => $relativePath,
-				'mode' => '100644',
-				'type' => 'blob',
-				'sha' => $this->createBlob(base: $base, contents: $contents, access: $access),
-			];
-		}
 
 		$tree = $this->postJson(
 			path: $base . '/git/trees',
-			body: ['tree' => $entries],
+			body: ['tree' => $this->treeEntries(tree: ['base' => $base, 'dir' => $treeDir], access: $access)],
 			access: $access
 		);
 		$treeSha = (string)($tree['sha'] ?? '');
@@ -314,6 +319,32 @@ class GitHubPushService implements GitHubPushServiceInterface {
 
 		return $commitSha;
 	}//end pushTree()
+
+	/**
+	 * One blob entry per file of the generated tree, each file uploaded as a
+	 * blob through the Git Data API.
+	 *
+	 * @param array{base: string, dir: string} $tree   The repository's API path and the absolute path to the generated tree.
+	 * @param BrokerAccess                     $access The broker credential and its owner.
+	 *
+	 * @return list<array{path: string, mode: string, type: string, sha: string}>
+	 *
+	 * @throws RuntimeException On API failure.
+	 */
+	private function treeEntries(array $tree, BrokerAccess $access): array {
+		$entries = [];
+		foreach ($this->walkTree(root: $tree['dir']) as $relativePath) {
+			$contents = (string)file_get_contents($tree['dir'] . '/' . $relativePath);
+			$entries[] = [
+				'path' => $relativePath,
+				'mode' => '100644',
+				'type' => 'blob',
+				'sha' => $this->createBlob(base: $tree['base'], contents: $contents, access: $access),
+			];
+		}
+
+		return $entries;
+	}//end treeEntries()
 
 	/**
 	 * Open the bootstrap pull request from the bootstrap branch to the default branch.
@@ -379,7 +410,7 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	 * @throws RuntimeException On API failure.
 	 */
 	private function postJson(string $path, array $body, BrokerAccess $access): array {
-		$decoded = $this->brokerCall(
+		$decoded = $this->loggedBrokerCall(
 			request: ['method' => 'POST', 'path' => $path, 'body' => $body],
 			access: $access
 		);
@@ -394,6 +425,23 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	}//end postJson()
 
 	/**
+	 * {@see brokerCall()}, with a warning in the log when the call fails.
+	 *
+	 * @param array{method: string, path: string, body: array<string,mixed>|null} $request HTTP method, GitHub-relative path and optional JSON body.
+	 * @param BrokerAccess $access The broker credential and its owner (background context).
+	 *
+	 * @return array<string,mixed>|null Decoded payload, or null on any non-2xx.
+	 */
+	private function loggedBrokerCall(array $request, BrokerAccess $access): ?array {
+		$decoded = $this->brokerCall(request: $request, access: $access);
+		if ($decoded === null && $this->lastFailureLog !== null) {
+			$this->logger->warning($this->lastFailureLog);
+		}
+
+		return $decoded;
+	}//end loggedBrokerCall()
+
+	/**
 	 * Route one GitHub call through OpenRegister's credential broker.
 	 *
 	 * We send only {method, path, body}: the base URL is the broker's host-lock and
@@ -405,16 +453,19 @@ class GitHubPushService implements GitHubPushServiceInterface {
 	 * "error" — assertRepoAbsent() — treats absence as the happy path. Every other
 	 * caller turns `null` into a RuntimeException.
 	 *
+	 * It logs nothing itself: the reason is kept in $lastFailureDetail and the
+	 * warning line in $lastFailureLog, which {@see loggedBrokerCall()} writes.
+	 *
 	 * @param array{method: string, path: string, body: array<string,mixed>|null} $request HTTP method, GitHub-relative path and optional JSON body.
 	 * @param BrokerAccess $access The broker credential and its owner (background context).
-	 * @param bool $failQuietly Suppress the error log on failure.
 	 *
 	 * @return array<string,mixed>|null Decoded payload, or null on any non-2xx.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) TokenScrubber is a pure text function with no collaborators.
 	 */
-	private function brokerCall(array $request, BrokerAccess $access, bool $failQuietly = false): ?array {
+	private function brokerCall(array $request, BrokerAccess $access): ?array {
 		$this->lastFailureDetail = null;
+		$this->lastFailureLog    = null;
 		$method = (string)$request['method'];
 		$path = (string)$request['path'];
 
@@ -425,13 +476,7 @@ class GitHubPushService implements GitHubPushServiceInterface {
 			// path is also reached for transport errors, so scrub anyway.
 			$scrubbed = TokenScrubber::scrub(message: $e->getMessage());
 			$this->lastFailureDetail = 'transport error: ' . $scrubbed;
-
-			if ($failQuietly === false) {
-				$this->logger->warning(
-					'Buildiq GitHub push: broker call failed for ' . $method . ' ' . $path
-					. ': ' . $scrubbed
-				);
-			}
+			$this->lastFailureLog    = 'Buildiq GitHub push: broker call failed for ' . $method . ' ' . $path . ': ' . $scrubbed;
 
 			return null;
 		}//end try
@@ -443,11 +488,7 @@ class GitHubPushService implements GitHubPushServiceInterface {
 				body: (string)($response['body'] ?? '')
 			);
 
-			if ($failQuietly === false) {
-				$this->logger->warning(
-					'Buildiq GitHub push: ' . $method . ' ' . $path . ' returned ' . $this->lastFailureDetail
-				);
-			}
+			$this->lastFailureLog = 'Buildiq GitHub push: ' . $method . ' ' . $path . ' returned ' . $this->lastFailureDetail;
 
 			return null;
 		}

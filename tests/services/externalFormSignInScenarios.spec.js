@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,7 +10,10 @@
  * provisioning service against a recording client.
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
+ *
+ * @spec openspec/specs/external-form-provisioning/spec.md#a-form-that-needs-a-substantial-sign-in
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))
@@ -34,10 +37,19 @@ describe('REQ-BQCV-019: a form can require sign-in at a trust level', () => {
 			client,
 		)
 
-		expect(result).toEqual({ objectId: 'pp-1', portalPath: '/portal', unavailable: false })
+		expect(result).toEqual({
+			objectId: 'pp-1',
+			portalPath: '/portal',
+			unavailable: false,
+		})
 		const [, payload] = client.post.mock.calls[0]
 		expect(payload.actions).toEqual([
-			{ type: 'create', register: 'intake', schema: 'request', minTrust: 'substantial' },
+			{
+				type: 'create',
+				register: 'intake',
+				schema: 'request',
+				minTrust: 'substantial',
+			},
 		])
 		expect(payload.collections).toEqual([
 			{ register: 'intake', schema: 'request', minTrust: 'substantial' },
@@ -48,7 +60,9 @@ describe('REQ-BQCV-019: a form can require sign-in at a trust level', () => {
 	it('a form raised from anonymous to a level loses its public create and keeps every other group', async () => {
 		const client = {
 			get: vi.fn().mockResolvedValue({
-				data: { authorization: { create: ['public', 'staff'], read: ['public'] } },
+				data: {
+					authorization: { create: ['public', 'staff'], read: ['public'] },
+				},
 			}),
 			patch: vi.fn().mockResolvedValue({ data: {} }),
 		}

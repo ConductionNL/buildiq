@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * query it writes (cleared for 'all', other query keys kept), no navigation
  * when the filter is unchanged, and nothing at all without a router.
  */
+
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import VirtualAppsActions from '../../src/components/VirtualAppsActions.vue'
@@ -17,13 +18,20 @@ function mountWith(route, router) {
 }
 
 function routerMock() {
-	return { replace: vi.fn(() => Promise.resolve()), push: vi.fn(() => Promise.resolve()) }
+	return {
+		replace: vi.fn(() => Promise.resolve()),
+		push: vi.fn(() => Promise.resolve()),
+	}
 }
 
 describe('VirtualAppsActions setFilter', () => {
 	it.each([
 		[{ query: { page: '2' } }, 'virtual', { page: '2', filter: 'virtual' }],
-		[{ query: { filter: 'virtual', page: '2' } }, 'hybrid', { page: '2', filter: 'hybrid' }],
+		[
+			{ query: { filter: 'virtual', page: '2' } },
+			'hybrid',
+			{ page: '2', filter: 'hybrid' },
+		],
 		[{ query: { filter: 'hybrid', page: '2' } }, 'all', { page: '2' }],
 		[{ query: { filter: 'bogus' } }, 'virtual', { filter: 'virtual' }],
 	])('from %j choosing %s replaces the query with %j', (route, value, query) => {

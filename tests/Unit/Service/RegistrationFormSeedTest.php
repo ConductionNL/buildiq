@@ -30,16 +30,17 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\RegistrationFormPresenter;
 use OCA\Buildiq\Service\RegistrationFormValidator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The seeded bouwvergunning forms are valid and served as the spec describes.
- *
- * @covers \OCA\Buildiq\Service\RegistrationFormValidator
- * @covers \OCA\Buildiq\Service\RegistrationFormPresenter
- * @uses   \OCA\Buildiq\Service\RegistrationFormSignInLevel
- * @uses   \OCA\Buildiq\Service\RegistrationFormFee
  */
+#[CoversClass(\OCA\Buildiq\Service\RegistrationFormValidator::class)]
+#[CoversClass(\OCA\Buildiq\Service\RegistrationFormPresenter::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormSignInLevel::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormFee::class)]
 final class RegistrationFormSeedTest extends TestCase {
 
 	/**
@@ -104,6 +105,8 @@ final class RegistrationFormSeedTest extends TestCase {
 	 * The citizen's portal form is public, says what happens next, and never shows the channel field.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md#the-citizen-never-sees-the-channel-field
 	 */
 	public function testTheCitizenNeverSeesTheChannelField(): void {
 		$served = (new RegistrationFormPresenter())->serve(form: $this->seededForms()['client-intake']);

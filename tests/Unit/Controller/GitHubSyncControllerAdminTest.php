@@ -25,6 +25,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,15 +35,15 @@ use Psr\Log\LoggerInterface;
  * Pins that admin power does not auto-grant a GitHub write: an admin who is
  * an editor or viewer, or holds no role, is refused link, push and pull with
  * 403 and the service never acts; the same admin listed as an owner passes.
- *
- * @covers \OCA\Buildiq\Controller\GitHubSyncController
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Service\HelperFactory
- * @uses   \OCA\Buildiq\Service\GitHub\SyncRequestParams
- * @uses   \OCA\Buildiq\Kernel\Values\AppPushRequest
- * @uses   \OCA\Buildiq\Kernel\Values\BrokerAccess
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
  */
+#[CoversClass(\OCA\Buildiq\Controller\GitHubSyncController::class)]
+#[UsesClass(\OCA\Buildiq\Service\LiveVersionWriteGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\HelperFactory::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\SyncRequestParams::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\AppPushRequest::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
 class GitHubSyncControllerAdminTest extends TestCase {
 
 	/**
@@ -106,6 +108,8 @@ class GitHubSyncControllerAdminTest extends TestCase {
 	 * An admin who is not an owner is refused every write and nothing acts.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#nextcloud-admin-without-owner-role-is-rejected
 	 */
 	public function testAnAdminWhoIsNotAnOwnerIsRefusedEveryWrite(): void {
 		$permissionSets = [

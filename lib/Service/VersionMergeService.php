@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use InvalidArgumentException;
+use OCA\Buildiq\Service\Branch\MergeUnitForms;
 
 /**
  * Merges a source version into a target version against their common base.
@@ -58,7 +59,7 @@ class VersionMergeService {
 	/**
 	 * The three states of a merge, in the order their units are compared.
 	 */
-	private const SIDES = ['base', 'source', 'target'];
+	private const SIDES = MergeUnitForms::SIDES;
 
 	/**
 	 * Conflict unit to a side, for the merge in progress.
@@ -75,6 +76,16 @@ class VersionMergeService {
 	private array $conflicts = [];
 
 	/**
+	 * Constructor.
+	 *
+	 * @param MergeUnitForms $forms The canonical forms and unit maps the merge compares.
+	 */
+	public function __construct(
+		private readonly MergeUnitForms $forms = new MergeUnitForms(),
+	) {
+	}//end __construct()
+
+	/**
 	 * The common base of two versions: the `branchBase` of whichever was branched from the other.
 	 *
 	 * @param array<string,mixed> $source The source version's object data (`slug`, optional `branchBase`).
@@ -89,17 +100,9 @@ class VersionMergeService {
 	public function baseFor(array $source, array $target): array {
 		// The target's base first: a merge moves the target's base, so it is the latest one.
 		foreach ([[$target, $source], [$source, $target]] as [$branch, $origin]) {
-			$base = ($branch['branchBase'] ?? null);
-			if (is_array($base) === true
-				&& ($base['source'] ?? null) === ($origin['slug'] ?? null)
-				&& is_array($base['manifest'] ?? null) === true
-			) {
-				$schemas = [];
-				if (is_array($base['schemas'] ?? null) === true) {
-					$schemas = $base['schemas'];
-				}
-
-				return ['manifest' => $base['manifest'], 'schemas' => $schemas];
+			$base = $this->recordedBase(branch: $branch, origin: $origin);
+			if ($base !== null) {
+				return $base;
 			}
 		}
 
@@ -111,6 +114,41 @@ class VersionMergeService {
 			)
 		);
 	}//end baseFor()
+
+	/**
+	 * The base a branch recorded against the version it was branched from, or null.
+	 *
+	 * @param array<string, mixed> $branch The version that may carry a recorded base.
+	 * @param array<string, mixed> $origin The version it must have been branched from.
+	 *
+	 * @return array{manifest: array<string,mixed>, schemas: array<string,mixed>}|null The base, or null.
+	 */
+	private function recordedBase(array $branch, array $origin): ?array {
+		$base = ($branch['branchBase'] ?? null);
+		if (is_array($base) === false
+			|| ($base['source'] ?? null) !== ($origin['slug'] ?? null)
+			|| is_array($base['manifest'] ?? null) === false
+		) {
+			return null;
+		}
+
+		return ['manifest' => $base['manifest'], 'schemas' => $this->schemasOf(base: $base)];
+	}//end recordedBase()
+
+	/**
+	 * The schemas a recorded base carries, or none.
+	 *
+	 * @param array<string, mixed> $base The recorded base.
+	 *
+	 * @return array<string, mixed> The schemas.
+	 */
+	private function schemasOf(array $base): array {
+		if (is_array($base['schemas'] ?? null) === true) {
+			return $base['schemas'];
+		}
+
+		return [];
+	}//end schemasOf()
 
 	/**
 	 * Merge source into target against base.
@@ -215,7 +253,7 @@ class VersionMergeService {
 	 */
 	private function mergeManifest(array $sides): array {
 		$merged = [];
-		foreach ($this->orderedKeys(sides: $sides) as $key) {
+		foreach ($this->forms->orderedKeys(sides: $sides) as $key) {
 			if (isset(self::KEYED_LISTS[$key]) === false) {
 				$merged += $this->mergeUnit(unit: 'setting:' . $key, sides: $sides);
 				continue;
@@ -241,7 +279,7 @@ class VersionMergeService {
 	private function listsById(array $sides, string $key): array {
 		$lists = [];
 		foreach (self::SIDES as $side) {
-			$lists[$side] = $this->byId(list: ($sides[$side][$key] ?? []));
+			$lists[$side] = $this->forms->byId(list: ($sides[$side][$key] ?? []));
 		}
 
 		return $lists;
@@ -257,7 +295,7 @@ class VersionMergeService {
 	 */
 	private function mergeKeyedList(string $kind, array $sides): array {
 		$merged = [];
-		foreach ($this->orderedKeys(sides: $sides) as $id) {
+		foreach ($this->forms->orderedKeys(sides: $sides) as $id) {
 			$merged += $this->mergeUnit(unit: $kind . ':' . $id, sides: $sides);
 		}
 
@@ -273,10 +311,10 @@ class VersionMergeService {
 	 */
 	private function mergeSchemas(array $sides): array {
 		$merged = [];
-		foreach ($this->orderedKeys(sides: $sides) as $slug) {
+		foreach ($this->forms->orderedKeys(sides: $sides) as $slug) {
 			$split = [];
 			foreach (self::SIDES as $side) {
-				$split[$side] = $this->splitSchema(schemas: $sides[$side], slug: (string)$slug);
+				$split[$side] = $this->forms->splitSchema(schemas: $sides[$side], slug: (string)$slug);
 			}
 
 			// Created or deleted on a side: the schema is one unit, so deleting it
@@ -304,54 +342,38 @@ class VersionMergeService {
 	 * @return array<string,mixed>|null The merged schema, or null when its settings were deleted.
 	 */
 	private function mergeSchema(string $slug, array $split): ?array {
-		$meta = [];
-		$qualified = [];
-		foreach (self::SIDES as $side) {
-			$meta[$side] = [$slug => $split[$side]['meta']];
-			$qualified[$side] = [];
-			foreach ($split[$side]['properties'] as $name => $definition) {
-				$qualified[$side][$slug . '.' . $name] = $definition;
-			}
-		}
-
-		$merged = $this->mergeUnit(unit: 'schema:' . $slug, sides: $meta);
+		$sides = $this->forms->schemaSides(slug: $slug, split: $split);
+		$merged = $this->mergeUnit(unit: 'schema:' . $slug, sides: $sides['meta']);
 		if (array_key_exists($slug, $merged) === false) {
 			return null;
 		}
 
 		$schema = $merged[$slug];
-		$schema['properties'] = [];
-		foreach ($this->orderedKeys(sides: $qualified) as $name) {
-			foreach ($this->mergeUnit(unit: 'property:' . $name, sides: $qualified) as $definition) {
-				$schema['properties'][substr((string)$name, strlen($slug) + 1)] = $definition;
-			}
-		}
+		$schema['properties'] = $this->mergedProperties(slug: $slug, qualified: $sides['qualified']);
 
 		return $schema;
 	}//end mergeSchema()
 
+
 	/**
-	 * One side's schema split into its settings and its properties, or null when absent.
+	 * The merged properties of a schema, by their bare names.
 	 *
-	 * @param array<string,mixed> $schemas The side's schemas by slug.
-	 * @param string              $slug    The schema slug.
+	 * @param string                           $slug      The schema slug.
+	 * @param array<string,array<string,mixed>> $qualified Each side's properties named `<slug>.<name>`.
 	 *
-	 * @return array{meta: array<string,mixed>, properties: array}|null The split schema.
+	 * @return array<string,mixed>
 	 */
-	private function splitSchema(array $schemas, string $slug): ?array {
-		if (array_key_exists($slug, $schemas) === false || is_array($schemas[$slug]) === false) {
-			return null;
-		}
-
-		$schema = $schemas[$slug];
+	private function mergedProperties(string $slug, array $qualified): array {
 		$properties = [];
-		if (is_array($schema['properties'] ?? null) === true) {
-			$properties = $schema['properties'];
+		foreach ($this->forms->orderedKeys(sides: $qualified) as $name) {
+			foreach ($this->mergeUnit(unit: 'property:' . $name, sides: $qualified) as $definition) {
+				$properties[substr((string)$name, strlen($slug) + 1)] = $definition;
+			}
 		}
 
-		unset($schema['properties']);
-		return ['meta' => $schema, 'properties' => $properties];
-	}//end splitSchema()
+		return $properties;
+	}//end mergedProperties()
+
 
 	/**
 	 * Merge one unit, present or absent on each side.
@@ -366,32 +388,8 @@ class VersionMergeService {
 	 * @return array<string,mixed> The merged value under its key, or empty when deleted.
 	 */
 	private function mergeUnit(string $unit, array $sides): array {
-		[$kind, $key] = explode(':', $unit, 2);
-		$forms = [];
-		foreach (self::SIDES as $side) {
-			$forms[$side] = $this->canonical(present: array_key_exists($key, $sides[$side]), value: ($sides[$side][$key] ?? null));
-		}
-
-		// Same on both sides, or only the target changed it: the target. Only the source changed it: the source.
-		$take = 'target';
-		if ($forms['source'] !== $forms['target'] && $forms['source'] !== $forms['base']) {
-			if ($forms['target'] === $forms['base']) {
-				$take = 'source';
-			} else {
-				$this->conflicts[] = [
-					'unit' => $unit,
-					'kind' => $kind,
-					'key' => $key,
-					'base' => ($sides['base'][$key] ?? null),
-					'source' => ($sides['source'][$key] ?? null),
-					'target' => ($sides['target'][$key] ?? null),
-				];
-				if (($this->choices[$unit] ?? null) === self::TAKE_SOURCE) {
-					$take = 'source';
-				}
-			}
-		}
-
+		[, $key] = explode(':', $unit, 2);
+		$take = $this->sideToTake(unit: $unit, sides: $sides);
 		if (array_key_exists($key, $sides[$take]) === false) {
 			return [];
 		}
@@ -400,85 +398,67 @@ class VersionMergeService {
 	}//end mergeUnit()
 
 	/**
-	 * A value's canonical form, or a marker for "absent".
+	 * The side whose form of a unit is merged: the target when both sides agree
+	 * or only the target changed it, the source when only the source changed it,
+	 * and on a conflict (recorded) the side chosen for it.
 	 *
-	 * The same form `ApplicationVersionService::canonicaliseManifest()` gives:
-	 * object keys sorted at every depth, list order kept.
+	 * @param string                            $unit  The unit id.
+	 * @param array<string,array<string,mixed>> $sides The base, source and target maps.
 	 *
-	 * @param bool  $present Whether the unit exists on this side.
-	 * @param mixed $value   Its value.
-	 *
-	 * @return string The canonical JSON, or `absent`.
+	 * @return string `source` or `target`.
 	 */
-	private function canonical(bool $present, mixed $value): string {
-		if ($present === false) {
-			return 'absent';
+	private function sideToTake(string $unit, array $sides): string {
+		[, $key] = explode(':', $unit, 2);
+		$forms = $this->forms->formsOf(key: $key, sides: $sides);
+		if ($forms['source'] === $forms['target'] || $forms['source'] === $forms['base']) {
+			return 'target';
 		}
 
-		return (string)json_encode(
-			$this->sorted(value: $value),
-			JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
-		);
-	}//end canonical()
+		if ($forms['target'] === $forms['base']) {
+			return 'source';
+		}
+
+		$this->recordConflict(unit: $unit, sides: $sides);
+		return $this->chosenSide(unit: $unit);
+	}//end sideToTake()
+
 
 	/**
-	 * Sort object keys at every depth, keeping list order.
+	 * Record a conflict on a unit with its three values.
 	 *
-	 * @param mixed $value The value.
+	 * @param string                            $unit  The unit id.
+	 * @param array<string,array<string,mixed>> $sides The base, source and target maps.
 	 *
-	 * @return mixed The value with sorted keys.
+	 * @return void
 	 */
-	private function sorted(mixed $value): mixed {
-		if (is_array($value) === false) {
-			return $value;
-		}
-
-		if (array_is_list($value) === true) {
-			return array_map(fn (mixed $item): mixed => $this->sorted(value: $item), $value);
-		}
-
-		ksort($value);
-		return array_map(fn (mixed $item): mixed => $this->sorted(value: $item), $value);
-	}//end sorted()
+	private function recordConflict(string $unit, array $sides): void {
+		[$kind, $key] = explode(':', $unit, 2);
+		$this->conflicts[] = [
+			'unit' => $unit,
+			'kind' => $kind,
+			'key' => $key,
+			'base' => ($sides['base'][$key] ?? null),
+			'source' => ($sides['source'][$key] ?? null),
+			'target' => ($sides['target'][$key] ?? null),
+		];
+	}//end recordConflict()
 
 	/**
-	 * A list of items keyed by their `id`; an item without one keeps its position as key.
+	 * The side chosen for a conflicting unit; the target's when there is no choice.
 	 *
-	 * @param mixed $list The list.
+	 * @param string $unit The unit id.
 	 *
-	 * @return array<string,mixed> The items by id.
+	 * @return string `source` or `target`.
 	 */
-	private function byId(mixed $list): array {
-		if (is_array($list) === false) {
-			return [];
+	private function chosenSide(string $unit): string {
+		if (($this->choices[$unit] ?? null) === self::TAKE_SOURCE) {
+			return 'source';
 		}
 
-		$keyed = [];
-		foreach ($list as $position => $item) {
-			$id = '#' . $position;
-			if (is_array($item) === true && is_scalar($item['id'] ?? null) === true) {
-				$id = (string)$item['id'];
-			}
+		return 'target';
+	}//end chosenSide()
 
-			$keyed[$id] = $item;
-		}
 
-		return $keyed;
-	}//end byId()
 
-	/**
-	 * Every key of the target, then the source, then the base map, once.
-	 *
-	 * @param array<string,array<string|int,mixed>> $sides The base, source and target maps.
-	 *
-	 * @return array<int,string|int> The keys in that order.
-	 */
-	private function orderedKeys(array $sides): array {
-		return array_values(
-			array_unique(
-				array_merge(array_keys($sides['target']), array_keys($sides['source']), array_keys($sides['base'])),
-				SORT_REGULAR
-			)
-		);
-	}//end orderedKeys()
+
 }//end class

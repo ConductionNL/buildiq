@@ -1,0 +1,30 @@
+{
+	"_comment": "ADR-037 register fragment: version publication stamp (openbuild-runtime REQ-OBR-008a). Adds three properties to the existing ApplicationVersion schema and bumps that schema's version; nothing else is touched. ApplicationVersionService::releaseVersion() stamps them when a version is released, and the version-history panel shows them per row.",
+	"components": {
+		"schemas": {
+			"ApplicationVersion": {
+				"version": "0.6.0",
+				"properties": {
+					"publishedAt": {
+						"title": "Published At",
+						"type": "string",
+						"format": "date-time",
+						"description": "When this version was released to production (UTC). Empty for a version that was never released."
+					},
+					"publishedBy": {
+						"title": "Published By",
+						"type": "string",
+						"description": "User id of the owner who released this version.",
+						"maxLength": 255
+					},
+					"notes": {
+						"title": "Release Notes",
+						"type": "string",
+						"description": "Notes the owner gave when releasing this version, shown in the version history.",
+						"maxLength": 2000
+					}
+				}
+			}
+		}
+	}
+}

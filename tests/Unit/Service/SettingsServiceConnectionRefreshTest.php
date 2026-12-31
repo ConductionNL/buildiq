@@ -35,16 +35,17 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
 /**
  * Unit tests for the refresh SettingsService asks for after a save.
- *
- * @covers \OCA\Buildiq\Service\SettingsService
- * @uses   \OCA\Buildiq\Service\CallerContext
  */
+#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 class SettingsServiceConnectionRefreshTest extends TestCase {
 
 	/**
@@ -76,21 +77,21 @@ class SettingsServiceConnectionRefreshTest extends TestCase {
 			);
 		}
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = ''): string => $default
 		);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturn(true);
 
 		return new SettingsService(
 			appConfig: $appConfig,
 			appManager: $appManager,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			caller: new CallerContext(
-				userSession: $this->createMock(originalClassName: IUserSession::class),
-				groupManager: $this->createMock(originalClassName: IGroupManager::class),
+				userSession: $this->createMock(type: IUserSession::class),
+				groupManager: $this->createMock(type: IGroupManager::class),
 				permissionResolver: $this->createMock(PermissionResolver::class)
 			),
 			logger: new NullLogger(),

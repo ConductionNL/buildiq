@@ -207,6 +207,8 @@ class ApplicationsControllerSaveManifestCodeTest extends TestCase {
 	 * An editor cannot add code, even with the setting on; nothing is written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/page-custom-code/spec.md#an-editor-cannot-add-code
 	 */
 	public function testAnEditorCannotAddCode(): void {
 		$this->given(uid: 'bob', stored: self::PLAIN, sent: self::WITH_CODE, allowed: true);

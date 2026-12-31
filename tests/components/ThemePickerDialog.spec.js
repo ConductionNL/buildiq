@@ -14,6 +14,11 @@ import { mount } from '@vue/test-utils'
  * bypassing the alias), so these mounts exercise the actual beta.221
  * `listTokenSets`/`evaluateContrast` logic against a mocked `@nextcloud/axios`
  * HTTP boundary, not a hand-rolled fake.
+ *
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#builder-picks-a-theme-from-the-visual-list
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#empty-catalogue-renders-the-absence-hint-not-a-free-text-fallback
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#live-preview-applies-via-the-sandboxed-live-preview-pane-cnapproot-and-reverts-on-cancel
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#contrast-facts-display-without-blocking-save
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

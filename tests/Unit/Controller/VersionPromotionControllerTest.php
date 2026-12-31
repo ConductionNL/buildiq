@@ -33,6 +33,8 @@ use OCA\Buildiq\Exception\ReleaseOverrideRefusedException;
 use OCA\Buildiq\Exception\ReleaseTestsFailedException;
 use OCA\Buildiq\Exception\VersionLockedException;
 use OCA\Buildiq\Service\PermissionResolver;
+use OCA\Buildiq\Service\PromotionAccess;
+use OCA\Buildiq\Service\PromotionFailureResponder;
 use OCA\Buildiq\Service\VersionPromotionService;
 use OCA\Buildiq\Support\ReleaseOverride;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -100,11 +102,14 @@ class VersionPromotionControllerTest extends TestCase {
 
 		$this->controller = new VersionPromotionController(
 			request: $this->request,
-			logger: $this->logger,
-			objectService: $this->objectService,
 			userSession: $this->userSession,
 			promotionService: $this->promotionService,
-			permissionResolver: $permissionResolver,
+			access: new PromotionAccess(
+				logger: $this->logger,
+				objectService: $this->objectService,
+				permissionResolver: $permissionResolver
+			),
+			failures: new PromotionFailureResponder(logger: $this->logger),
 		);
 	}//end setUp()
 
@@ -276,6 +281,8 @@ class VersionPromotionControllerTest extends TestCase {
 	 * 409 on VersionLockedException with lockedBy + expiresAt forwarded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#409-returned-on-lock-contention
 	 */
 	public function testReturns409OnVersionLocked(): void {
 		$this->wirePromoteCall(uid: 'alice');
@@ -301,6 +308,9 @@ class VersionPromotionControllerTest extends TestCase {
 	 * 500 on PromotionFailedException with strategy + message forwarded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#failure-during-data-copy-archives-the-target
+	 * @spec openspec/specs/version-promotion/spec.md#ors-schema-import-failure-triggers-on-failure-flow
 	 */
 	public function testReturns500OnPromotionFailed(): void {
 		$this->wirePromoteCall(uid: 'alice');
@@ -349,6 +359,8 @@ class VersionPromotionControllerTest extends TestCase {
 	 * 200 happy-path: editor (not owner) also succeeds.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#editor-succeeds
 	 */
 	public function testReturns200ForEditor(): void {
 		$this->wireUser(uid: 'editor-eve');

@@ -98,6 +98,8 @@ class PermissionResolver implements PermissionResolverInterface {
 	 *                                  ['owners','editors']).
 	 *
 	 * @return bool True when the caller matches any entry in any of the given roles.
+	 *
+	 * @spec openspec/specs/version-promotion/spec.md#requirement-permission-editor-or-owner-on-parent-application-required
 	 */
 	#[\Override]
 	public function matchesCaller(
@@ -115,14 +117,27 @@ class PermissionResolver implements PermissionResolverInterface {
 
 		// Admin bypass — checked before the role scan so it short-circuits cleanly.
 		// Only applied when $allowAdminBypass is explicitly true (not null / false).
-		if ($allowAdminBypass === true && $this->groupManager->isAdmin($callerUid) === true) {
+		if ($this->bypassesAsAdmin(allowAdminBypass: $allowAdminBypass, uid: $callerUid) === true) {
 			return true;
 		}
 
-		// Collect user UIDs and group GIDs from the requested role buckets.
+		[$userSet, $groupSet] = $this->principalsIn(permissions: $permissions, roles: $roles);
+
+		// Direct UID match, else a group the caller shares with a bucket.
+		return (isset($userSet[$callerUid]) === true || self::sharesAGroup(userGroups: $userGroups, groupSet: $groupSet) === true);
+	}//end matchesCaller()
+
+	/**
+	 * The user UIDs and group GIDs the requested role buckets name.
+	 *
+	 * @param array<string, mixed> $permissions The Application's `permissions` object.
+	 * @param array<int, string>   $roles       Role bucket names to read.
+	 *
+	 * @return array{0: array<string, true>, 1: array<string, true>} The user set and the group set.
+	 */
+	private function principalsIn(array $permissions, array $roles): array {
 		$userSet = [];
 		$groupSet = [];
-
 		foreach ($roles as $role) {
 			$bucket = ($permissions[$role] ?? []);
 			if (is_array($bucket) === false) {
@@ -130,20 +145,22 @@ class PermissionResolver implements PermissionResolverInterface {
 			}
 
 			foreach ($bucket as $principal) {
-				$this->classifyPrincipal(
-					principal: $principal,
-					userSet: $userSet,
-					groupSet: $groupSet
-				);
-			}//end foreach
-		}//end foreach
-
-		// Direct UID match.
-		if (isset($userSet[$callerUid]) === true) {
-			return true;
+				$this->classifyPrincipal(principal: $principal, userSet: $userSet, groupSet: $groupSet);
+			}
 		}
 
-		// Group intersection.
+		return [$userSet, $groupSet];
+	}//end principalsIn()
+
+	/**
+	 * Whether one of the caller's groups is in the group set.
+	 *
+	 * @param array<int, string>  $userGroups The caller's group GIDs.
+	 * @param array<string, true> $groupSet   The GIDs the role buckets name.
+	 *
+	 * @return bool
+	 */
+	private static function sharesAGroup(array $userGroups, array $groupSet): bool {
 		foreach ($userGroups as $gid) {
 			if (isset($groupSet[$gid]) === true) {
 				return true;
@@ -151,7 +168,7 @@ class PermissionResolver implements PermissionResolverInterface {
 		}
 
 		return false;
-	}//end matchesCaller()
+	}//end sharesAGroup()
 
 	/**
 	 * Resolve the caller's group GID list from the current session user.
@@ -183,17 +200,19 @@ class PermissionResolver implements PermissionResolverInterface {
 	 * the UID in its `owner` field. Unlike the admin `permissions` grammar there
 	 * is NO group logic on a user row: the caller is authorised iff their UID
 	 * equals the row's `owner` (or they are a Nextcloud admin exercising the
-	 * audited escape hatch when `allowAdminBypass` is true). Fail-closed: an
+	 * audited escape hatch when `adminBypass` is Allowed). Fail-closed: an
 	 * absent / non-string owner denies.
 	 *
 	 * @param array<string, mixed> $version The ApplicationVersion payload (must carry `owner`).
 	 * @param IUser $caller The authenticated caller.
-	 * @param bool $allowAdminBypass When true, an NC admin is granted regardless of ownership.
+	 * @param AdminBypass $adminBypass Allowed lets an NC admin through regardless of ownership.
 	 *
 	 * @return bool True when the caller owns the user-scoped row (or is an admin under bypass).
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md
 	 */
 	#[\Override]
-	public function matchesUserScopeOwner(array $version, IUser $caller, bool $allowAdminBypass = true): bool {
+	public function matchesUserScopeOwner(array $version, IUser $caller, AdminBypass $adminBypass = AdminBypass::Allowed): bool {
 		$owner = ($version['owner'] ?? null);
 		if (is_string($owner) === false || $owner === '') {
 			// Fail-closed: a user-scoped delta with no resolvable owner is never matchable.
@@ -204,7 +223,7 @@ class PermissionResolver implements PermissionResolverInterface {
 			return true;
 		}
 
-		if ($allowAdminBypass === true && $this->groupManager->isAdmin($caller->getUID()) === true) {
+		if ($adminBypass === AdminBypass::Allowed && $this->groupManager->isAdmin($caller->getUID()) === true) {
 			return true;
 		}
 
@@ -267,8 +286,8 @@ class PermissionResolver implements PermissionResolverInterface {
 	 * Modifies $userSet and $groupSet by reference.
 	 *
 	 * @param mixed $principal The raw principal value from a permissions bucket.
-	 * @param array<string, bool> $userSet Accumulator for user UIDs (keyed, deduped).
-	 * @param array<string, bool> $groupSet Accumulator for group GIDs (keyed, deduped).
+	 * @param array<string, true> $userSet Accumulator for user UIDs (keyed, deduped).
+	 * @param array<string, true> $groupSet Accumulator for group GIDs (keyed, deduped).
 	 *
 	 * @return void
 	 */
@@ -304,4 +323,16 @@ class PermissionResolver implements PermissionResolverInterface {
 		$groupSet[$principal] = true;
 
 	}//end classifyPrincipal()
+
+	/**
+	 * Whether the caller is an admin and the surface explicitly allows the admin bypass.
+	 *
+	 * @param bool|null $allowAdminBypass Only an explicit true allows the bypass.
+	 * @param string    $uid              The caller's uid.
+	 *
+	 * @return bool
+	 */
+	private function bypassesAsAdmin(?bool $allowAdminBypass, string $uid): bool {
+		return $allowAdminBypass === true && $this->groupManager->isAdmin($uid) === true;
+	}//end bypassesAsAdmin()
 }//end class

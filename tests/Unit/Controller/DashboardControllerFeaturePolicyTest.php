@@ -26,7 +26,9 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
+use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
 use OCA\Buildiq\Controller\DashboardController;
+use OCA\Buildiq\Service\Dashboard\PageFramingPolicy;
 use OCA\Buildiq\Service\DeviceFeatures;
 use OCA\Buildiq\Service\PublishedApplicationProvider;
 use OCP\AppFramework\Http\FeaturePolicy;
@@ -35,18 +37,22 @@ use OCP\IGroupManager;
 use OCP\INavigationManager;
 use OCP\IRequest;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Controller\DashboardController
- * @uses \OCA\Buildiq\Service\DeviceFeatures
- */
+#[CoversClass(\OCA\Buildiq\Controller\DashboardController::class)]
+#[UsesClass(\OCA\Buildiq\Service\DeviceFeatures::class)]
+#[UsesClass(PageFramingPolicy::class)]
+#[UsesClass(\OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher::class)]
 class DashboardControllerFeaturePolicyTest extends TestCase {
 
 	/**
 	 * An app whose forms use a location field and no audio field allows the position and still refuses the microphone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/form-device-fields/spec.md#an-app-without-audio-does-not-get-the-microphone
 	 */
 	public function testAnAppWithoutAudioDoesNotGetTheMicrophone(): void {
 		$apps = [
@@ -99,6 +105,8 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 	/**
 	 * An app that uses no device, an unknown slug and an unreadable app list keep Nextcloud's default policy.
 	 *
+	 * @spec openspec/specs/page-codes/spec.md#an-app-without-scanning-keeps-the-camera-closed
+	 *
 	 * @return void
 	 */
 	public function testOtherwiseTheDefaultPolicyStays(): void {
@@ -119,11 +127,14 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 		$this->assertSame($default, $this->controller(applications: [], provider: $broken)->builder(slug: 'plain')->getFeaturePolicy()->buildPolicy());
 
 		$bare = new DashboardController(
-			$this->createMock(IRequest::class),
-			$this->createMock(IInitialState::class),
-			$this->createMock(IUserSession::class),
-			$this->createMock(IGroupManager::class),
-			$this->createMock(INavigationManager::class)
+			request: $this->createMock(IRequest::class),
+			initialState: $this->createMock(IInitialState::class),
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $this->createMock(IInitialState::class),
+				userSession: $this->createMock(IUserSession::class),
+				groupManager: $this->createMock(IGroupManager::class)
+			),
+			navigationManager: $this->createMock(INavigationManager::class)
 		);
 		$this->assertSame($default, $bare->builder(slug: 'plain')->getFeaturePolicy()->buildPolicy());
 	}//end testOtherwiseTheDefaultPolicyStays()
@@ -143,13 +154,18 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 		}
 
 		return new DashboardController(
-			$this->createMock(IRequest::class),
-			$this->createMock(IInitialState::class),
-			$this->createMock(IUserSession::class),
-			$this->createMock(IGroupManager::class),
-			$this->createMock(INavigationManager::class),
-			$provider,
-			new DeviceFeatures()
+			request: $this->createMock(IRequest::class),
+			initialState: $this->createMock(IInitialState::class),
+			publisher: new DashboardInitialStatePublisher(
+				initialState: $this->createMock(IInitialState::class),
+				userSession: $this->createMock(IUserSession::class),
+				groupManager: $this->createMock(IGroupManager::class)
+			),
+			navigationManager: $this->createMock(INavigationManager::class),
+			framing: new PageFramingPolicy(
+				publishedApps: $provider,
+				deviceFeatures: new DeviceFeatures()
+			)
 		);
 	}//end controller()
 }//end class

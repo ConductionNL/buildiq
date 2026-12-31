@@ -26,12 +26,14 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Repair;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Repair\MoveStuckAutomationsToFlows;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -39,12 +41,11 @@ use RuntimeException;
 
 /**
  * Moves, disables and leaves alone.
- *
- * @covers \OCA\Buildiq\Repair\MoveStuckAutomationsToFlows
- * @uses \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
- * @uses \OCA\Buildiq\Support\ObjectRecord
- * @uses \OCA\Buildiq\Service\Automation\AutomationRecords
  */
+#[CoversClass(\OCA\Buildiq\Repair\MoveStuckAutomationsToFlows::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
 final class MoveStuckAutomationsToFlowsTest extends TestCase {
 
 	/**
@@ -137,6 +138,8 @@ final class MoveStuckAutomationsToFlowsTest extends TestCase {
 	 * provenance; a transition webhook is disabled with the refusal; a healthy
 	 * automation is not touched.
 	 *
+	 * @spec openspec/specs/automation-designer/spec.md#a-transition-webhook-is-disabled-and-says-why
+	 *
 	 * @return void
 	 */
 	public function testMovesDisablesAndLeavesAlone(): void {
@@ -152,7 +155,7 @@ final class MoveStuckAutomationsToFlowsTest extends TestCase {
 		$this->compiler->method('compile')->willReturnCallback(
 			static function (array $automation): array {
 				if ($automation['id'] === 'auto-transition') {
-					throw new UnsupportedAutomationCombinationException(message: 'Record and webhook steps cannot run on a lifecycle transition yet.');
+					throw new UnsupportedAutomationShapeException(message: 'Record and webhook steps cannot run on a lifecycle transition yet.');
 				}
 
 				return ['flow' => ['name' => 'aut-send-claim'], 'hash' => 'sha256:a'];

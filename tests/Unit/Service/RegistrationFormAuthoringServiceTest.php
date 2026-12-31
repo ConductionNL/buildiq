@@ -135,10 +135,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 */
 	private function objectServiceOverStore(): ObjectServiceInterface {
 		// onlyMethods: the double may not invent a method the contract lacks.
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
@@ -252,10 +249,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-004)
 	 */
 	public function testANewFormComesBackWithItsStoredId(): void {
-		$objectService = $this->getMockBuilder(className: ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturn([]);
@@ -283,10 +277,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @spec openspec/specs/registration-form-builder/spec.md (REQ-OBRF-004)
 	 */
 	public function testAnExistingFormKeepsItsId(): void {
-		$objectService = $this->getMockBuilder(className: ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturn([]);
@@ -311,10 +302,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testASchemaRefusalIsARefusal(): void {
-		$objectService = $this->getMockBuilder(className: ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturn([]);
@@ -360,6 +348,58 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		$this->service->save($this->form(['id' => 'rf-2', 'name' => 'Snelle aanvraag']));
 	}//end testASecondDefaultIsRefused()
+
+	/**
+	 * Three forms on one case type, one per audience, are all published and
+	 * each is the default of its own audience.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md#scenario-three-forms-bind-to-one-case-type
+	 */
+	public function testThreeAudiencesEachKeepTheirOwnDefault(): void {
+		$forms = [
+			['id' => 'rf-client', 'name' => 'client-intake', 'audience' => 'client'],
+			['id' => 'rf-desk', 'name' => 'desk-intake', 'audience' => 'internal'],
+			['id' => 'rf-architect', 'name' => 'architect-intake', 'audience' => 'supplier'],
+		];
+		foreach ($forms as $overrides) {
+			$this->service->save($this->form($overrides));
+		}
+
+		$stored = array_map(
+			static fn (array $form): array => [$form['name'], $form['audience'], $form['status'], $form['isDefault']],
+			array_values(array_map(fn (string $id): array => $this->store[$id], ['rf-client', 'rf-desk', 'rf-architect']))
+		);
+		$this->assertSame(
+			[
+				['client-intake', 'client', 'published', true],
+				['desk-intake', 'internal', 'published', true],
+				['architect-intake', 'supplier', 'published', true],
+			],
+			$stored
+		);
+	}//end testThreeAudiencesEachKeepTheirOwnDefault()
+
+	/**
+	 * The portal and the desk each get their own default form for one case type.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/registration-form-builder/spec.md#scenario-the-portal-and-the-desk-get-different-forms-for-one-case-type
+	 */
+	public function testThePortalAndTheDeskEachKeepTheirOwnDefault(): void {
+		$this->service->save($this->form(['id' => 'rf-portal', 'name' => 'client-intake', 'channelProperty' => 'intakeChannel', 'channel' => 'portal']));
+		$this->service->save($this->form(['id' => 'rf-desk', 'name' => 'desk-intake', 'channelProperty' => 'intakeChannel', 'channel' => 'desk']));
+
+		$this->assertSame(
+			[['portal', 'published', true], ['desk', 'published', true]],
+			[
+				[$this->store['rf-portal']['channel'], $this->store['rf-portal']['status'], $this->store['rf-portal']['isDefault']],
+				[$this->store['rf-desk']['channel'], $this->store['rf-desk']['status'], $this->store['rf-desk']['isDefault']],
+			]
+		);
+	}//end testThePortalAndTheDeskEachKeepTheirOwnDefault()
 
 	/**
 	 * An audience the resolver does not know is refused, because the form would
@@ -569,10 +609,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @return ObjectServiceInterface The double.
 	 */
 	private function recordingObjectService(array $rows, array &$calls): ObjectServiceInterface {
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnCallback(function (string $slug) use (&$calls, $objectService) {
 			$calls[] = ['setRegister', $slug];
 			return $objectService;
@@ -635,7 +672,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @return ObjectEntityInterface The entity.
 	 */
 	private function entity(array $object): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getObject')->willReturn($object);
 
 		return $entity;
@@ -649,7 +686,7 @@ final class RegistrationFormAuthoringServiceTest extends TestCase {
 	 * @return ObjectEntityInterface The entity.
 	 */
 	private function entityWithUuid(string $uuid): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn($uuid);
 
 		return $entity;

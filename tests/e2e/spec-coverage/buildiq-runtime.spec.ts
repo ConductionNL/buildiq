@@ -186,7 +186,7 @@ async function activateSidebarTab(
 // REQ-OBR-002 — a published virtual app runs in its OWN standalone shell
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::a-published-app-renders-in-its-own-shell-not-inside-buildiqs
+// @e2e openbuild-runtime::a-published-app-renders-in-its-own-shell-not-inside-buildiqs
 test("REQ-OBR-002 — the runtime route mounts ONE shell, the app's own", async ({
 	page,
 }) => {
@@ -242,11 +242,11 @@ test("REQ-OBR-002 — the runtime route mounts ONE shell, the app's own", async 
 // REQ-OBR-004 — seeded hello-world Application exercises index, detail, form
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::fresh-install-renders-the-seeded-virtual-app
+// @e2e openbuild-runtime::fresh-install-renders-the-seeded-virtual-app
 test('REQ-OBR-004 — the seeded index lists the three sample messages and opens one', async ({
 	page,
 }) => {
-	// @e2e buildiq-runtime::fresh-install-renders-the-seeded-virtual-app
+	// @e2e openbuild-runtime::fresh-install-renders-the-seeded-virtual-app
 	await open(page, `/builder/${SLUG}`)
 
 	for (const title of SEEDED_TITLES) {
@@ -261,7 +261,10 @@ test('REQ-OBR-004 — the seeded index lists the three sample messages and opens
 	// draws each row as one link (nextcloud-vue `cn-row-link`, named by the
 	// row's title) laid over the cells, so the row is opened through that link;
 	// a click on the title's text would land on the overlay and never resolve.
-	await page.getByRole('link', { name: SEEDED_TITLES[0], exact: true }).first().click()
+	await page
+		.getByRole('link', { name: SEEDED_TITLES[0], exact: true })
+		.first()
+		.click()
 	await page.waitForURL(new RegExp(`/builder/${SLUG}/messages/[^/]+`), {
 		timeout: 20_000,
 	})
@@ -271,11 +274,11 @@ test('REQ-OBR-004 — the seeded index lists the three sample messages and opens
 	).toBeVisible({ timeout: 20_000 })
 })
 
-// @e2e buildiq-runtime::re-running-the-repair-step-is-idempotent
+// @e2e openbuild-runtime::re-running-the-repair-step-is-idempotent
 test('REQ-OBR-004 — re-running the seed creates no duplicate app or messages', async ({
 	request,
 }) => {
-	// @e2e buildiq-runtime::re-running-the-repair-step-is-idempotent
+	// @e2e openbuild-runtime::re-running-the-repair-step-is-idempotent
 	// globalSetup runs `buildiq:seed-hello-world-fixture` before every suite
 	// run against an instance that already holds the fixture from the previous
 	// run — so by the time this assertion executes the seed HAS been re-run on
@@ -319,12 +322,12 @@ test('REQ-OBR-004 — re-running the seed creates no duplicate app or messages',
 // REQ-OBR-005 — manifest editor validates before saving, and persists
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::invalid-edit-is-blocked-before-save
+// @e2e openbuild-runtime::invalid-edit-is-blocked-before-save
 test('REQ-OBR-005 — an invalid manifest is rejected inline and sends no write', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::invalid-edit-is-blocked-before-save
+	// @e2e openbuild-runtime::invalid-edit-is-blocked-before-save
 	const app = await fetchApplication(request)
 	await openDetailSidebar(page, objectIdOf(app))
 	await activateSidebarTab(page, 'manifest', 'Manifest')
@@ -377,12 +380,12 @@ test('REQ-OBR-005 — an invalid manifest is rejected inline and sends no write'
 	).toBeTruthy()
 })
 
-// @e2e buildiq-runtime::valid-edit-persists-and-reloads
+// @e2e openbuild-runtime::valid-edit-persists-and-reloads
 test('REQ-OBR-005 — a valid edit is PUT to OR and survives a reload', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::valid-edit-persists-and-reloads
+	// @e2e openbuild-runtime::valid-edit-persists-and-reloads
 	//
 	// This was skipped on a product defect it found: ApplicationManifestTab
 	// seeded its buffer from `app.manifest || {}`, but under the versioned model
@@ -467,13 +470,13 @@ test('REQ-OBR-005 — a valid edit is PUT to OR and survives a reload', async ({
 	)
 })
 
-// @e2e buildiq-runtime::default-tab-is-design
+// @e2e openbuild-runtime::default-tab-is-design
 test('REQ-OBR-005 — Design tab is the default sibling of Raw JSON', async () => {
 	test.skip(
 		true,
 		'SPEC DRIFT, not an environment limitation. The requirement describes ONE tabbed editor with "Design" (default) and "Raw JSON" as sibling tabs. The shipped app has no such pair: the visual designer is a ROUTE (`/builder/:slug/pages`, PageDesignerHost) and the raw-JSON editor is a sidebar tab on the Application detail page (ApplicationManifestTab). There is no control anywhere in the UI that sele...',
 	)
-	// @e2e buildiq-runtime::default-tab-is-design
+	// @e2e openbuild-runtime::default-tab-is-design
 	//
 	// SPEC DRIFT, not an environment limitation. The requirement describes ONE
 	// tabbed editor with "Design" (default) and "Raw JSON" as sibling tabs. The
@@ -491,12 +494,12 @@ test('REQ-OBR-005 — Design tab is the default sibling of Raw JSON', async () =
 	// surfaces that exist), not in this test.
 })
 
-// @e2e buildiq-runtime::unsaved-edits-survive-a-tab-switch
+// @e2e openbuild-runtime::unsaved-edits-survive-a-tab-switch
 test('REQ-OBR-005 — unsaved manifest edits survive a sidebar tab switch', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::unsaved-edits-survive-a-tab-switch
+	// @e2e openbuild-runtime::unsaved-edits-survive-a-tab-switch
 	//
 	// The requirement's subject is "the shared in-flight manifest state SHALL
 	// persist across tab switches without saving". The Design/Raw-JSON tab pair
@@ -543,11 +546,11 @@ test('REQ-OBR-005 — unsaved manifest edits survive a sidebar tab switch', asyn
 // REQ-OBR-006a — schema-designer routes vs. the virtual-app preview route
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::schema-list-route-renders-the-designer-not-the-virtual-app
+// @e2e openbuild-runtime::schema-list-route-renders-the-designer-not-the-virtual-app
 test('REQ-OBR-006a — /builder/:slug/schemas renders the designer and does NOT mount the virtual app', async ({
 	page,
 }) => {
-	// @e2e buildiq-runtime::schema-list-route-renders-the-designer-not-the-virtual-app
+	// @e2e openbuild-runtime::schema-list-route-renders-the-designer-not-the-virtual-app
 	await open(page, `/builder/${SLUG}/schemas`)
 
 	const names = await mountedComponentNames(page)
@@ -568,13 +571,13 @@ test('REQ-OBR-006a — /builder/:slug/schemas renders the designer and does NOT 
 	await expect(page.locator('[data-testid="buildiq-builder-host"]')).toHaveCount(0)
 })
 
-// @e2e buildiq-runtime::virtual-app-preview-route-still-mounts-the-nested-cnapproot
+// @e2e openbuild-runtime::virtual-app-preview-route-still-mounts-the-nested-cnapproot
 test('REQ-OBR-006a — /builder/:slug still mounts the nested CnAppRoot', async () => {
 	test.skip(
 		true,
 		'The nested-mount half of REQ-OBR-006a is superseded for the same reason as REQ-OBR-002 (see there). The half that still holds — that `/builder/:slug/schemas` renders the designer and NOT the virtual app — is asserted, and passing, in the test immediately above.',
 	)
-	// @e2e buildiq-runtime::virtual-app-preview-route-still-mounts-the-nested-cnapproot
+	// @e2e openbuild-runtime::virtual-app-preview-route-still-mounts-the-nested-cnapproot
 	//
 	// The nested-mount half of REQ-OBR-006a is superseded for the same reason as
 	// REQ-OBR-002 (see there). The half that still holds — that
@@ -586,13 +589,13 @@ test('REQ-OBR-006a — /builder/:slug still mounts the nested CnAppRoot', async 
 // REQ-OBR-007a — Schemas menu entry in the builder context
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::schemas-entry-appears-in-the-builder-context
+// @e2e openbuild-runtime::schemas-entry-appears-in-the-builder-context
 test('REQ-OBR-007a — the Schemas entry appears in the builder context', async () => {
 	test.skip(
 		true,
 		'NOT BUILDABLE AS SPECIFIED. I implemented this entry, then reverted it when driving it showed the requirement rests on the same superseded premise as REQ-OBR-002 (see the note there). The requirement says `src/views/BuilderHost.vue` SHALL surface the entry "while the user is in a virtual app\'s builder context". But the bare `/builder/{slug}` route is `dashboard#builder` — a STANDALONE page boo...',
 	)
-	// @e2e buildiq-runtime::schemas-entry-appears-in-the-builder-context
+	// @e2e openbuild-runtime::schemas-entry-appears-in-the-builder-context
 	//
 	// NOT BUILDABLE AS SPECIFIED. I implemented this entry, then reverted it when
 	// driving it showed the requirement rests on the same superseded premise as
@@ -626,12 +629,12 @@ test('REQ-OBR-007a — the Schemas entry appears in the builder context', async 
 // REQ-OBR-006b — publish action
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::successful-publish-creates-a-snapshot
+// @e2e openbuild-runtime::successful-publish-creates-a-snapshot
 test('REQ-OBR-006b — the owner-only publish control is reachable and reflects lifecycle state', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::successful-publish-creates-a-snapshot
+	// @e2e openbuild-runtime::successful-publish-creates-a-snapshot
 	//
 	// The requirement puts Publish "alongside Save" on a single editor view. The
 	// shipped surface splits it in two: the app-level published/draft switch
@@ -688,12 +691,12 @@ test('REQ-OBR-006b — the owner-only publish control is reachable and reflects 
 	).toBe(storedPublished)
 })
 
-// @e2e buildiq-runtime::validation-blocks-publish
+// @e2e openbuild-runtime::validation-blocks-publish
 test('REQ-OBR-006b — an invalid manifest cannot be saved, so it can never be published', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::validation-blocks-publish
+	// @e2e openbuild-runtime::validation-blocks-publish
 	//
 	// The scenario's contract is "no save or lifecycle call is sent, and the
 	// editor surfaces the validation error inline (same contract as Save)". The
@@ -753,12 +756,12 @@ test('REQ-OBR-006b — an invalid manifest cannot be saved, so it can never be p
 // REQ-OBR-007b — draft-vs-published indicator
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::newly-published-application-shows-published-badge
+// @e2e openbuild-runtime::newly-published-application-shows-published-badge
 test('REQ-OBR-007b — every ApplicationCard carries a lifecycle status badge', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::newly-published-application-shows-published-badge
+	// @e2e openbuild-runtime::newly-published-application-shows-published-badge
 	await open(page, '/applications')
 
 	const card = page
@@ -807,7 +810,7 @@ test('REQ-OBR-007b — every ApplicationCard carries a lifecycle status badge', 
 	).toHaveText(new RegExp(`^${detail.status}$`, 'i'), { timeout: 15_000 })
 })
 
-// @e2e buildiq-runtime::edited-draft-shows-modified-indicator
+// @e2e openbuild-runtime::edited-draft-shows-modified-indicator
 test('REQ-OBR-007b — the detail header carries the same status badge as the list row', async ({
 	page,
 	request,
@@ -818,7 +821,7 @@ test('REQ-OBR-007b — the detail header carries the same status badge as the li
 	// budget for the work the scenario actually does, NOT headroom to absorb a
 	// failure -- every assertion below still carries its own tight timeout.
 	test.setTimeout(60_000)
-	// @e2e buildiq-runtime::edited-draft-shows-modified-indicator
+	// @e2e openbuild-runtime::edited-draft-shows-modified-indicator
 	//
 	// The scenario's second half — a "modified since last publish" marker on the
 	// editor header — is asserted as far as the shipped header goes: it renders
@@ -864,13 +867,13 @@ test('REQ-OBR-007b — the detail header carries the same status badge as the li
 // REQ-OBR-008a — VersionHistory panel
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::history-panel-renders-snapshots
+// @e2e openbuild-runtime::history-panel-renders-snapshots
 test('REQ-OBR-008a — the version-history panel renders one row per stored version', async () => {
 	test.skip(
 		true,
 		'BLOCKED BY A PRODUCT DEFECT this test found, evidenced from the failure snapshot rather than inferred: the Version history panel renders its EMPTY state — "No versions yet. Create a draft to start a new version." — for an application that demonstrably has a version. GET /apps/buildiq/api/applications/hello-world/versions → [{ name: "1.0.0", slug: "production", semver: "1.0.0", status: "publish...',
 	)
-	// @e2e buildiq-runtime::history-panel-renders-snapshots
+	// @e2e openbuild-runtime::history-panel-renders-snapshots
 	//
 	// BLOCKED BY A PRODUCT DEFECT this test found, evidenced from the failure
 	// snapshot rather than inferred: the Version history panel renders its EMPTY
@@ -893,13 +896,13 @@ test('REQ-OBR-008a — the version-history panel renders one row per stored vers
 	// assertions are already written at this path for whoever picks it up.
 })
 
-// @e2e buildiq-runtime::history-panel-is-empty-for-a-never-published-application
+// @e2e openbuild-runtime::history-panel-is-empty-for-a-never-published-application
 test('REQ-OBR-008a — an application with no versions renders the empty state', async () => {
 	test.skip(
 		true,
 		'NEEDS A FIXTURE THIS INSTANCE DOES NOT HAVE. The scenario is about a `draft` Application with zero ApplicationVersion rows. I wrote this to hunt for one rather than assume it, and the hunt came back empty: every Application returned by `/api/applications` has at least one version, because the creation wizard provisions a `production` version in the same transaction as the app (`ApplicationCreat...',
 	)
-	// @e2e buildiq-runtime::history-panel-is-empty-for-a-never-published-application
+	// @e2e openbuild-runtime::history-panel-is-empty-for-a-never-published-application
 	//
 	// NEEDS A FIXTURE THIS INSTANCE DOES NOT HAVE. The scenario is about a
 	// `draft` Application with zero ApplicationVersion rows. I wrote this to hunt
@@ -919,26 +922,26 @@ test('REQ-OBR-008a — an application with no versions renders the empty state',
 // REQ-OBR-009a — rollback
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::rollback-restores-manifest-and-stays-in-draft
+// @e2e openbuild-runtime::rollback-restores-manifest-and-stays-in-draft
 test('REQ-OBR-009a — rollback copies the snapshot manifest onto the draft and deletes no version', async () => {
 	test.skip(
 		true,
 		'Blocked by the SAME defect as REQ-OBR-008a above: rollback is a per-row action in the version-history panel, and the panel renders no rows, so there is nothing to click. Fix the panel and this runs as written.',
 	)
-	// @e2e buildiq-runtime::rollback-restores-manifest-and-stays-in-draft
+	// @e2e openbuild-runtime::rollback-restores-manifest-and-stays-in-draft
 	//
 	// Blocked by the SAME defect as REQ-OBR-008a above: rollback is a per-row
 	// action in the version-history panel, and the panel renders no rows, so
 	// there is nothing to click. Fix the panel and this runs as written.
 })
 
-// @e2e buildiq-runtime::cancelling-the-confirmation-aborts-the-rollback
+// @e2e openbuild-runtime::cancelling-the-confirmation-aborts-the-rollback
 test('REQ-OBR-009a — cancelling the confirmation sends no write', async () => {
 	test.skip(
 		true,
 		'Same blocker as the rollback test above — the confirmation modal is opened from a version-history row, and the panel renders none.',
 	)
-	// @e2e buildiq-runtime::cancelling-the-confirmation-aborts-the-rollback
+	// @e2e openbuild-runtime::cancelling-the-confirmation-aborts-the-rollback
 	//
 	// Same blocker as the rollback test above — the confirmation modal is opened
 	// from a version-history row, and the panel renders none.
@@ -948,12 +951,12 @@ test('REQ-OBR-009a — cancelling the confirmation sends no write', async () => 
 // REQ-OBR-010 — ManifestDiff
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::default-diff-shows-current-draft-vs-latest-published
+// @e2e openbuild-runtime::default-diff-shows-current-draft-vs-latest-published
 test('REQ-OBR-010: the diff view preselects the version promoting into production against production and diffs client-side', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::default-diff-shows-current-draft-vs-latest-published
+	// @e2e openbuild-runtime::default-diff-shows-current-draft-vs-latest-published
 	//
 	// Apps keep no `draft` or `currentVersion` any more: the Diff tab compares
 	// two real versions, by default the one that promotes into production
@@ -965,25 +968,42 @@ test('REQ-OBR-010: the diff view preselects the version promoting into productio
 	const app = await fetchApplication(request)
 
 	await open(page, `/applications/${objectIdOf(app)}`)
-	const versionsRead = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${SLUG}/versions`)
+	const versionsRead = await api(
+		page,
+		'GET',
+		`/index.php/apps/buildiq/api/applications/${SLUG}/versions`,
+	)
 	const versionRows: Array<Record<string, any>> = Array.isArray(versionsRead.json)
 		? versionsRead.json
 		: (versionsRead.json?.results ?? [])
-	const production = versionRows.find((v) => v.slug === 'production') ?? versionRows[0]
+	const production =
+		versionRows.find((v) => v.slug === 'production') ?? versionRows[0]
 	const productionId = idOf(production)
 	expect(productionId, 'the seeded app has a production version').not.toBe('')
 
-	const manifestRead = await api(page, 'GET', `/index.php/apps/buildiq/api/applications/${SLUG}/manifest`)
+	const manifestRead = await api(
+		page,
+		'GET',
+		`/index.php/apps/buildiq/api/applications/${SLUG}/manifest`,
+	)
 	expect(manifestRead.status, 'the seeded manifest can be read').toBe(200)
-	const changed = { ...manifestRead.json, title: `Hello World (diff ${Date.now().toString(36)})` }
+	const changed = {
+		...manifestRead.json,
+		title: `Hello World (diff ${Date.now().toString(36)})`,
+	}
 	const draftSlug = `e2e-diff-${Date.now().toString(36)}`
-	const created = await api(page, 'POST', `/index.php/apps/buildiq/api/applications/${SLUG}/versions`, {
-		manifest: changed,
-		name: draftSlug,
-		promotesTo: productionId,
-		slug: draftSlug,
-		status: 'draft',
-	})
+	const created = await api(
+		page,
+		'POST',
+		`/index.php/apps/buildiq/api/applications/${SLUG}/versions`,
+		{
+			manifest: changed,
+			name: draftSlug,
+			promotesTo: productionId,
+			slug: draftSlug,
+			status: 'draft',
+		},
+	)
 	expect(created.status, 'a second version can be created').toBe(201)
 	const draftId = idOf(created.json)
 
@@ -1011,8 +1031,12 @@ test('REQ-OBR-010: the diff view preselects the version promoting into productio
 			mounted[0].props.from,
 			'the default comparison starts from the version that promotes into production',
 		).toBe(draftId)
-		expect(mounted[0].props.to, 'and compares it with production').toBe(productionId)
-		expect(mounted[0].props.slug, 'the diff is scoped to this application').toBe(SLUG)
+		expect(mounted[0].props.to, 'and compares it with production').toBe(
+			productionId,
+		)
+		expect(mounted[0].props.slug, 'the diff is scoped to this application').toBe(
+			SLUG,
+		)
 
 		// (b) the pair is surfaced to the user.
 		await expect(page.locator('.manifest-diff__pair')).toContainText(draftSlug, {
@@ -1026,21 +1050,27 @@ test('REQ-OBR-010: the diff view preselects the version promoting into productio
 			.toBeLessThanOrEqual(1)
 
 		// (d) the manifests differ in their title, so a diff pane is drawn.
-		await expect(page.locator('.manifest-diff__pane')).toBeVisible({ timeout: 20_000 })
+		await expect(page.locator('.manifest-diff__pane')).toBeVisible({
+			timeout: 20_000,
+		})
 		await expect(page.locator('.manifest-diff__pane')).toContainText('diff ')
 		await expect(page.locator('.manifest-diff__error')).toHaveCount(0)
 	} finally {
-		await api(page, 'DELETE', `/index.php/apps/buildiq/api/applications/${SLUG}/versions/${draftSlug}?strategy=keep-register`)
+		await api(
+			page,
+			'DELETE',
+			`/index.php/apps/buildiq/api/applications/${SLUG}/versions/${draftSlug}?strategy=keep-register`,
+		)
 	}
 })
 
-// @e2e buildiq-runtime::arbitrary-snapshot-pair-can-be-diffed
+// @e2e openbuild-runtime::arbitrary-snapshot-pair-can-be-diffed
 test('REQ-OBR-010 — an arbitrary snapshot pair can be compared', async () => {
 	test.skip(
 		true,
 		'NOT IMPLEMENTED — verified in source, not inferred. The scenario needs a "Compare" action on two selected version-history rows. `VersionHistory.vue` offers Open / Edit / Release / Roll back per row and no selection model at all, and `ApplicationDiffTab.vue` hardcodes `from="draft"` with a comment saying finer-grained pairs are "reachable from the Version history tab\'s compare action in a futur...',
 	)
-	// @e2e buildiq-runtime::arbitrary-snapshot-pair-can-be-diffed
+	// @e2e openbuild-runtime::arbitrary-snapshot-pair-can-be-diffed
 	//
 	// NOT IMPLEMENTED — verified in source, not inferred. The scenario needs a
 	// "Compare" action on two selected version-history rows. `VersionHistory.vue`
@@ -1060,11 +1090,11 @@ test('REQ-OBR-010 — an arbitrary snapshot pair can be compared', async () => {
 // from UI e2e; kept here as the positive-path contract check only)
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::caller-in-any-role-gets-200
+// @e2e openbuild-runtime::caller-in-any-role-gets-200
 test('REQ-OBR-006c — a caller holding a role gets 200 and the stored manifest', async ({
 	request,
 }) => {
-	// @e2e buildiq-runtime::caller-in-any-role-gets-200
+	// @e2e openbuild-runtime::caller-in-any-role-gets-200
 	const res = await request.get(
 		`${BASE}/index.php/apps/buildiq/api/applications/${SLUG}/manifest`,
 		{ headers: { 'OCS-APIRequest': 'true' } },
@@ -1090,13 +1120,13 @@ test('REQ-OBR-006c — a caller holding a role gets 200 and the stored manifest'
 	).toBe(true)
 })
 
-// @e2e buildiq-runtime::caller-without-a-role-gets-403-not-200-not-404
+// @e2e openbuild-runtime::caller-without-a-role-gets-403-not-200-not-404
 test('REQ-OBR-006c — a caller with no role gets 403 and no metadata leak', async () => {
 	test.skip(
 		true,
 		'DELIBERATELY NOT DUPLICATED HERE. `openspec/specs/openbuild-runtime/spec.md` marks REQ-OBR-006c `@e2e exclude backend manifest-403 endpoint — already covered by rbac-403.spec.ts (the canonical Playwright test for this gate)`, and that spec drives the real non-member session end to end (login as an outsider, direct /builder/{slug} navigation, deny screen) rather than re-asserting the status code...',
 	)
-	// @e2e buildiq-runtime::caller-without-a-role-gets-403-not-200-not-404
+	// @e2e openbuild-runtime::caller-without-a-role-gets-403-not-200-not-404
 	//
 	// DELIBERATELY NOT DUPLICATED HERE. `openspec/specs/openbuild-runtime/spec.md`
 	// marks REQ-OBR-006c `@e2e exclude backend manifest-403 endpoint — already
@@ -1115,12 +1145,12 @@ test('REQ-OBR-006c — a caller with no role gets 403 and no metadata leak', asy
 // REQ-OBR-007c — application list filters by the caller's roles
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::user-sees-only-authorised-applications
+// @e2e openbuild-runtime::user-sees-only-authorised-applications
 test('REQ-OBR-007c — the list renders exactly the applications the API authorises', async ({
 	page,
 	request,
 }) => {
-	// @e2e buildiq-runtime::user-sees-only-authorised-applications
+	// @e2e openbuild-runtime::user-sees-only-authorised-applications
 	const res = await request.get(
 		`${BASE}/index.php/apps/buildiq/api/applications`,
 		{
@@ -1167,13 +1197,13 @@ test('REQ-OBR-007c — the list renders exactly the applications the API authori
 	}
 })
 
-// @e2e buildiq-runtime::empty-list-when-user-has-no-roles
+// @e2e openbuild-runtime::empty-list-when-user-has-no-roles
 test('REQ-OBR-007c — a caller with no roles sees an empty list and the ask-an-owner hint', async () => {
 	test.skip(
 		true,
 		'Needs a SECOND Nextcloud user holding no role on any Application in the organisation. This suite runs entirely on the shared admin `storageState` written by globalSetup, and admin is an owner on every seeded app — driven as admin the empty state is unreachable by construction. The non-member session (`rbac-outsider`, provisioned by the Newman RBAC setup collection) is what tests/e2e/rbac-403.sp...',
 	)
-	// @e2e buildiq-runtime::empty-list-when-user-has-no-roles
+	// @e2e openbuild-runtime::empty-list-when-user-has-no-roles
 	//
 	// Needs a SECOND Nextcloud user holding no role on any Application in the
 	// organisation. This suite runs entirely on the shared admin `storageState`
@@ -1190,7 +1220,7 @@ test('REQ-OBR-007c — a caller with no roles sees an empty list and the ask-an-
 // REQ-OBR-008b — editor UIs gate destructive actions per role
 // ---------------------------------------------------------------------------
 
-// @e2e buildiq-runtime::owner-sees-all-controls
+// @e2e openbuild-runtime::owner-sees-all-controls
 test('REQ-OBR-008b — an owner sees the editable manifest, Save, and every owner-only action', async ({
 	page,
 	request,
@@ -1201,7 +1231,7 @@ test('REQ-OBR-008b — an owner sees the editable manifest, Save, and every owne
 	// budget for the work the scenario actually does, NOT headroom to absorb a
 	// failure -- every assertion below still carries its own tight timeout.
 	test.setTimeout(90_000)
-	// @e2e buildiq-runtime::owner-sees-all-controls
+	// @e2e openbuild-runtime::owner-sees-all-controls
 	const app = await fetchApplication(request)
 	const objectId = objectIdOf(app)
 
@@ -1251,13 +1281,13 @@ test('REQ-OBR-008b — an owner sees the editable manifest, Save, and every owne
 	}
 })
 
-// @e2e buildiq-runtime::editor-sees-save-but-not-publish
+// @e2e openbuild-runtime::editor-sees-save-but-not-publish
 test('REQ-OBR-008b — an editor sees Save but none of the owner-only controls', async () => {
 	test.skip(
 		true,
 		"Needs a second Nextcloud user carrying the `editor` role (a group listed in the Application's `permissions.editors` and in neither `owners` nor `viewers`), driven in its own browser session. This suite runs on the shared admin storageState and admin resolves to `owner` on every seeded app, so the editor branch of `useRole()` cannot be reached from here — a test written against the admin sessio...",
 	)
-	// @e2e buildiq-runtime::editor-sees-save-but-not-publish
+	// @e2e openbuild-runtime::editor-sees-save-but-not-publish
 	//
 	// Needs a second Nextcloud user carrying the `editor` role (a group listed in
 	// the Application's `permissions.editors` and in neither `owners` nor

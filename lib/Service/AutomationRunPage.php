@@ -114,6 +114,26 @@ final class AutomationRunPage {
 	}//end startOf()
 
 	/**
+	 * The uuid of a run that started before the cutoff, or '' when it is to be kept.
+	 *
+	 * @param array<string, mixed> $run    The run row.
+	 * @param string               $cutoff The oldest start time still kept.
+	 *
+	 * @return string The uuid, or '' when the run has no uuid, no start or is recent enough.
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#requirement-a-maker-reads-the-runs-of-an-automation-they-may-edit-req-bqrl-002
+	 */
+	public function expiredRunId(array $run, string $cutoff): string {
+		$uuid    = (string)($run['id'] ?? '');
+		$started = $this->startOf(run: $run);
+		if ($uuid === '' || $started === '' || $started >= $cutoff) {
+			return '';
+		}
+
+		return $uuid;
+	}//end expiredRunId()
+
+	/**
 	 * A date or date-time as a sortable UTC string, or null when it does not parse.
 	 *
 	 * @param string $value The value.
@@ -133,4 +153,22 @@ final class AutomationRunPage {
 			return null;
 		}
 	}//end utc()
+
+	/**
+	 * A date or date-time as seconds since the epoch, or null when it does not parse.
+	 *
+	 * @param string $value The value.
+	 *
+	 * @return int|null
+	 *
+	 * @spec openspec/specs/automation-designer/spec.md#requirement-a-maker-reads-the-runs-of-an-automation-they-may-edit-req-bqrl-002
+	 */
+	public function epochOf(string $value): ?int {
+		$utc = $this->utc(value: $value);
+		if ($utc === null) {
+			return null;
+		}
+
+		return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->getTimestamp();
+	}//end epochOf()
 }//end class

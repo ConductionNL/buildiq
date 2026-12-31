@@ -22,16 +22,16 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Validates `Application.demoRecords` against the merged register.
- *
- * @covers \OCA\Buildiq\Service\SettingsService
  */
+#[CoversClass(RegisterConfigLoader::class)]
 final class ApplicationDemoRecordsFragmentTest extends TestCase {
 
 	/**
@@ -44,7 +44,7 @@ final class ApplicationDemoRecordsFragmentTest extends TestCase {
 		$merged = json_decode(json: (string)file_get_contents(filename: $settings . '/openbuild_register.json'), associative: true);
 		$files = glob(pattern: $settings . '/register.d/*.json');
 		sort(array: $files);
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(RegisterConfigLoader::class, 'deepMergeConfig');
 		foreach ($files as $file) {
 			$merged = $merge->invoke(null, $merged, json_decode(json: (string)file_get_contents(filename: $file), associative: true));
 		}

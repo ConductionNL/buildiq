@@ -145,6 +145,8 @@ class AppNavigationServiceTest extends TestCase {
 	 * Only published Applications produce nav entries; draft/archived excluded
 	 * by the status == published filter in the OR query.
 	 *
+	 * @spec openspec/specs/app-nav-entries/spec.md#published-app-appears-in-the-nextcloud-top-bar
+	 *
 	 * @return void
 	 */
 	public function testRegisterNavEntriesRegistersPublishedAppsOnly(): void {
@@ -500,6 +502,38 @@ class AppNavigationServiceTest extends TestCase {
 	}//end testRegisteredClosureReturnsExpectedShape()
 
 	/**
+	 * The entry carries exactly the keys the navigation manager reads, an order
+	 * spread over the 100 slots above the configured base, and a link type.
+	 *
+	 * @return void
+	 */
+	public function testTheEntryHasTheFullShapeAndAnOrderWithinTheBaseSpread(): void {
+		$this->objectService->method('findAll')->willReturn(
+			[['slug' => 'hello-world', 'name' => 'Hello World', 'permissions' => ['owners' => ['group:*'], 'editors' => [], 'viewers' => []]]]
+		);
+		$this->appConfig->method('getValueInt')->willReturn(500);
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('admin');
+		$this->userSession->method('getUser')->willReturn($user);
+		$this->groupManager->method('getUserGroupIds')->willReturn([]);
+
+		$closures = [];
+		$nav = $this->createMock(INavigationManager::class);
+		$nav->method('add')->willReturnCallback(function ($callable) use (&$closures): void {
+			$closures[] = $callable;
+		});
+		$this->service->registerNavEntries($nav);
+
+		$entry = ($closures[0])();
+
+		$this->assertSame(['id', 'name', 'href', 'icon', 'order', 'type', 'active', 'classes', 'enabled'], array_keys($entry));
+		$this->assertSame(500 + (abs(crc32('hello-world')) % 100), $entry['order']);
+		$this->assertSame('/icon/hello-world.svg', $entry['icon']);
+		$this->assertSame(['link', false, ''], [$entry['type'], $entry['active'], $entry['classes']]);
+
+	}//end testTheEntryHasTheFullShapeAndAnOrderWithinTheBaseSpread()
+
+	/**
 	 * REQ-BQOS-002: another organisation's scoped app is hidden from the
 	 * navigation even for a role holder; the caller's own scoped app and a
 	 * shared one stay; without a guard, scoped apps are hidden (fail closed).
@@ -572,6 +606,8 @@ class AppNavigationServiceTest extends TestCase {
 	 * hand-built string. This makes the link include the `/index.php`
 	 * front-controller segment on instances that require it (no URL rewriting),
 	 * so the top-bar menu link does not 404 there.
+	 *
+	 * @spec openspec/specs/app-nav-entries/spec.md#nav-entry-href-resolves-on-a-front-controller-required-instance
 	 *
 	 * @return void
 	 */

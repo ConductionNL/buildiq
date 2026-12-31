@@ -40,6 +40,9 @@ const route = {
  * grid, activity graph, structural widgets, and the version-no-longer-accessible
  * banner — the rows that used to live in ApplicationDetailHeader above the
  * action line.
+ *
+ * @spec openspec/specs/application-detail-overview/spec.md#kpi-grid-renders-four-cards-with-values-from-the-insights-response
+ * @spec openspec/specs/application-detail-overview/spec.md#empty-activity-renders-an-empty-state-message
  */
 describe('ApplicationDetailDashboard', () => {
 	const application = {
@@ -81,6 +84,14 @@ describe('ApplicationDetailDashboard', () => {
 	it('shows the empty-state activity message when activity is empty (REQ-OBADO-005)', () => {
 		const wrapper = factory()
 		expect(wrapper.text()).toContain('No activity in the selected window')
+	})
+
+	it('shows no activity chart frame when the activity is empty', () => {
+		const wrapper = factory()
+		expect(wrapper.text()).toContain('No activity in the selected window')
+		expect(wrapper.find('.ob-detail-dashboard__activity-empty').exists()).toBe(true)
+		expect(wrapper.find('.ob-detail-dashboard__activity-card').exists()).toBe(false)
+		expect(wrapper.find('.ob-detail-dashboard__activity-chart').exists()).toBe(false)
 	})
 
 	it('renders the structural widget grid', () => {

@@ -85,6 +85,8 @@ manifest payload — deny-by-default per ADR-005.
 
 #### Scenario: Non-member cannot read the manifest
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAUserTheApplicationDoesNotAdmitGetsNoManifest (phpunit): the answer is 403 and carries no part of the manifest
+
 - **WHEN** user `eve` whose groups do not intersect with any of the
   Application's `permissions.owners`, `permissions.editors`, or
   `permissions.viewers` requests its manifest
@@ -128,6 +130,8 @@ Applications do not appear in the list.
 
 #### Scenario: List omits Applications without any role
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerListMineTest.php::testListsOnlyTheCallersApplicationsAndStripsViewerRosters (phpunit): of three Applications only the two the caller holds a role on are listed
+
 - **WHEN** user `bob` opens the Buildiq Application list
 - **AND** the organisation contains 10 Applications, of which 3 grant
   `bob`'s group at least one role
@@ -161,6 +165,8 @@ SHALL consume the same `useRole(application)` composable.
 
 #### Scenario: Viewer cannot save manifest edits
 
+@e2e exclude covered by tests/components/tabs/ApplicationManifestTab.save.spec.js > 'makes the textarea read-only and hides Save for a viewer' (vitest) and tests/Unit/Controller/ApplicationsControllerSaveManifestTest.php::testSaveManifestForbidsViewer (phpunit)
+
 - **WHEN** a user with only `viewer` role on an Application opens it
   in the textarea editor
 - **THEN** the textarea SHALL be rendered read-only (or the Save
@@ -171,6 +177,8 @@ SHALL consume the same `useRole(application)` composable.
   PUT)
 
 #### Scenario: Editor cannot publish
+
+@e2e exclude covered by tests/modals/AppSettingsModal.switches.spec.js > 'lets an owner publish, and shows an editor a disabled switch that says why' (vitest)
 
 - **WHEN** a user with only `editor` role on an Application opens it
 - **THEN** the Save button SHALL be enabled
@@ -250,6 +258,8 @@ exercised so the action is reviewable.
 
 #### Scenario: Admin bypass is audited
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerSaveManifestWritesTest.php::testAnAdminReadingTheManifestIsServedAndAudited (phpunit)
+
 - **WHEN** a Nextcloud administrator accesses an Application's
   manifest endpoint without being in any of the Application's
   `permissions` groups
@@ -302,9 +312,13 @@ suppressing the operation.
 - **THEN** an audit-trail entry is created for the bypass, visible in the
   permission-history panel — not only a PSR log line
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testABypassIsWrittenToTheAuditTrail (phpunit)
+
 #### Scenario: An audit-write failure does not abort the operation
 - **WHEN** the audit-trail write fails
 - **THEN** the operation still completes and the failure is logged at critical
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testAFailedAuditWriteIsCritical and tests/Unit/Controller/ApplicationsControllerSaveManifestWritesTest.php::testAFailedAuditWriteIsCriticalAndStillLogged (phpunit)
 
 ### Requirement: User-scope delta ownership is enforced fail-closed
 
@@ -327,6 +341,8 @@ and a `scope: user` write whose `owner` is not the caller SHALL be rejected.
 
 #### Scenario: Owner is authorised on their own user delta
 
+@e2e exclude covered by tests/Unit/Lifecycle/ApplicationVersionUserScopeGuardTest.php::testOwnerAllowedWhenFlagOn and tests/Unit/Service/PermissionResolverUserScopeTest.php::testOwnerIsMatched (phpunit)
+
 - **GIVEN** an Application with `allowUserOverrides: true` and a `scope: user`
   delta owned by user A
 - **WHEN** user A reads, edits, or rolls back that delta
@@ -334,12 +350,16 @@ and a `scope: user` write whose `owner` is not the caller SHALL be rejected.
 
 #### Scenario: Foreign user is denied on another's user delta
 
+@e2e exclude covered by tests/Unit/Lifecycle/ApplicationVersionUserScopeGuardTest.php::testForeignUserDenied and tests/Unit/Service/PermissionResolverUserScopeTest.php::testForeignUserDenied and tests/Unit/Service/AppOverrideServiceUserDeltaTest.php::testGetUserDeltaReturnsOnlyTheCallersRow (phpunit)
+
 - **WHEN** user B requests a `scope: user` delta owned by user A
 - **THEN** the guard denies the operation (403) or the row is filtered out of B's
   list
 - **AND** none of user A's delta content is leaked
 
 #### Scenario: User-scope write is denied when the flag is false
+
+@e2e exclude covered by tests/Unit/Lifecycle/ApplicationVersionUserScopeGuardTest.php::testOwnerDeniedWhenFlagOff and tests/Unit/Service/AppOverrideServiceUserDeltaTest.php::testUpsertUserDeltaRefusesWhenTheAppDisallowsIt (phpunit)
 
 - **GIVEN** an Application with `allowUserOverrides: false`
 - **WHEN** any user attempts to write a `scope: user` delta for it
@@ -362,8 +382,12 @@ The app detail page SHALL offer a change history that lists, newest first, every
 - **WHEN** an owner opens the change history on the app's detail page
 - **THEN** the list shows an entry for the development version by `sanne` at 10:15
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationHistoryControllerTest.php::testAnOwnerReadsTheDesignHistory and tests/Unit/Service/AppChangeHistoryTest.php::testTheSavesOfTheAppAndItsVersionsAreListedNewestFirst (phpunit)
+
 #### Scenario: A user without a role sees nothing
 
 - **GIVEN** a user with no role on the app
 - **WHEN** they request the app's change history
 - **THEN** the request is refused
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationHistoryControllerTest.php::testAUserWithoutARoleIsRefused (phpunit)

@@ -29,6 +29,8 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -36,11 +38,10 @@ use Psr\Log\LoggerInterface;
 /**
  * Every write of a journey reaches OpenRegister's validator through
  * FormDestinationCheck, with its step and write named on each finding.
- *
- * @covers \OCA\Buildiq\Service\JourneyWritesCheck
- * @uses   \OCA\Buildiq\Service\FormDestinationCheck
- * @uses   \OCA\Buildiq\Service\RegistrationFormTargetSchemaReader
  */
+#[CoversClass(\OCA\Buildiq\Service\JourneyWritesCheck::class)]
+#[UsesClass(\OCA\Buildiq\Service\FormDestinationCheck::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormTargetSchemaReader::class)]
 final class JourneyWritesCheckTest extends TestCase {
 
 	/**
@@ -54,6 +55,8 @@ final class JourneyWritesCheckTest extends TestCase {
 	 * An unknown target property is refused, naming the property, the step and the write.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#an-unknown-target-property-is-caught-before-publish
 	 */
 	public function testAnUnknownTargetPropertyIsRefusedByName(): void {
 		$findings = $this->check()->findings(journey: $this->journey(property: 'naam'));
@@ -77,6 +80,8 @@ final class JourneyWritesCheckTest extends TestCase {
 	 * The designer and the submit path reject one invalid mapping identically: both ask the same validator.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/journey-designer/spec.md#author-time-and-submit-time-validation-cannot-diverge
 	 */
 	public function testAuthorTimeAndSubmitTimeRejectAMappingIdentically(): void {
 		$journey  = $this->journey(property: 'naam');

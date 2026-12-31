@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -117,7 +117,9 @@ describe('PageDesigner config validator-mark helpers', () => {
 		})
 		wrapper.vm.selectPage(0)
 		wrapper.vm.registerConfigField('columns')
-		expect(validatorStub.register).toHaveBeenCalledWith('/pages/0/config/columns')
+		expect(validatorStub.register).toHaveBeenCalledWith(
+			'/pages/0/config/columns',
+		)
 		wrapper.vm.unregisterConfigField('columns')
 		expect(validatorStub.unregister).toHaveBeenCalledWith(
 			'/pages/0/config/columns',
@@ -316,7 +318,12 @@ describe('PageDesigner — drag ordering on an index page (REQ-PEC-009)', () => 
 	it('writes manualOrder: true on the page, outside its config', () => {
 		const c = ctx({ id: 'taken', type: 'index', config: { columns: ['titel'] } })
 		PageDesigner.methods.onManualOrderUpdate.call(c, true)
-		expect(c.emitted[0].pages[0]).toEqual({ id: 'taken', type: 'index', config: { columns: ['titel'] }, manualOrder: true })
+		expect(c.emitted[0].pages[0]).toEqual({
+			id: 'taken',
+			type: 'index',
+			config: { columns: ['titel'] },
+			manualOrder: true,
+		})
 		expect(c.emitted[0].pages[1]).toEqual({ id: 'other', type: 'detail' })
 	})
 
@@ -344,14 +351,19 @@ describe('PageDesigner provided validator, preview surface and teardown', () => 
 		})
 		wrapper.vm.selectPage(0)
 		const { pageEditorValidator } = PageDesigner.provide.call(wrapper.vm)
-		validatorStub.errorFor.mockReturnValue({ hasError: true, message: 'Required' })
+		validatorStub.errorFor.mockReturnValue({
+			hasError: true,
+			message: 'Required',
+		})
 
 		pageEditorValidator.register('schema')
 		pageEditorValidator.unregister('schema')
 		const bag = pageEditorValidator.errorFor('schema')
 
 		expect(validatorStub.register).toHaveBeenCalledWith('/pages/0/config/schema')
-		expect(validatorStub.unregister).toHaveBeenCalledWith('/pages/0/config/schema')
+		expect(validatorStub.unregister).toHaveBeenCalledWith(
+			'/pages/0/config/schema',
+		)
 		expect(validatorStub.errorFor).toHaveBeenCalledWith('/pages/0/config/schema')
 		expect(bag).toEqual({ hasError: true, message: 'Required' })
 	})
@@ -410,14 +422,22 @@ describe('PageDesigner provided validator, preview surface and teardown', () => 
 
 		it('does nothing without ResizeObserver', () => {
 			globalThis.ResizeObserver = undefined
-			const self = { $refs: { previewSurface: {} }, _previewSurfaceEl: undefined }
+			const self = {
+				$refs: { previewSurface: {} },
+				_previewSurfaceEl: undefined,
+			}
 			PageDesigner.methods.observePreviewSurface.call(self)
 			expect(self._previewSurfaceEl).toBeUndefined()
 		})
 
 		it('observes a new surface once and scales the preview to its width', () => {
 			const el = { id: 'surface' }
-			const self = { $refs: { previewSurface: el }, _previewSurfaceEl: null, _previewResizeObs: null, previewScale: 1 }
+			const self = {
+				$refs: { previewSurface: el },
+				_previewSurfaceEl: null,
+				_previewResizeObs: null,
+				previewScale: 1,
+			}
 
 			PageDesigner.methods.observePreviewSurface.call(self)
 			expect(observers).toHaveLength(1)
@@ -440,7 +460,12 @@ describe('PageDesigner provided validator, preview surface and teardown', () => 
 
 		it('reuses the observer and stops observing when the surface goes away', () => {
 			const el = { id: 'surface' }
-			const self = { $refs: { previewSurface: el }, _previewSurfaceEl: null, _previewResizeObs: null, previewScale: 1 }
+			const self = {
+				$refs: { previewSurface: el },
+				_previewSurfaceEl: null,
+				_previewResizeObs: null,
+				previewScale: 1,
+			}
 			PageDesigner.methods.observePreviewSurface.call(self)
 
 			self.$refs = {}
@@ -464,5 +489,15 @@ describe('PageDesigner provided validator, preview surface and teardown', () => 
 		expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function))
 		expect(disconnect).toHaveBeenCalledTimes(1)
 		remove.mockRestore()
+	})
+})
+
+describe('PageDesigner offers the app register to its pickers', () => {
+	it('provides a getter that returns the register of the version being edited', async () => {
+		const { default: PageDesigner } = await import('../../src/views/PageDesigner.vue')
+		const provided = PageDesigner.provide.call({ appRegister: 'openbuild-cowboy-production' })
+		expect(typeof provided.pageEditorValidator.register).toBe('function')
+
+		expect(provided.cnPreferredRegister()).toBe('openbuild-cowboy-production')
 	})
 })

@@ -34,12 +34,9 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Kernel\Contracts\ObjectImporterInterface;
 use OCA\OpenRegister\Kernel\Contracts\RegisterInterface;
 use OCA\OpenRegister\Kernel\Contracts\SchemaInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ImportRequest;
-use OCA\OpenRegister\Kernel\Contracts\Value\ImportScope;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
-use ReflectionMethod;
-use ReflectionNamedType;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -72,6 +69,24 @@ class AppRecordsImporter {
 	public const EXTENSION = '.jsonl';
 
 	/**
+	 * The parts of the target a schema's records need, with the error when one is missing.
+	 *
+	 * @var array<string,string>
+	 */
+	private const REQUIRED_TARGET = [
+		'importer' => 'import_unavailable',
+		'register' => 'unknown_register',
+		'user'     => 'unknown_owner',
+	];
+
+	/**
+	 * Calls OpenRegister's JSON import in the form the installed OpenRegister declares.
+	 *
+	 * @var JsonImportCall
+	 */
+	private readonly JsonImportCall $call;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param RegisterMapper     $registers Finds the new app's register.
@@ -87,6 +102,7 @@ class AppRecordsImporter {
 		private readonly IUserManager $users,
 		private readonly ContainerInterface $container,
 	) {
+		$this->call = new JsonImportCall();
 	}//end __construct()
 
 	/**
@@ -101,13 +117,8 @@ class AppRecordsImporter {
 	public static function recordFiles(array $files): array {
 		$records = [];
 		foreach ($files as $path => $contents) {
-			$path = (string)$path;
-			if (str_starts_with($path, self::DATA_PREFIX) === false || str_ends_with($path, self::EXTENSION) === false) {
-				continue;
-			}
-
-			$slug = substr($path, strlen(self::DATA_PREFIX), -strlen(self::EXTENSION));
-			if ($slug === '' || str_contains($slug, '/') === true) {
+			$slug = self::schemaSlugOf(path: (string)$path);
+			if ($slug === null) {
 				continue;
 			}
 
@@ -167,7 +178,7 @@ class AppRecordsImporter {
 		}
 
 		try {
-			$summary = $this->write(objects: $objects, target: $target, schema: $target['schemas'][$slug]);
+			$summary = $this->write(objects: $objects, target: ['schema' => $target['schemas'][$slug]] + $target);
 		} catch (Throwable $exception) {
 			return self::failure(slug: $slug, count: count($objects), error: 'import_failed');
 		}
@@ -185,24 +196,12 @@ class AppRecordsImporter {
 	 * Hand one schema's objects to OpenRegister's register import as a JSON array file.
 	 *
 	 * @param list<array<string,mixed>> $objects The records.
-	 * @param array<string,mixed>       $target  The importer, register and user (see target()).
-	 * @param SchemaInterface           $schema  The schema the records belong to.
+	 * @param array<string,mixed>       $target  The importer, register, user and the records' schema (see target()).
 	 *
 	 * @return array<string,mixed> The import's summary for the schema.
 	 */
-	private function write(array $objects, array $target, SchemaInterface $schema): array {
-		$path = tempnam(sys_get_temp_dir(), 'buildiq-records-');
-		if ($path === false) {
-			throw new \RuntimeException('No temporary file for the records.');
-		}
-
-		try {
-			file_put_contents($path, (string)json_encode($objects));
-			$result = $this->callImport(importer: $target['importer'], path: $path, target: $target, schema: $schema);
-		} finally {
-			@unlink($path);
-		}
-
+	private function write(array $objects, array $target): array {
+		$result  = $this->importFile(json: (string)json_encode($objects), target: $target);
 		$summary = ($result['JSON'] ?? $result);
 		if (is_array($summary) === false) {
 			return [];
@@ -212,55 +211,30 @@ class AppRecordsImporter {
 	}//end write()
 
 	/**
-	 * Call OpenRegister's JSON import in the form the installed OpenRegister declares.
+	 * Write the records to a temporary JSON file, import it and remove it again.
 	 *
-	 * OpenRegister `main` takes one ImportRequest; its `development` branch, and every
-	 * release before the ImportRequest contract, takes the file, register, schema and user
-	 * as named parameters. The form is read off the importer's own signature, so the same
-	 * buildiq works against both instead of failing every schema with `import_failed`.
-	 *
-	 * @param object              $importer OpenRegister's importer.
-	 * @param string              $path     The JSON array file.
-	 * @param array<string,mixed> $target   The register and user (see target()).
-	 * @param SchemaInterface     $schema   The schema the records belong to.
+	 * @param string              $json   The records as a JSON array.
+	 * @param array<string,mixed> $target The importer, register, user and the records' schema.
 	 *
 	 * @return mixed The import's result.
 	 *
-	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-records-come-along-only-when-asked-req-bqic-003
+	 * @throws RuntimeException When there is no temporary file for the records.
 	 */
-	private function callImport(object $importer, string $path, array $target, SchemaInterface $schema): mixed {
-		if (self::takesImportRequest(importer: $importer) === true) {
-			return $importer->importFromJson(
-				request: new ImportRequest(
-					filePath: $path,
-					scope: new ImportScope(register: $target['register'], schema: $schema, currentUser: $target['user'])
-				)
-			);
+	private function importFile(string $json, array $target): mixed {
+		$path = tempnam(sys_get_temp_dir(), 'buildiq-records-');
+		if ($path === false) {
+			throw new RuntimeException('No temporary file for the records.');
 		}
 
-		return $importer->importFromJson(
-			filePath: $path,
-			register: $target['register'],
-			schema: $schema,
-			currentUser: $target['user']
-		);
-	}//end callImport()
-
-	/**
-	 * Whether the importer's `importFromJson()` takes an ImportRequest as its first parameter.
-	 *
-	 * @param object $importer OpenRegister's importer.
-	 *
-	 * @return bool True for the ImportRequest form, false for the named-parameter form.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-records-come-along-only-when-asked-req-bqic-003
-	 */
-	private static function takesImportRequest(object $importer): bool {
-		$first = ((new ReflectionMethod($importer, 'importFromJson'))->getParameters()[0] ?? null);
-		$type  = $first?->getType();
-
-		return $type instanceof ReflectionNamedType && ltrim($type->getName(), '\\') === ImportRequest::class;
-	}//end takesImportRequest()
+		try {
+			file_put_contents($path, $json);
+			return $this->call->run(target: $target, path: $path);
+		} finally {
+			if (file_exists($path) === true) {
+				unlink($path);
+			}
+		}
+	}//end importFile()
 
 	/**
 	 * Resolve where the records go: the importer, the new register, its schemas by slug and the owner.
@@ -272,25 +246,59 @@ class AppRecordsImporter {
 	 * @return array{importer:?ObjectImporterInterface,register:?RegisterInterface,schemas:array<string,SchemaInterface>,user:?\OCP\IUser} The target.
 	 */
 	private function target(array $installed): array {
-		$target = ['importer' => null, 'register' => null, 'schemas' => [], 'user' => null];
-		// Asked with get(), not has(): buildiq's own container answers has()
-		// with false for an interface OpenRegister binds in its container,
-		// while get() hands the lookup on to the server and resolves it.
-		if (interface_exists(ObjectImporterInterface::class) === true) {
-			try {
-				$target['importer'] = $this->container->get(ObjectImporterInterface::class);
-			} catch (Throwable $unresolved) {
-				$target['importer'] = null;
-			}
+		return [
+			'importer' => $this->resolveImporter(),
+			'register' => $this->resolveRegister(installed: $installed),
+			'schemas' => $this->resolveSchemas(installed: $installed),
+			'user' => $this->users->get((string)($installed['owner'] ?? '')),
+		];
+	}//end target()
+
+	/**
+	 * OpenRegister's object importer, or null when it is not there.
+	 *
+	 * Asked with get(), not has(): buildiq's own container answers has() with
+	 * false for an interface OpenRegister binds in its container, while get()
+	 * hands the lookup on to the server and resolves it.
+	 *
+	 * @return object|null The importer; typed loosely because which interface OpenRegister has loaded varies.
+	 */
+	private function resolveImporter(): ?object {
+		if (interface_exists(ObjectImporterInterface::class) === false) {
+			return null;
 		}
 
-		$target['user'] = $this->users->get((string)($installed['owner'] ?? ''));
 		try {
-			$target['register'] = $this->registers->find(id: (string)($installed['register'] ?? ''), _rbac: false, _multitenancy: false);
-		} catch (Throwable $exception) {
-			$target['register'] = null;
+			return $this->container->get(ObjectImporterInterface::class);
+		} catch (Throwable $unresolved) {
+			return null;
 		}
+	}//end resolveImporter()
 
+	/**
+	 * The register the install created, or null when it cannot be found.
+	 *
+	 * @param array<string,mixed> $installed The install result.
+	 *
+	 * @return object|null The register; typed loosely for the same reason as the importer.
+	 */
+	private function resolveRegister(array $installed): ?object {
+		try {
+			return $this->registers->find(id: (string)($installed['register'] ?? ''), _rbac: false, _multitenancy: false);
+		} catch (Throwable $exception) {
+			return null;
+		}
+	}//end resolveRegister()
+
+	/**
+	 * The companion schemas of the install by slug; one that cannot be found is left out.
+	 *
+	 * @param array<string,mixed> $installed The install result.
+	 *
+	 * @return array<string,SchemaInterface>
+	 */
+	private function resolveSchemas(array $installed): array {
+		$schemas = [];
 		foreach ((array)($installed['companionSchemas'] ?? []) as $schemaId) {
 			try {
 				$schema = $this->schemas->find(id: $schemaId, _rbac: false, _multitenancy: false);
@@ -298,11 +306,11 @@ class AppRecordsImporter {
 				continue;
 			}
 
-			$target['schemas'][(string)$schema->getSlug()] = $schema;
+			$schemas[(string)$schema->getSlug()] = $schema;
 		}
 
-		return $target;
-	}//end target()
+		return $schemas;
+	}//end resolveSchemas()
 
 	/**
 	 * Why a schema's records cannot be written, or null when they can.
@@ -313,16 +321,10 @@ class AppRecordsImporter {
 	 * @return string|null The error code.
 	 */
 	private static function missing(array $target, string $slug): ?string {
-		if ($target['importer'] === null) {
-			return 'import_unavailable';
-		}
-
-		if ($target['register'] === null) {
-			return 'unknown_register';
-		}
-
-		if ($target['user'] === null) {
-			return 'unknown_owner';
+		foreach (self::REQUIRED_TARGET as $key => $error) {
+			if ($target[$key] === null) {
+				return $error;
+			}
 		}
 
 		if (isset($target['schemas'][$slug]) === false) {
@@ -401,4 +403,35 @@ class AppRecordsImporter {
 	private static function failure(string $slug, int $count, string $error): array {
 		return ['schema' => $slug, 'imported' => 0, 'failed' => $count, 'error' => $error];
 	}//end failure()
+
+	/**
+	 * The schema slug a `data/<slug>.jsonl` archive path names, or null for any other path.
+	 *
+	 * @param string $path The archive entry path.
+	 *
+	 * @return string|null
+	 */
+	private static function schemaSlugOf(string $path): ?string {
+		if (str_starts_with($path, self::DATA_PREFIX) === false || str_ends_with($path, self::EXTENSION) === false) {
+			return null;
+		}
+
+		$slug = substr($path, strlen(self::DATA_PREFIX), -strlen(self::EXTENSION));
+		if (self::isFlatSlug(slug: $slug) === false) {
+			return null;
+		}
+
+		return $slug;
+	}//end schemaSlugOf()
+
+	/**
+	 * Whether a slug is non-empty and sits directly in `data/` (no sub-folder).
+	 *
+	 * @param string $slug The slug read from the path.
+	 *
+	 * @return bool
+	 */
+	private static function isFlatSlug(string $slug): bool {
+		return $slug !== '' && str_contains($slug, '/') === false;
+	}//end isFlatSlug()
 }//end class

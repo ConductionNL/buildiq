@@ -18,10 +18,7 @@
 			<option value="">
 				{{ t('buildiq', 'Select a register') }}
 			</option>
-			<option
-				v-for="r in registers"
-				:key="r.slug || r.id"
-				:value="r.slug">
+			<option v-for="r in registers" :key="r.slug || r.id" :value="r.slug">
 				{{ registerLabel(r) }}
 			</option>
 		</select>
@@ -37,10 +34,7 @@
 			<option value="">
 				{{ t('buildiq', 'Select a schema') }}
 			</option>
-			<option
-				v-for="s in schemas"
-				:key="s.slug || s.id"
-				:value="s.slug">
+			<option v-for="s in schemas" :key="s.slug || s.id" :value="s.slug">
 				{{ s.title || s.slug }}
 			</option>
 		</select>

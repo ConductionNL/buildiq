@@ -24,11 +24,10 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\DeviceFeatures;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Buildiq\Service\DeviceFeatures
- */
+#[CoversClass(\OCA\Buildiq\Service\DeviceFeatures::class)]
 class DeviceFeaturesTest extends TestCase {
 
 	/**
@@ -128,6 +127,8 @@ class DeviceFeaturesTest extends TestCase {
 
 	/**
 	 * Showing a code, an empty scan action or a scan type without a field name keeps the camera closed.
+	 *
+	 * @spec openspec/specs/page-codes/spec.md#an-app-without-scanning-keeps-the-camera-closed
 	 *
 	 * @return void
 	 */

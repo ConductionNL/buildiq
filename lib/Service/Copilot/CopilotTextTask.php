@@ -107,11 +107,12 @@ class CopilotTextTask {
 	 * schedules the task and polls it until it finishes or the wait runs out,
 	 * in which case the task is cancelled.
 	 *
-	 * @param object      $manager        `OCP\TaskProcessing\IManager` instance.
-	 * @param string      $prompt         The prompt to send as task input.
-	 * @param string      $userId         Acting user's UID.
-	 * @param string|null $appSlug        Optional target app slug, carried as the task's customId.
-	 * @param float|null  $timeoutSeconds How long to wait for a worker, defaulting to {@see self::TIMEOUT_SECONDS}.
+	 * @param object $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param string $prompt  The prompt to send as task input.
+	 * @param string $userId  Acting user's UID.
+	 * @param array  $options Optional `appSlug` (string|null, carried as the task's customId) and
+	 *                        `timeoutSeconds` (float|null, how long to wait for a worker, defaulting
+	 *                        to {@see self::TIMEOUT_SECONDS}).
 	 *
 	 * @return string The task's `output` text.
 	 *
@@ -119,7 +120,9 @@ class CopilotTextTask {
 	 *
 	 * @spec openspec/specs/ai-builder-assist/spec.md#requirement-the-assist-proposes-a-checked-value-req-bqch-002
 	 */
-	public function run(object $manager, string $prompt, string $userId, ?string $appSlug=null, ?float $timeoutSeconds=null): string {
+	public function run(object $manager, string $prompt, string $userId, array $options=[]): string {
+		$appSlug = ($options['appSlug'] ?? null);
+		$timeoutSeconds = ($options['timeoutSeconds'] ?? null);
 		$task = new Task(
 			TextToText::ID,
 			['input' => $prompt],
@@ -132,34 +135,86 @@ class CopilotTextTask {
 			return $this->readTaskOutput(task: $manager->runTask($task));
 		}
 
+		$taskId = $this->schedule(manager: $manager, task: $task);
+
+		return $this->awaitOutput(manager: $manager, wait: ['taskId' => $taskId, 'budget' => ($timeoutSeconds ?? self::TIMEOUT_SECONDS)]);
+	}//end run()
+
+	/**
+	 * Poll a scheduled task until it finishes, cancelling it when the wait runs out.
+	 *
+	 * @param object                          $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param array{taskId: int, budget: float} $wait    The scheduled task's id and the seconds to wait for a worker.
+	 *
+	 * @return string The task's `output` text.
+	 *
+	 * @throws CopilotException (502) On provider failure, cancellation, or timeout.
+	 */
+	private function awaitOutput(object $manager, array $wait): string {
+		$deadline = (microtime(as_float: true) + $wait['budget']);
+
+		while (true) {
+			$current = $manager->getTask($wait['taskId']);
+
+			if ($this->isFinished(status: $current->getStatus()) === true) {
+				return $this->readTaskOutput(task: $current);
+			}
+
+			if (microtime(as_float: true) > $deadline) {
+				throw $this->abandon(manager: $manager, wait: $wait);
+			}
+
+			usleep(self::POLL_INTERVAL_MICROSECONDS);
+		}//end while
+	}//end awaitOutput()
+
+	/**
+	 * Cancel a task nobody picked up and build the error that says so.
+	 *
+	 * @param object                          $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param array{taskId: int, budget: float} $wait    The scheduled task's id and the seconds waited.
+	 *
+	 * @return CopilotException The timeout error (502).
+	 */
+	private function abandon(object $manager, array $wait): CopilotException {
+		$this->cancelAbandonedTask(manager: $manager, taskId: $wait['taskId']);
+
+		return $this->providerError(
+			message: 'No AI worker picked up the request in time. Ask an administrator to check the AI settings.',
+			detail: 'TaskProcessing task ' . $wait['taskId'] . ' was still waiting after ' . ((int)$wait['budget']) . 's.'
+		);
+	}//end abandon()
+
+	/**
+	 * Hand the task to the manager and return the id it assigned.
+	 *
+	 * @param object $manager `OCP\TaskProcessing\IManager` instance.
+	 * @param Task   $task    The task to schedule.
+	 *
+	 * @return int The task id.
+	 *
+	 * @throws CopilotException (502) When no task id was assigned.
+	 */
+	private function schedule(object $manager, Task $task): int {
 		$manager->scheduleTask($task);
 		$taskId = $task->getId();
 		if ($taskId === null) {
 			throw $this->providerError(message: 'The AI provider did not accept the request.', detail: 'TaskProcessing did not assign a task id.');
 		}
 
-		$budget = ($timeoutSeconds ?? self::TIMEOUT_SECONDS);
-		$deadline = microtime(as_float: true) + $budget;
+		return $taskId;
+	}//end schedule()
 
-		while (true) {
-			$current = $manager->getTask($taskId);
-			$status = $current->getStatus();
-
-			if ($status === Task::STATUS_SUCCESSFUL || $status === Task::STATUS_FAILED || $status === Task::STATUS_CANCELLED) {
-				return $this->readTaskOutput(task: $current);
-			}
-
-			if (microtime(as_float: true) > $deadline) {
-				$this->cancelAbandonedTask(manager: $manager, taskId: $taskId);
-				throw $this->providerError(
-					message: 'No AI worker picked up the request in time. Ask an administrator to check the AI settings.',
-					detail: 'TaskProcessing task ' . $taskId . ' was still waiting after ' . ((int)$budget) . 's.'
-				);
-			}
-
-			usleep(self::POLL_INTERVAL_MICROSECONDS);
-		}//end while
-	}//end run()
+	/**
+	 * Whether a task status is final: it succeeded, failed or was cancelled.
+	 *
+	 * @param int $status The task status.
+	 *
+	 * @return bool
+	 */
+	private function isFinished(int $status): bool {
+		return $status === Task::STATUS_SUCCESSFUL || $status === Task::STATUS_FAILED || $status === Task::STATUS_CANCELLED;
+	}//end isFinished()
 
 	/**
 	 * Whether the preferred provider for `core:text2text` can run in this

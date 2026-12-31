@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * @spec openspec/specs/data-scopes-authoring/spec.md#req-obdsa-005
  */
+
 import { describe, expect, it } from 'vitest'
 import { scopeSummary } from '../../../src/components/schema-editor/SchemaListPanel.vue'
 
@@ -24,14 +25,23 @@ describe('scopeSummary edges', () => {
 	})
 
 	it.each([
-		[{ read: [] , conditions: { read: { field: 'owner' } } }, 'read: condition(owner)'],
+		[
+			{ read: [], conditions: { read: { field: 'owner' } } },
+			'read: condition(owner)',
+		],
 		[{ conditions: { update: {} } }, 'update: condition(?)'],
 		[{ conditions: { read: null } }, 'Custom authorization metadata'],
 		[{ conditions: null, read: ['a'] }, 'read: a'],
 		[{ somethingElse: true }, 'Custom authorization metadata'],
-		[{ delete: ['admin'], read: ['vets', '@creator'] }, 'read: vets, @creator; delete: admin'],
+		[
+			{ delete: ['admin'], read: ['vets', '@creator'] },
+			'read: vets, @creator; delete: admin',
+		],
 		[{ read: 'vets' }, 'Custom authorization metadata'],
 	])('summarises %j as %j', (authorization, title) => {
-		expect(scopeSummary({ authorization })).toEqual({ label: 'Restricted', title })
+		expect(scopeSummary({ authorization })).toEqual({
+			label: 'Restricted',
+			title,
+		})
 	})
 })

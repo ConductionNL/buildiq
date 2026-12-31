@@ -24,13 +24,13 @@ namespace OCA\Buildiq\Tests\Unit\Middleware;
 use OCA\Buildiq\Middleware\ApiContractMiddleware;
 use OCA\Buildiq\Middleware\MiddlewareRegistrar;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Registration of the API contract middleware.
- *
- * @covers \OCA\Buildiq\Middleware\MiddlewareRegistrar
  */
+#[CoversClass(\OCA\Buildiq\Middleware\MiddlewareRegistrar::class)]
 final class MiddlewareRegistrarTest extends TestCase {
 
 	/**
@@ -40,7 +40,7 @@ final class MiddlewareRegistrarTest extends TestCase {
 	 */
 	public function testRegistersTheApiContractMiddlewareAppScoped(): void {
 		$calls   = new \ArrayObject();
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->expects($this->once())
 			->method('registerMiddleware')
 			->willReturnCallback(
@@ -63,7 +63,7 @@ final class MiddlewareRegistrarTest extends TestCase {
 	 * @return void
 	 */
 	public function testRegistersNothingElse(): void {
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->expects($this->once())->method('registerMiddleware');
 		$context->expects($this->never())->method('registerService');
 		$context->expects($this->never())->method('registerServiceAlias');
@@ -79,7 +79,7 @@ final class MiddlewareRegistrarTest extends TestCase {
 	 */
 	public function testTheRegisteredClassIsAMiddleware(): void {
 		$registered = null;
-		$context    = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context    = $this->createMock(type: IRegistrationContext::class);
 		$context->method('registerMiddleware')
 			->willReturnCallback(
 				static function (string $class) use (&$registered): void {

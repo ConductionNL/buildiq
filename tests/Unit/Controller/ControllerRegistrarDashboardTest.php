@@ -22,9 +22,15 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ControllerRegistrar;
 use OCA\Buildiq\Controller\DashboardController;
-use OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface;
-use OCA\Buildiq\Service\AppOrganisationGuard;
+use OCA\Buildiq\Kernel\Contracts\DeviceFeaturesInterface;
+use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
+use OCA\Buildiq\Kernel\Contracts\PublishedApplicationProviderInterface;
+use OCA\Buildiq\Service\Dashboard\DashboardInitialStatePublisher;
+use OCA\Buildiq\Service\Dashboard\PageFramingPolicy;
+use OCA\Buildiq\Service\EmbedOrigins;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionProperty;
@@ -32,21 +38,21 @@ use ReflectionProperty;
 /**
  * The factory must hand the controller every collaborator it reads in
  * production; a missing named argument silently falls back to null.
- *
- * @covers \OCA\Buildiq\Controller\ControllerRegistrar
- * @uses   \OCA\Buildiq\Controller\DashboardController
- * @uses   \OCA\Buildiq\Service\Icon\SvgRasteriser
  */
+#[CoversClass(\OCA\Buildiq\Controller\ControllerRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Controller\DashboardController::class)]
+#[UsesClass(\OCA\Buildiq\Service\Dashboard\PageFramingPolicy::class)]
+#[UsesClass(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)]
 class ControllerRegistrarDashboardTest extends TestCase {
 	/**
-	 * The registered DashboardController factory passes the settings service,
-	 * so the offline-apps initial state reflects the instance setting.
+	 * The registered DashboardController factory passes the initial state
+	 * publisher, which reads the offline and script-step settings.
 	 *
 	 * @return void
 	 */
-	public function testDashboardFactoryPassesTheSettingsService(): void {
+	public function testDashboardFactoryPassesTheInitialStatePublisher(): void {
 		$factories = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->method('registerService')->willReturnCallback(
 			static function (string $name, callable $factory) use (&$factories): void {
 				$factories[$name] = $factory;
@@ -57,10 +63,10 @@ class ControllerRegistrarDashboardTest extends TestCase {
 		$this->assertArrayHasKey(key: DashboardController::class, array: $factories);
 
 		$services = [];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use (&$services): object {
-				$services[$id] ??= $this->createMock(originalClassName: $id);
+				$services[$id] ??= $this->createMock(type: $id);
 
 				return $services[$id];
 			}
@@ -69,13 +75,55 @@ class ControllerRegistrarDashboardTest extends TestCase {
 		$controller = ($factories[DashboardController::class])($container);
 		$this->assertInstanceOf(expected: DashboardController::class, actual: $controller);
 
-		$settings = new ReflectionProperty(DashboardController::class, 'settings');
-		$this->assertArrayHasKey(key: SettingsServiceInterface::class, array: $services);
-		$this->assertSame(expected: $services[SettingsServiceInterface::class], actual: $settings->getValue(object: $controller));
+		// The publisher carries the settings service and the organisation guard
+		// (REQ-BQOS-001); the container builds it with both.
+		$publisherId = DashboardInitialStatePublisher::class;
+		$publisher = new ReflectionProperty(DashboardController::class, 'publisher');
+		$this->assertArrayHasKey(key: $publisherId, array: $services);
+		$this->assertSame(expected: $services[$publisherId], actual: $publisher->getValue(object: $controller));
+	}//end testDashboardFactoryPassesTheInitialStatePublisher()
+	/**
+	 * The registered DashboardController factory builds the page framing
+	 * policy from the four services it reads: published apps, device
+	 * features, the manifest resolver and the embed origins.
+	 *
+	 * @return void
+	 */
+	public function testDashboardFactoryBuildsTheFramingPolicyFromItsServices(): void {
+		$factories = [];
+		$context = $this->createMock(type: IRegistrationContext::class);
+		$context->method('registerService')->willReturnCallback(
+			static function (string $name, callable $factory) use (&$factories): void {
+				$factories[$name] = $factory;
+			}
+		);
 
-		// The organisation guard, so the scope switch is offered while multitenancy is on (REQ-BQOS-001).
-		$guard = new ReflectionProperty(DashboardController::class, 'organisationGuard');
-		$this->assertArrayHasKey(key: AppOrganisationGuard::class, array: $services);
-		$this->assertSame(expected: $services[AppOrganisationGuard::class], actual: $guard->getValue(object: $controller));
-	}//end testDashboardFactoryPassesTheSettingsService()
+		(new ControllerRegistrar())->registerConcreteControllers($context);
+
+		$services = [];
+		$container = $this->createMock(type: ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			function (string $id) use (&$services): object {
+				$services[$id] ??= $this->createMock(type: $id);
+
+				return $services[$id];
+			}
+		);
+
+		$controller = ($factories[DashboardController::class])($container);
+		$framing = (new ReflectionProperty(DashboardController::class, 'framing'))->getValue(object: $controller);
+		$this->assertInstanceOf(expected: PageFramingPolicy::class, actual: $framing);
+
+		$expected = [
+			'publishedApps'    => PublishedApplicationProviderInterface::class,
+			'deviceFeatures'   => DeviceFeaturesInterface::class,
+			'manifestResolver' => ManifestResolverServiceInterface::class,
+			'embedOrigins'     => EmbedOrigins::class,
+		];
+		foreach ($expected as $property => $serviceId) {
+			$this->assertArrayHasKey(key: $serviceId, array: $services);
+			$actual = (new ReflectionProperty(PageFramingPolicy::class, $property))->getValue(object: $framing);
+			$this->assertSame(expected: $services[$serviceId], actual: $actual, message: $property);
+		}
+	}//end testDashboardFactoryBuildsTheFramingPolicyFromItsServices()
 }//end class

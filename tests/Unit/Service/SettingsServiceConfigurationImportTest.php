@@ -29,6 +29,8 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -41,11 +43,12 @@ use OCA\Buildiq\Tests\Support\FunctionShadow;
  * OpenRegister's importFromApp (the base register merged with every
  * fragment, the fragment-signed version, the force flag), the three import
  * outcomes with their log lines, and the fragment merge rules.
- *
- * @covers \OCA\Buildiq\Service\SettingsService
- * @uses \OCA\Buildiq\Service\CallerContext
- * @uses \OCA\Buildiq\Service\RegisterConfigImport
  */
+#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterConfigImport::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterConfigLoader::class)]
+#[UsesClass(\OCA\Buildiq\Service\OpenRegisterAppImport::class)]
 final class SettingsServiceConfigurationImportTest extends TestCase {
 
 	private const SETTINGS_DIR = __DIR__ . '/../../../lib/Settings';
@@ -174,6 +177,8 @@ final class SettingsServiceConfigurationImportTest extends TestCase {
 	 * A successful import hands over the merged register and signed version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#first-import-succeeds
 	 */
 	public function testSuccessfulImportPassesMergedRegisterAndSignedVersion(): void {
 		$result = $this->sut(importResult: ['imported' => 3])->loadConfiguration();
@@ -263,7 +268,7 @@ final class SettingsServiceConfigurationImportTest extends TestCase {
 	 * @return void
 	 */
 	public function testDeepMergeRules(): void {
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(\OCA\Buildiq\Service\RegisterConfigLoader::class, 'deepMergeConfig');
 
 		$base = [
 			'paths' => ['/a' => ['get' => 1], '/b' => 2],

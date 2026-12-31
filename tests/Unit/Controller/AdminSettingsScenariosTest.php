@@ -63,7 +63,7 @@ final class AdminSettingsScenariosTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
 	 */
 	public function testBuildiqRegistersAnAdminSettingsSection(): void {
-		$info = simplexml_load_file(filename: __DIR__ . '/../../../appinfo/info.xml');
+		$info = simplexml_load_string(data: (string)file_get_contents(__DIR__ . '/../../../appinfo/info.xml'));
 		self::assertSame(expected: AdminSettings::class, actual: (string)$info->settings->admin);
 		self::assertSame(expected: SettingsSection::class, actual: (string)$info->settings->{'admin-section'});
 
@@ -71,9 +71,9 @@ final class AdminSettingsScenariosTest extends TestCase {
 			appId: 'buildiq',
 			sectionId: 'buildiq',
 			priority: 10,
-			appManager: $this->createMock(originalClassName: IAppManager::class),
-			initialState: $this->createMock(originalClassName: IInitialState::class),
-			appConfig: $this->createMock(originalClassName: IAppConfig::class)
+			appManager: $this->createMock(type: IAppManager::class),
+			initialState: $this->createMock(type: IInitialState::class),
+			appConfig: $this->createMock(type: IAppConfig::class)
 		);
 		self::assertSame(expected: 'buildiq', actual: $panel->getSection());
 	}//end testBuildiqRegistersAnAdminSettingsSection()
@@ -85,6 +85,8 @@ final class AdminSettingsScenariosTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#an-administrator-changes-a-builder-setting
 	 */
 	public function testAnAdministratorChangesABuilderSetting(): void {
 		$response = $this->controller(uid: 'admin', isAdmin: true, params: ['register' => 'permits'])->update();
@@ -103,6 +105,8 @@ final class AdminSettingsScenariosTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
+	 *
+	 * @spec openspec/specs/settings-and-observability/spec.md#a-user-who-is-not-an-administrator-cannot-change-them
 	 */
 	public function testAUserWhoIsNotAnAdministratorCannotChangeThem(): void {
 		$this->stored['buildiq/register'] = 'buildiq';
@@ -125,27 +129,27 @@ final class AdminSettingsScenariosTest extends TestCase {
 	 * @return SettingsController
 	 */
 	private function controller(string $uid, bool $isAdmin, array $params): SettingsController {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isInGroup')->willReturn($isAdmin);
 		$groups->method('isAdmin')->willReturn($isAdmin);
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParams')->willReturn($params);
 
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('isInstalled')->willReturn(true);
 
 		$service = new SettingsService(
 			appConfig: $this->appConfig(),
 			appManager: $apps,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			caller: new CallerContext(
 				userSession: $session,
 				groupManager: $groups,
-				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
+				permissionResolver: $this->createMock(type: PermissionResolver::class)
 			),
 			logger: new NullLogger(),
 		);
@@ -159,7 +163,7 @@ final class AdminSettingsScenariosTest extends TestCase {
 	 * @return IAppConfig
 	 */
 	private function appConfig(): IAppConfig {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$read = fn (string $app, string $key, mixed $default = null): mixed => ($this->stored[$app . '/' . $key] ?? $default);
 		$write = function (string $app, string $key, mixed $value): bool {
 			$this->stored[$app . '/' . $key] = $value;

@@ -56,12 +56,9 @@ class EmbedOrigins {
 	 */
 	public function reason(string $origin): ?string {
 		$origin = trim($origin);
-		if (str_contains($origin, '*') === true) {
-			return 'A wildcard is not allowed: list each site separately.';
-		}
-
-		if (str_starts_with($origin, 'https://') === false) {
-			return 'A site must start with https://.';
+		$schemeProblem = self::schemeProblem(origin: $origin);
+		if ($schemeProblem !== null) {
+			return $schemeProblem;
 		}
 
 		$rest = substr($origin, 8);
@@ -75,6 +72,25 @@ class EmbedOrigins {
 
 		return null;
 	}//end reason()
+
+	/**
+	 * Why the origin's start is refused: a wildcard, or a scheme other than https; null when fine.
+	 *
+	 * @param string $origin The trimmed origin.
+	 *
+	 * @return string|null
+	 */
+	private static function schemeProblem(string $origin): ?string {
+		if (str_contains($origin, '*') === true) {
+			return 'A wildcard is not allowed: list each site separately.';
+		}
+
+		if (str_starts_with($origin, 'https://') === false) {
+			return 'A site must start with https://.';
+		}
+
+		return null;
+	}//end schemeProblem()
 
 	/**
 	 * The origins an app may be framed by: none unless embedding is on, and
@@ -95,7 +111,17 @@ class EmbedOrigins {
 			return [];
 		}
 
-		$origins = ($embed['origins'] ?? []);
+		return $this->validOrigins(origins: ($embed['origins'] ?? []));
+	}//end allowedFor()
+
+	/**
+	 * The listed origins that pass the origin check, trimmed and without repeats.
+	 *
+	 * @param mixed $origins The stored origins list.
+	 *
+	 * @return array<int,string> The origins.
+	 */
+	private function validOrigins(mixed $origins): array {
 		if (is_array($origins) === false) {
 			return [];
 		}
@@ -108,5 +134,5 @@ class EmbedOrigins {
 		}
 
 		return array_values(array_unique($allowed));
-	}//end allowedFor()
+	}//end validOrigins()
 }//end class

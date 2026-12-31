@@ -32,20 +32,22 @@ use OCA\Buildiq\Service\ManifestBaseResolver;
 use OCA\Buildiq\Service\RegisterRecordLookup;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * @covers \OCA\Buildiq\Service\ManifestBaseResolver
- * @covers \OCA\Buildiq\Service\BundledManifestReader
- * @covers \OCA\Buildiq\Service\RegisterRecordLookup
- * @uses \OCA\Buildiq\Service\ManifestDeltaMerger
- * @uses \OCA\Buildiq\Service\ManifestDeltaShape
- * @uses \OCA\Buildiq\Support\ObjectRecord
- * @uses \OCA\Buildiq\Support\SlugSearch
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-7.2
  */
+#[CoversClass(\OCA\Buildiq\Service\ManifestBaseResolver::class)]
+#[CoversClass(\OCA\Buildiq\Service\BundledManifestReader::class)]
+#[CoversClass(\OCA\Buildiq\Service\RegisterRecordLookup::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaMerger::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaShape::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 final class ManifestBaseResolverTest extends TestCase {
 
 	/**
@@ -63,7 +65,7 @@ final class ManifestBaseResolverTest extends TestCase {
 	 * @return ManifestBaseResolver
 	 */
 	private function resolver(?IAppManager $appManager = null): ManifestBaseResolver {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjectsBySlug')->willReturnCallback(
 			function (string $register, string $schema, array $filters = []): array {
 				$this->assertSame(expected: 'buildiq', actual: $register);
@@ -88,7 +90,7 @@ final class ManifestBaseResolverTest extends TestCase {
 			}
 		);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$bundles = null;
 		if ($appManager !== null) {
 			$bundles = new BundledManifestReader(appManager: $appManager, logger: $logger);
@@ -119,12 +121,14 @@ final class ManifestBaseResolverTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-6.1
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#both-delta-fields-are-optional
 	 */
 	public function testALegacyBlobIsServedUnchanged(): void {
 		$blob = self::manifest(pages: [['id' => 'home', 'title' => 'Home']]);
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->never())->method('searchObjectsBySlug');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$resolver = new ManifestBaseResolver(records: new RegisterRecordLookup(objectService: $objects, logger: $logger), logger: $logger);
 
 		$result = $resolver->resolveVersion(version: ['manifest' => $blob, 'manifestDelta' => ['pages' => []]]);
@@ -197,6 +201,10 @@ final class ManifestBaseResolverTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-3.1
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#base-adds-a-page-after-the-built-app-was-saved
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#pinned-baseref-does-not-auto-upgrade
 	 */
 	public function testAnAppBaseFollowsItsProductionVersion(): void {
 		$this->rows['built-app'] = [['uuid' => 'app-1', 'slug' => 'base-app', 'productionVersion' => 'v-2']];
@@ -312,6 +320,8 @@ final class ManifestBaseResolverTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-7.2
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#base-deletes-a-page-a-delta-patched
 	 */
 	public function testAnOrphanedDeltaPathIsSkippedAndReported(): void {
 		$this->rows['application-template'] = [[
@@ -384,7 +394,7 @@ final class ManifestBaseResolverTest extends TestCase {
 		$dir = sys_get_temp_dir() . '/bq-fleet-' . uniqid();
 		mkdir($dir . '/src', 0777, true);
 		file_put_contents($dir . '/src/manifest.json', json_encode(self::manifest(pages: [['id' => 'cases', 'title' => 'Cases']], version: '3.1.0')));
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getAppPath')->willReturnCallback(static function (string $appId) use ($dir): string {
 			if ($appId !== 'caseapp') {
 				throw new \OCP\App\AppPathNotFoundException($appId);
@@ -440,9 +450,9 @@ final class ManifestBaseResolverTest extends TestCase {
 			actual: $this->resolver()->manifestOf(version: ['manifest' => $blob, 'baseRef' => ['kind' => 'elsewhere', 'id' => 'x']])
 		);
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjectsBySlug')->willThrowException(new \RuntimeException('register down'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$resolver = new ManifestBaseResolver(records: new RegisterRecordLookup(objectService: $objects, logger: $logger), logger: $logger);
 		$this->assertSame(
 			expected: $blob,

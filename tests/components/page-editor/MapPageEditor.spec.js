@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,9 @@
  *    markers.dataSource.url and shows the reserved-shape hint
  *    (REQ-PEC-007 "Map marker-source branches are mutually exclusive").
  *  - validatedConfigKeys equals the five surfaced keys.
+ *
+ * @spec openspec/specs/page-editor-coverage/spec.md#unsurfaced-config-keys-survive-a-form-edit
+ * @spec openspec/specs/page-editor-coverage/spec.md#map-marker-source-branches-are-mutually-exclusive
  */
 
 import { mount } from '@vue/test-utils'
@@ -208,19 +211,33 @@ describe('MapPageEditor user position (forms-signature-audio-and-location, REQ-B
 		const wrapper = mountEditor({ zoom: 12, height: '400px' })
 
 		await wrapper.find('[data-testid="map-show-user-location"]').setValue(true)
-		expect(wrapper.emitted('update:config')[0][0]).toEqual({ zoom: 12, height: '400px', showUserLocation: true })
+		expect(wrapper.emitted('update:config')[0][0]).toEqual({
+			zoom: 12,
+			height: '400px',
+			showUserLocation: true,
+		})
 
 		await wrapper.find('[data-testid="map-center-on-user"]').setValue(true)
-		expect(wrapper.emitted('update:config')[1][0]).toEqual({ zoom: 12, height: '400px', centerOnUser: true })
+		expect(wrapper.emitted('update:config')[1][0]).toEqual({
+			zoom: 12,
+			height: '400px',
+			centerOnUser: true,
+		})
 	})
 
 	it('shows the stored choices and unticking removes the key', async () => {
 		const wrapper = mountEditor({ showUserLocation: true, centerOnUser: true })
 
-		expect(wrapper.find('[data-testid="map-show-user-location"]').element.checked).toBe(true)
-		expect(wrapper.find('[data-testid="map-center-on-user"]').element.checked).toBe(true)
+		expect(
+			wrapper.find('[data-testid="map-show-user-location"]').element.checked,
+		).toBe(true)
+		expect(
+			wrapper.find('[data-testid="map-center-on-user"]').element.checked,
+		).toBe(true)
 
 		await wrapper.find('[data-testid="map-show-user-location"]').setValue(false)
-		expect(wrapper.emitted('update:config')[0][0]).toEqual({ centerOnUser: true })
+		expect(wrapper.emitted('update:config')[0][0]).toEqual({
+			centerOnUser: true,
+		})
 	})
 })

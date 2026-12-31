@@ -51,17 +51,18 @@ class PageBootReadsListenerTest extends TestCase {
 	 */
 	private function publishedFor(Event $event, ?array $status=['completed' => true]): ArrayObject {
 		$published = new ArrayObject();
-		$initialState = $this->createMock(originalClassName: IInitialState::class);
+		$initialState = $this->createMock(type: IInitialState::class);
 		$initialState->method('provideInitialState')->willReturnCallback(
 			static function (string $key, $data) use ($published): void {
 				$published[$key] = $data;
 			}
 		);
-		$session = $this->createMock(originalClassName: IUserSession::class);
-		$session->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
-		$boot = $this->createMock(originalClassName: PageBootReadsInterface::class);
+		$session = $this->createMock(type: IUserSession::class);
+		$session->method('getUser')->willReturn($this->createMock(type: IUser::class));
+		$boot = $this->createMock(type: PageBootReadsInterface::class);
 		$boot->method('walkthroughPreferences')->willReturn(['seen' => '2', 'progress' => null]);
 		$boot->method('setupStatus')->willReturn($status);
+		$boot->method('userPreferences')->willReturn(['values' => (object) ['cnsavedviewmenu' => '[]']]);
 
 		$listener = new PageBootReadsListener(initialState: $initialState, userSession: $session, bootReads: $boot);
 		$listener->handle(event: $event);
@@ -81,6 +82,7 @@ class PageBootReadsListenerTest extends TestCase {
 
 		$this->assertSame(expected: ['seen' => '2', 'progress' => null], actual: $published['walkthrough_preferences']);
 		$this->assertSame(expected: ['completed' => true], actual: $published['setup_status']);
+		$this->assertEquals(expected: ['values' => (object) ['cnsavedviewmenu' => '[]']], actual: $published['user_preferences']);
 	}//end testBuildiqsPageCarriesTheBootReads()
 
 	/**
@@ -122,11 +124,11 @@ class PageBootReadsListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testARenderWithoutASessionUserCarriesNothing(): void {
-		$initialState = $this->createMock(originalClassName: IInitialState::class);
+		$initialState = $this->createMock(type: IInitialState::class);
 		$initialState->expects($this->never())->method('provideInitialState');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn(null);
-		$boot = $this->createMock(originalClassName: PageBootReadsInterface::class);
+		$boot = $this->createMock(type: PageBootReadsInterface::class);
 		$boot->expects($this->never())->method('walkthroughPreferences');
 
 		$listener = new PageBootReadsListener(initialState: $initialState, userSession: $session, bootReads: $boot);

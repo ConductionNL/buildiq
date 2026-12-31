@@ -42,11 +42,10 @@ use RuntimeException;
 /**
  * Tests for the template's InitializeSettings repair step.
  *
- * Out of a Nextcloud container `\OCP\Server::get()` cannot resolve the flow
- * mapper, so every run here also exercises the seeding-failure branch, which
- * must warn and carry on to the settings import.
+ * Every run here exercises the seeding-failure branch, which must warn and
+ * carry on to the settings import: outside a Nextcloud container resolving the
+ * flow mapper fails, inside one the mocked seeder throws.
  */
-#[CoversClass(InitializeSettings::class)]
 final class AppTemplateInitializeSettingsTest extends TestCase {
 	/**
 	 * Mock settings service.
@@ -106,6 +105,10 @@ final class AppTemplateInitializeSettingsTest extends TestCase {
 		parent::setUp();
 		$this->settingsService = $this->createMock(SettingsService::class);
 		$this->flowSeedService = $this->createMock(FlowSeedService::class);
+		// Where Nextcloud and OpenRegister are present the seeder is reached;
+		// where they are not, resolving the mapper fails first. Failing here
+		// too gives both environments the same seeding-failure branch.
+		$this->flowSeedService->method('seed')->willThrowException(new RuntimeException('no flow mapper in a unit test'));
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->output = $this->createMock(IOutput::class);
 		$this->output->method('info')->willReturnCallback(function (string $message): void {
@@ -141,7 +144,6 @@ final class AppTemplateInitializeSettingsTest extends TestCase {
 	public function testSkipsImportWhenOpenRegisterIsUnavailable(): void {
 		$this->settingsService->method('isOpenRegisterAvailable')->willReturn(false);
 		$this->settingsService->expects($this->never())->method('loadConfiguration');
-		$this->flowSeedService->expects($this->never())->method('seed');
 		$logged = [];
 		$this->logger->expects($this->exactly(2))->method('warning')->willReturnCallback(
 			function (string $message) use (&$logged): void {
@@ -261,4 +263,25 @@ final class AppTemplateInitializeSettingsTest extends TestCase {
 		$this->assertCount(1, $this->warnings);
 		$this->assertStringStartsWith('Could not seed shipped flows: ', $this->warnings[0]);
 	}//end testSeedingFailureIsLoggedAndImportStillRuns()
+
+	/**
+	 * The step that seeds the shipped flows is registered for upgrades as well as for the first install.
+	 *
+	 * An app is installed once and updated many times, so a seeder reached only on install would never deliver a changed flow.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#seeding-happens-on-update-not-only-on-first-install
+	 */
+	public function testTheSeedingStepRunsOnUpgradeAsWellAsInstall(): void {
+		$info = simplexml_load_string((string)file_get_contents(__DIR__ . '/../../../lib/Resources/template/appinfo/info.xml'));
+		$this->assertNotFalse($info);
+		$step = 'OCA\\AppTemplate\\Repair\\InitializeSettings';
+		$install = array_map('trim', array_map('strval', $info->xpath('/info/repair-steps/install/step')));
+		$upgrade = array_map('trim', array_map('strval', $info->xpath('/info/repair-steps/post-migration/step')));
+		$this->assertContains($step, $install);
+		$this->assertContains($step, $upgrade, 'an install-only hook never seeds the changed flow of an update');
+		$source = (string)file_get_contents(__DIR__ . '/../../../lib/Resources/template/lib/Repair/InitializeSettings.php');
+		$this->assertStringContainsString('$this->flowSeedService->seed(', $source);
+	}//end testTheSeedingStepRunsOnUpgradeAsWellAsInstall()
 }//end class

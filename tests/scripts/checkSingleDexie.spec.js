@@ -9,11 +9,14 @@ const { dexieVersionsIn } = require('../../scripts/check-single-dexie.js')
 
 describe('check-single-dexie dexieVersionsIn', () => {
 	it('reads a semVer literal', () => {
-		expect([...dexieVersionsIn('x={semVer:"4.4.6",version:1}')]).toEqual(['4.4.6'])
+		expect([...dexieVersionsIn('x={semVer:"4.4.6",version:1}')]).toEqual([
+			'4.4.6',
+		])
 	})
 
 	it('resolves a semVer identifier bound to a version literal', () => {
-		const chunk = 'var bn="4.4.7",gn=String.fromCharCode(65535);o={semVer:bn,version:bn.split(".")}'
+		const chunk =
+			'var bn="4.4.7",gn=String.fromCharCode(65535);o={semVer:bn,version:bn.split(".")}'
 		expect([...dexieVersionsIn(chunk)]).toEqual(['4.4.7'])
 	})
 

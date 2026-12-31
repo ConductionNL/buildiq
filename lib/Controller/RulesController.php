@@ -48,6 +48,7 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\RuleEngineServiceInterface;
 use OCA\Buildiq\Service\CallerContext;
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\RuleStorage;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -173,21 +174,16 @@ class RulesController extends Controller {
 	 * @return array<string,mixed> The engine outcome.
 	 *
 	 * @throws Throwable When the engine fails; a 404 code means the RuleSet is missing.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RuleEvaluationOptions::fromRequest() is a pure value factory.
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-business-rules-engine/tasks.md#9.1
 	 */
 	private function engineOutcome(string $ruleSetSlug, array $params): array {
-		$dryRun = (bool)($params['dryRun'] ?? false);
-		$version = null;
-		if (isset($params['version']) === true) {
-			$version = (string)$params['version'];
-		}
-
 		return $this->ruleEngine->evaluate(
 			ruleSetSlug: $ruleSetSlug,
 			payload: (array)($params['payload'] ?? []),
-			version: $version,
-			dryRun: $dryRun,
-			maskPii: true,
-			preview: (($params['mode'] ?? null) === 'preview')
+			options: RuleEvaluationOptions::fromRequest(params: $params)
 		);
 	}//end engineOutcome()
 
@@ -212,7 +208,8 @@ class RulesController extends Controller {
 	}//end evaluationFailure()
 
 	/**
-	 * The HTTP status for an engine outcome: 408 when any error reports a timeout.
+	 * The HTTP status for an engine outcome: 408 when any error reports that the
+	 * evaluation ran out of its time budget.
 	 *
 	 * @param array<string,mixed> $outcome The engine outcome.
 	 *
@@ -220,7 +217,7 @@ class RulesController extends Controller {
 	 */
 	private function outcomeStatus(array $outcome): int {
 		foreach ($outcome['errors'] as $fout) {
-			if (str_contains($fout, 'timeout') === true) {
+			if (str_contains($fout, RuleEngineServiceInterface::TIMED_OUT) === true) {
 				return Http::STATUS_REQUEST_TIMEOUT;
 			}
 		}
@@ -255,26 +252,46 @@ class RulesController extends Controller {
 			return $this->error(code: 'invalid_request', detail: 'callableBy is required', status: Http::STATUS_BAD_REQUEST);
 		}
 
+		return new JSONResponse(data: ['results' => $this->callableRuleSets(app: $app)], statusCode: Http::STATUS_OK);
+
+	}//end index()
+
+	/**
+	 * The list entries of every active rule set the app may call.
+	 *
+	 * @param string $app The calling app id.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function callableRuleSets(string $app): array {
 		$results = [];
 		foreach ($this->query(schema: RuleEngineServiceInterface::RULE_SET_SCHEMA, filters: ['status' => 'active'], limit: null) as $ruleSet) {
 			$callableBy = $ruleSet['callableBy'] ?? [];
-			if (($ruleSet['status'] ?? '') !== 'active' || is_array($callableBy) === false || in_array($app, $callableBy, true) === false) {
-				continue;
+			if (($ruleSet['status'] ?? '') === 'active' && is_array($callableBy) === true && in_array($app, $callableBy, true) === true) {
+				$results[] = $this->callableEntry(ruleSet: $ruleSet);
 			}
-
-			$columns = $this->decisionColumns(ruleSet: $ruleSet);
-			$results[] = [
-				'slug' => (string)($ruleSet['slug'] ?? ''),
-				'title' => (string)($ruleSet['name'] ?? ''),
-				'version' => (string)($ruleSet['version'] ?? ''),
-				'inputs' => $columns['inputs'],
-				'outputs' => $columns['outputs'],
-			];
 		}
 
-		return new JSONResponse(data: ['results' => $results], statusCode: Http::STATUS_OK);
+		return $results;
+	}//end callableRuleSets()
 
-	}//end index()
+	/**
+	 * The list entry for a callable rule set: slug, title, version and its decision columns.
+	 *
+	 * @param array<string, mixed> $ruleSet The rule set.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function callableEntry(array $ruleSet): array {
+		$columns = $this->decisionColumns(ruleSet: $ruleSet);
+		return [
+			'slug' => (string)($ruleSet['slug'] ?? ''),
+			'title' => (string)($ruleSet['name'] ?? ''),
+			'version' => (string)($ruleSet['version'] ?? ''),
+			'inputs' => $columns['inputs'],
+			'outputs' => $columns['outputs'],
+		];
+	}//end callableEntry()
 
 	/**
 	 * Return a RuleSet's metadata + active version for UI binding.

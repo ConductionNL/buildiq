@@ -72,7 +72,10 @@
 							<pre
 								v-if="failureOf(tc)"
 								class="rule-set-test-sandbox__diff"
-								data-testid="test-case-diff">{{ t('buildiq', 'Expected') }}: {{ JSON.stringify(failureOf(tc).expected) }}
+								data-testid="test-case-diff"
+								>{{ t('buildiq', 'Expected') }}: {{
+									JSON.stringify(failureOf(tc).expected)
+								}}
 {{ t('buildiq', 'Actual') }}: {{ JSON.stringify(failureOf(tc).actual) }}</pre>
 						</td>
 					</tr>
@@ -240,7 +243,9 @@ export default {
 		 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-004-test-case-driven-sandbox-validation
 		 */
 		failureOf(tc) {
-			return this.failureDetails.find((detail) => detail.name === tc.name) || null
+			return (
+				this.failureDetails.find((detail) => detail.name === tc.name) || null
+			)
 		},
 
 		/**

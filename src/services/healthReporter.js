@@ -94,9 +94,9 @@ function countRequestOutcome(counts, report) {
 function isPartOfLoad(view, request) {
 	return Boolean(
 		view
-			&& !view.counted
-			&& view.pageId === request.pageId
-			&& request.at - view.start <= LOAD_WINDOW_MS,
+		&& !view.counted
+		&& view.pageId === request.pageId
+		&& request.at - view.start <= LOAD_WINDOW_MS,
 	)
 }
 

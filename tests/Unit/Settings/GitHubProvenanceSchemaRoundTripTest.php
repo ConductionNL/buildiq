@@ -40,14 +40,14 @@ use OCA\Buildiq\Service\ReleaseTestGate;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Service\RegisterService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests the GitHub provenance fields of the Application and ApplicationVersion schemas.
- *
- * @covers \OCA\Buildiq\Service\ApplicationVersionService
  */
+#[CoversClass(\OCA\Buildiq\Service\ApplicationVersionService::class)]
 class GitHubProvenanceSchemaRoundTripTest extends TestCase {
 
 	/**
@@ -131,12 +131,12 @@ class GitHubProvenanceSchemaRoundTripTest extends TestCase {
 	 */
 	private function versionService(): ApplicationVersionService {
 		return new ApplicationVersionService(
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
-			registerService: $this->createMock(originalClassName: RegisterService::class),
-			registerMapper: $this->createMock(originalClassName: RegisterMapper::class),
-			automationCompiler: $this->createMock(originalClassName: AutomationCompilerService::class),
-			testGate: $this->createMock(originalClassName: ReleaseTestGate::class),
+			logger: $this->createMock(type: LoggerInterface::class),
+			objectService: $this->createMock(type: ObjectServiceInterface::class),
+			registerService: $this->createMock(type: RegisterService::class),
+			registerMapper: $this->createMock(type: RegisterMapper::class),
+			automationCompiler: $this->createMock(type: AutomationCompilerService::class),
+			testGate: $this->createMock(type: ReleaseTestGate::class),
 		);
 	}//end versionService()
 

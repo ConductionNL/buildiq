@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,12 +14,23 @@ import { isCellConditionValid } from '../../src/utils/feelCell.js'
 
 // The same table drives the PHP mirror (lib/Service/FeelCellCondition.php,
 // tests/Unit/Service/FeelCellConditionTest.php), so the two cannot drift.
-const fixture = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/feel-cell-conditions.json'), 'utf8'))
+const fixture = JSON.parse(
+	readFileSync(
+		join(
+			dirname(fileURLToPath(import.meta.url)),
+			'../fixtures/feel-cell-conditions.json',
+		),
+		'utf8',
+	),
+)
 
 describe('isCellConditionValid against the shared fixture', () => {
-	it.each(fixture.cases.map((c) => [JSON.stringify(c.cell), c.cell, c.valid]))('%s', (_label, cell, valid) => {
-		expect(isCellConditionValid(cell)).toBe(valid)
-	})
+	it.each(fixture.cases.map((c) => [JSON.stringify(c.cell), c.cell, c.valid]))(
+		'%s',
+		(_label, cell, valid) => {
+			expect(isCellConditionValid(cell)).toBe(valid)
+		},
+	)
 })
 
 describe('isCellConditionValid', () => {

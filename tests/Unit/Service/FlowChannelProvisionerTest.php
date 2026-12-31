@@ -26,6 +26,8 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Service\Flow\FlowService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,10 +36,9 @@ use RuntimeException;
 /**
  * Tests the flows channel: skipped without an application, flows created and bound once, existing bindings kept,
  * failures recorded per flow, the 512 bound and a rebind that fails after the flows exist.
- *
- * @covers \OCA\Buildiq\Service\FlowChannelProvisioner
- * @uses   \OCA\Buildiq\Service\ChannelApplyReport
  */
+#[CoversClass(\OCA\Buildiq\Service\FlowChannelProvisioner::class)]
+#[UsesClass(\OCA\Buildiq\Service\ChannelApplyReport::class)]
 class FlowChannelProvisionerTest extends TestCase {
 
 	private const APP_UUID = 'app-1';
@@ -183,6 +184,10 @@ class FlowChannelProvisionerTest extends TestCase {
 	 * other node types and non-schedule flows are left as published.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#a-schedule-flow-published-with-an-empty-trigger-node-is-created
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#a-trigger-nodes-own-cron-wins
 	 */
 	public function testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode(): void {
 		$this->objectService->method('find')->willReturn($this->entity(payload: ['flows' => []]));
@@ -223,6 +228,10 @@ class FlowChannelProvisionerTest extends TestCase {
 	 * that names one, and a flow without a schedule trigger, keep their published enabled state and are not listed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#a-schedule-flow-without-a-runas-lands-switched-off
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#a-schedule-flow-that-names-its-runas-is-imported-as-published
 	 */
 	public function testAScheduleFlowWithoutRunAsIsImportedSwitchedOff(): void {
 		$this->objectService->method('find')->willReturn($this->entity(payload: ['flows' => []]));

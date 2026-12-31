@@ -33,6 +33,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Db\FlowMapper;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -41,7 +42,6 @@ use RuntimeException;
 require_once __DIR__ . '/../../../lib/Resources/template/lib/Service/FlowSeedService.php';
 
 /**
- * @covers \OCA\AppTemplate\Service\FlowSeedService
  *
  * The subject is template scaffold — excluded from the CLASSMAP, but `lib/` is
  * included in COVERAGE with no exclusion for `lib/Resources/template/`, so its
@@ -95,7 +95,7 @@ final class FlowSeedServiceTest extends TestCase {
 		$this->flowDir = sys_get_temp_dir() . '/ob-flow-seed-' . uniqid();
 		mkdir($this->flowDir, 0o755, true);
 
-		$this->appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$this->appConfig = $this->createMock(type: IAppConfig::class);
 		$this->appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => ($this->stored[$key] ?? $default)
 		);
@@ -109,7 +109,7 @@ final class FlowSeedServiceTest extends TestCase {
 		$class = '\OCA\AppTemplate\Service\FlowSeedService';
 		$this->seeder = new $class(
 			$this->appConfig,
-			$this->createMock(originalClassName: LoggerInterface::class),
+			$this->createMock(type: LoggerInterface::class),
 			$this->flowDir
 		);
 
@@ -151,7 +151,7 @@ final class FlowSeedServiceTest extends TestCase {
 	 * @return FlowMapper&MockObject The mapper.
 	 */
 	private function emptyMapper(array &$captured): FlowMapper {
-		$mapper = $this->createMock(originalClassName: FlowMapper::class);
+		$mapper = $this->createMock(type: FlowMapper::class);
 		$mapper->method('findByUuid')->willThrowException(new RuntimeException('not found'));
 		$mapper->method('insert')->willReturnCallback(
 			function (Flow $flow) use (&$captured): Flow {
@@ -217,6 +217,8 @@ final class FlowSeedServiceTest extends TestCase {
 	 * The step runs on install and on every upgrade, so it runs many times.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#seeding-twice-yields-one-flow
 	 */
 	public function testSeedingTwiceDoesNotDuplicate(): void {
 		$uuid = '22222222-2222-4222-8222-222222222222';
@@ -227,7 +229,7 @@ final class FlowSeedServiceTest extends TestCase {
 		$existing->setNodes([['id' => 'a', 'type' => 'openregister.end']]);
 		$existing->setEdges([]);
 
-		$mapper = $this->createMock(originalClassName: FlowMapper::class);
+		$mapper = $this->createMock(type: FlowMapper::class);
 		$mapper->method('findByUuid')->willReturn($existing);
 		$mapper->expects($this->never())->method('insert');
 		$mapper->expects($this->once())->method('update');
@@ -245,6 +247,8 @@ final class FlowSeedServiceTest extends TestCase {
 	 * useful to that organisation.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#a-locally-edited-flow-is-not-silently-overwritten
 	 */
 	public function testALocallyEditedFlowIsNotOverwritten(): void {
 		$uuid = '33333333-3333-4333-8333-333333333333';
@@ -263,7 +267,7 @@ final class FlowSeedServiceTest extends TestCase {
 		$edited->setNodes([['id' => 'a', 'type' => 'openregister.end'], ['id' => 'mine', 'type' => 'openregister.end']]);
 		$edited->setEdges([]);
 
-		$mapper = $this->createMock(originalClassName: FlowMapper::class);
+		$mapper = $this->createMock(type: FlowMapper::class);
 		$mapper->method('findByUuid')->willReturn($edited);
 		$mapper->expects($this->never())->method('update');
 
@@ -283,6 +287,8 @@ final class FlowSeedServiceTest extends TestCase {
 	 * is the expensive path.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-export-completeness/spec.md#an-agentic-flow-seeded-where-the-node-type-is-absent
 	 */
 	public function testAnUnregisteredNodeTypeIsSurfaced(): void {
 		$this->ship('44444444-4444-4444-8444-444444444444', [['id' => 'r', 'type' => 'hermiq.workload-step']]);
@@ -298,6 +304,10 @@ final class FlowSeedServiceTest extends TestCase {
 			expected: 1,
 			actual: $report['seeded'],
 			message: 'it is reported, not refused — the capability may be installed later'
+		);
+		$this->assertFalse(
+			condition: (bool)$captured[0]->getEnabled(),
+			message: 'a flow whose node type is missing must not be presented as ready to run'
 		);
 
 	}//end testAnUnregisteredNodeTypeIsSurfaced()

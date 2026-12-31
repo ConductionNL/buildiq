@@ -28,14 +28,15 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * @covers \OCA\Buildiq\Controller\ManifestBaseController
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-5.1
  */
+#[CoversClass(\OCA\Buildiq\Controller\ManifestBaseController::class)]
 final class ManifestBaseControllerTest extends TestCase {
 
 	/**
@@ -48,7 +49,7 @@ final class ManifestBaseControllerTest extends TestCase {
 	 * @return ManifestBaseController
 	 */
 	private function controller(?IUser $caller, string $version, EditorBaseService $bases): ManifestBaseController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnCallback(
 			static function (string $key, mixed $default = null) use ($version): mixed {
 				if ($key === '_version') {
@@ -57,14 +58,14 @@ final class ManifestBaseControllerTest extends TestCase {
 				return $default;
 			}
 		);
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($caller);
 
 		return new ManifestBaseController(
 			request: $request,
 			userSession: $session,
 			bases: $bases,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end controller()
 
@@ -76,10 +77,10 @@ final class ManifestBaseControllerTest extends TestCase {
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-5.1
 	 */
 	public function testADesignerGetsTheBase(): void {
-		$caller = $this->createMock(originalClassName: IUser::class);
+		$caller = $this->createMock(type: IUser::class);
 		$answer = ['base' => ['pages' => []], 'orphanedDeltaPaths' => ['pages/gone']];
 		$asked = [];
-		$bases = $this->createMock(originalClassName: EditorBaseService::class);
+		$bases = $this->createMock(type: EditorBaseService::class);
 		$bases->method('authorizeBase')->willReturnCallback(
 			static function (string $appSlug, ?string $versionSlug, IUser $user) use (&$asked, $answer, $caller): array {
 				self::assertSame(expected: $caller, actual: $user);
@@ -105,22 +106,20 @@ final class ManifestBaseControllerTest extends TestCase {
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-5.1
 	 */
 	public function testRefusalsAndFailures(): void {
-		$bases = $this->createMock(originalClassName: EditorBaseService::class);
+		$bases = $this->createMock(type: EditorBaseService::class);
 		$bases->expects($this->never())->method('authorizeBase');
-		$this->assertSame(
-			expected: Http::STATUS_UNAUTHORIZED,
-			actual: $this->controller(caller: null, version: '', bases: $bases)->base(slug: 'crm')->getStatus()
-		);
+		$anonymous = $this->controller(caller: null, version: '', bases: $bases)->base(slug: 'crm');
+		$this->assertSame(expected: Http::STATUS_UNAUTHORIZED, actual: $anonymous->getStatus());
+		$this->assertSame(expected: ['error' => 'unauthenticated'], actual: $anonymous->getData());
 
-		$caller = $this->createMock(originalClassName: IUser::class);
-		$refusing = $this->createMock(originalClassName: EditorBaseService::class);
+		$caller = $this->createMock(type: IUser::class);
+		$refusing = $this->createMock(type: EditorBaseService::class);
 		$refusing->method('authorizeBase')->willReturn(null);
-		$this->assertSame(
-			expected: Http::STATUS_NOT_FOUND,
-			actual: $this->controller(caller: $caller, version: '', bases: $refusing)->base(slug: 'crm')->getStatus()
-		);
+		$refused = $this->controller(caller: $caller, version: '', bases: $refusing)->base(slug: 'crm');
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $refused->getStatus());
+		$this->assertSame(expected: ['error' => 'not_found'], actual: $refused->getData());
 
-		$failing = $this->createMock(originalClassName: EditorBaseService::class);
+		$failing = $this->createMock(type: EditorBaseService::class);
 		$failing->method('authorizeBase')->willThrowException(new \RuntimeException('register down'));
 		$response = $this->controller(caller: $caller, version: '', bases: $failing)->base(slug: 'crm');
 		$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $response->getStatus());

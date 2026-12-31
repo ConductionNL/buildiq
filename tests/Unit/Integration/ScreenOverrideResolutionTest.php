@@ -84,10 +84,7 @@ final class ScreenOverrideResolutionTest extends TestCase {
 
 		// onlyMethods: the double may not invent a method the real contract
 		// lacks, which is how a green suite once covered a call that 500s.
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
@@ -283,6 +280,7 @@ final class ScreenOverrideResolutionTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/screen-overrides-as-a-patch-with-fall-through/specs/screen-override-layers/spec.md#requirement-an-override-can-be-bound-to-an-organisation-req-obso-007
+	 * @spec openspec/specs/screen-override-layers/spec.md#two-organisations-each-get-their-own-screen-and-a-team-narrows-one
 	 */
 	public function testEachOrganisationGetsItsOwnScreenAndATeamNarrowsOne(): void {
 		$layouts = [
@@ -449,6 +447,8 @@ final class ScreenOverrideResolutionTest extends TestCase {
 	 * than write it again from nothing (REQ-OBSO-003).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/screen-override-layers/spec.md#the-stored-patch-survives-the-drift
 	 */
 	public function testTheStoredPatchSurvivesTheDrift(): void {
 		$drifted = $this->override('team', 'behandelaars', ['baseFingerprint' => 'stale']);

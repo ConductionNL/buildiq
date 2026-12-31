@@ -72,20 +72,20 @@ class UpsertMenuItemHandlerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturn(false);
 		$groupManager->method('getUserGroups')->willReturn([]);
 
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
 		$this->handler = new UpsertMenuItemHandler(
 			userSession: $session,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: $this->logger,
 			groupManager: $groupManager,
 			objectService: $this->objectService
@@ -116,7 +116,7 @@ class UpsertMenuItemHandlerTest extends TestCase {
 	 * @return ObjectEntity&MockObject
 	 */
 	private function entity(array $data): ObjectEntity&MockObject {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('jsonSerialize')->willReturn($data);
 
 		return $entity;
@@ -227,7 +227,30 @@ class UpsertMenuItemHandlerTest extends TestCase {
 		self::assertSame(expected: 'home', actual: $captured['manifest']['menu'][0]['id']);
 		self::assertArrayNotHasKey(key: '@self', array: $captured);
 		self::assertArrayNotHasKey(key: 'id', array: $captured);
+		self::assertSame(expected: 5, actual: $captured['manifest']['menu'][1]['order']);
+		self::assertSame(
+			expected: ['id' => 'cases', 'label' => 'Cases', 'icon' => 'icon-folder', 'route' => 'cases', 'order' => 5],
+			actual: $captured['manifest']['menu'][1]
+		);
 	}//end testAppendsANewEntryUnderTheLock()
+
+	/**
+	 * An item without an order is placed at order 100, after the usual entries.
+	 *
+	 * @return void
+	 */
+	public function testAnItemWithoutAnOrderGetsOrderOneHundred(): void {
+		$this->arrange(permissions: ['editors' => ['user:alice']], entries: [['id' => 'home', 'label' => 'Home', 'route' => 'home', 'order' => 0]]);
+		$captured = null;
+		$this->captureSave(captured: $captured);
+
+		$args = $this->args();
+		unset($args['order']);
+		$result = $this->handler->handle(args: $args);
+
+		self::assertTrue(condition: $result['success']);
+		self::assertSame(expected: 100, actual: $captured['manifest']['menu'][1]['order']);
+	}//end testAnItemWithoutAnOrderGetsOrderOneHundred()
 
 	/**
 	 * An entry with the same id in another case is replaced, not duplicated.

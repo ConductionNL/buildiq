@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -15,7 +15,11 @@
  * every one of those against a mocked `@nextcloud/axios` HTTP boundary, so
  * a crash anywhere in the published beta.221 bundle (not just at import
  * time) fails CI here rather than surfacing later inside ThemePickerDialog.
+ *
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#themed-app-renders-via-cnapproots-own-applier-no-buildiq-composable-involved
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#leaving-the-app-removes-the-injected-style-via-cnapproots-own-teardown
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { axiosMock } = vi.hoisted(() => ({

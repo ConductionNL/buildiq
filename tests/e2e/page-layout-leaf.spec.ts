@@ -22,9 +22,9 @@
  * upload field are asserted in the unit suite.
  *
  * @spec openspec/specs/page-layout-per-type/spec.md
- * @e2e page-layout-per-type/requirement-a-widget-carries-display-conditions-and-a-high-contrast-flag-req-obpl-006/a-high-contrast-widget-reaches-the-consumer-marked
- * @e2e page-layout-per-type/requirement-a-case-type-declares-its-task-list-columns-and-search-fields-req-obpl-008/building-permits-show-the-address-column-on-the-task-list
- * @e2e page-layout-per-type/requirement-a-case-type-declares-its-document-upload-fields-req-obpl-009/the-upload-dialog-defaults-the-confidentiality-and-locks-it
+ * @e2e page-layout-per-type::a-high-contrast-widget-reaches-the-consumer-marked
+ * @e2e page-layout-per-type::building-permits-show-the-address-column-on-the-task-list
+ * @e2e page-layout-per-type::the-upload-dialog-defaults-the-confidentiality-and-locks-it
  * @e2e openspec/specs/page-layout-task-panel/spec.md#dossiq-asks-for-the-layout-of-a-building-permit-case
  */
 import { expect, test } from '@playwright/test'
@@ -46,9 +46,11 @@ test.describe('page-layout leaf', () => {
 		expect(response.ok()).toBeTruthy()
 
 		const body = await response.json()
-		const entries = (body.integrations ?? body.items ?? body.results ?? body ?? []) as Array<
-			Record<string, unknown>
-		>
+		const entries = (body.integrations
+			?? body.items
+			?? body.results
+			?? body
+			?? []) as Array<Record<string, unknown>>
 
 		expect(entries.map((entry) => String(entry.id ?? ''))).toContain(LEAF_ID)
 	})
@@ -89,18 +91,34 @@ test.describe('page-layout leaf', () => {
 					typeValue: 'bouwvergunning',
 					status: 'published',
 					tabs: [
-						{ id: 'overzicht', label: 'Overzicht', kind: 'fieldGroup', fields: ['title'] },
-						{ id: 'documenten', label: 'Documenten', kind: 'leaf', ref: 'files' },
+						{
+							id: 'overzicht',
+							label: 'Overzicht',
+							kind: 'fieldGroup',
+							fields: ['title'],
+						},
+						{
+							id: 'documenten',
+							label: 'Documenten',
+							kind: 'leaf',
+							ref: 'files',
+						},
 					],
 					taskList: {
 						columns: [{ field: 'title' }],
-						panel: { placement: 'side', tabs: ['overzicht'], collapsed: true },
+						panel: {
+							placement: 'side',
+							tabs: ['overzicht'],
+							collapsed: true,
+						},
 					},
 				},
 			})
 			expect(saved.status(), await saved.text()).toBe(200)
 
-			const served = await request.get(host.leafPath(LEAF_ID), { headers: HEADERS })
+			const served = await request.get(host.leafPath(LEAF_ID), {
+				headers: HEADERS,
+			})
 			expect(served.ok()).toBeTruthy()
 			const body = await served.json()
 
@@ -111,7 +129,9 @@ test.describe('page-layout leaf', () => {
 				collapsed: true,
 			})
 		} finally {
-			await request.delete(`${LAYOUT_OBJECTS}/${layoutId}`, { headers: HEADERS })
+			await request.delete(`${LAYOUT_OBJECTS}/${layoutId}`, {
+				headers: HEADERS,
+			})
 			await host.dispose()
 		}
 	})

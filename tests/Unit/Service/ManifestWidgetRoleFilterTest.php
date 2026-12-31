@@ -45,7 +45,7 @@ class ManifestWidgetRoleFilterTest extends TestCase {
 	 * @return ManifestWidgetRoleFilter
 	 */
 	private function buildFilter(array $userGroups = [], bool $isAdmin = false): ManifestWidgetRoleFilter {
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('getUserGroupIds')->willReturn($userGroups);
 		$groupManager->method('isAdmin')->willReturn($isAdmin);
 
@@ -60,7 +60,7 @@ class ManifestWidgetRoleFilterTest extends TestCase {
 	 * @return IUser
 	 */
 	private function buildCaller(string $uid = 'carol'): IUser {
-		$caller = $this->createMock(originalClassName: IUser::class);
+		$caller = $this->createMock(type: IUser::class);
 		$caller->method('getUID')->willReturn($uid);
 		return $caller;
 	}//end buildCaller()
@@ -106,8 +106,6 @@ class ManifestWidgetRoleFilterTest extends TestCase {
 	 * @param bool $visible Whether the caller should keep the widget.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider roleMatchProvider
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('roleMatchProvider')]
 	public function testRolesMatchLikeTheDashboard(array $roles, bool $visible): void {
@@ -187,6 +185,23 @@ class ManifestWidgetRoleFilterTest extends TestCase {
 		self::assertSame(expected: ['tabs', 'notes'], actual: array_column($result['widgets'], 'id'));
 		self::assertSame(expected: [['widgetId' => 'notes']], actual: $result['widgets'][0]['props']['content']['tabs']);
 	}//end testUniformWidgetsAndTabReferencesAreFiltered()
+
+	/**
+	 * A removed widget with an empty id is not recorded, so an empty tab reference stays.
+	 *
+	 * @return void
+	 */
+	public function testARemovedWidgetWithAnEmptyIdPrunesNoTabReference(): void {
+		$tabs = $this->widget(id: 'tabs');
+		$tabs['widgetKey'] = 'tabs';
+		$tabs['props'] = ['content' => ['tabs' => ['']]];
+		$hidden = $this->widget(id: '', roles: ['finance']);
+		$page = ['id' => 'Case', 'type' => 'detail', 'widgets' => [$tabs, $hidden]];
+
+		$result = $this->buildFilter(userGroups: ['vets'])->filterPage(page: $page, caller: $this->buildCaller());
+
+		self::assertSame(expected: [''], actual: $result['widgets'][0]['props']['content']['tabs']);
+	}//end testARemovedWidgetWithAnEmptyIdPrunesNoTabReference()
 
 	/**
 	 * Legacy `config.widgets[]` entries are filtered and their

@@ -1,4 +1,4 @@
-/**
+/*!
  * Manifest edits shared by the attachment sections of the application
  * detail surface (Docudesk documents, Procest workflows): each keeps a list
  * under one `runtime.<key>` of the manifest and can add a sidebar tab to the
@@ -66,7 +66,7 @@ export function detailTabInjector(tab) {
 	return (manifest, entry) => {
 		const next = { ...manifest, pages: (manifest.pages || []).slice() }
 		next.pages = next.pages.map((page) =>
-			(isDetailPageOf(page, entry.schema) ? withSidebarTab(page, tab) : page),
+			isDetailPageOf(page, entry.schema) ? withSidebarTab(page, tab) : page,
 		)
 		return next
 	}

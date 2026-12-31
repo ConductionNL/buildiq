@@ -12,6 +12,9 @@ import { mount } from '@vue/test-utils'
  * template download.
  *
  * Spec: buildiq-data-import-wizard (tasks 2.1).
+ *
+ * @spec openspec/specs/data-import-wizard/spec.md#uploading-a-spreadsheet-creates-a-schema-and-rows-via-openregister
+ * @spec openspec/specs/data-import-wizard/spec.md#import-targets-the-active-versions-register-only
  */
 import { describe, expect, it, vi } from 'vitest'
 
@@ -228,8 +231,23 @@ describe('ImportDataWizard', () => {
 	})
 	describe('schemaOptions resolution order', () => {
 		it.each([
-			[{ slug: 's', '@self': { slug: 'self' }, id: 1, uuid: 'u', title: 'T', name: 'N' }, 's', 'T'],
-			[{ '@self': { slug: 'self' }, id: 1, uuid: 'u', name: 'N' }, 'self', 'N'],
+			[
+				{
+					slug: 's',
+					'@self': { slug: 'self' },
+					id: 1,
+					uuid: 'u',
+					title: 'T',
+					name: 'N',
+				},
+				's',
+				'T',
+			],
+			[
+				{ '@self': { slug: 'self' }, id: 1, uuid: 'u', name: 'N' },
+				'self',
+				'N',
+			],
 			[{ '@self': {}, id: 7, uuid: 'u' }, '7', '7'],
 			[{ uuid: 'u' }, 'u', ''],
 			[{ slug: 'only' }, 'only', 'only'],
@@ -239,7 +257,9 @@ describe('ImportDataWizard', () => {
 		})
 
 		it('drops schemas without any id and tolerates no schemas', () => {
-			expect(mountWizard({ schemas: [{ title: 'No id' }] }).vm.schemaOptions).toEqual([])
+			expect(
+				mountWizard({ schemas: [{ title: 'No id' }] }).vm.schemaOptions,
+			).toEqual([])
 			expect(mountWizard({ schemas: null }).vm.schemaOptions).toEqual([])
 		})
 	})

@@ -34,22 +34,24 @@ use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * A scoped app answers as an unknown slug to anyone outside its organisation.
  *
- * @covers \OCA\Buildiq\Service\ManifestResolverService
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Service\AppOrganisationMembership
- * @uses   \OCA\Buildiq\Service\AppVisibilityResolver
- * @uses   \OCA\Buildiq\Service\ManifestWidgetRoleFilter
- * @uses   \OCA\Buildiq\Service\PermissionResolver
  *
  * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\ManifestResolverService::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationMembership::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppVisibilityResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestWidgetRoleFilter::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class ManifestResolverOrganisationScopeTest extends TestCase {
 
 	private const MANIFEST = ['version' => '1.0.0', 'pages' => []];
@@ -91,6 +93,34 @@ class ManifestResolverOrganisationScopeTest extends TestCase {
 		$this->assertNull($this->service(app: $this->app(scope: 'holder'), guard: null)->resolve(appSlug: 'toezicht', versionSlug: null, caller: $this->user()));
 		$this->assertSame(self::MANIFEST, $this->service(app: $this->app(scope: null), guard: null)->resolve(appSlug: 'toezicht', versionSlug: null, caller: null));
 	}//end testWithoutAGuardOnlySharedAppsOpen()
+
+	/**
+	 * An app created before organisation scoping carries no `organisationScope`:
+	 * a user of another organisation (a guard that would refuse them) still gets
+	 * the manifest, through the manifest endpoint and the runtime alike, and the
+	 * guard is never asked.
+	 *
+	 * @return void
+	 */
+	public function testAnAppFromBeforeTheChangeStaysShared(): void {
+		$app = $this->app(scope: null);
+		$this->assertArrayNotHasKey('organisationScope', $app);
+		$app['uuid'] = 'app-uuid';
+
+		$guard = $this->createMock(AppOrganisationGuard::class);
+		$guard->expects($this->never())->method('canSee');
+		$guard->method('canSee')->willReturn(false);
+		$service = $this->service(app: $app, guard: $guard);
+
+		$this->assertSame(self::MANIFEST, $service->resolve(appSlug: 'toezicht', versionSlug: null, caller: $this->user()));
+
+		$app['productionVersion'] = 'version-uuid';
+		$runtime = $this->service(app: $app, guard: $guard);
+		$this->assertSame(
+			['applicationUuid' => 'app-uuid', 'versionUuid' => 'version-uuid'],
+			$runtime->resolveVersionForCaller(appSlug: 'toezicht', versionSlug: null, caller: $this->user())
+		);
+	}//end testAnAppFromBeforeTheChangeStaysShared()
 
 	/**
 	 * A shared app never asks the guard.

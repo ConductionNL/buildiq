@@ -30,10 +30,16 @@ submit the atomic provisioning call (`onSubmit`).
 
 #### Scenario: Block invalid step
 
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard.spec.js > 'validateStep gates on the per-step validity flags' (vitest)
+
+
 - **WHEN** the current step is invalid
 - **THEN** the wizard disables "next" until the step validates
 
 #### Scenario: Submit the chain
+
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard.spec.js > 'onSubmit posts and emits created + closes on success' (vitest)
+
 
 - **WHEN** all steps are valid and the user submits
 - **THEN** the wizard sends the merged payload as one provisioning call
@@ -49,10 +55,16 @@ submit the atomic provisioning call (`onSubmit`).
 
 #### Scenario: Reject a bad slug
 
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step1Basics.spec.js > 'slugError is set for slug with invalid characters' and 'isValid is false when slug has an error' (vitest)
+
+
 - **WHEN** the user enters a slug that violates the kebab pattern
 - **THEN** the basics step surfaces a slug error and marks itself invalid
 
 #### Scenario: Choose a preset
+
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step2Preset.spec.js > 'clicking single emits preset:single and 1-item versions' and 'clicking dev-prod emits preset:dev-prod and 2-item versions' (vitest)
+
 
 - **WHEN** the user selects a starter preset
 - **THEN** the preset step records the selection for the payload
@@ -70,10 +82,16 @@ correctness (`slugErrors`, `duplicateSlugs`, `isValid`), toggle advanced options
 
 #### Scenario: Reorder schema rows
 
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step3Custom.interactions.spec.js > 'dragging the first row onto the last moves it to the bottom' (vitest)
+
+
 - **WHEN** the user drags a schema row to a new position
 - **THEN** the row order updates and the emitted rows reflect it
 
 #### Scenario: Reject duplicate slugs
+
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step3Custom.spec.js > 'isDuplicate returns true for both rows with same slug' and 'isValid is false when duplicates exist' (vitest)
+
 
 - **WHEN** two schema rows share a slug
 - **THEN** the custom step flags the duplicates and marks itself invalid
@@ -93,10 +111,16 @@ reject non-SVG uploads.
 
 #### Scenario: Reject a non-SVG upload
 
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step1Basics.upload.spec.js > 'refuses a file that is not an SVG' (vitest)
+
+
 - **WHEN** the user selects a non-SVG file
 - **THEN** `validateSvgFile` rejects it and no upload occurs
 
 #### Scenario: Preview the chain
+
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard/Step4Review.spec.js > 'renders dev-staging-prod three-tier chain with two arrows' and 'renders icons section when icon (light) is provided' (vitest)
+
 
 - **WHEN** the user reaches the review step
 - **THEN** the step renders the chain, icons, and version list read-only

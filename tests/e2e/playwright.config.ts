@@ -29,7 +29,7 @@
  * Letting the root config be picked therefore runs two projects that are
  * documented as unable to pass on a CI runner, on top of the one that can.
  * Rather than delete or weaken them, `playwright-test-path: tests/e2e` in
- * `.github/workflows/code-quality.yml` makes the workflow's FIRST lookup hit
+ * `.github/workflow-sync.yml` makes the workflow's FIRST lookup hit
  * this file, which declares only the regression project. The root config is
  * untouched and stays the entry point for local runs, `--project docs-capture`
  * and `--project visual`.

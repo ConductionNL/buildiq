@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Repair;
 
+use OCA\Buildiq\Kernel\Values\OverrideWriteContext;
 use OCA\Buildiq\Repair\MigrateAppOverridesToHybrid;
 use OCA\Buildiq\Service\AppOverrideService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -144,7 +145,7 @@ class MigrateAppOverridesToHybridTest extends TestCase {
 
 		$this->appOverrideService->expects(self::once())
 			->method('upsert')
-			->with('opencatalogi', self::anything(), self::anything(), 'alice')
+			->with(self::callback(static fn (array $o): bool => $o['appId'] === 'opencatalogi'), 'alice', OverrideWriteContext::System)
 			->willReturn(['appId' => 'opencatalogi', 'applicationUuid' => 'app-1']);
 
 		$this->objectService->expects(self::once())

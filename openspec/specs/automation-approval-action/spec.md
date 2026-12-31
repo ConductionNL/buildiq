@@ -30,6 +30,8 @@ intermediate pass-through controller for these calls.
 
 #### Scenario: Widget shows only steps the viewer's groups can act on
 
+@e2e exclude covered by tests/components/MyApprovalsWidget.spec.js > 'asks the task API for open tasks with its own parameters, not status' and 'lists the open tasks OpenRegister returns for the viewer, by title' (vitest): the widget asks OpenRegister's flow-tasks API for the pooled and the assigned scope and shows what comes back, filtering nothing itself, so it lists only what OpenRegister scopes to the viewer's user and groups. Spec drift in the wording: the rows are tasks of the flow-tasks API with `candidateGroups`, not `ApprovalStep`s with a `role`
+
 - **WHEN** a viewer in NC group `permit-reviewers` opens a page carrying the
   `MyApprovalsWidget`
 - **THEN** the widget lists pending `ApprovalStep`s whose `role` is
@@ -38,12 +40,16 @@ intermediate pass-through controller for these calls.
 
 #### Scenario: Approve action calls OpenRegister directly
 
+@e2e exclude covered by tests/components/MyApprovalsWidget.spec.js > 'approve completes the task with an approving outcome' (vitest): Approve posts to OpenRegister's `/api/flow-tasks/{id}/complete` with outcome `approved` and no buildiq controller is called. Spec drift in the wording: the verb is the task lifecycle's `complete`, not `POST /api/approval-steps/{id}/approve`, which OpenRegister removed
+
 - **WHEN** a viewer clicks Approve on a listed step
 - **THEN** the frontend calls OpenRegister's
   `POST /api/approval-steps/{id}/approve` directly
 - **AND** no Buildiq controller method mediates the call
 
 #### Scenario: Empty state when no steps are assigned
+
+@e2e exclude covered by tests/components/MyApprovalsWidget.spec.js > 'renders an empty state when no task is waiting for the viewer' (vitest)
 
 - **WHEN** the viewer's groups match no pending `ApprovalStep`
 - **THEN** the widget renders an empty state and no approve/reject controls
@@ -57,6 +63,8 @@ would reject SHALL be rejected by OR, not filtered out silently beforehand in
 a way that could mask a bug.
 
 #### Scenario: Non-member approve attempt is rejected by OpenRegister, not masked
+
+@e2e exclude not a buildiq behaviour: the rejection is OpenRegister's, and buildiq's side is the absence of a check. `decide()` in src/components/runtime/MyApprovalsWidget.vue claims and completes the task and, on any failure, shows 'Could not approve this step.'; it asks nobody's group membership itself, so no buildiq test can hold a 403 that OpenRegister answers
 
 - **WHEN** a viewer who is not a member of a step's assigned group somehow
   triggers an approve call for that step
@@ -78,11 +86,14 @@ leave the approval exactly as it is without a form.
 
 #### Scenario: A maker asks the approver for two fields
 
+
 - **GIVEN** an automation "Klacht ter goedkeuring" on schema `klacht` with a "Require approval" action
 - **WHEN** the maker adds `bedrag` (required) and `motivering` (not required) to "Fields the approver fills in" and saves
 - **THEN** the action stores `form.fields` as `bedrag` required and `motivering` not required, in that order
 
 #### Scenario: A read-only field is refused at save
+
+@e2e exclude covered by tests/Unit/Service/Automation/ApprovalFormDeclarationTest.php::testAReadOnlyFieldIsRefusedByName (phpunit)
 
 - **GIVEN** the property `zaaknummer` of `klacht` is `readOnly`
 - **WHEN** the maker adds `zaaknummer` to the list and saves
@@ -101,17 +112,23 @@ carry a form into the task" and MUST NOT compile the approval without it.
 
 #### Scenario: The chain carries the form
 
+@e2e exclude covered by tests/Unit/Service/Automation/ApprovalFormDeclarationTest.php::testTheChainFormKeepsTheDeclaredOrder (phpunit): the chain position's form is kind `fields` with both fields in the declared order
+
 - **GIVEN** OpenRegister accepts a form on a chain position
 - **WHEN** the automation with `bedrag` and `motivering` compiles
 - **THEN** the chain position carries `form.kind` "fields" and both fields in order
 
 #### Scenario: Without OpenRegister support the form is refused, not dropped
 
+@e2e exclude covered by tests/Unit/Service/Automation/ApprovalFormDeclarationTest.php::testAValidFormIsRefusedWhenOpenRegisterCannotCarryIt (phpunit)
+
 - **GIVEN** OpenRegister does not accept a form on a chain position
 - **WHEN** the maker saves an approval with one field in the list
 - **THEN** the save is refused with "Approval forms need OpenRegister to carry a form into the task"
 
 #### Scenario: Changing the fields shows as drift
+
+@e2e exclude covered in part by tests/Unit/Service/Automation/LiveApprovalFormDriftTest.php::testARemovedFieldReadsBackAsADifferentForm (phpunit): the live chain's form is read back in the compiled shape, so a removed field differs from the compiled form; the badge on the Automations page is not run here
 
 - **GIVEN** a compiled automation with a form
 - **WHEN** someone removes `motivering` from the chain position outside buildiq
@@ -146,12 +163,16 @@ values itself.
 
 #### Scenario: A broken form cannot be approved
 
+@e2e exclude covered by tests/components/runtime/MyApprovalsWidget.spec.js > 'shows each form state on its row, and offers Approve only without a form or with a ready one' (vitest)
+
 - **GIVEN** the schema `klacht` dropped `bedrag` after the task was opened
 - **WHEN** the team lead opens "My approvals"
 - **THEN** the row shows the reason that `bedrag` no longer exists
 - **AND** "Approve" is disabled
 
 #### Scenario: An approval without a form is unchanged
+
+@e2e exclude covered by tests/components/runtime/MyApprovalsWidget.spec.js > 'approves a row without a form directly, and rejects a row with a form without data' (vitest)
 
 - **GIVEN** an approval task with no form
 - **WHEN** the team lead clicks "Approve"
@@ -163,6 +184,8 @@ An approval action in an automation SHALL stop the run at that step and put a pe
 
 #### Scenario: The run waits for the group and continues on approval
 
+@e2e exclude covered in part by tests/Unit/Listener/ApprovalOutcomeListenerTest.php::testApprovedDispatchesOnApproveFollowUps (phpunit): when the approval task completes with outcome approved, the on-approve follow-up actions are dispatched and the on-reject ones are not. The wait half (the request unchanged while the task is open, the managers seeing it) is OpenRegister's flow engine pausing the chain at the task, not buildiq code
+
 - **GIVEN** an automation on `request` whose actions are "ask the group managers for approval", then on approve "set status to approved"
 - **WHEN** a request triggers the automation
 - **THEN** the managers see a pending approval and the request's status is not changed yet
@@ -170,6 +193,8 @@ An approval action in an automation SHALL stop the run at that step and put a pe
 - **THEN** the request's status is set to approved
 
 #### Scenario: A rejection takes the other path
+
+@e2e exclude covered by tests/Unit/Listener/ApprovalOutcomeListenerTest.php::testRejectedDispatchesOnRejectFollowUps (phpunit)
 
 - **WHEN** a manager rejects the pending approval
 - **THEN** the on-reject actions run and the on-approve actions do not
@@ -185,6 +210,8 @@ the trigger is a lifecycle transition or a delete.
 @e2e tests/e2e/automation-approval-holds-the-change.spec.ts
 
 #### Scenario: A maker holds a supplier's bank account
+
+@e2e exclude covered by tests/dialogs/approvalHold.spec.js > 'stores the hold on the approval action while it is on' and tests/dialogs/approvalHold.spec.js > 'turns the hold on and picks the fields' (vitest)
 
 - **GIVEN** an automation "Bankrekening wijzigen" on schema `leverancier` with the trigger "record updated" and a "Require approval" action for group `financieel-beheer`
 - **WHEN** the maker turns on "Hold the change until it is approved", picks `iban` and saves

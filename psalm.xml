@@ -144,6 +144,7 @@
                     CI green without masking real buildiq bugs.
                 -->
                 <referencedClass name="OCA\OpenRegister\Db\ObjectEntity"/>
+                <referencedClass name="OCA\OpenRegister\Kernel\Contracts\Value\AppImport"/>
                 <referencedClass name="OCA\OpenRegister\AppHost\Listener\GenericDeepLinkRegistrationListener"/>
                 <referencedClass name="OCA\OpenRegister\AppHost\Settings\AdminFormServices"/>
                 <referencedClass name="OCA\OpenRegister\AppHost\Settings\SectionAppearance"/>

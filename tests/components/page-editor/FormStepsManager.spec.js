@@ -170,7 +170,13 @@ describe('FormStepsManager', () => {
 		await wrapper.find('[data-testid="form-step-phase"]').setValue('Aanvrager')
 		const emitted = wrapper.emitted('update:steps').at(-1)[0]
 		expect(emitted).toEqual([
-			{ id: 'a', title: 'A', fields: ['email'], custom: 1, phase: 'Aanvrager' },
+			{
+				id: 'a',
+				title: 'A',
+				fields: ['email'],
+				custom: 1,
+				phase: 'Aanvrager',
+			},
 		])
 	})
 

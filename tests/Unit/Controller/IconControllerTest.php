@@ -210,6 +210,8 @@ class IconControllerTest extends TestCase {
 	 * Unauthenticated request returns 401.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-icon-management/spec.md#unauthenticated-request-is-rejected
 	 */
 	public function testIconLightReturns401WhenNoSession(): void {
 		// Build a fresh controller with a session that returns null user.
@@ -285,8 +287,8 @@ class IconControllerTest extends TestCase {
 	private function caller(IUserSession $session): CallerContext {
 		return new CallerContext(
 			userSession: $session,
-			groupManager: $this->createMock(originalClassName: IGroupManager::class),
-			permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
+			groupManager: $this->createMock(type: IGroupManager::class),
+			permissionResolver: $this->createMock(type: PermissionResolver::class)
 		);
 	}//end caller()
 }//end class

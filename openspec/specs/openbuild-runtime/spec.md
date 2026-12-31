@@ -41,11 +41,15 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: The endpoint is routed for any signed-in user
 
+@e2e exclude covered by tests/Unit/Controller/ManifestEndpointRouteTest.php::testTheManifestEndpointIsRoutedForAnySignedInUser (phpunit)
+
 - **WHEN** `appinfo/routes.php` is read (ADR-016)
 - **THEN** `GET /index.php/apps/buildiq/api/applications/{slug}/manifest` is routed to `ApplicationsController::getManifest`
 - **AND** that method carries `#[NoAdminRequired]`, with a route-auth posture that treats the manifest as readable by an authenticated user
 
 #### Scenario: Endpoint returns the stored manifest
+
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestReturnsManifestForViewer (phpunit)
 
 - **WHEN** an authenticated user requests
   `/index.php/apps/buildiq/api/applications/hello-world/manifest`
@@ -56,16 +60,22 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: Unknown slug returns 404
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAnUnknownSlugIsNotFound (phpunit)
+
 - **WHEN** an authenticated user requests the manifest for a slug
   that has no matching `BuiltAppRoute` and no matching `Application`
 - **THEN** the response is `404` with a JSON error body
 
 #### Scenario: An app outside the caller's organisation is not found
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerOrganisationScopeTest.php::testTheManifestOfAnotherOrganisationsAppIsNotFound (phpunit)
+
 - **WHEN** an authenticated user requests the manifest for a published `Application` that is not in their organisation scope
 - **THEN** the response is `404`, as for an unknown slug
 
 #### Scenario: The permissions gate answers before any manifest is emitted
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAUserTheApplicationDoesNotAdmitGetsNoManifest (phpunit; the legacy blob branch; 403, the resolver is never asked and no manifest is in the answer)
 
 - **WHEN** an authenticated user whom the Application's `permissions` do not admit requests its manifest
 - **THEN** the per-Application `permissions` gate refuses the call before either resolution branch runs, unchanged from prior behaviour
@@ -73,12 +83,16 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: An app without a route entry still resolves
 
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestFindsAnAppWithoutARouteEntry and ::testGetManifestFallbackIgnoresAHitWithAnotherSlug, and tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAnAppWithoutARouteEntryResolvesBySlug (phpunit)
+
 - **GIVEN** an `Application` with `slug: hello-world` and no `BuiltAppRoute`
 - **WHEN** one of its owners requests its manifest
 - **THEN** the response is `200` with the production manifest
 - **AND** the lookup by the `Application`'s own `slug` matches `{slug}` exactly and applies the same role checks as a lookup through a `BuiltAppRoute`
 
 #### Scenario: Manifest name always reflects the Application's authoritative display name
+
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestOverridesStaleBlobNameWithApplicationName and ::testGetManifestSuppliesNameWhenBlobHasNone, and tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAStaleManifestNameIsReplacedByTheApplicationName and ::testAManifestWithoutANameGetsTheApplicationName (phpunit)
 
 - **WHEN** an authenticated user requests the manifest for a published Application whose
   `name` field is `"Pet Store"` but whose stored manifest blob has a `name` of `"pet-store"`
@@ -89,11 +103,15 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
 
 #### Scenario: Manifest name matches an already-consistent manifest blob
 
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestKeepsConsistentName, and tests/Unit/Controller/ApplicationsControllerManifestLookupCoverageTest.php::testAnAlreadyConsistentManifestNameIsUnchanged (phpunit)
+
 - **WHEN** an authenticated user requests the manifest for a published Application whose
   `name` field and stored manifest blob `name` are already identical
 - **THEN** the response body's top-level `name` is unchanged and equal to both
 
 #### Scenario: Legacy blob app serves unchanged
+
+@e2e exclude covered by tests/Unit/Service/ManifestResolverDeltaTest.php::testTheServingPathLeavesAStoredBlobAlone and ::testANamedVersionIsMergedAndALegacyBlobIsNot (phpunit)
 
 - **WHEN** an authenticated, authorised user requests the manifest for an
   app whose active `ApplicationVersion` has a `manifest` blob and no `baseRef`
@@ -101,6 +119,8 @@ The system SHALL expose the per-slug manifest endpoint and SHALL resolve a base 
   blob returned byte-for-byte, with no base resolution attempted
 
 #### Scenario: Delta-mode app serves a merged manifest
+
+@e2e exclude covered by tests/Unit/Service/ManifestResolverDeltaTest.php::testTheProductionVersionServesItsDeltaOverItsBase and ::testServedManifestMergesAVersionDirectly (phpunit)
 
 - **WHEN** an authenticated, authorised user requests the manifest for an
   app whose active `ApplicationVersion` has a `baseRef` and a `manifestDelta`
@@ -190,6 +210,8 @@ hello-world` exists in the system organisation scope.
 
 **ID:** REQ-OBR-004
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
+
 #### Scenario: Fresh install renders the seeded virtual app
 
 - **WHEN** the Buildiq app is installed on a fresh Nextcloud
@@ -201,6 +223,7 @@ hello-world` exists in the system organisation scope.
 - **AND** the seeded form page is reachable from the index actions
 
 #### Scenario: Re-running the repair step is idempotent
+
 
 - **WHEN** the repair step runs a second time on an already-seeded
   install
@@ -233,6 +256,8 @@ without saving, so edits made in one tab are visible in the other on
 tab change.
 
 **ID:** REQ-OBR-005
+
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 
 #### Scenario: Invalid edit is blocked before save
 
@@ -286,6 +311,8 @@ CnAppRoot for the runtime preview and SHALL be unaffected by this
 addition.
 
 **ID:** REQ-OBR-006a
+
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 
 _Disambiguation note: original `REQ-OBR-006` from the
 `buildiq-schema-editor` archive delta. Suffix `a` assigned 2026-05-24
@@ -354,6 +381,8 @@ SHALL be disabled while the lifecycle call is in flight.
 
 **ID:** REQ-OBR-006b
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
+
 _Disambiguation note: original `REQ-OBR-006` from the
 `buildiq-versioning` archive delta. Suffix `b` assigned 2026-05-24
 to disambiguate from `REQ-OBR-006a` (Schema designer routes) and
@@ -390,6 +419,8 @@ hardcoded colour literals — per ADR-010).
 
 **ID:** REQ-OBR-007b
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
+
 _Disambiguation note: original `REQ-OBR-007` from the
 `buildiq-versioning` archive delta. Suffix `b` assigned 2026-05-24
 to disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
@@ -419,8 +450,10 @@ inside `ApplicationEditor.vue` (collapsible / a sibling tab,
 implementer's choice) listing every `ApplicationVersion` row for
 the current Application in reverse-chronological order (newest
 first). Each row SHALL display `version`, `publishedAt` (localised),
-`publishedBy`, and any `notes`. The list SHALL be read from OR REST
-filtered by `applicationUuid` — no app-local wrapper service.
+`publishedBy`, and any `notes`. Releasing a version stamps
+`publishedAt` (UTC), `publishedBy` (the releasing owner) and the
+`notes` sent with the release on the `ApplicationVersion` row
+(register fragment `26-version-publication.json`).
 
 **ID:** REQ-OBR-008a
 
@@ -437,6 +470,8 @@ actions per role, from `buildiq-rbac`) per ADR-037._
   newest-first order
 - **AND** each row shows `version`, `publishedAt`, `publishedBy`,
   and `notes`
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.publication.spec.js > 'shows when, by whom and with which notes each row was published' (vitest; newest-first order in tests/vitest/views/VersionHistory.rows.spec.js; the stamp in tests/Unit/Service/ApplicationVersionServiceTest.php::testReleaseVersionStampsThePublication, phpunit)
 
 #### Scenario: History panel is empty for a never-published Application
 
@@ -478,6 +513,8 @@ IInitialState, from `buildiq-rbac`) per ADR-037._
 
 #### Scenario: Cancelling the confirmation aborts the rollback
 
+@e2e exclude covered by tests/vitest/views/VersionRollbackScenarios.spec.js > 'Cancelling changes nothing: no manifest or application write' (vitest)
+
 - **WHEN** the integrator opens the confirmation modal and clicks
   Cancel
 - **THEN** no PUT is sent to OR
@@ -499,6 +536,8 @@ the diff view is opened.
 
 **ID:** REQ-OBR-010
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
+
 #### Scenario: Default diff shows current draft vs latest published
 
 - **WHEN** an integrator opens the diff view from the editor of an
@@ -512,12 +551,13 @@ the diff view is opened.
 
 #### Scenario: Arbitrary snapshot pair can be diffed
 
-- **WHEN** an integrator selects two arbitrary
-  `ApplicationVersion` rows from the version-history panel and
-  invokes "Compare"
+- **WHEN** an integrator picks two arbitrary `ApplicationVersion`
+  rows in the "Compare" and "With" fields of the app's Diff tab
 - **THEN** `ManifestDiff.vue` mounts with those two UUIDs
-- **AND** the rendered diff matches what the diff endpoint
-  returned for that pair
+- **AND** the rendered diff is the difference between the two
+  versions' manifests
+
+@e2e exclude covered by tests/components/tabs/ApplicationDiffTab.spec.js > 'diffs any two versions the user picks' (vitest), tests/vitest/components/ManifestDiff.spec.js > 'fetches both sides of the diff' (vitest)
 
 ### Requirement: Manifest endpoint returns 403 for unauthorised callers
 
@@ -538,7 +578,6 @@ leak any Application metadata (no name, no description, no manifest
 fragment). Implementation is a single in-controller check — no new
 service class — per ADR-022 §Exceptions(1).
 
-@e2e exclude backend manifest-403 endpoint — already covered by rbac-403.spec.ts (the canonical Playwright test for this gate)
 
 **ID:** REQ-OBR-006c
 
@@ -557,8 +596,11 @@ disambiguate from `REQ-OBR-006a` (Schema designer routes) and
 - **AND** the response body contains only the error envelope above
 - **AND** the response body does NOT contain the Application's
   manifest, name, or description
+- @e2e exclude backend manifest-403 endpoint; rbac-403.spec.ts covers the UI no-access screens (kept from the former requirement-level exclusion)
 
 #### Scenario: Caller in any role gets 200
+
+@e2e exclude covered by tests/unit/Controller/ApplicationsControllerTest.php::testGetManifestReturnsManifestForViewer, ::testGetManifestPassesForEditor and ::testGetManifestPassesForOwner (phpunit)
 
 - **WHEN** an authenticated user in group `team-alpha` requests the
   manifest for an Application whose `permissions.editors`
@@ -583,6 +625,8 @@ no `document.getElementById().dataset` reads).
 
 **ID:** REQ-OBR-007c
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
+
 _Disambiguation note: original `REQ-OBR-007` from the
 `buildiq-rbac` archive delta. Suffix `c` assigned 2026-05-24 to
 disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
@@ -603,8 +647,11 @@ disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
 - **WHEN** an authenticated user with no role on any Application in
   their organisation opens the Buildiq shell
 - **THEN** the Application list is empty
-- **AND** the empty-state UI explains "No applications available —
-  ask an owner to grant you access"
+- **AND** the empty-state UI explains "No apps you can open yet.
+  Create one, or ask an app owner to give you access."
+- @e2e exclude covered by tests/manifest/appsEmptyState.spec.js 'explains the empty list on the Apps index page' and 'is translated for Dutch readers' (the Apps index page carries that empty text, in English and Dutch; vitest). Which apps appear for a user without roles is decided by OpenRegister's own role filter.
+
+@e2e exclude covered by tests/components/AppsEmptyState.spec.js > 'explains that an owner has to grant access' (vitest; the list itself is filtered server-side by ApplicationsController::listMine)
 
 ### Requirement: Editor UIs gate destructive actions per role
 
@@ -626,6 +673,8 @@ A user whose role is `none` cannot reach the editor at all
 list; REQ-OBR-006c ensures direct-URL access returns 403).
 
 **ID:** REQ-OBR-008b
+
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 
 _Disambiguation note: original `REQ-OBR-008` from the
 `buildiq-rbac` archive delta. Suffix `b` assigned 2026-05-24 to
@@ -673,6 +722,8 @@ disambiguate from `REQ-OBR-009a` (Rollback action, from
 
 #### Scenario: Frontend sees the caller's groups
 
+@e2e exclude covered by tests/vitest/composables/useRole.spec.js > 'returns the loadState array when set' (vitest)
+
 - **WHEN** the Buildiq shell boots for user `bob` (in groups
   `team-alpha`, `qa-shared`)
 - **THEN** `loadState('buildiq', 'currentUserGroups')` returns
@@ -697,6 +748,8 @@ Live chip produces duplicate signalling. The `ob-app-card__chip--live` CSS rule 
 
 #### Scenario: Published app card shows icon before the title
 
+@e2e exclude covered by tests/components/ApplicationCard.spec.js > 'renders the app name, slug chip, and icon img' (vitest)
+
 - **WHEN** a user views the virtual apps index and a published Application has an icon
   registered at the icon endpoint
 - **THEN** each ApplicationCard renders an `<img>` element with
@@ -704,11 +757,15 @@ Live chip produces duplicate signalling. The `ob-app-card__chip--live` CSS rule 
 
 #### Scenario: Card icon falls back gracefully when endpoint returns an error
 
+@e2e exclude covered by tests/components/ApplicationCard.iconFallback.spec.js > 'swaps a failing icon for the bundled app.svg' (vitest)
+
 - **WHEN** the icon endpoint returns a non-200 response (e.g. slug not found)
 - **THEN** the `<img>` element's `@error` handler replaces the src with a transparent 1×1
   placeholder or the Buildiq default icon path, so no broken-image icon appears in the card
 
 #### Scenario: Live chip is absent from all ApplicationCards
+
+@e2e exclude covered by tests/components/ApplicationCard.spec.js > 'never shows a "Live" chip regardless of currentVersion field' (vitest)
 
 - **WHEN** a user views the virtual apps index and one Application has `currentVersion` set
 - **THEN** no element with class `ob-app-card__chip--live` or text "Live" is rendered on
@@ -748,6 +805,8 @@ tool ids.
   provider
 - **THEN** the provider returns the string `buildiq`
 
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testGetAppIdReturnsOpenbuild (phpunit)
+
 #### Scenario: Catalogue surfaces all Buildiq tools
 
 - **WHEN** OpenRegister's MCP orchestrator calls `getTools()`
@@ -758,7 +817,11 @@ tool ids.
   `buildiq.addWidget`, `buildiq.upsertMenuItem`), each with an
   `inputSchema` of `type: object`
 
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testGetToolsCatalogue (phpunit)
+
 #### Scenario: Unknown tool id returns a structured error
+
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testInvokeUnknownToolReturnsErrorArray (phpunit)
 
 - **WHEN** OpenRegister's MCP orchestrator calls
   `invokeTool('buildiq.nope', [])`
@@ -793,7 +856,11 @@ admin posture without re-implementing the check.
 - **THEN** the response is `{ isError: true, error: 'forbidden', ... }`
   and no OpenRegister read/write is attempted
 
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testListAppsForbiddenWhenUnauthenticated, ::testGetAppManifestForbiddenWhenUnauthenticated, ::testCreateAppForbiddenWhenUnauthenticated, ::testUpsertSchemaForbiddenWhenUnauthenticated and ::testPromoteVersionForbiddenWhenUnauthenticated (phpunit)
+
 #### Scenario: listApps rejects an out-of-range limit
+
+@e2e exclude covered by tests/Unit/Mcp/BuildiqToolProviderTest.php::testListAppsNamesTheOutOfRangeLimitItRefuses (phpunit; limits 0 and 51)
 
 - **WHEN** an authenticated caller invokes `buildiq.listApps` with
   `limit: 0` (or `limit: 51`)
@@ -806,6 +873,8 @@ admin posture without re-implementing the check.
   `statusFilter: 'weird'`
 - **THEN** the response is `{ isError: true, error:
   'invalid_arguments', message: "Invalid statusFilter 'weird'." }`
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/ListAppsHandlerTest.php::testInvalidArgumentsAreRefused (phpunit; the message names the refused value)
 
 #### Scenario: isAdmin reports admin membership
 
@@ -858,6 +927,8 @@ order (`extractUuid`).
   exists
 - **THEN** the helper returns `{ error: 'not_found', message: ... }`
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/GetAppManifestHandlerTest.php::testUnresolvableRoutesAreReported (phpunit)
+
 #### Scenario: Route without Application returns inconsistent_state
 
 - **GIVEN** a `built-app-route` row whose `applicationUuid` points at
@@ -866,12 +937,20 @@ order (`extractUuid`).
 - **THEN** the helper returns `{ error: 'inconsistent_state', message:
   ... }`
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/GetAppManifestHandlerTest.php::testUnresolvableRoutesAreReported (phpunit; a route without applicationUuid and a route whose Application is gone)
+
 #### Scenario: Deep link uses /apps/buildiq/builder/{slug}
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheDeepLink (phpunit)
 
 - **WHEN** the provider calls `buildDeepLink('hello-world')`
 - **THEN** the returned URL is `/apps/buildiq/builder/hello-world`
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheDeepLink (phpunit)
+
 #### Scenario: UUID extraction falls back through @self
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/AbstractToolHandlerGuardsTest.php::testTheUuidIsReadFromTheFirstFieldThatCarriesIt (phpunit)
 
 - **GIVEN** an OR object array of shape
   `{ '@self': { uuid: 'abc-123' } }` (no top-level `uuid` or `id`)
@@ -904,6 +983,8 @@ helper SHALL be considered a violation of this requirement.
 - **THEN** the mutation targets the `hello-world-development` version
   row, not any production version
 
+@e2e exclude covered by tests/Unit/Mcp/Handler/UpsertPageHandlerTest.php::testOmittingTheVersionSlugTargetsTheDevelopmentVersion (phpunit; upsertPage, the other authoring tools share its argument handling)
+
 #### Scenario: Unknown version returns not_found
 
 - **WHEN** an authoring tool resolves `loadVersion(_, 'hello-world',
@@ -911,6 +992,8 @@ helper SHALL be considered a violation of this requirement.
   `hello-world-staging`
 - **THEN** the helper returns `{ error: 'not_found', message: ... }`
   and the calling tool surfaces an MCP error envelope
+
+@e2e exclude covered by tests/Unit/Mcp/Handler/UpsertPageHandlerTest.php::testReportsAMissingVersion (phpunit; upsertPage returns the not_found envelope and saves nothing)
 
 #### Scenario: Manifest persistence routes through saveVersionManifest
 
@@ -936,6 +1019,8 @@ items (no regression for apps without permission fields).
 - **GIVEN** the current user is a member of the `vets` group
 - **WHEN** the virtual app is rendered
 - **THEN** the renderer receives a permissions set containing `group:vets`
+
+@e2e exclude partly covered by tests/Unit/Service/ManifestResolverServicePermissionFilterTest.php::testGroupMemberReceivesGatedMenuItemAndPage (phpunit; a member of vets receives the entries gated on group:vets, the permission set handed to the renderer is not asserted)
 
 #### Scenario: Apps without permissions render unchanged
 
@@ -1014,11 +1099,15 @@ A widget on a page MAY declare `roles`, a list of principals that may see it. `M
 - **AND WHEN** a user in `finance` requests the manifest
 - **THEN** both widgets are present
 
+@e2e exclude covered by tests/Unit/Service/ManifestWidgetRoleFilterTest.php::testUniformWidgetsAndTabReferencesAreFiltered, ::testLegacyConfigWidgetsAndLayoutRowsAreFiltered and ::testRolesMatchLikeTheDashboard (phpunit; the widget, its layout row and the tab naming it are removed for a vet, and a matching role keeps it)
+
 #### Scenario: Builders see every widget
 
 - **GIVEN** the same page
 - **WHEN** an owner, an editor or a Nextcloud admin requests the manifest
 - **THEN** both widgets are present, whatever their groups
+
+@e2e exclude partly covered by tests/Unit/Service/ManifestWidgetRoleFilterTest.php::testAdminMatchesAnyRoles (phpunit; a Nextcloud admin sees a widget whatever its roles; the owner and editor roles are not asserted in this test)
 
 ### Requirement: The standalone shell offers builders a way back to the app list
 
@@ -1032,11 +1121,17 @@ The link SHALL be rendered by the runtime host. It SHALL NOT be added to the man
 
 #### Scenario: A version preview shows the way back
 
+@e2e exclude covered by tests/components/runtime/BackToVirtualApps.spec.js > 'shows in a version preview' and 'links to Buildiq' (vitest)
+
+
 - **WHEN** a builder opens `/apps/buildiq/builder/{slug}?_version=development`
 - **THEN** the top of the app's navigation shows a "Back to virtual apps" link
 - **AND** the link points at `/apps/buildiq/applications`
 
 #### Scenario: Other users of a published app see no link
+
+@e2e exclude covered by tests/components/runtime/BackToVirtualApps.spec.js > 'stays hidden for other users of a published app' (vitest)
+
 
 - **WHEN** a user who does not own the app opens `/apps/buildiq/builder/{slug}` without `?_version=`
 - **THEN** no "Back to virtual apps" link is shown
@@ -1058,6 +1153,8 @@ The app's detail page SHALL show an owner a Publish action on a draft app and an
 - **THEN** the app's status is published
 - **AND** the app appears in the top navigation for its users
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishControllerTest.php::testPublishSetsStatusPublished (phpunit)
+
 #### Scenario: An owner unpublishes an app
 
 - **GIVEN** a published app the user owns
@@ -1065,8 +1162,12 @@ The app's detail page SHALL show an owner a Publish action on a draft app and an
 - **THEN** the app's status is draft and its navigation entry is gone
 - **AND** its versions, pages and records are unchanged
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishScenariosTest.php::testUnpublishWritesOnlyTheStatusAndDeletesNothing (phpunit)
+
 #### Scenario: A viewer cannot publish
 
 - **GIVEN** a user with only the viewer role on a draft app
 - **WHEN** they call the publish endpoint
 - **THEN** the call is refused with 403 and the status stays draft
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationPublishScenariosTest.php::testAViewerIsRefusedAndTheStatusStaysDraft (phpunit)

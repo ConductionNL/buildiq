@@ -54,6 +54,25 @@ final class RecordTestRunnerGapsTest extends TestCase {
 	}//end testARecordThatIsNotAMapIsCheckedAsEmpty()
 
 	/**
+	 * A test without a record is checked as an empty record.
+	 *
+	 * @return void
+	 */
+	public function testATestWithoutARecordIsCheckedAsEmpty(): void {
+		$records = $this->createMock(ObjectServiceInterface::class);
+		$records->expects($this->once())->method('validateObject')
+			->with([], 'plain-register', 'permit')
+			->willReturn(new ObjectValidationVerdict());
+
+		$result = (new RecordTestRunner(records: $records))->run(
+			test: ['schema' => 'permit', 'expect' => 'accept'],
+			register: 'plain-register'
+		);
+
+		self::assertSame(['outcome' => 'passed', 'message' => ''], $result);
+	}//end testATestWithoutARecordIsCheckedAsEmpty()
+
+	/**
 	 * An answer that is neither a map nor serialisable reads as a refusal naming no field,
 	 * and an acceptance test on it fails without an " on ..." list.
 	 *
@@ -69,4 +88,22 @@ final class RecordTestRunnerGapsTest extends TestCase {
 			$judged
 		);
 	}//end testAShapelessVerdictIsARefusalOnNoField()
+
+	/**
+	 * A refusal names each refused field once, in the order the validator gave them;
+	 * an error without a property names the record.
+	 *
+	 * @return void
+	 */
+	public function testARefusalNamesEachFieldOnce(): void {
+		$verdict = [
+			'valid' => false,
+			'errors' => [['property' => 'naam'], ['property' => 'leeftijd'], ['property' => 'naam'], ['message' => 'x'], 'kapot'],
+		];
+		$refused = (new \ReflectionMethod(RecordTestRunner::class, 'refusedFields'))->invoke(null, $verdict);
+		self::assertSame(['naam', 'leeftijd', '(record)'], $refused);
+
+		$accepted = (new \ReflectionMethod(RecordTestRunner::class, 'refusedFields'))->invoke(null, ['valid' => true, 'errors' => []]);
+		self::assertNull($accepted);
+	}//end testARefusalNamesEachFieldOnce()
 }//end class

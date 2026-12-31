@@ -27,6 +27,8 @@ use OCA\Buildiq\Service\AutomationCompilerService;
 use OCP\App\IAppManager;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -36,22 +38,25 @@ use Throwable;
  * Pins the compiled plan, or the refusal, for every trigger type crossed
  * with single and mixed action lists, enabled flags, conditions and identity
  * fields. Set GOLDEN_RECORD=1 to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Service\AutomationCompilerService
- * @uses   \OCA\Buildiq\Service\Automation\CompileInput
- * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
- * @uses   \OCA\Buildiq\Service\FleetAppId
- * @uses   \OCA\Buildiq\Service\Automation\AutomationFlowBuilder
- * @uses   \OCA\Buildiq\Service\FeelToJsonLogic
- * @uses   \OCA\Buildiq\Service\FeelParser
- * @uses   \OCA\Buildiq\Service\AutomationOutcomeKeys
- * @uses   \OCA\Buildiq\Service\Automation\AiStepNodes
- * @uses   \OCA\Buildiq\Service\Automation\ApprovalFormDeclaration
- * @uses   \OCA\Buildiq\Service\Automation\ApprovalHoldDeclaration
- * @uses   \OCA\Buildiq\Service\Automation\RuleDecisionNodes
- * @uses   \OCA\Buildiq\Service\Automation\RunAutomationNodes
- * @uses   \OCA\Buildiq\Service\Automation\ScriptStepNodes
  */
+#[CoversClass(\OCA\Buildiq\Service\AutomationCompilerService::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\CompileInput::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
+#[UsesClass(\OCA\Buildiq\Service\FleetAppId::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationFlowBuilder::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelToJsonLogic::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
+#[UsesClass(\OCA\Buildiq\Service\AutomationOutcomeKeys::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AiStepNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\ApprovalFormDeclaration::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\ApprovalHoldDeclaration::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\RuleDecisionNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\RunAutomationNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\ScriptStepNodes::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\ActionStepConfig::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\FlowBuildScope::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\FlowLookups::class)]
 class AutomationCompileGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/automation-compile.golden.json';

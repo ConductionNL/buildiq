@@ -29,15 +29,16 @@ use OCA\Buildiq\Kernel\Contracts\JourneyWritesCheckInterface;
 use OCA\Buildiq\Service\RegistrationFormTargetWarnings;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The `journey` schema holds what OpenRegister's journey run service reads.
  *
- * @coversNothing
  *
  * @spec openspec/changes/archive/2026-11-29-form-journey-for-a-bound-form/specs/journey-designer/spec.md#requirement-a-registration-form-can-be-authored-as-a-runnable-journey-req-bqfj-001
  */
+#[CoversNothing]
 final class JourneyFragmentTest extends TestCase {
 
 	/**
@@ -82,10 +83,10 @@ final class JourneyFragmentTest extends TestCase {
 	 */
 	public function testAnAuthoredJourneyIsValid(): void {
 		$author = new FormJourneyAuthor(
-			objects: $this->createMock(originalClassName: ObjectServiceInterface::class),
-			forms: new RegistrationFormTargetWarnings(check: $this->createMock(originalClassName: FormDestinationCheck::class)),
-			writes: $this->createMock(originalClassName: JourneyWritesCheckInterface::class),
-			journeys: $this->createMock(originalClassName: JourneyStoreInterface::class)
+			objects: $this->createMock(type: ObjectServiceInterface::class),
+			forms: new RegistrationFormTargetWarnings(check: $this->createMock(type: FormDestinationCheck::class)),
+			writes: $this->createMock(type: JourneyWritesCheckInterface::class),
+			journeys: $this->createMock(type: JourneyStoreInterface::class)
 		);
 		$journey = $author->journeyOf(
 			form: [

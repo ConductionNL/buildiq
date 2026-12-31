@@ -37,17 +37,18 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for the change history endpoint.
- *
- * @covers \OCA\Buildiq\Controller\ApplicationHistoryController
- * @uses   \OCA\Buildiq\Service\AppChangeHistory
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationHistoryController::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppChangeHistory::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class ApplicationHistoryControllerTest extends TestCase {
 	/**
 	 * Audit trail double.
@@ -77,6 +78,8 @@ final class ApplicationHistoryControllerTest extends TestCase {
 	 * An owner sees sanne's save of the development version at 10:15.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#an-owner-reads-the-design-history
 	 */
 	public function testAnOwnerReadsTheDesignHistory(): void {
 		$save = new AuditTrail();
@@ -107,6 +110,8 @@ final class ApplicationHistoryControllerTest extends TestCase {
 	 * A user without a role is refused and the audit trail is never read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#a-user-without-a-role-sees-nothing
 	 */
 	public function testAUserWithoutARoleIsRefused(): void {
 		$this->trails->expects($this->never())->method('findAll');

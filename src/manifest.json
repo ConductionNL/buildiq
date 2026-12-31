@@ -20,6 +20,7 @@
 		"enabled": true,
 		"version": 1,
 		"completionConfigKey": "setup_completed_version",
+		"dismissAction": "dismiss-setup",
 		"steps": [
 			{
 				"id": "welcome",
@@ -36,7 +37,7 @@
 				"loadAction": "load-demo-data",
 				"title": "Load example data?",
 				"required": false,
-				"body": "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Each card has its own Load button. Pick \"None\" on a production install."
+				"body": "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Tick the sets you want and press Load. The ticked sets load one after the other, each with its progress on its own card. Pick \"None\" on a production install."
 			},
 			{
 				"id": "store",
@@ -379,11 +380,154 @@
 		{
 			"id": "Dashboard",
 			"route": "/",
-			"type": "custom",
+			"type": "dashboard",
 			"title": "Dashboard",
-			"component": "DashboardIndex",
-			"config": {},
-			"_note": "Dashboard renders the self-contained DashboardIndex view (one CnDashboardPage: 4 KPI cards + Recent apps table + Quick start panel), modelled on the DocuDesk dashboard. type:custom mounts a single CnDashboardPage to avoid the dashboard-in-dashboard antipattern (hydra gate-15)."
+			"actionsComponent": "CreateAppAction",
+			"_note": "The dashboard is manifest config over the shared stat and object-table widgets; the Create app action is the registered CreateAppAction. Every filter is scalar equality, the only kind OpenRegister's aggregation endpoint can evaluate.",
+			"config": {
+				"widgets": [
+					{
+						"id": "apps",
+						"title": "Apps",
+						"type": "stat",
+						"content": {
+							"label": "Apps",
+							"icon": "ViewGridOutline",
+							"route": {
+								"name": "VirtualApps"
+							},
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"source": {
+								"register": "buildiq",
+								"schema": "built-app",
+								"metric": "count",
+								"filter": {}
+							}
+						}
+					},
+					{
+						"id": "hybrid",
+						"title": "Hybrid apps",
+						"type": "stat",
+						"content": {
+							"label": "Hybrid apps",
+							"icon": "PuzzleOutline",
+							"route": {
+								"name": "VirtualApps"
+							},
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"source": {
+								"register": "buildiq",
+								"schema": "built-app",
+								"metric": "count",
+								"filter": {
+									"appType": "hybrid"
+								}
+							}
+						}
+					},
+					{
+						"id": "versions",
+						"title": "Published versions",
+						"type": "stat",
+						"content": {
+							"label": "Published versions",
+							"icon": "History",
+							"route": {
+								"name": "VirtualApps"
+							},
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"source": {
+								"register": "buildiq",
+								"schema": "applicationVersion",
+								"metric": "count",
+								"filter": {}
+							}
+						}
+					},
+					{
+						"id": "recent-apps",
+						"title": "Recent apps",
+						"type": "object-table",
+						"content": {
+							"register": "buildiq",
+							"schema": "built-app",
+							"filter": {},
+							"sort": {
+								"field": "created",
+								"dir": "desc"
+							},
+							"limit": 8,
+							"rowRoute": "VirtualAppOpenById",
+							"emptyText": "No apps yet",
+							"viewAllRoute": {
+								"name": "VirtualApps"
+							},
+							"viewAllLabel": "View all apps",
+							"columns": [
+								{
+									"key": "name",
+									"label": "Name"
+								},
+								{
+									"key": "appType",
+									"label": "Type"
+								},
+								{
+									"key": "slug",
+									"label": "Slug"
+								}
+							]
+						}
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "apps",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 4,
+						"gridHeight": 2,
+						"showTitle": false
+					},
+					{
+						"id": "2",
+						"widgetId": "hybrid",
+						"gridX": 4,
+						"gridY": 0,
+						"gridWidth": 4,
+						"gridHeight": 2,
+						"showTitle": false
+					},
+					{
+						"id": "3",
+						"widgetId": "versions",
+						"gridX": 8,
+						"gridY": 0,
+						"gridWidth": 4,
+						"gridHeight": 2,
+						"showTitle": false
+					},
+					{
+						"id": "4",
+						"widgetId": "recent-apps",
+						"gridX": 0,
+						"gridY": 2,
+						"gridWidth": 12,
+						"gridHeight": 8
+					}
+				]
+			}
 		},
 		{
 			"id": "VirtualApps",
@@ -392,13 +536,15 @@
 			"title": "Apps",
 			"actionsComponent": "VirtualAppsActions",
 			"slots": {
-				"delete-dialog": "AppDeleteDialogSlot"
+				"delete-dialog": "AppDeleteDialogSlot",
+				"empty": "AppsEmptyState"
 			},
 			"config": {
 				"register": "buildiq",
 				"schema": "built-app",
 				"viewMode": "cards",
 				"cardComponent": "ApplicationCard",
+				"emptyText": "No apps you can open yet. Create one, or ask an app owner to give you access.",
 				"columns": [
 					"name",
 					"status",

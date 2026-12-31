@@ -32,7 +32,9 @@ use OCA\OpenRegister\Kernel\Contracts\ObjectImporterInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ImportRequest;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -41,9 +43,9 @@ use OCA\Buildiq\Tests\Support\FunctionShadow;
 
 /**
  * Tests for writing an imported archive's records, schema by schema.
- *
- * @covers \OCA\Buildiq\Service\AppRecordsImporter
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRecordsImporter::class)]
+#[UsesClass(\OCA\Buildiq\Service\JsonImportCall::class)]
 class AppRecordsImporterTest extends TestCase {
 
 	/**
@@ -458,6 +460,7 @@ class AppRecordsImporterTest extends TestCase {
 			'data/nested/x.jsonl' => 'n',
 			'data/.jsonl' => 'e',
 			'data/readme.txt' => 't',
+			'xxxxxother.jsonl' => 'o',
 			'schemas/permit.json' => '{}',
 		];
 
@@ -491,4 +494,29 @@ class AppRecordsImporterTest extends TestCase {
 		);
 		$this->assertSame([], $this->calls);
 	}//end testNoTemporaryFileFailsTheSchemaWithoutCallingTheImport()
+
+	/**
+	 * The temporary records file is gone after the import, also when the importer already removed it.
+	 *
+	 * @return void
+	 */
+	public function testTheTemporaryFileIsRemovedAfterTheImport(): void {
+		$this->useImporter(form: 'request');
+		$this->answer = static fn (): array => ['JSON' => ['created' => [[], []], 'updated' => [], 'errors' => []]];
+
+		$report = $this->service()->import(['data/permit.jsonl' => self::lines(2)], self::installed());
+
+		$this->assertSame(2, $report['imported']);
+		$this->assertFileDoesNotExist($this->calls[0][0]);
+
+		$this->answer = static function (string $path): array {
+			unlink($path);
+			return ['JSON' => ['created' => [[]], 'updated' => [], 'errors' => []]];
+		};
+
+		$report = $this->service()->import(['data/zaak.jsonl' => self::lines(1)], self::installed());
+
+		$this->assertSame(1, $report['imported']);
+		$this->assertFileDoesNotExist($this->calls[1][0]);
+	}//end testTheTemporaryFileIsRemovedAfterTheImport()
 }//end class

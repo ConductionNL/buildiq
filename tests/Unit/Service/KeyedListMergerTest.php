@@ -22,16 +22,17 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\KeyedListMerger;
 use OCA\Buildiq\Service\LayoutDeltaService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for KeyedListMerger.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\KeyedListMerger
- * @uses   \OCA\Buildiq\Service\LayoutDeltaService
  */
+#[CoversClass(\OCA\Buildiq\Service\KeyedListMerger::class)]
+#[UsesClass(\OCA\Buildiq\Service\LayoutDeltaService::class)]
 class KeyedListMergerTest extends TestCase {
 
 	/**
@@ -76,6 +77,17 @@ class KeyedListMergerTest extends TestCase {
 
 		$this->assertSame([['title' => 'no id'], ['id' => 'a']], $merged);
 	}//end testIdlessEntriesAreCarriedAndNonArraysDropped()
+
+	/**
+	 * A non-array patch for an id the base lacks adds nothing.
+	 *
+	 * @return void
+	 */
+	public function testANonArrayPatchForAnUnknownIdAddsNothing(): void {
+		$merged = (new KeyedListMerger())->apply([['id' => 'a']], ['z' => 'junk'], [], new LayoutDeltaService());
+
+		$this->assertSame([['id' => 'a']], $merged);
+	}//end testANonArrayPatchForAnUnknownIdAddsNothing()
 
 	/**
 	 * Ordered ids come first, unknown ids are ignored, the rest keep their order; id-less entries do not survive a reorder.

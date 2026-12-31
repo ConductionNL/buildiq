@@ -36,22 +36,23 @@ use OCP\ICacheFactory;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * A second read of the same layers is answered from the cache; an edited layer is folded afresh.
- *
- * @covers \OCA\Buildiq\Integration\PageLayoutLeafProvider
- * @uses   \OCA\Buildiq\Service\LayoutDeltaService
- * @uses   \OCA\Buildiq\Service\PageLayoutFrozenBase
- * @uses   \OCA\Buildiq\Service\PageLayoutLayerStack
- * @uses   \OCA\Buildiq\Service\PageLayoutParts
- * @uses   \OCA\Buildiq\Service\PageLayoutPresenter
- * @uses   \OCA\Buildiq\Service\KeyedListMerger
- * @uses   \OCA\Buildiq\Support\CanonicalJson
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Integration\PageLayoutLeafProvider::class)]
+#[UsesClass(\OCA\Buildiq\Service\LayoutDeltaService::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutFrozenBase::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutLayerStack::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutParts::class)]
+#[UsesClass(\OCA\Buildiq\Service\PageLayoutPresenter::class)]
+#[UsesClass(\OCA\Buildiq\Service\KeyedListMerger::class)]
+#[UsesClass(\OCA\Buildiq\Support\CanonicalJson::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class PageLayoutFoldCacheTest extends TestCase {
 
 	/**
@@ -83,10 +84,7 @@ final class PageLayoutFoldCacheTest extends TestCase {
 	 * @return PageLayoutLeafProvider
 	 */
 	private function provider(bool $cached = true): PageLayoutLeafProvider {
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturnCallback(fn (): array => $this->layouts);
@@ -214,6 +212,29 @@ final class PageLayoutFoldCacheTest extends TestCase {
 		$this->assertSame('Zaakgegevens', $answer['items'][0]['tabs'][0]['label']);
 		$this->assertCount(2, $this->store);
 	}//end testAnEditedLayerIsFoldedAfresh()
+
+	/**
+	 * A cache hit that is not a whole fold (a part missing or not an array) is folded afresh and replaced.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedCacheHitIsFoldedAfresh(): void {
+		$this->layouts = self::layouts();
+		$expected = self::read(provider: $this->provider());
+		$key = (string)array_key_first($this->store);
+		$whole = $this->store[$key];
+
+		foreach (['composed', 'applied', 'withheld'] as $part) {
+			$broken = $whole;
+			$broken[$part] = 'not-an-array';
+			$this->store[$key] = $broken;
+
+			$answer = self::read(provider: $this->provider());
+
+			$this->assertSame($expected, $answer, 'a broken ' . $part . ' is not served');
+			$this->assertSame($whole, $this->store[$key], 'the broken ' . $part . ' is replaced by a fresh fold');
+		}
+	}//end testAMalformedCacheHitIsFoldedAfresh()
 
 	/**
 	 * Without a cache every read folds, as before.

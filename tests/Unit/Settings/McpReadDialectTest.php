@@ -22,19 +22,19 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Merges the base register with every register.d fragment the way
- * SettingsService does, then pins that exactly five schemas declare a
+ * RegisterConfigLoader does, then pins that exactly five schemas declare a
  * search + get, read-only dialect whose filters are real properties, that the
  * overlays re-declaring Application and exportJob keep it, and that the
  * derived catalogue has ten read tools and no write verb.
- *
- * @covers \OCA\Buildiq\Service\SettingsService
  */
+#[CoversClass(RegisterConfigLoader::class)]
 final class McpReadDialectTest extends TestCase {
 
 	private const ON = [
@@ -53,7 +53,7 @@ final class McpReadDialectTest extends TestCase {
 	private function merged(): array {
 		$dir = __DIR__ . '/../../../lib/Settings';
 		$config = json_decode((string)file_get_contents($dir . '/openbuild_register.json'), true);
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(RegisterConfigLoader::class, 'deepMergeConfig');
 		$files = glob($dir . '/register.d/*.json');
 		sort($files);
 		foreach ($files as $file) {
@@ -67,6 +67,10 @@ final class McpReadDialectTest extends TestCase {
 	 * Exactly the five schemas declare the dialect, read-only, with real filters.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#the-derived-catalog-answers-the-questions-humans-ask
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#declared-filters-survive-the-registerd-union-merge
 	 */
 	public function testFiveSchemasDeclareAReadOnlyDialect(): void {
 		$schemas = $this->merged()['components']['schemas'];
@@ -100,6 +104,8 @@ final class McpReadDialectTest extends TestCase {
 	 * The overlays that re-declare Application and exportJob keep the dialect and add their properties.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#declared-filters-survive-the-registerd-union-merge
 	 */
 	public function testTheOverlaysKeepTheDialect(): void {
 		$schemas = $this->merged()['components']['schemas'];
@@ -127,6 +133,8 @@ final class McpReadDialectTest extends TestCase {
 	 * The derived catalogue: ten read tools, no write verb.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#the-derived-catalog-answers-the-questions-humans-ask
 	 */
 	public function testTheDerivedCatalogueHasTenReadTools(): void {
 		$ids = [];

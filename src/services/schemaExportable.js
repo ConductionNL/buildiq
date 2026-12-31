@@ -39,9 +39,11 @@ export function hasExportableFlag(schema) {
 		return true
 	}
 	const configuration = schema.configuration
-	return isPlainObject(configuration)
+	return (
+		isPlainObject(configuration)
 		&& configuration.exportable !== undefined
 		&& configuration.exportable !== null
+	)
 }
 
 /**
@@ -61,8 +63,9 @@ export function exportableConfiguration(schema) {
 	if (hasExportableFlag(schema)) {
 		return null
 	}
-	const stored = isPlainObject(schema) && isPlainObject(schema.configuration)
-		? schema.configuration
-		: {}
+	const stored =
+		isPlainObject(schema) && isPlainObject(schema.configuration)
+			? schema.configuration
+			: {}
 	return { ...stored, exportable: true }
 }

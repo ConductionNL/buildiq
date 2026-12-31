@@ -26,6 +26,8 @@ use OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -64,16 +66,13 @@ use Psr\Log\LoggerInterface;
  * `testAMigratedInstanceIsReadWithItsNewSlug` did NOT redden, because on a
  * migrated instance the pinned literal happens to be the right answer. That is
  * exactly why this survived every test already written.
- *
- * @covers \OCA\Buildiq\Service\AppRepoSerializer
- *
- * @uses \OCA\Buildiq\Service\AppRepoPayloadSafety
- * @uses \OCA\Buildiq\Service\CompanionSchemaCollector
- * @uses \OCA\Buildiq\Service\TemplateRepoSerializer
- * @uses \OCA\Buildiq\Service\RepoDescriptor
- * @uses \OCA\Buildiq\Tests\Unit\Support\FakeSlugResolver
- * @uses \OCA\Buildiq\Service\ConnectorExportRun
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRepoSerializer::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoPayloadSafety::class)]
+#[UsesClass(\OCA\Buildiq\Service\CompanionSchemaCollector::class)]
+#[UsesClass(\OCA\Buildiq\Service\TemplateRepoSerializer::class)]
+#[UsesClass(\OCA\Buildiq\Service\RepoDescriptor::class)]
+#[UsesClass(\OCA\Buildiq\Service\ConnectorExportRun::class)]
 final class OwnRegisterResolutionTest extends TestCase {
 
 	/**
@@ -102,7 +101,7 @@ final class OwnRegisterResolutionTest extends TestCase {
 		$this->askedRegister = null;
 		$this->reads = 0;
 
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('findAll')->willReturnCallback(
 			function (array $config = [], bool $_rbac = true, bool $_multitenancy = true) use ($present): array {
 				$this->reads++;
@@ -131,13 +130,13 @@ final class OwnRegisterResolutionTest extends TestCase {
 			}
 		);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$serializer = new AppRepoSerializer(
-			registerMapper: $this->createMock(originalClassName: RegisterMapper::class),
-			schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
+			registerMapper: $this->createMock(type: RegisterMapper::class),
+			schemaMapper: $this->createMock(type: SchemaMapper::class),
 			logger: $logger,
 			templateSerializer: new TemplateRepoSerializer(
-				schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
+				schemaMapper: $this->createMock(type: SchemaMapper::class),
 				logger: $logger
 			),
 			slugResolver: new FakeSlugResolver(present: $present),

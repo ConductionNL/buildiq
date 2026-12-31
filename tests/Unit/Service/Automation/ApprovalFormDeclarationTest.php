@@ -21,16 +21,17 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\ApprovalFormDeclaration;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for ApprovalFormDeclaration.
- *
- * @covers \OCA\Buildiq\Service\Automation\ApprovalFormDeclaration
- * @uses   \OCA\Buildiq\Exception\UnsupportedAutomationCombinationException
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\ApprovalFormDeclaration::class)]
+#[UsesClass(\OCA\Buildiq\Exception\UnsupportedAutomationShapeException::class)]
 final class ApprovalFormDeclarationTest extends TestCase {
 
 	/**
@@ -76,7 +77,7 @@ final class ApprovalFormDeclarationTest extends TestCase {
 		try {
 			self::declaration(carried: false, asked: $asked)->check(actions: self::actions(fields: [['field' => 'bedrag', 'required' => true]]));
 			$this->fail('Expected the form to be refused');
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertSame('Approval forms need OpenRegister to carry a form into the task', $e->getMessage());
 		}
 
@@ -111,12 +112,34 @@ final class ApprovalFormDeclarationTest extends TestCase {
 		try {
 			self::declaration(carried: true, asked: $asked)->check(actions: self::actions(fields: [['field' => 'onbekend']]));
 			$this->fail('Expected the field to be refused');
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertSame('The approval form cannot ask for "onbekend": it is not a property in schema "klacht".', $e->getMessage());
 		}
 
 		$this->assertSame(0, $asked);
 	}//end testAnUnknownFieldIsRefusedBeforeTheCapabilityIsAsked()
+
+	/**
+	 * A read-only property cannot be listed: the save is refused with a message naming it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/automation-approval-action/spec.md#a-read-only-field-is-refused-at-save
+	 */
+	public function testAReadOnlyFieldIsRefusedByName(): void {
+		$declaration = new ApprovalFormDeclaration(
+			schemaSlug: 'klacht',
+			properties: static fn (): array => ['zaaknummer' => ['type' => 'string', 'readOnly' => true]],
+			carried: static fn (): bool => true
+		);
+
+		try {
+			$declaration->check(actions: self::actions(fields: [['field' => 'zaaknummer']]));
+			$this->fail('Expected the read-only field to be refused');
+		} catch (UnsupportedAutomationShapeException $e) {
+			$this->assertStringContainsString('"zaaknummer"', $e->getMessage());
+		}
+	}//end testAReadOnlyFieldIsRefusedByName()
 
 	/**
 	 * Without a form neither the schema nor the capability is asked.
@@ -149,6 +172,7 @@ final class ApprovalFormDeclarationTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/specs/automation-approval-action/spec.md#requirement-the-form-is-compiled-into-the-approval-chain-or-refused-req-bqtf-002
+	 * @spec openspec/specs/automation-approval-action/spec.md#a-maker-asks-the-approver-for-two-fields
 	 */
 	public function testTheChainFormKeepsTheDeclaredOrder(): void {
 		$this->assertSame(

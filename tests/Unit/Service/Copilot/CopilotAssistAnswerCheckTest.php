@@ -38,6 +38,8 @@ use OCA\Buildiq\Service\RegistrationFormTargetSchemaReader;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -45,14 +47,17 @@ use stdClass;
 
 /**
  * The answer checker, called directly on model texts.
- *
- * @covers \OCA\Buildiq\Service\Copilot\CopilotAssistService
- * @uses   \OCA\Buildiq\Exception\CopilotException
- * @uses   \OCA\Buildiq\Service\FeelCellCondition
- * @uses   \OCA\Buildiq\Service\FeelLexer
- * @uses   \OCA\Buildiq\Service\FeelParser
- * @uses   \OCA\Buildiq\Service\RegistrationFormTargetSchemaReader
  */
+#[CoversClass(\OCA\Buildiq\Service\Copilot\CopilotAssistService::class)]
+#[UsesClass(\OCA\Buildiq\Exception\CopilotException::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelCellCondition::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegistrationFormTargetSchemaReader::class)]
+#[UsesClass(\OCA\Buildiq\Service\Copilot\CopilotAssistPrompt::class)]
+#[UsesClass(\OCA\Buildiq\Service\Copilot\CopilotAnswerChecker::class)]
+#[UsesClass(\OCA\Buildiq\Service\Copilot\CopilotAskValidator::class)]
 final class CopilotAssistAnswerCheckTest extends TestCase {
 
 	/**
@@ -238,10 +243,7 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 
 		try {
 			$this->service(copilot: $copilot)->assist(
-				target: 'feel-condition',
-				mode: 'explain',
-				request: '',
-				current: str_repeat('a', 2001),
+				ask: ['target' => 'feel-condition', 'mode' => 'explain', 'request' => '', 'current' => str_repeat('a', 2001)],
 				appSlug: 'permits',
 				context: [],
 				userId: 'alice'
@@ -263,10 +265,7 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 
 		try {
 			$this->service(copilot: $this->writableCopilot(), textTask: $textTask)->assist(
-				target: 'field-mapping',
-				mode: 'write',
-				request: 'Map the applicant',
-				current: '',
+				ask: ['target' => 'field-mapping', 'mode' => 'write', 'request' => 'Map the applicant', 'current' => ''],
 				appSlug: 'permits',
 				context: ['targetSchema' => '  '],
 				userId: 'alice'
@@ -288,10 +287,7 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 	public function testColumnsThatAreNotAListCountAsNone(): void {
 		try {
 			$this->service(copilot: $this->writableCopilot())->assist(
-				target: 'decision-rule',
-				mode: 'write',
-				request: 'Adults get yes',
-				current: '',
+				ask: ['target' => 'decision-rule', 'mode' => 'write', 'request' => 'Adults get yes', 'current' => ''],
 				appSlug: 'permits',
 				context: ['columns' => 'age'],
 				userId: 'alice'
@@ -321,10 +317,7 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 
 		try {
 			$this->service(copilot: $this->writableCopilot(), textTask: $textTask)->assist(
-				target: 'decision-rule',
-				mode: 'write',
-				request: 'Use the last column',
-				current: '',
+				ask: ['target' => 'decision-rule', 'mode' => 'write', 'request' => 'Use the last column', 'current' => ''],
 				appSlug: 'permits',
 				context: ['columns' => $columns],
 				userId: 'alice'
@@ -337,4 +330,55 @@ final class CopilotAssistAnswerCheckTest extends TestCase {
 			);
 		}
 	}//end testColumnNamesAreCappedAtTwoHundred()
+
+	/**
+	 * A repeated column name counts once towards the cap, so the last distinct column still fits.
+	 *
+	 * @return void
+	 */
+	public function testARepeatedColumnNameCountsOnce(): void {
+		$columns = ['x', 'x'];
+		for ($i = 0; $i < 200; $i++) {
+			$columns[] = 'c' . $i;
+		}
+
+		$textTask = $this->createMock(CopilotTextTask::class);
+		$textTask->method('manager')->willReturn(new stdClass());
+		$textTask->method('run')
+			->willReturn('{"value": {"conditions": {"c198": "> 1"}, "decision": "yes"}, "explanation": "x"}');
+
+		$result = $this->service(copilot: $this->writableCopilot(), textTask: $textTask)->assist(
+			ask: ['target' => 'decision-rule', 'mode' => 'write', 'request' => 'Use the last column', 'current' => ''],
+			appSlug: 'permits',
+			context: ['columns' => $columns],
+			userId: 'alice'
+		);
+
+		$this->assertArrayHasKey('value', $result);
+	}//end testARepeatedColumnNameCountsOnce()
+
+	/**
+	 * A column name longer than 128 characters is not a column the rule may use.
+	 *
+	 * @return void
+	 */
+	public function testAnOverlongColumnNameIsNotOffered(): void {
+		$long = str_repeat('c', 129);
+		$textTask = $this->createMock(CopilotTextTask::class);
+		$textTask->method('manager')->willReturn(new stdClass());
+		$textTask->method('run')
+			->willReturn('{"value": {"conditions": {"' . $long . '": "> 1"}, "decision": "yes"}, "explanation": "x"}');
+
+		try {
+			$this->service(copilot: $this->writableCopilot(), textTask: $textTask)->assist(
+				ask: ['target' => 'decision-rule', 'mode' => 'write', 'request' => 'Use the long column', 'current' => ''],
+				appSlug: 'permits',
+				context: ['columns' => ['age', $long]],
+				userId: 'alice'
+			);
+			$this->fail('Expected a refusal');
+		} catch (CopilotException $e) {
+			$this->assertSame('assist_invalid', $e->getErrorCode());
+		}
+	}//end testAnOverlongColumnNameIsNotOffered()
 }//end class

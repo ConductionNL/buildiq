@@ -55,7 +55,9 @@
 				@add="onCanvasAdd"
 				@configure="onCanvasConfigure">
 				<template #widget="{ item }">
-					<span class="dashboard-page-editor__canvas-label">{{ item.title || item.type || item.id }}</span>
+					<span class="dashboard-page-editor__canvas-label">{{
+						item.title || item.type || item.id
+					}}</span>
 				</template>
 			</CnPageEditor>
 			<InlineFieldMark :error="markFor('layout')" />
@@ -70,9 +72,20 @@ import InlineFieldMark from './fields/InlineFieldMark.vue'
 import WidgetBuilder from './fields/WidgetBuilder.vue'
 import { pageEditorBaseMixin } from '../../mixins/pageEditorBase.js'
 import { pageEditorValidationMixin } from '../../mixins/pageEditorValidation.js'
-import { dashboardCanvasPage, fromDashboardCanvas } from '../../services/dashboardCanvas.js'
-import { layoutWithItemFor, newChartWidget, nextChartId } from './fields/chartWidget.js'
-import { COUNT_WIDGET_TYPE, newCountWidget, nextCountId } from './fields/countWidget.js'
+import {
+	dashboardCanvasPage,
+	fromDashboardCanvas,
+} from '../../services/dashboardCanvas.js'
+import {
+	layoutWithItemFor,
+	newChartWidget,
+	nextChartId,
+} from './fields/chartWidget.js'
+import {
+	COUNT_WIDGET_TYPE,
+	newCountWidget,
+	nextCountId,
+} from './fields/countWidget.js'
 
 export default {
 	name: 'DashboardPageEditor',
@@ -189,7 +202,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-pages-chart-widget-authoring/specs/page-chart-authoring/spec.md#requirement-a-new-chart-is-placed-on-the-page-req-bqcw-003
 		 */
 		addChart() {
-			const widgets = Array.isArray(this.config.widgets) ? this.config.widgets : []
+			const widgets = Array.isArray(this.config.widgets)
+				? this.config.widgets
+				: []
 			const id = nextChartId(widgets)
 			this.$emit('update:config', {
 				...this.config,
@@ -207,7 +222,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
 		 */
 		addCount() {
-			const widgets = Array.isArray(this.config.widgets) ? this.config.widgets : []
+			const widgets = Array.isArray(this.config.widgets)
+				? this.config.widgets
+				: []
 			const id = nextCountId(widgets)
 			this.$emit('update:config', {
 				...this.config,
@@ -222,6 +239,7 @@ export default {
 		 *
 		 * @param {object} canvas - the page `CnPageEditor` emitted.
 		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
 		 */
 		onCanvasChange(canvas) {
 			this.$emit('update:config', fromDashboardCanvas(canvas, this.config))
@@ -232,18 +250,38 @@ export default {
 		 *
 		 * @param {{card: object, spot: object}} added - the picked card and its spot.
 		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
 		 */
 		onCanvasAdd({ card, spot }) {
-			const widgets = Array.isArray(this.config.widgets) ? this.config.widgets : []
-			const layout = Array.isArray(this.config.layout) ? this.config.layout : []
+			const widgets = Array.isArray(this.config.widgets)
+				? this.config.widgets
+				: []
+			const layout = Array.isArray(this.config.layout)
+				? this.config.layout
+				: []
 			const isCount = card && card.type === COUNT_WIDGET_TYPE
 			const id = isCount ? nextCountId(widgets) : nextChartId(widgets)
 			const widget = isCount ? newCountWidget(id) : newChartWidget(id)
-			const nextId = layout.reduce((max, item) => Math.max(max, Number(item && item.id) || 0), 0) + 1
+			const nextId =
+				layout.reduce(
+					(max, item) => Math.max(max, Number(item && item.id) || 0),
+					0,
+				) + 1
 			const item = spot
-				? { id: nextId, widgetId: id, gridX: spot.x, gridY: spot.y, gridWidth: spot.w, gridHeight: spot.h }
+				? {
+						id: nextId,
+						widgetId: id,
+						gridX: spot.x,
+						gridY: spot.y,
+						gridWidth: spot.w,
+						gridHeight: spot.h,
+					}
 				: layoutWithItemFor(layout, id).slice(-1)[0]
-			this.$emit('update:config', { ...this.config, widgets: [...widgets, widget], layout: [...layout, item] })
+			this.$emit('update:config', {
+				...this.config,
+				widgets: [...widgets, widget],
+				layout: [...layout, item],
+			})
 		},
 
 		/**
@@ -251,10 +289,14 @@ export default {
 		 *
 		 * @param {object} widget - the canvas widget.
 		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
 		 */
 		onCanvasConfigure(widget) {
-			const defId = widget && widget._from ? widget._from.widgetId : widget && widget.id
-			const row = this.$el.querySelector(`[data-widget-id="${CSS.escape(String(defId))}"]`)
+			const defId =
+				widget && widget._from ? widget._from.widgetId : widget && widget.id
+			const row = this.$el.querySelector(
+				`[data-widget-id="${CSS.escape(String(defId))}"]`,
+			)
 			if (row) {
 				row.scrollIntoView({ block: 'nearest' })
 				const field = row.querySelector('input')

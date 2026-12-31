@@ -32,6 +32,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -41,13 +43,13 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for GetAppManifestHandler::handle.
- *
- * @covers \OCA\Buildiq\Mcp\Handler\GetAppManifestHandler
- * @uses   \OCA\Buildiq\Mcp\Handler\AbstractToolHandler
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Support\SlugSearch
  */
+#[CoversClass(\OCA\Buildiq\Mcp\Handler\GetAppManifestHandler::class)]
+#[UsesClass(\OCA\Buildiq\Service\LiveVersionWriteGuard::class)]
+#[UsesClass(\OCA\Buildiq\Mcp\Handler\AbstractToolHandler::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 class GetAppManifestHandlerTest extends TestCase {
 
 	/**
@@ -86,13 +88,13 @@ class GetAppManifestHandlerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		$this->user = $user;
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->groupManager = $this->createMock(type: IGroupManager::class);
 		$this->groupManager->method('getUserGroups')->willReturn([]);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -101,12 +103,12 @@ class GetAppManifestHandlerTest extends TestCase {
 	 * @return GetAppManifestHandler
 	 */
 	private function handler(): GetAppManifestHandler {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($this->user);
 
 		return new GetAppManifestHandler(
 			userSession: $session,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: $this->logger,
 			groupManager: $this->groupManager,
 			objectService: $this->objectService
@@ -121,7 +123,7 @@ class GetAppManifestHandlerTest extends TestCase {
 	 * @return ObjectEntityInterface&MockObject
 	 */
 	private function entity(array $data): ObjectEntityInterface&MockObject {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('jsonSerialize')->willReturn($data);
 
 		return $entity;

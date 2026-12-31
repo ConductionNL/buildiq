@@ -40,25 +40,27 @@ use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * @covers \OCA\Buildiq\Service\ManifestResolverService
  *
  * @spec openspec/changes/app-delta-override/tasks.md#task-4.1
  * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
- * @uses   \OCA\Buildiq\Service\AppOrganisationGuard
- * @uses   \OCA\Buildiq\Service\ManifestBaseResolver
- * @uses   \OCA\Buildiq\Service\ManifestDeltaMerger
- * @uses   \OCA\Buildiq\Service\ManifestDeltaShape
- * @uses   \OCA\Buildiq\Service\ManifestWidgetRoleFilter
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Service\RegisterRecordLookup
- * @uses   \OCA\Buildiq\Service\ServedManifestShape
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Support\SlugSearch
  */
+#[CoversClass(\OCA\Buildiq\Service\ManifestResolverService::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestBaseResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaMerger::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestDeltaShape::class)]
+#[UsesClass(\OCA\Buildiq\Service\ManifestWidgetRoleFilter::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterRecordLookup::class)]
+#[UsesClass(\OCA\Buildiq\Service\ServedManifestShape::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 final class ManifestResolverDeltaTest extends TestCase {
 
 	private const TEMPLATE = [
@@ -92,7 +94,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return ManifestResolverService
 	 */
 	private function service(array $application, array $versions = [], array $baseRows = []): ManifestResolverService {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			static function (array $query) use ($application, $versions): array {
 				if (isset($query['application']) === true) {
@@ -113,15 +115,15 @@ final class ManifestResolverDeltaTest extends TestCase {
 
 		$register = $this->getMockBuilder(className: Register::class)->onlyMethods(['getId'])->getMock();
 		$register->method('getId')->willReturn(1);
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
+		$registerMapper = $this->createMock(type: RegisterMapper::class);
 		$registerMapper->method('find')->willReturn($register);
 		$schema = $this->getMockBuilder(className: Schema::class)->onlyMethods(['getId'])->getMock();
 		$schema->method('getId')->willReturn(2);
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemaMapper = $this->createMock(type: SchemaMapper::class);
 		$schemaMapper->method('find')->willReturn($schema);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('getUserGroups')->willReturn([]);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
 		return new ManifestResolverService(
 			objectService: $objects,
@@ -142,7 +144,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(string $uid): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		return $user;
 	}//end user()
@@ -153,6 +155,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.1
+	 * @spec openspec/specs/app-delta-storage/spec.md#base-plus-delta-resolves-to-a-merged-manifest
 	 */
 	public function testTheProductionVersionServesItsDeltaOverItsBase(): void {
 		$service = $this->service(
@@ -267,12 +270,32 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
+	 * @spec openspec/specs/openbuild-runtime/spec.md#delta-mode-app-serves-a-merged-manifest
 	 */
 	public function testTheServingPathServesASoundMergedManifest(): void {
 		$manifest = $this->servedService(delta: ['pages' => [['id' => 'list', 'title' => 'Tickets']]])->resolveServed('crm', null, null);
 
 		$this->assertSame(expected: ['Home', 'Tickets'], actual: array_column($manifest['pages'], 'title'));
 	}//end testTheServingPathServesASoundMergedManifest()
+
+	/**
+	 * A merge with an orphaned delta path still serves the merged manifest, and the served body carries no diagnostics.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-delta-storage/spec.md#diagnostics-omitted-from-public-response
+	 * @spec openspec/specs/openbuild-runtime/spec.md#delta-mode-app-serves-a-merged-manifest
+	 */
+	public function testTheServedManifestCarriesNoOrphanDiagnostics(): void {
+		$manifest = $this->servedService(delta: ['pages' => [['id' => 'gone', '$op' => 'remove'], ['id' => 'list', 'title' => 'Tickets']]])
+			->resolveServed('crm', null, null);
+
+		$this->assertSame(expected: ['Home', 'Tickets'], actual: array_column($manifest['pages'], 'title'));
+		$this->assertArrayNotHasKey(key: 'orphanedDeltaPaths', array: $manifest);
+		$this->assertArrayNotHasKey(key: 'diagnostics', array: $manifest);
+		$this->assertArrayNotHasKey(key: 'baseRef', array: $manifest);
+		$this->assertArrayNotHasKey(key: 'manifestDelta', array: $manifest);
+	}//end testTheServedManifestCarriesNoOrphanDiagnostics()
 
 	/**
 	 * A delta that blanks a page key the renderer needs is refused on the serving path, and only there.
@@ -328,6 +351,8 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
+	 * @spec openspec/specs/app-delta-storage/spec.md#pre-existing-blob-app-serves-verbatim
+	 * @spec openspec/specs/openbuild-runtime/spec.md#legacy-blob-app-serves-unchanged
 	 */
 	public function testTheServingPathLeavesAStoredBlobAlone(): void {
 		$legacy = $this->service(application: ['uuid' => 'app-1', 'slug' => 'crm', 'productionVersion' => [

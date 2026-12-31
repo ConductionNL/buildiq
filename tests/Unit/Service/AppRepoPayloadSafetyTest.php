@@ -21,15 +21,15 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\AppRepoPayloadSafety;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for AppRepoPayloadSafety.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\AppRepoPayloadSafety
  */
+#[CoversClass(\OCA\Buildiq\Service\AppRepoPayloadSafety::class)]
 class AppRepoPayloadSafetyTest extends TestCase {
 
 	/**
@@ -164,4 +164,24 @@ class AppRepoPayloadSafetyTest extends TestCase {
 		$this->assertSame('postgres://db.example.org:5432/app', $out['dsn']);
 		$this->assertSame(1, $stripped);
 	}//end testStripSecretsRemovesInlineCredentials()
+
+	/**
+	 * A source that authenticates through a credential reference keeps that reference, and nothing is counted as stripped.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-repo-format/spec.md#a-credential-reference-survives
+	 */
+	public function testACredentialReferenceSurvivesTheStrip(): void {
+		$stripped = 0;
+		$source = [
+			'slug' => 'tenderned',
+			'configuration' => ['authentication' => ['credentialRef' => 'cred-7f3a', 'type' => 'bearer']],
+		];
+
+		$out = $this->safety->stripSecrets($source, $stripped);
+
+		$this->assertSame($source, $out);
+		$this->assertSame(0, $stripped);
+	}//end testACredentialReferenceSurvivesTheStrip()
 }//end class

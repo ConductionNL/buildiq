@@ -24,7 +24,12 @@
 				data-testid="copilot-assist-request" />
 
 			<p class="copilot-assist__hint">
-				{{ t('buildiq', 'Check the proposal before you accept it. Nothing is saved until you save the editor.') }}
+				{{
+					t(
+						'buildiq',
+						'Check the proposal before you accept it. Nothing is saved until you save the editor.',
+					)
+				}}
 			</p>
 
 			<div v-if="busy" class="copilot-assist__busy">
@@ -48,9 +53,14 @@
 					<h3 class="copilot-assist__heading">
 						{{ t('buildiq', 'Proposal') }}
 					</h3>
-					<pre class="copilot-assist__value" data-testid="copilot-assist-value">{{ displayValue }}</pre>
+					<pre
+						class="copilot-assist__value"
+						data-testid="copilot-assist-value"
+						>{{ displayValue }}</pre>
 				</template>
-				<p class="copilot-assist__explanation" data-testid="copilot-assist-explanation">
+				<p
+					class="copilot-assist__explanation"
+					data-testid="copilot-assist-explanation">
 					{{ answer.explanation }}
 				</p>
 			</div>
@@ -213,7 +223,8 @@ export default {
 					context: this.context,
 				})
 			} catch (err) {
-				this.errorMessage = (err && err.message) || t('buildiq', 'The AI help failed.')
+				this.errorMessage =
+					(err && err.message) || t('buildiq', 'The AI help failed.')
 			} finally {
 				this.busy = false
 			}

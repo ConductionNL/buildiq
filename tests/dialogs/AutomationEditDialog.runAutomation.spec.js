@@ -22,10 +22,19 @@ import AutomationEditDialog from '../../src/dialogs/AutomationEditDialog.vue'
 import { clearAppStatusCache } from '../../src/composables/useAppStatus.js'
 import { toPersistedAction } from '../../src/dialogs/automationPersistedActions.js'
 
-const stub = (name, template = '<div><slot /></div>') => ({ name, props: ['modelValue', 'options', 'inputLabel', 'label', 'loading'], template })
+function stub(name, template = '<div><slot /></div>') {
+	return {
+		name,
+		props: ['modelValue', 'options', 'inputLabel', 'label', 'loading'],
+		template,
+	}
+}
 const stubs = {
 	NcModal: stub('NcModal'),
-	NcSelect: stub('NcSelect', '<div class="ncselect-stub" :data-label="inputLabel" />'),
+	NcSelect: stub(
+		'NcSelect',
+		'<div class="ncselect-stub" :data-label="inputLabel" />',
+	),
 	NcTextField: stub('NcTextField', '<input />'),
 	NcTextArea: stub('NcTextArea', '<textarea />'),
 	NcButton: stub('NcButton', '<button><slot /></button>'),
@@ -37,7 +46,12 @@ const flush = () => new Promise((r) => setTimeout(r, 0))
 const AUTOMATIONS = [
 	{ id: 'own', name: 'Intake', applicationSlug: 'permits' },
 	{ id: 'same', name: 'Bevestig', applicationSlug: 'permits' },
-	{ id: 'shared', name: 'Controleer adres', applicationSlug: 'subsidies', shared: true },
+	{
+		id: 'shared',
+		name: 'Controleer adres',
+		applicationSlug: 'subsidies',
+		shared: true,
+	},
 	{ id: 'private', name: 'Private', applicationSlug: 'subsidies' },
 ]
 
@@ -45,7 +59,15 @@ async function openWith(actions) {
 	const wrapper = mount(AutomationEditDialog, {
 		propsData: {
 			open: false,
-			automation: { id: 'own', slug: 'intake', name: 'Intake', applicationSlug: 'permits', versionUuid: 'v-1', trigger: { type: 'manual' }, actions },
+			automation: {
+				id: 'own',
+				slug: 'intake',
+				name: 'Intake',
+				applicationSlug: 'permits',
+				versionUuid: 'v-1',
+				trigger: { type: 'manual' },
+				actions,
+			},
 			register: '',
 		},
 		stubs,
@@ -59,38 +81,65 @@ async function openWith(actions) {
 describe('AutomationEditDialog — Run another automation', () => {
 	beforeEach(() => {
 		axios.get.mockReset()
-		axios.get.mockImplementation((url) => Promise.resolve({
-			data: { results: url === '/apps/openregister/api/objects/buildiq/automation' ? AUTOMATIONS : [] },
-		}))
+		axios.get.mockImplementation((url) =>
+			Promise.resolve({
+				data: {
+					results:
+						url === '/apps/openregister/api/objects/buildiq/automation'
+							? AUTOMATIONS
+							: [],
+				},
+			}),
+		)
 		clearAppStatusCache()
 	})
 
-	it('offers the kind and lists the app\'s own and shared automations, not itself', async () => {
-		const wrapper = await openWith([{ type: 'run-automation', automation: 'shared' }])
+	it("offers the kind and lists the app's own and shared automations, not itself", async () => {
+		const wrapper = await openWith([
+			{ type: 'run-automation', automation: 'shared' },
+		])
 
-		expect(wrapper.vm.actionTypeOptions.map((o) => o.value)).toContain('run-automation')
-		expect(wrapper.vm.runAutomationChoices.map((o) => o.id)).toEqual(['same', 'shared'])
-		expect(wrapper.vm.runAutomationOption('shared')).toEqual({ id: 'shared', label: 'Controleer adres (subsidies)', shared: true })
+		expect(wrapper.vm.actionTypeOptions.map((o) => o.value)).toContain(
+			'run-automation',
+		)
+		expect(wrapper.vm.runAutomationChoices.map((o) => o.id)).toEqual([
+			'same',
+			'shared',
+		])
+		expect(wrapper.vm.runAutomationOption('shared')).toEqual({
+			id: 'shared',
+			label: 'Controleer adres (subsidies)',
+			shared: true,
+		})
 		expect(wrapper.find('[data-label="Automation to run"]').exists()).toBe(true)
 	})
 
 	it('shows a stored automation it cannot list by its uuid', async () => {
-		const wrapper = await openWith([{ type: 'run-automation', automation: 'gone' }])
+		const wrapper = await openWith([
+			{ type: 'run-automation', automation: 'gone' },
+		])
 
-		expect(wrapper.vm.runAutomationOption('gone')).toEqual({ id: 'gone', label: 'gone' })
+		expect(wrapper.vm.runAutomationOption('gone')).toEqual({
+			id: 'gone',
+			label: 'gone',
+		})
 		expect(wrapper.vm.runAutomationOption('')).toBeNull()
 	})
 
 	it('refuses to save a step that names no automation', async () => {
 		const wrapper = await openWith([{ type: 'run-automation' }])
 
-		expect(wrapper.vm.incompleteStepMessage).toBe('Pick the automation this step runs.')
+		expect(wrapper.vm.incompleteStepMessage).toBe(
+			'Pick the automation this step runs.',
+		)
 	})
 
 	it('offers nothing when the automations cannot be read', async () => {
-		axios.get.mockImplementation((url) => (url === '/apps/openregister/api/objects/buildiq/automation'
-			? Promise.reject(new Error('down'))
-			: Promise.resolve({ data: { results: [] } })))
+		axios.get.mockImplementation((url) =>
+			url === '/apps/openregister/api/objects/buildiq/automation'
+				? Promise.reject(new Error('down'))
+				: Promise.resolve({ data: { results: [] } }),
+		)
 		const wrapper = await openWith([])
 
 		expect(wrapper.vm.runAutomationChoices).toEqual([])
@@ -98,7 +147,13 @@ describe('AutomationEditDialog — Run another automation', () => {
 	})
 
 	it('stores the step with only the automation it names', () => {
-		expect(toPersistedAction({ type: 'run-automation', automation: ' shared ', schema: 'x' })).toEqual({
+		expect(
+			toPersistedAction({
+				type: 'run-automation',
+				automation: ' shared ',
+				schema: 'x',
+			}),
+		).toEqual({
 			type: 'run-automation',
 			automation: 'shared',
 		})

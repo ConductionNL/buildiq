@@ -36,7 +36,10 @@ export function automationId(automation) {
 	if (!automation || typeof automation !== 'object') {
 		return ''
 	}
-	const self = automation['@self'] && typeof automation['@self'] === 'object' ? automation['@self'] : {}
+	const self =
+		automation['@self'] && typeof automation['@self'] === 'object'
+			? automation['@self']
+			: {}
 	return String(automation.id || automation.uuid || self.id || self.uuid || '')
 }
 
@@ -49,7 +52,9 @@ export function automationId(automation) {
  */
 export function compiledFlowOf(automation) {
 	const provenance = automation && automation.provenance
-	return provenance && typeof provenance === 'object' ? String(provenance.flowUuid || '') : ''
+	return provenance && typeof provenance === 'object'
+		? String(provenance.flowUuid || '')
+		: ''
 }
 
 /**
@@ -61,13 +66,16 @@ export function compiledFlowOf(automation) {
  * @return {Array<{id: string, label: string, shared: boolean}>} Options.
  * @spec openspec/changes/archive/2026-11-24-logic-shared-flows-and-automations/specs/app-flow-bindings/spec.md#requirement-an-automation-can-call-another-req-bqsf-004
  */
-export function runAutomationOptions(automations, { applicationSlug = '', ownId = '' } = {}) {
+export function runAutomationOptions(
+	automations,
+	{ applicationSlug = '', ownId = '' } = {},
+) {
 	const own = []
 	const shared = []
 	for (const automation of listOf(automations)) {
 		const option = runAutomationOption(automation, applicationSlug, ownId)
 		if (option !== null) {
-			(option.shared ? shared : own).push(option)
+			;(option.shared ? shared : own).push(option)
 		}
 	}
 	return [...own.sort(byLabel), ...shared.sort(byLabel)]
@@ -90,7 +98,11 @@ function runAutomationOption(automation, applicationSlug, ownId) {
 		return { id, label: nameOf(automation, id), shared: false }
 	}
 	if (automation.shared === true) {
-		return { id, label: `${nameOf(automation, id)} (${automation.applicationSlug || ''})`, shared: true }
+		return {
+			id,
+			label: `${nameOf(automation, id)} (${automation.applicationSlug || ''})`,
+			shared: true,
+		}
 	}
 	return null
 }
@@ -139,8 +151,16 @@ export function sharedFlowOptions(automations, applicationSlug) {
 	const options = []
 	for (const automation of listOf(automations)) {
 		const value = compiledFlowOf(automation)
-		if (automation.shared === true && value !== '' && automation.applicationSlug !== applicationSlug) {
-			options.push({ label: `${nameOf(automation, value)} (${automation.applicationSlug || ''})`, value, shared: true })
+		if (
+			automation.shared === true
+			&& value !== ''
+			&& automation.applicationSlug !== applicationSlug
+		) {
+			options.push({
+				label: `${nameOf(automation, value)} (${automation.applicationSlug || ''})`,
+				value,
+				shared: true,
+			})
 		}
 	}
 	return options.sort(byLabel)

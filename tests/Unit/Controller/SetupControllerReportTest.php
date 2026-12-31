@@ -55,7 +55,7 @@ class SetupControllerReportTest extends TestCase {
 	 * @return SetupController
 	 */
 	private function controller(array $values, array &$writes): SetupController {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default='') => $values[$key] ?? $default
 		);
@@ -66,29 +66,29 @@ class SetupControllerReportTest extends TestCase {
 			}
 		);
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('admin');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn(true);
-		$seed = $this->createMock(originalClassName: TemplateSeedService::class);
+		$seed = $this->createMock(type: TemplateSeedService::class);
 		$seed->method('countSeeded')->willReturn(2);
-		$demo = $this->createMock(originalClassName: DemoDataService::class);
+		$demo = $this->createMock(type: DemoDataService::class);
 		$demo->method('listChoices')->willReturn([]);
 
 		return new SetupController(
-			request: $this->createMock(originalClassName: IRequest::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			request: $this->createMock(type: IRequest::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			appConfig: $appConfig,
 			caller: new CallerContext(
 				userSession: $session,
 				groupManager: $groups,
-				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
+				permissionResolver: $this->createMock(type: PermissionResolver::class)
 			),
 			setup: new SetupServices(
 				demoDataService: $demo,
-				settings: $this->createMock(originalClassName: SettingsService::class),
+				settings: $this->createMock(type: SettingsService::class),
 				seedService: $seed
 			)
 		);
@@ -114,6 +114,8 @@ class SetupControllerReportTest extends TestCase {
 	/**
 	 * A fresh install gets the completion stamp on the first read.
 	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#healthy-instance-is-pre-satisfied-on-upgrade
+	 *
 	 * @return void
 	 */
 	public function testTheFirstReadStampsCompletion(): void {
@@ -121,6 +123,8 @@ class SetupControllerReportTest extends TestCase {
 		$report = $this->controller(values: [], writes: $writes)->report();
 
 		$this->assertSame(expected: [['setup_completed_version', (string)$report['version']]], actual: $writes);
+		$this->assertTrue(condition: $report['completed']);
+		$this->assertTrue(condition: $report['templatesSeeded']);
 	}//end testTheFirstReadStampsCompletion()
 
 	/**
@@ -138,4 +142,58 @@ class SetupControllerReportTest extends TestCase {
 
 		$this->assertSame(expected: [], actual: $writes);
 	}//end testAStampedInstallReadsWithoutWriting()
+
+	/**
+	 * A wizard nobody closed reports `dismissed: false`, so CnAppRoot may still
+	 * offer an open optional step once.
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 *
+	 * @return void
+	 */
+	public function testAWizardNobodyClosedIsNotDismissed(): void {
+		$writes = [];
+
+		$report = $this->controller(values: ['setup_completed_version' => '1'], writes: $writes)->report();
+
+		$this->assertFalse(condition: $report['dismissed']);
+	}//end testAWizardNobodyClosedIsNotDismissed()
+
+	/**
+	 * Closing the wizard stores the setup version, and the report carries it,
+	 * so the wizard stays closed in every browser while optional steps are open.
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 *
+	 * @return void
+	 */
+	public function testClosingTheWizardIsReportedInEveryBrowser(): void {
+		$writes = [];
+		$probe = [];
+		$version = (string)$this->controller(values: [], writes: $probe)->report()['version'];
+
+		$response = $this->controller(values: ['setup_completed_version' => $version], writes: $writes)->runAction(actionId: 'dismiss-setup');
+
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertTrue(condition: $response->getData()['success']);
+		$this->assertSame(expected: [['setup_dismissed_version', $version]], actual: $writes);
+
+		$report = $this->controller(values: ['setup_completed_version' => $version, 'setup_dismissed_version' => $version], writes: $probe)->report();
+
+		$this->assertSame(expected: (int)$version, actual: $report['dismissed']);
+		$this->assertFalse(condition: $report['steps']['store']['done']);
+	}//end testClosingTheWizardIsReportedInEveryBrowser()
+
+	/**
+	 * A stored value that is not a version number is not read as a close.
+	 *
+	 * @return void
+	 */
+	public function testAGarbledCloseRecordIsNotADismissal(): void {
+		$writes = [];
+
+		$report = $this->controller(values: ['setup_completed_version' => '1', 'setup_dismissed_version' => 'yes'], writes: $writes)->report();
+
+		$this->assertFalse(condition: $report['dismissed']);
+	}//end testAGarbledCloseRecordIsNotADismissal()
 }//end class

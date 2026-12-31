@@ -1,4 +1,4 @@
-/**
+/*!
  * The message to show for a failed request: the server's `detail`, then its
  * `error`, then the thrown error's own message, then the caller's fallback.
  *

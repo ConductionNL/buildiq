@@ -1,4 +1,4 @@
-/**
+/*!
  * Buildiq v2 component registry (ADR-036).
  *
  * Kind-tagged map passed as the `registry` prop to CnAppRoot. CnPageRenderer
@@ -46,13 +46,12 @@ import ApplicationDetailHeader from './components/applicationDetail/ApplicationD
 // permissions (PermissionsModal, ADR-004 modal isolation), Design pages, Open
 // virtual app.
 import ApplicationDetailActions from './components/ApplicationDetailActions.vue'
+import AppsEmptyState from './components/AppsEmptyState.vue'
+// Dashboard page actions bar — "Create app", opens the creation wizard.
+import CreateAppAction from './components/dashboard/CreateAppAction.vue'
 // VirtualApps index actions bar — "Add application" button that opens the
 // four-step CreateApplicationWizard (buildiq-app-creation-wizard).
 import VirtualAppsActions from './components/VirtualAppsActions.vue'
-// DashboardIndex — custom dashboard view (KPI cards + Recent apps + Quick start),
-// modelled on the DocuDesk dashboard pattern; mounted via the type:"custom"
-// Dashboard manifest page to avoid the dashboard-in-dashboard antipattern.
-import DashboardIndex from './views/DashboardIndex.vue'
 
 // ── Loaded on first use ──────────────────────────────────────────────────────
 //
@@ -62,18 +61,30 @@ import DashboardIndex from './views/DashboardIndex.vue'
 // @spec openspec/changes/archive/2026-11-30-main-bundle-after-first-paint/specs/frontend-foundation/spec.md
 
 // VirtualAppDetail sidebar tab: the app's API.
-const ApplicationApiTab = lazy(() => import('./components/tabs/ApplicationApiTab.vue'))
+const ApplicationApiTab = lazy(
+	() => import('./components/tabs/ApplicationApiTab.vue'),
+)
 // VirtualAppDetail sidebar tab: manifest diff between versions.
-const ApplicationDiffTab = lazy(() => import('./components/tabs/ApplicationDiffTab.vue'))
+const ApplicationDiffTab = lazy(
+	() => import('./components/tabs/ApplicationDiffTab.vue'),
+)
 // VirtualAppDetail sidebar tab: icon upload and preview.
-const ApplicationIconTab = lazy(() => import('./components/tabs/ApplicationIconTab.vue'))
+const ApplicationIconTab = lazy(
+	() => import('./components/tabs/ApplicationIconTab.vue'),
+)
 // VirtualAppDetail sidebar tab: raw-JSON manifest editor (the visual designer
 // lives at /builder/:slug/pages).
-const ApplicationManifestTab = lazy(() => import('./components/tabs/ApplicationManifestTab.vue'))
+const ApplicationManifestTab = lazy(
+	() => import('./components/tabs/ApplicationManifestTab.vue'),
+)
 // VirtualAppDetail sidebar tab: the app's test suite, record tests and runs.
-const ApplicationTestsTab = lazy(() => import('./components/tabs/ApplicationTestsTab.vue'))
+const ApplicationTestsTab = lazy(
+	() => import('./components/tabs/ApplicationTestsTab.vue'),
+)
 // VirtualAppDetail sidebar tab: version history + rollback.
-const ApplicationVersionsTab = lazy(() => import('./components/tabs/ApplicationVersionsTab.vue'))
+const ApplicationVersionsTab = lazy(
+	() => import('./components/tabs/ApplicationVersionsTab.vue'),
+)
 // Export jobs tab — wraps ExportJobsList as the "Exports" sidebar tab on the
 // VirtualAppDetail page (spec buildiq-exporter task 9.2).
 const ExportJobsTab = lazy(() => import('./components/tabs/ExportJobsTab.vue'))
@@ -117,7 +128,9 @@ const SchemaDesignerView = lazy(() => import('./views/SchemaDesigner.vue'))
 const TemplateGalleryView = lazy(() => import('./views/TemplateGallery.vue'))
 // Visual walkthrough designer — form-based editor for the manifest `walkthrough`
 // block (ADR-043); persists onto the active ApplicationVersion like PageDesigner.
-const WalkthroughDesignerView = lazy(() => import('./views/WalkthroughDesignerHost.vue'))
+const WalkthroughDesignerView = lazy(
+	() => import('./views/WalkthroughDesignerHost.vue'),
+)
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -222,6 +235,10 @@ export default {
 	// VirtualApps index card component (kind "page" — resolved as a card slot).
 	ApplicationCard: page(ApplicationCard),
 
+	// Fills CnIndexPage's `#empty` slot on the VirtualApps index (manifest
+	// `page.slots.empty`): the access hint plus the template gallery CTA.
+	AppsEmptyState: page(AppsEmptyState),
+
 	// Fills CnIndexPage's `#delete-dialog` slot on the VirtualApps index
 	// (manifest `page.slots["delete-dialog"]`). Lives here rather than in
 	// App.vue's legacy `customComponents` map so the manifest has ONE
@@ -245,6 +262,7 @@ export default {
 
 	// Actions bar components (kind "actions" — resolved via slot-override path).
 	VirtualAppsActions: actions(VirtualAppsActions),
+	CreateAppAction: actions(CreateAppAction),
 	ApplicationDetailActions: actions(ApplicationDetailActions),
 
 	// Header component for the maintainer dashboard (kind "header" — slot-override).
@@ -259,7 +277,6 @@ export default {
 	JourneyDesignerView: page(JourneyDesignerView),
 	WalkthroughDesignerView: page(WalkthroughDesignerView),
 	BuilderHostView: page(BuilderHostView),
-	DashboardIndex: page(DashboardIndex),
 	TemplateGallery: page(TemplateGalleryView),
 
 	// NOTE: no `audit-trail` entry. VirtualAppDetail's `audit` sidebar tab

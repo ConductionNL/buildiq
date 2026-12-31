@@ -26,6 +26,7 @@ namespace OCA\Buildiq\Tests\Unit\Mcp\Handler;
 
 use OCA\Buildiq\Mcp\Handler\AbstractToolHandler;
 use OCA\Buildiq\Service\AppOrganisationGuard;
+use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -46,6 +47,7 @@ use RuntimeException;
  */
 #[CoversClass(AbstractToolHandler::class)]
 #[UsesClass(AppOrganisationGuard::class)]
+#[UsesClass(LiveVersionWriteGuard::class)]
 final class AbstractToolHandlerGuardsTest extends TestCase {
 
 	/**
@@ -71,16 +73,16 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 		?PermissionResolver $resolver = null,
 		?AuditTrailMapper $auditTrail = null
 	): AbstractToolHandler {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user    = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		foreach (['info', 'critical'] as $level) {
 			$logger->method($level)->willReturnCallback(
 				function (string $message, array $context = []) use ($level): void {
@@ -91,10 +93,10 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 
 		return new class(
 			userSession: $session,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: $logger,
-			groupManager: ($groupManager ?? $this->createMock(originalClassName: IGroupManager::class)),
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
+			groupManager: ($groupManager ?? $this->createMock(type: IGroupManager::class)),
+			objectService: $this->createMock(type: ObjectServiceInterface::class),
 			permissionResolver: $resolver,
 			auditTrailMapper: $auditTrail
 		) extends AbstractToolHandler {
@@ -148,13 +150,15 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * With an audit trail and the app entity the bypass is recorded, then mirrored at info.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#an-mcp-admin-bypass-appears-in-the-audit-trail
 	 */
 	public function testABypassIsWrittenToTheAuditTrail(): void {
-		$audit = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$audit = $this->createMock(type: AuditTrailMapper::class);
 		$audit->expects($this->once())->method('recordObjectEvent');
 
 		$this->handler(uid: 'admin', auditTrail: $audit)
-			->call('recordAdminBypass', [$this->createMock(originalClassName: ObjectEntity::class), 'permits', 'admin']);
+			->call('recordAdminBypass', [$this->createMock(type: ObjectEntity::class), 'permits', 'admin']);
 
 		$this->assertSame(expected: ['info'], actual: array_column($this->logged, 0));
 	}//end testABypassIsWrittenToTheAuditTrail()
@@ -163,13 +167,15 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * A failed audit write is reported at critical with the reason, and nothing else is logged.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#an-audit-write-failure-does-not-abort-the-operation
 	 */
 	public function testAFailedAuditWriteIsCritical(): void {
-		$audit = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$audit = $this->createMock(type: AuditTrailMapper::class);
 		$audit->method('recordObjectEvent')->willThrowException(new RuntimeException(message: 'database gone'));
 
 		$this->handler(uid: 'admin', auditTrail: $audit)
-			->call('recordAdminBypass', [$this->createMock(originalClassName: ObjectEntity::class), 'permits', 'admin']);
+			->call('recordAdminBypass', [$this->createMock(type: ObjectEntity::class), 'permits', 'admin']);
 
 		$this->assertCount(expectedCount: 1, haystack: $this->logged);
 		$this->assertSame(expected: 'critical', actual: $this->logged[0][0]);
@@ -195,7 +201,7 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheResolverDecidesOnEveryRole(): void {
-		$resolver = $this->createMock(originalClassName: PermissionResolver::class);
+		$resolver = $this->createMock(type: PermissionResolver::class);
 		$resolver->method('resolveUserGroups')->willReturn(['team']);
 		$resolver->expects($this->once())->method('matchesCaller')
 			->with(['viewers' => ['user:bob']], $this->anything(), ['team'], true, ['owners', 'editors', 'viewers'])
@@ -212,7 +218,7 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedRoleIsForbidden(): void {
-		$resolver = $this->createMock(originalClassName: PermissionResolver::class);
+		$resolver = $this->createMock(type: PermissionResolver::class);
 		$resolver->method('resolveUserGroups')->willReturn([]);
 		$resolver->expects($this->once())->method('matchesCaller')->with([])->willReturn(false);
 
@@ -228,7 +234,7 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutAResolverANamedEditorIsLetIn(): void {
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->expects($this->never())->method('isAdmin');
 
 		$this->assertNull(
@@ -244,9 +250,9 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 */
 	public function testWithoutAResolverAGroupMemberIsLetIn(): void {
 		foreach (['group:planners', 'planners'] as $principal) {
-			$group = $this->createMock(originalClassName: IGroup::class);
+			$group = $this->createMock(type: IGroup::class);
 			$group->method('getGID')->willReturn('planners');
-			$groups = $this->createMock(originalClassName: IGroupManager::class);
+			$groups = $this->createMock(type: IGroupManager::class);
 			$groups->method('isAdmin')->willReturn(false);
 			$groups->method('getUserGroups')->willReturn([$group]);
 
@@ -263,11 +269,11 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutAResolverAnAdminPassesAndAViewerDoesNot(): void {
-		$admin = $this->createMock(originalClassName: IGroupManager::class);
+		$admin = $this->createMock(type: IGroupManager::class);
 		$admin->method('isAdmin')->willReturn(true);
 		$this->assertNull(actual: $this->handler(uid: 'root', groupManager: $admin)->call('requireAnyRoleOnApp', [['permissions' => []]]));
 
-		$plain = $this->createMock(originalClassName: IGroupManager::class);
+		$plain = $this->createMock(type: IGroupManager::class);
 		$plain->method('isAdmin')->willReturn(false);
 		$plain->method('getUserGroups')->willReturn([]);
 		$this->assertSame(
@@ -310,6 +316,23 @@ final class AbstractToolHandlerGuardsTest extends TestCase {
 		$this->assertSame(expected: '/apps/buildiq/builder/permits', actual: $handler->call('buildDeepLink', ['permits']));
 		$this->assertSame(expected: '/apps/buildiq', actual: $handler->call('buildDeepLink', ['']));
 	}//end testTheDeepLink()
+
+	/**
+	 * A UUID is read from uuid, then id, then @self.uuid, then @self.id; an item with none gives an empty string.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-uuid-extraction-falls-back-through-self
+	 */
+	public function testTheUuidIsReadFromTheFirstFieldThatCarriesIt(): void {
+		$handler = $this->handler(uid: 'admin');
+
+		$this->assertSame(expected: 'top', actual: $handler->call('extractUuid', [['uuid' => 'top', 'id' => 'id', '@self' => ['uuid' => 'self']]]));
+		$this->assertSame(expected: 'id', actual: $handler->call('extractUuid', [['id' => 'id', '@self' => ['uuid' => 'self']]]));
+		$this->assertSame(expected: 'abc-123', actual: $handler->call('extractUuid', [['@self' => ['uuid' => 'abc-123', 'id' => 'other']]]));
+		$this->assertSame(expected: 'self-id', actual: $handler->call('extractUuid', [['@self' => ['id' => 'self-id']]]));
+		$this->assertSame(expected: '', actual: $handler->call('extractUuid', [['name' => 'none']]));
+	}//end testTheUuidIsReadFromTheFirstFieldThatCarriesIt()
 
 	/**
 	 * The first refusal names an empty or malformed app slug before any missing argument.

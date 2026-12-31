@@ -22,8 +22,9 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AiStepNodes;
+use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -33,8 +34,9 @@ use PHPUnit\Framework\TestCase;
  * Each preset's agent and write nodes, and every refusal.
  */
 #[CoversClass(AiStepNodes::class)]
-#[UsesClass(UnsupportedAutomationCombinationException::class)]
+#[UsesClass(UnsupportedAutomationShapeException::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AiStepPrompt::class)]
+#[UsesClass(AutomationFlowBuilder::class)]
 final class AiStepNodesTest extends TestCase {
 
 	/**
@@ -203,6 +205,8 @@ final class AiStepNodesTest extends TestCase {
 	/**
 	 * An incomplete or unsafe step is refused with a message that names the gap.
 	 *
+	 * @spec openspec/specs/automation-ai-steps/spec.md#a-free-text-target-is-refused
+	 *
 	 * @param array<string, mixed> $change  What differs from the classify step.
 	 * @param string               $message The refusal.
 	 *
@@ -210,7 +214,7 @@ final class AiStepNodesTest extends TestCase {
 	 */
 	#[DataProvider('refusals')]
 	public function testAnIncompleteStepIsRefused(array $change, string $message): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage($message);
 
 		self::nodes()->build(action: array_merge(self::classify(), $change), index: 0);
@@ -224,7 +228,7 @@ final class AiStepNodesTest extends TestCase {
 	public function testALanguageThatSmugglesAFieldIsRefused(): void {
 		$action = array_merge(self::classify(), ['preset' => 'translate', 'targetField' => 'locatie', 'language' => '{{bsn}}']);
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('The instruction reads {{bsn}}, which is not a field the AI step sends.');
 
 		self::nodes()->build(action: $action, index: 0);
@@ -239,7 +243,7 @@ final class AiStepNodesTest extends TestCase {
 		try {
 			(new AiStepNodes(register: 'meldingen', schema: '', properties: null))->build(action: self::classify(), index: 0);
 			$this->fail('A step without a schema was accepted.');
-		} catch (UnsupportedAutomationCombinationException $e) {
+		} catch (UnsupportedAutomationShapeException $e) {
 			$this->assertStringContainsString('its trigger must name a schema', $e->getMessage());
 		}
 
@@ -281,8 +285,63 @@ final class AiStepNodesTest extends TestCase {
 		$this->assertFalse(AiStepNodes::flowRunsAgent(flow: ['nodes' => [['type' => 'openregister.object-write']]]));
 		$this->assertFalse(AiStepNodes::flowRunsAgent(flow: []));
 
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('not on "object-deleted"');
 		AiStepNodes::assertTrigger(triggerType: 'object-deleted');
 	}//end testTriggersAndLookups()
+
+	/**
+	 * An update automation with an AI step starts on its source fields only; any other trigger keeps its usual node.
+	 *
+	 * @return void
+	 */
+	public function testTheUpdateTriggerNodeReplacesTheUsualOneOnlyForAnUpdateWithAnAiStep(): void {
+		$actions = [self::classify()];
+
+		$this->assertSame(
+			[
+				'id' => 'trigger',
+				'type' => 'openregister.trigger-object',
+				'config' => ['event' => 'object.updated', 'register' => 'meldingen', 'schema' => 'melding', 'changedFields' => ['omschrijving']],
+			],
+			self::nodes()->updateTriggerNode(triggerType: 'object-updated', actions: $actions)
+		);
+		$this->assertNull(self::nodes()->updateTriggerNode(triggerType: 'object-created', actions: $actions));
+		$this->assertNull(self::nodes()->updateTriggerNode(triggerType: 'object-updated', actions: [['type' => 'object-op']]));
+	}//end testTheUpdateTriggerNodeReplacesTheUsualOneOnlyForAnUpdateWithAnAiStep()
+
+	/**
+	 * An AI field on a create trigger gets a second trigger for edits of its source fields, once its steps are in the flow.
+	 *
+	 * @return void
+	 */
+	public function testAnAiFieldFollowsEditsOfItsSourceFields(): void {
+		$actions = [self::classify()];
+		$field = ['origin' => 'ai-field'];
+
+		$node = self::nodes()->editTriggerNode(automation: $field, triggerType: 'object-created', actions: $actions, nodeCount: 3);
+		$this->assertSame('trigger-edit', $node['id']);
+		$this->assertSame('openregister.trigger-object', $node['type']);
+		$this->assertSame(['omschrijving'], $node['config']['changedFields']);
+
+		// Not an AI field, not a create trigger, or no steps yet: no second trigger.
+		$this->assertNull(self::nodes()->editTriggerNode(automation: ['origin' => 'manual'], triggerType: 'object-created', actions: $actions, nodeCount: 3));
+		$this->assertNull(self::nodes()->editTriggerNode(automation: $field, triggerType: 'object-updated', actions: $actions, nodeCount: 3));
+		$this->assertNull(self::nodes()->editTriggerNode(automation: $field, triggerType: 'object-created', actions: $actions, nodeCount: 1));
+	}//end testAnAiFieldFollowsEditsOfItsSourceFields()
+
+	/**
+	 * The step nodes are built on a trigger a step can run on, and refused on any other.
+	 *
+	 * @return void
+	 */
+	public function testStepNodesRefuseATriggerTheStepCannotRunOn(): void {
+		$nodes = self::nodes()->stepNodes(action: self::classify(), index: 1, triggerType: 'manual');
+
+		$this->assertSame(['step-2', 'step-2-write'], [$nodes[0]['id'], $nodes[1]['id']]);
+
+		$this->expectException(UnsupportedAutomationShapeException::class);
+		$this->expectExceptionMessage('not on "schedule"');
+		self::nodes()->stepNodes(action: self::classify(), index: 0, triggerType: 'schedule');
+	}//end testStepNodesRefuseATriggerTheStepCannotRunOn()
 }//end class

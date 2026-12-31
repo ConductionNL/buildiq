@@ -75,6 +75,8 @@ class VersionBranchService {
 	 * @throws VersionBranchRefused When the name is not a valid slug (400) or its register is taken (409).
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-maker-starts-a-branch-from-a-version-req-bqgb-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	public function start(array $application, array $source, string $name): array {
 		if (preg_match(self::NAME_PATTERN, $name) !== 1) {
@@ -144,12 +146,23 @@ class VersionBranchService {
 			'status' => 'draft',
 			'scope' => $version['scope'],
 		];
-		if (is_array($application['githubRepo'] ?? null) === true && (string)($application['githubRepo']['name'] ?? '') !== '') {
+		if (self::hasGithubRepo(application: $application) === true) {
 			$payload['githubBranch'] = $version['slug'];
 		}
 
 		return array_filter($payload, static fn (mixed $value): bool => $value !== null);
 	}//end branchPayload()
+
+	/**
+	 * Whether the application is linked to a named GitHub repository.
+	 *
+	 * @param array<string, mixed> $application The application.
+	 *
+	 * @return bool
+	 */
+	private static function hasGithubRepo(array $application): bool {
+		return is_array($application['githubRepo'] ?? null) === true && (string)($application['githubRepo']['name'] ?? '') !== '';
+	}//end hasGithubRepo()
 
 	/**
 	 * Create the branch's own register, refusing a name another register already has.

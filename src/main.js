@@ -23,6 +23,7 @@ import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
 import { registerDirectives } from './registerDirectives.js'
 import registry from './registry.js'
+import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 // Library CSS — must be an explicit import (webpack tree-shakes side-effect imports from aliased packages).
 // Library CSS: templates/index.php links css/nextcloud-vue.css (LibraryStylesheetCopy in
@@ -55,8 +56,12 @@ registerIcons(appIcons)
 // the registry empty, so widgets render "Widget not available". This exported
 // no-op forces the registration module to be evaluated.
 registerBuiltinDashboardWidgets()
+// With the app id, a library that reads its strings from buildiq's own
+// l10n/<lang>.js (or fetches only the reader's catalogue) can do so; the
+// mount waits for a returned promise, because t() is not reactive.
+let libraryTranslationsReady = null
 try {
-	registerTranslations()
+	libraryTranslationsReady = registerTranslations({ appId: 'buildiq' })
 } catch (e) {
 	// eslint-disable-next-line no-console
 	console.warn(
@@ -182,7 +187,17 @@ const router = createRouter({
 	// that takes the base as its argument.
 	// The lean history saves the scroll position without a forced layout when the page is left.
 	history: createLeanWebHistory(createWebHistory, routerBase()),
-	routes: routesFromManifest(mergedManifest),
+	routes: [
+		...routesFromManifest(mergedManifest),
+		// The shared object-table widget opens a row as `{ name, params: { id } }`,
+		// while the app detail route names its param `objectId`: this hands the row
+		// id over, so the Dashboard's recent-apps rows open the app.
+		{
+			name: 'VirtualAppOpenById',
+			path: '/applications/open/:id',
+			redirect: (to) => ({ name: 'VirtualAppDetail', params: { objectId: to.params.id } }),
+		},
+	],
 })
 
 tryLoadTranslations()
@@ -217,4 +232,4 @@ app.use(router)
 registerDirectives(app)
 
 // Mount immediately so the App renders (NC32 needs #content to be taken over).
-app.mount('#content')
+whenLibraryTranslated(libraryTranslationsReady, () => app.mount('#content'))

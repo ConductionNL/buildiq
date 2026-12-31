@@ -28,7 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 
 /**
  * Checks the approval forms of an automation (design D2 and D3).
@@ -117,25 +117,19 @@ final class ApprovalFormDeclaration {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException For the first field refused, or for a form OpenRegister cannot carry.
+	 * @throws UnsupportedAutomationShapeException For the first field refused, or for a form OpenRegister cannot carry.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/specs/automation-approval-action/spec.md#requirement-the-form-is-compiled-into-the-approval-chain-or-refused-req-bqtf-002
 	 */
 	public function check(array $actions): void {
-		$forms = [];
-		foreach ($actions as $action) {
-			if (is_array($action) === true && ($action['type'] ?? '') === 'approval' && self::fieldsOf(action: $action) !== []) {
-				$forms[] = self::fieldsOf(action: $action);
-			}
-		}
-
+		$forms = self::formsOf(actions: $actions);
 		if ($forms === []) {
 			return;
 		}
 
 		$declared = ($this->properties)();
 		if (is_array($declared) === false) {
-			throw new UnsupportedAutomationCombinationException(
+			throw new UnsupportedAutomationShapeException(
 				message: 'The fields of the approval form cannot be checked: schema "' . $this->schemaSlug . '" could not be read.'
 			);
 		}
@@ -145,9 +139,27 @@ final class ApprovalFormDeclaration {
 		}
 
 		if (($this->carried)() !== true) {
-			throw new UnsupportedAutomationCombinationException(message: self::NOT_CARRIED);
+			throw new UnsupportedAutomationShapeException(message: self::NOT_CARRIED);
 		}
 	}//end check()
+
+	/**
+	 * The field lists of the approval actions that ask for a form.
+	 *
+	 * @param array<int,mixed> $actions The automation's actions.
+	 *
+	 * @return array<int,array<int,array<string,mixed>>> One field list per form.
+	 */
+	private static function formsOf(array $actions): array {
+		$forms = [];
+		foreach ($actions as $action) {
+			if (is_array($action) === true && ($action['type'] ?? '') === 'approval' && self::fieldsOf(action: $action) !== []) {
+				$forms[] = self::fieldsOf(action: $action);
+			}
+		}
+
+		return $forms;
+	}//end formsOf()
 
 	/**
 	 * Refuse the first field of one form the schema cannot render.
@@ -157,7 +169,7 @@ final class ApprovalFormDeclaration {
 	 *
 	 * @return void
 	 *
-	 * @throws UnsupportedAutomationCombinationException Naming the field.
+	 * @throws UnsupportedAutomationShapeException Naming the field.
 	 */
 	private function checkFields(array $fields, array $properties): void {
 		$seen = [];
@@ -165,7 +177,7 @@ final class ApprovalFormDeclaration {
 			$name = $entry['field'];
 			$reason = self::listingRefusal(name: $name, seen: $seen) ?? self::refusal(property: ($properties[$name] ?? null));
 			if ($reason !== null) {
-				throw new UnsupportedAutomationCombinationException(
+				throw new UnsupportedAutomationShapeException(
 					message: 'The approval form cannot ask for "' . $name . '": ' . $reason . ' in schema "' . $this->schemaSlug . '".'
 				);
 			}
@@ -226,15 +238,36 @@ final class ApprovalFormDeclaration {
 	 */
 	private static function shapeRefusal(array $property): ?string {
 		$type = $property['type'] ?? null;
-		if ($type === 'array' || (is_array($type) === true && in_array('array', $type, true) === true)) {
+		if (self::isListType(type: $type) === true) {
 			return 'it is a list';
 		}
 
-		$relation = (isset($property['$ref']) === true || isset($property['inversedBy']) === true || isset($property['objectConfiguration']) === true);
-		if ($type === 'object' || $relation === true) {
+		if ($type === 'object' || self::isRelation(property: $property) === true) {
 			return 'it is a relation';
 		}
 
 		return null;
 	}//end shapeRefusal()
+
+	/**
+	 * Whether a JSON-schema type is, or includes, array.
+	 *
+	 * @param mixed $type The property's type.
+	 *
+	 * @return bool
+	 */
+	private static function isListType(mixed $type): bool {
+		return $type === 'array' || (is_array($type) === true && in_array('array', $type, true) === true);
+	}//end isListType()
+
+	/**
+	 * Whether a property points at another object.
+	 *
+	 * @param array<string, mixed> $property The schema property.
+	 *
+	 * @return bool
+	 */
+	private static function isRelation(array $property): bool {
+		return isset($property['$ref']) === true || isset($property['inversedBy']) === true || isset($property['objectConfiguration']) === true;
+	}//end isRelation()
 }//end class

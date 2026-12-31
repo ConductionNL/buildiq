@@ -33,7 +33,12 @@ use OCA\Buildiq\Service\DecisionTableShape;
 use OCA\Buildiq\Service\ExpressionEvaluator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\Buildiq\Service\RuleEngineService;
+use OCA\Buildiq\Service\RuleExecutionLogWriter;
+use OCA\Buildiq\Kernel\Values\EvaluationMode;
+use OCA\Buildiq\Kernel\Values\PiiMasking;
+use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\RuleEvaluators;
+use OCA\Buildiq\Service\RuleBundles;
 use OCA\Buildiq\Service\RuleObjectReader;
 use OCA\Buildiq\Service\RuleSetCacheManager;
 use OCA\Buildiq\Service\StoredDecisionTables;
@@ -147,7 +152,7 @@ final class RuleEngineServiceTest extends TestCase {
 		$this->actionDispatcher = $this->createMock(RuleActionDispatcher::class);
 		$this->tables = $this->storedTables(evaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()));
 		$this->service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
@@ -155,9 +160,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
 		);
 
 	}//end setUp()
@@ -292,6 +295,40 @@ final class RuleEngineServiceTest extends TestCase {
 	}//end testEvaluateLoanApprove()
 
 	/**
+	 * REQ-BRE-012 'Hit-policy preview shows overlaps': an unsaved three-rule
+	 * table previewed under hit policy first answers rule 1's output and names
+	 * the overlap of rules 1 and 2, without reading or logging anything.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-012-visual-editor-feedback-overlap-and-completeness-detection
+	 */
+	public function testPreviewTableAnswersTheFirstRuleAndItsOverlaps(): void {
+		$this->objectService->expects($this->never())->method('saveObject');
+		$table = [
+			'hitPolicy' => 'first',
+			'inputColumns' => [
+				['name' => 'age', 'expressionPath' => 'age'],
+				['name' => 'income', 'expressionPath' => 'income'],
+			],
+			'outputColumns' => [['name' => 'decision', 'defaultValue' => 'review']],
+			'rules' => [
+				['conditions' => ['age' => '>=18', 'income' => '>=2000'], 'values' => ['decision' => 'approve'], 'label' => 'Rule 1'],
+				['conditions' => ['age' => '>=21', 'income' => '>=1500'], 'values' => ['decision' => 'fast-track'], 'label' => 'Rule 2'],
+				['conditions' => [], 'values' => ['decision' => 'review'], 'label' => 'Rule 3'],
+			],
+		];
+
+		$preview = $this->service->previewTable(table: $table, payload: ['age' => 25, 'income' => 3000]);
+
+		$this->assertSame('approve', $preview['outcome']['outputColumns']['decision']);
+		$this->assertSame('Rule 1', $preview['outcome']['triggeredRuleId']);
+		$this->assertContains('Rules 0 and 1 overlap.', $preview['issues']['overlaps']);
+		$this->assertSame([], $preview['issues']['unreachable']);
+
+	}//end testPreviewTableAnswersTheFirstRuleAndItsOverlaps()
+
+	/**
 	 * REQ-BQLV-004: a preview evaluation answers the same result and writes no
 	 * rule execution log entry.
 	 *
@@ -311,7 +348,7 @@ final class RuleEngineServiceTest extends TestCase {
 		$outcome = $this->service->evaluate(
 			ruleSetSlug: 'loan-eligibility',
 			payload: ['applicant' => ['age' => 30, 'monthlyIncome' => 3000, 'creditScore' => 700]],
-			preview: true
+			options: new RuleEvaluationOptions(mode: EvaluationMode::Preview)
 		);
 
 		$this->assertSame('approve', $outcome['result']['decision']);
@@ -336,7 +373,7 @@ final class RuleEngineServiceTest extends TestCase {
 		$this->actionDispatcher->expects($this->never())->method('__invoke');
 		$this->objectService->expects($this->never())->method('saveObject');
 
-		$outcome = $this->service->evaluate(ruleSetSlug: 'escalate', payload: [], preview: true);
+		$outcome = $this->service->evaluate(ruleSetSlug: 'escalate', payload: [], options: new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertContains('always-notify', $outcome['triggeredRules'], 'sanity: rule fired');
 
@@ -376,17 +413,56 @@ final class RuleEngineServiceTest extends TestCase {
 		);
 
 		$this->service->evaluate(
-			'loan-eligibility',
-			['applicant' => ['age' => 30, 'monthlyIncome' => 3000, 'creditScore' => 700], 'bsn' => '123456789'],
-			null,
-			false,
-			true
+			'loan-eligibility', ['applicant' => ['age' => 30, 'monthlyIncome' => 3000, 'creditScore' => 700], 'bsn' => '123456789']
 		);
 
 		$this->assertNotNull($capturedLog);
 		$this->assertSame('***', $capturedLog['inputPayload']['bsn']);
 
 	}//end testPiiMasking()
+
+	/**
+	 * An evaluation persists one execution log carrying every audited field.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-009-audit-trail-for-every-rule-execution
+	 */
+	public function testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField(): void {
+		$this->stubScopedRows(
+			function (string $registerSlug, string $schema, array $filters = []): array {
+				return $this->loanFindAllResults($schema);
+			}
+		);
+
+		$logs = [];
+		$this->objectService->expects($this->once())->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$logs): \OCA\OpenRegister\Db\ObjectEntity {
+				$logs[] = $object;
+				return new \OCA\OpenRegister\Db\ObjectEntity();
+			}
+		);
+
+		$payload = ['applicant' => ['age' => 30, 'monthlyIncome' => 3000, 'creditScore' => 700]];
+		$outcome = $this->service->evaluate('loan-eligibility', $payload);
+
+		$this->assertCount(1, $logs);
+		$log = $logs[0];
+		foreach (['ruleSetId', 'ruleSetVersion', 'timestamp', 'triggerContext', 'inputPayload', 'outputResult', 'triggeredRules', 'executionDurationMs', 'errors', 'userId'] as $field) {
+			$this->assertArrayHasKey($field, $log, 'the log carries ' . $field);
+		}
+
+		$this->assertSame('loan-eligibility', $log['ruleSetId']);
+		$this->assertSame($payload, $log['inputPayload']);
+		$this->assertSame($outcome['result'], $log['outputResult']);
+		$this->assertSame(array_map('strval', $outcome['triggeredRules']), $log['triggeredRules']);
+		$this->assertSame($outcome['executionTime'], $log['executionDurationMs']);
+		$this->assertSame([], $log['errors']);
+		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $log['timestamp']);
+		$this->assertSame('alice', $log['userId']);
+		$this->assertFalse($log['archived']);
+
+	}//end testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField()
 
 	/**
 	 * Golden: the execution log written for every pairing of payload, PII
@@ -522,7 +598,7 @@ final class RuleEngineServiceTest extends TestCase {
 		);
 		$evaluator = new ExpressionEvaluator();
 		$service = new RuleEngineService(
-			objectService: $objectService,
+			logWriter: new RuleExecutionLogWriter($objectService, $session, $logger),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
@@ -530,12 +606,10 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $session,
-			logger: $logger,
-			reader: new RuleObjectReader($objectService, $this->registerMapper(), $this->schemaMapper(), $this->createMock(LoggerInterface::class)),
-			tables: $this->storedTables(evaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator())),
+			bundles: new RuleBundles(reader: new RuleObjectReader($objectService, $this->registerMapper(), $this->schemaMapper(), $this->createMock(LoggerInterface::class)), tables: $this->storedTables(evaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator())), cacheManager: $this->cacheManager, logger: $logger),
 		);
 
-		$answer = $service->evaluate($case['slug'], $case['payload'], null, true, $case['maskPii']);
+		$answer = $service->evaluate($case['slug'], $case['payload'], new RuleEvaluationOptions(mode: EvaluationMode::DryRun, pii: ($case['maskPii'] ? PiiMasking::Masked : PiiMasking::Raw)));
 		$answer['executionTime'] = '<duration>';
 
 		return ['case' => $case, 'saved' => $saved, 'logged' => $logged, 'answer' => $answer];
@@ -586,7 +660,7 @@ final class RuleEngineServiceTest extends TestCase {
 			->method('__invoke')
 			->with('send-notification', $this->anything(), $this->anything());
 
-		$outcome = $this->service->evaluate('escalate', [], null, false);
+		$outcome = $this->service->evaluate('escalate', []);
 
 		$this->assertContains('always-notify', $outcome['triggeredRules'] ?? [], 'sanity: rule fired');
 
@@ -606,20 +680,57 @@ final class RuleEngineServiceTest extends TestCase {
 
 		$this->actionDispatcher->expects($this->never())->method('__invoke');
 
-		$this->service->evaluate('escalate', [], null, true);
+		$this->service->evaluate('escalate', [], new RuleEvaluationOptions(mode: EvaluationMode::DryRun));
 
 	}//end testDryRunDoesNotInvokeDispatcher()
+
+	/**
+	 * A dry run computes the outcome, sends nothing, and its log entry says dryRun: true;
+	 * a wet run's log entry says false.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-dry-run-mode-suppresses-actions
+	 */
+	public function testADryRunIsLoggedAsADryRunAndSendsNothing(): void {
+		$this->stubScopedRows(
+			function (string $registerSlug, string $schema, array $filters = []): array {
+				return $this->conditionActionFindAllResults($schema);
+			}
+		);
+
+		$logs = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$logs): \OCA\OpenRegister\Db\ObjectEntity {
+				$logs[] = $object;
+				return new \OCA\OpenRegister\Db\ObjectEntity();
+			}
+		);
+		$this->actionDispatcher->expects($this->once())->method('__invoke');
+
+		$dry = $this->service->evaluate('escalate', [], new RuleEvaluationOptions(mode: EvaluationMode::DryRun));
+		$this->service->evaluate('escalate', [], new RuleEvaluationOptions(mode: EvaluationMode::Live));
+
+		$this->assertSame([], $dry['errors']);
+		$this->assertNotSame([], $dry['triggeredRules'], 'the dry run still evaluates the rule');
+		$this->assertCount(2, $logs);
+		$this->assertTrue($logs[0]['dryRun']);
+		$this->assertFalse($logs[1]['dryRun']);
+
+	}//end testADryRunIsLoggedAsADryRunAndSendsNothing()
 
 	/**
 	 * DoS guard: a rule set whose evaluation re-enters itself (a self-referential
 	 * call-rule-set) is refused as a cycle rather than recursing forever.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#self-referential-rule-set-is-refused
 	 */
 	public function testCallRuleSetSelfReferenceIsRefused(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
 		$service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $conditionExecutor,
@@ -627,9 +738,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
 		);
 
 		$this->stubScopedRows(
@@ -670,7 +779,7 @@ final class RuleEngineServiceTest extends TestCase {
 	public function testThrowingEvaluatorAnswersWithItsMessage(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
 		$service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $conditionExecutor,
@@ -678,9 +787,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
 		);
 		$this->stubScopedRows(
 			function (string $registerSlug, string $schema, array $filters = []): array {
@@ -688,11 +795,11 @@ final class RuleEngineServiceTest extends TestCase {
 			}
 		);
 		$conditionExecutor->expects($this->once())
-			->method('execute')
-			->with($this->anything(), [], true, $this->actionDispatcher)
+			->method('preview')
+			->with($this->anything(), [])
 			->willThrowException(new RuntimeException('executor failed'));
 
-		$outcome = $service->evaluate(ruleSetSlug: 'escalate', payload: [], preview: true);
+		$outcome = $service->evaluate(ruleSetSlug: 'escalate', payload: [], options: new RuleEvaluationOptions(mode: EvaluationMode::Preview));
 
 		$this->assertSame([], $outcome['result']);
 		$this->assertSame([], $outcome['triggeredRules']);
@@ -710,7 +817,7 @@ final class RuleEngineServiceTest extends TestCase {
 	public function testCallRuleSetDepthIsBounded(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
 		$service = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
 				conditionExecutor: $conditionExecutor,
@@ -718,9 +825,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
 		);
 
 		$this->stubScopedRows(
@@ -754,6 +859,117 @@ final class RuleEngineServiceTest extends TestCase {
 	}//end testCallRuleSetDepthIsBounded()
 
 	/**
+	 * Build a service whose condition-action executor is the given mock, with
+	 * every rule set resolving as a condition-action set with one rule.
+	 *
+	 * @param ConditionActionExecutor&\PHPUnit\Framework\MockObject\MockObject $conditionExecutor The executor mock.
+	 *
+	 * @return RuleEngineService The service under test.
+	 */
+	private function chainingService(ConditionActionExecutor $conditionExecutor): RuleEngineService {
+		$service = new RuleEngineService(
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
+			evaluators: new RuleEvaluators(
+				decisionEvaluator: $this->createMock(DecisionTableEvaluator::class),
+				conditionExecutor: $conditionExecutor,
+				actionDispatcher: $this->actionDispatcher,
+				cacheManager: $this->cacheManager
+			),
+			userSession: $this->userSession,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
+		);
+		$this->stubScopedRows(
+			function (string $registerSlug, string $schema, array $filters = []): array {
+				if ($schema === RuleEngineService::RULE_SET_SCHEMA) {
+					return [['slug' => 'any', 'version' => '1.0', 'ruleType' => 'condition-action']];
+				}
+
+				if ($schema === RuleEngineService::CONDITION_RULE_SCHEMA) {
+					return [['name' => 'r1']];
+				}
+
+				return [];
+			}
+		);
+		return $service;
+
+	}//end chainingService()
+
+	/**
+	 * Rule set A calls B and B calls A again: the re-entry of A is refused as a
+	 * cycle, B answers with that error, and no third level fires.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#mutually-referential-rule-sets-are-refused-past-the-cap
+	 */
+	public function testMutuallyReferentialRuleSetsAreRefused(): void {
+		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
+		$service           = $this->chainingService(conditionExecutor: $conditionExecutor);
+
+		$calls = 0;
+		$inner = null;
+		$conditionExecutor->method('execute')->willReturnCallback(
+			function () use ($service, &$calls, &$inner): array {
+				++$calls;
+				if ($calls === 1) {
+					// A's action calls B.
+					$inner = $service->evaluate(ruleSetSlug: 'rule-set-b', payload: []);
+				} else if ($calls === 2) {
+					// B's action calls A, which is still being evaluated.
+					$service->evaluate(ruleSetSlug: 'rule-set-a', payload: []);
+				}
+
+				return ['result' => [], 'errors' => [], 'triggeredRules' => []];
+			}
+		);
+
+		$service->evaluate(ruleSetSlug: 'rule-set-a', payload: []);
+
+		$this->assertSame(2, $calls, 'the refused re-entry of A fires no actions of its own');
+		$this->assertIsArray($inner);
+		$this->assertStringContainsString('cycle', implode(' ', $inner['errors']));
+		$this->assertStringContainsString('rule-set-a', implode(' ', $inner['errors']));
+
+	}//end testMutuallyReferentialRuleSetsAreRefused()
+
+	/**
+	 * Rule set A calls a distinct rule set B within the depth cap: both
+	 * evaluations complete without an error.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#legitimate-distinct-slug-nesting-within-the-cap-succeeds
+	 */
+	public function testDistinctSlugNestingWithinTheCapSucceeds(): void {
+		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
+		$service           = $this->chainingService(conditionExecutor: $conditionExecutor);
+
+		$calls = 0;
+		$inner = null;
+		$conditionExecutor->method('execute')->willReturnCallback(
+			function () use ($service, &$calls, &$inner): array {
+				$level = ++$calls;
+				if ($level === 1) {
+					$inner = $service->evaluate(ruleSetSlug: 'rule-set-b', payload: []);
+				}
+
+				return ['result' => ['level' => $level], 'errors' => [], 'triggeredRules' => []];
+			}
+		);
+
+		$outer = $service->evaluate(ruleSetSlug: 'rule-set-a', payload: []);
+
+		$this->assertSame(2, $calls);
+		$this->assertIsArray($inner);
+		$this->assertSame([], $inner['errors']);
+		$this->assertSame(['level' => 2], $inner['result']);
+		$this->assertSame([], $outer['errors']);
+		$this->assertSame(['level' => 1], $outer['result']);
+
+	}//end testDistinctSlugNestingWithinTheCapSucceeds()
+
+	/**
 	 * M1 and REQ-BRE-007: every rule-engine read is a numeric-id search with
 	 * schema RBAC AND the organisation filter on. It never uses the unscoped
 	 * `findAll`, nor the slug search whose filtered register lookup throws.
@@ -761,6 +977,7 @@ final class RuleEngineServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-007-per-tenant-isolation-and-multitenancy
+	 * @spec openspec/specs/business-rules-engine/spec.md#an-authorized-caller-resolves-their-own-rule-set-normally
 	 */
 	public function testResolutionUsesAuthorizationScopedSearch(): void {
 		$this->objectService->expects($this->never())->method('findAll');
@@ -789,6 +1006,8 @@ final class RuleEngineServiceTest extends TestCase {
 	 * returns nothing) resolves to a 404 — it is not evaluated by slug.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#a-caller-cannot-evaluate-a-rule-set-outside-their-authorization-scope
 	 */
 	public function testOutOfScopeRuleSetResolvesNotFound(): void {
 		$this->stubScopedRows(static fn (): array => []);
@@ -855,6 +1074,19 @@ final class RuleEngineServiceTest extends TestCase {
 			$this->assertSame(['status' => 'not-allowed', 'ruleSet' => null], $this->service->resolveForApp(app: $app, slug: $slug), $app . ' on ' . $slug);
 		}
 	}//end testAnAppThatIsNotListedIsNotAllowed()
+
+	/**
+	 * A blank app id is not allowed, even when the rule set lists a blank entry.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/rules-evaluation-for-other-apps/specs/rules-evaluation-for-other-apps/spec.md#requirement-a-rule-set-names-the-apps-that-may-call-it-req-bqrx-001
+	 */
+	public function testABlankAppIsNotAllowedEvenWhenTheListNamesOne(): void {
+		$this->storedRuleSets(ruleSets: [['slug' => 'blank', 'status' => 'active', 'callableBy' => ['']]]);
+
+		$this->assertSame(['status' => 'not-allowed', 'ruleSet' => null], $this->service->resolveForApp(app: ' ', slug: 'blank'));
+	}//end testABlankAppIsNotAllowedEvenWhenTheListNamesOne()
 
 	/**
 	 * No active rule set, two of them, or no slug: unknown, whoever asks.
@@ -1037,6 +1269,57 @@ final class RuleEngineServiceTest extends TestCase {
 	}//end testCachedBundleOfAnotherOrganisationIsNotServed()
 
 	/**
+	 * Activating a new version is served on the next request: the cached
+	 * bundle of the old version is keyed by that version, so it is not reused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-new-version-active-after-cache-refresh
+	 */
+	public function testANewlyActivatedVersionIsServedDespiteTheCachedOldOne(): void {
+		$store = [];
+		$sets = [];
+		$cache = $this->createMock(RuleSetCacheManager::class);
+		$cache->method('get')->willReturnCallback(
+			static function (string $key) use (&$store): ?array {
+				return ($store[$key] ?? null);
+			}
+		);
+		$cache->method('set')->willReturnCallback(
+			static function (string $key, array $bundle) use (&$store, &$sets): void {
+				$store[$key] = $bundle;
+				$sets[] = (string)$bundle['ruleSet']['version'];
+			}
+		);
+
+		$active = '1.0.0';
+		$this->stubScopedRows(
+			function (string $registerSlug, string $schema, array $filters = []) use (&$active): array {
+				$rows = $this->loanFindAllResults($schema);
+				if ($schema === 'rule-set') {
+					$rows[0]['version'] = $active;
+				}
+				return $rows;
+			}
+		);
+		$service = $this->serviceWith(cacheManager: $cache);
+		$payload = ['applicant' => ['age' => 30, 'monthlyIncome' => 3000, 'creditScore' => 700]];
+
+		$service->evaluate('loan-eligibility', $payload);
+		$service->evaluate('loan-eligibility', $payload);
+		$active = '1.0.1';
+		$service->evaluate('loan-eligibility', $payload);
+		$answer = $service->evaluate('loan-eligibility', $payload);
+
+		// The old version's bundle is cached once and reused; the new version
+		// is loaded on its first request instead of being served the old bundle.
+		$this->assertSame(['1.0.0', '1.0.1'], $sets);
+		$this->assertCount(2, $store, 'one cached bundle per version');
+		$this->assertSame('approve', $answer['result']['decision']);
+
+	}//end testANewlyActivatedVersionIsServedDespiteTheCachedOldOne()
+
+	/**
 	 * OpenRegister's register lookup: the `buildiq` register is held by one
 	 * organisation, so only the unfiltered lookup finds it for every caller.
 	 *
@@ -1164,7 +1447,7 @@ final class RuleEngineServiceTest extends TestCase {
 	private function serviceWith(RuleSetCacheManager $cacheManager): RuleEngineService {
 		$evaluator = new ExpressionEvaluator();
 		return new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
@@ -1172,9 +1455,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $cacheManager, logger: $this->createMock(LoggerInterface::class)),
 		);
 
 	}//end serviceWith()
@@ -1221,7 +1502,7 @@ final class RuleEngineServiceTest extends TestCase {
 
 		$evaluator = new ExpressionEvaluator();
 		$service   = new RuleEngineService(
-			objectService: $this->objectService,
+			logWriter: new RuleExecutionLogWriter($this->objectService, $this->userSession, $this->createMock(LoggerInterface::class)),
 			evaluators: new RuleEvaluators(
 				decisionEvaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator()),
 				conditionExecutor: new ConditionActionExecutor($evaluator),
@@ -1229,16 +1510,14 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
 			runLog: new \OCA\Buildiq\Service\AutomationRunLog(recorder: $recorder, objectService: $automations, logger: $this->createMock(LoggerInterface::class))
 		);
 
-		$service->evaluate('aut-a1b2c3d4', [], null, true);
+		$service->evaluate('aut-a1b2c3d4', [], new RuleEvaluationOptions(mode: EvaluationMode::DryRun));
 		$this->assertSame([], $finished);
 
-		$service->evaluate('aut-a1b2c3d4', [], null, false);
+		$service->evaluate('aut-a1b2c3d4', []);
 		$this->assertSame(
 			[
 				[

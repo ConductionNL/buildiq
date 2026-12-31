@@ -26,15 +26,17 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ContainerLocator;
 use OCP\IServerContainer;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Tests for resolving optional services.
- *
- * @covers \OCA\Buildiq\Service\ContainerLocator
  */
+#[CoversClass(\OCA\Buildiq\Service\ContainerLocator::class)]
+#[UsesClass(\OCA\Buildiq\AppInfo\OpenRegisterAutoloader::class)]
 final class ContainerLocatorTest extends TestCase {
 
 	/**

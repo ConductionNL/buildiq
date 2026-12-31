@@ -20,6 +20,8 @@ Buildiq's `src/manifest.json` SHALL declare an ADR-042 `setup` block (`enabled`,
 
 #### Scenario: Setup block is present and schema-valid
 
+@e2e exclude covered in part by tests/manifest/firstTimeSetup.spec.js (vitest): the setup block is enabled and versioned, records completion under `setup_completed_version`, declares its steps in order and marks the example data and the marketplace skippable. Spec drift in the wording: the shipped steps are an introduction, the example data, the marketplace and a summary, because the starter templates seed on their own instead of through a required `run-action` step; schema validation itself is `npm run check:manifest`
+
 - **WHEN** the manifest is validated against `app-manifest-v2.schema.json`
 - **THEN** validation SHALL pass
 - **AND** the `setup` block SHALL declare the four steps with the seed action marked `required` and the store configuration marked optional
@@ -35,13 +37,19 @@ The system SHALL expose `POST /apps/buildiq/api/setup/seed-templates`, restricte
 - **THEN** the response SHALL be 200 with `seeded` equal to the bundled fixture count
 - **AND** a second identical POST SHALL return 200 with `seeded: 0` and `skipped` equal to that count
 
+@e2e exclude covered by tests/Unit/Service/TemplateSeedServiceTest.php::testSeedOnEmptyCreatesAll and ::testReRunSkipsAll, with tests/Unit/Controller/SetupControllerSeedActionTest.php::testACleanSeedReportsItsCounts for the 200 and the counts (phpunit)
+
 #### Scenario: Non-admin is rejected
 
 - **WHEN** an authenticated non-admin user POSTs to `/api/setup/seed-templates`
 - **THEN** the request SHALL be rejected with 403
 - **AND** no template SHALL be created
 
+@e2e exclude covered by tests/Unit/Controller/SetupControllerSeedActionTest.php::testNonAdminsAre403 (phpunit)
+
 #### Scenario: Existing templates are never overwritten
+
+@e2e exclude covered by tests/Unit/Service/TemplateSeedServiceTest.php::testSameVersionSkipsUpdate (phpunit)
 
 - **GIVEN** an admin has edited a seeded template's metadata
 - **WHEN** the seed action runs again
@@ -58,6 +66,8 @@ The wizard SHALL stamp `completionConfigKey` with the manifest `setup.version` w
 - **THEN** the setup wizard SHALL NOT be shown
 
 #### Scenario: Healthy instance is pre-satisfied on upgrade
+
+@e2e exclude covered by tests/Unit/Controller/SetupControllerReportTest.php::testTheFirstReadStampsCompletion (phpunit)
 
 - **GIVEN** an instance upgraded to a setup-aware version whose templates are already seeded
 - **WHEN** Buildiq first boots after the upgrade

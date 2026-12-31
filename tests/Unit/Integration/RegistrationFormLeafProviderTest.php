@@ -55,10 +55,7 @@ final class RegistrationFormLeafProviderTest extends TestCase {
 
 		// onlyMethods: a double may not invent a method the real contract lacks,
 		// which is how 24 green tests once covered a call that 500s in production.
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 
 		$schema = '';
 		$objectService->method('setRegister')->willReturnSelf();
@@ -399,9 +396,9 @@ final class RegistrationFormLeafProviderTest extends TestCase {
 	 * @return void
 	 */
 	public function testRenderedRowsAreRead(): void {
-		$form = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$form = $this->createMock(type: ObjectEntityInterface::class);
 		$form->method('getObject')->willReturn($this->form());
-		$draft = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$draft = $this->createMock(type: ObjectEntityInterface::class);
 		$draft->method('getObject')->willReturn(['id' => 'd-1', 'registrationFormId' => 'rf-1', 'userId' => 'filer']);
 		$provider = $this->makeProvider(rows: ['registrationForm' => [$form], 'formDraft' => [$draft]]);
 

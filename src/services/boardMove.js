@@ -34,7 +34,8 @@ export const BOARD_MOVE_HANDLER = 'board-move'
  */
 export function recordAddressOf(card) {
 	const self = (card && typeof card['@self'] === 'object' && card['@self']) || {}
-	const part = (value) => (value === undefined || value === null ? '' : String(value))
+	const part = (value) =>
+		value === undefined || value === null ? '' : String(value)
 	const register = part(self.register)
 	const schema = part(self.schema)
 	const id = part(card?.id ?? self.id)
@@ -56,12 +57,22 @@ export function recordAddressOf(card) {
  * @return {Promise<object>} The record as OpenRegister saved it.
  * @spec openspec/changes/archive/2026-11-24-pages-index-calendar-and-manual-order/specs/page-editor-coverage/spec.md#requirement-an-index-page-can-offer-a-board-or-a-date-axis-view-req-pec-010
  */
-export async function moveCardOnBoard({ card, toKey, field, value } = {}, client = axios) {
+export async function moveCardOnBoard(
+	{ card, toKey, field, value } = {},
+	client = axios,
+) {
 	const address = recordAddressOf(card)
 	if (address === null || typeof field !== 'string' || field === '') {
 		throw new Error(t('buildiq', 'This card cannot move to that column.'))
 	}
-	const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', address)
-	const { data } = await client.patch(url, { [field]: value === undefined ? toKey : value })
-	return data && typeof data === 'object' ? data : { ...card, [field]: value === undefined ? toKey : value }
+	const url = generateUrl(
+		'/apps/openregister/api/objects/{register}/{schema}/{id}',
+		address,
+	)
+	const { data } = await client.patch(url, {
+		[field]: value === undefined ? toKey : value,
+	})
+	return data && typeof data === 'object'
+		? data
+		: { ...card, [field]: value === undefined ? toKey : value }
 }

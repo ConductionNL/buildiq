@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Mcp\Handler;
 
 use OCA\Buildiq\Kernel\Contracts\VersionPromotionServiceInterface;
+use OCA\Buildiq\Service\AdminBypass;
 
 /**
  * Handles the buildiq.promoteVersion tool invocation.
@@ -55,7 +56,7 @@ class PromoteVersionHandler extends AbstractToolHandler {
 
 		// Spec REQ-OBVP-007 — NC admins are NOT auto-granted; caller must hold
 		// an explicit owners or editors entry on the Application.
-		$rbacError = $this->requireWriteRole(appSlug: $appSlug, allowAdminBypass: false);
+		$rbacError = $this->requireWriteRole(appSlug: $appSlug, adminBypass: AdminBypass::Denied);
 		if ($rbacError !== null) {
 			return $rbacError;
 		}
@@ -94,7 +95,7 @@ class PromoteVersionHandler extends AbstractToolHandler {
 		}
 
 		$source = $loaded['version'];
-		if (($source['promotesTo'] ?? null) === null || $source['promotesTo'] === '') {
+		if ($this->hasPromoteTarget(source: $source) === false) {
 			return $this->errorResult(
 				error: 'no_promote_target',
 				message: "Version '{$sourceVersionSlug}' has no downstream target."
@@ -103,21 +104,59 @@ class PromoteVersionHandler extends AbstractToolHandler {
 
 		$promotionService = $this->container->get(VersionPromotionServiceInterface::class);
 		$updatedTarget = $promotionService->promote($source, $strategy);
-		$targetUuid = $this->extractUuid(item: $updatedTarget);
+
+		return $this->promotedResult(
+			promotion: ['source' => $source, 'target' => $updatedTarget, 'strategy' => $strategy, 'sourceSlug' => $sourceVersionSlug],
+			loaded: $loaded + ['appSlug' => $appSlug]
+		);
+	}//end promote()
+
+	/**
+	 * Whether the source version names a downstream promotion target.
+	 *
+	 * @param array<string, mixed> $source The source version.
+	 *
+	 * @return bool
+	 */
+	private function hasPromoteTarget(array $source): bool {
+		return ($source['promotesTo'] ?? null) !== null && $source['promotesTo'] !== '';
+	}//end hasPromoteTarget()
+
+	/**
+	 * Build the success payload of a promotion.
+	 *
+	 * @param array<string, mixed> $promotion The source, updated target, strategy and source slug.
+	 * @param array<string, mixed> $loaded    The loaded source version context plus the app slug.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function promotedResult(array $promotion, array $loaded): array {
+		$source = $promotion['source'];
 
 		return [
 			'success' => true,
 			'promoted' => true,
-			'strategy' => $strategy,
-			'from' => ['uuid' => $this->extractUuid(item: $source), 'slug' => $sourceVersionSlug],
-			'to' => [
-				'uuid' => $targetUuid,
-				'slug' => (string)($updatedTarget['slug'] ?? ''),
-				'status' => (string)($updatedTarget['status'] ?? ''),
-			],
-			'sources' => [$this->sourceDescriptor(uuid: $loaded['appUuid'], slug: $appSlug, label: $loaded['appName'])],
+			'strategy' => $promotion['strategy'],
+			'from' => ['uuid' => $this->extractUuid(item: $source), 'slug' => $promotion['sourceSlug']],
+			'to' => $this->targetSummary(target: $promotion['target']),
+			'sources' => [$this->sourceDescriptor(uuid: $loaded['appUuid'], slug: $loaded['appSlug'], label: $loaded['appName'])],
 		];
-	}//end promote()
+	}//end promotedResult()
+
+	/**
+	 * Describe the promoted target version.
+	 *
+	 * @param array<string, mixed> $target The updated target version.
+	 *
+	 * @return array<string, string>
+	 */
+	private function targetSummary(array $target): array {
+		return [
+			'uuid' => $this->extractUuid(item: $target),
+			'slug' => (string)($target['slug'] ?? ''),
+			'status' => (string)($target['status'] ?? ''),
+		];
+	}//end targetSummary()
 
 	/**
 	 * Validate and extract typed arguments for promoteVersion.
@@ -127,15 +166,13 @@ class PromoteVersionHandler extends AbstractToolHandler {
 	 * @return array{appSlug?: string, sourceVersionSlug?: string, strategy?: string, error?: string}
 	 */
 	private function validateArgs(array $args): array {
-		$appSlug = (string)($args['appSlug'] ?? '');
-		$sourceVersionSlug = (string)($args['sourceVersionSlug'] ?? '');
-		$strategy = (string)($args['strategy'] ?? 'empty-start');
+		['appSlug' => $appSlug, 'sourceVersionSlug' => $sourceVersionSlug, 'strategy' => $strategy] = self::givenArgs(args: $args);
 
-		if ($appSlug === '' || $this->isValidSlug(candidate: $appSlug) === false) {
+		if ($this->isGivenSlug(slug: $appSlug) === false) {
 			return ['error' => "Invalid appSlug '{$appSlug}'."];
 		}
 
-		if ($sourceVersionSlug === '' || $this->isValidSlug(candidate: $sourceVersionSlug) === false) {
+		if ($this->isGivenSlug(slug: $sourceVersionSlug) === false) {
 			return ['error' => "Invalid sourceVersionSlug '{$sourceVersionSlug}'."];
 		}
 
@@ -143,11 +180,33 @@ class PromoteVersionHandler extends AbstractToolHandler {
 			return ['error' => "Invalid strategy '{$strategy}'."];
 		}
 
-		return [
-			'appSlug' => $appSlug,
-			'sourceVersionSlug' => $sourceVersionSlug,
-			'strategy' => $strategy,
-		];
+		return ['appSlug' => $appSlug, 'sourceVersionSlug' => $sourceVersionSlug, 'strategy' => $strategy];
 
 	}//end validateArgs()
+
+	/**
+	 * The three arguments as strings, the strategy defaulting to empty-start.
+	 *
+	 * @param array<string, mixed> $args The tool arguments.
+	 *
+	 * @return array{appSlug: string, sourceVersionSlug: string, strategy: string}
+	 */
+	private static function givenArgs(array $args): array {
+		return [
+			'appSlug' => (string)($args['appSlug'] ?? ''),
+			'sourceVersionSlug' => (string)($args['sourceVersionSlug'] ?? ''),
+			'strategy' => (string)($args['strategy'] ?? 'empty-start'),
+		];
+	}//end givenArgs()
+
+	/**
+	 * Whether a slug argument is given and well-formed.
+	 *
+	 * @param string $slug The slug.
+	 *
+	 * @return bool
+	 */
+	private function isGivenSlug(string $slug): bool {
+		return $slug !== '' && $this->isValidSlug(candidate: $slug) === true;
+	}//end isGivenSlug()
 }//end class

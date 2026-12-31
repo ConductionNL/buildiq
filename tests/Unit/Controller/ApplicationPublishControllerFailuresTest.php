@@ -24,6 +24,8 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationPublishController;
 use OCA\Buildiq\Service\ApplicationDeletionService;
+use OCA\Buildiq\Service\ApplicationPublication;
+use OCA\Buildiq\Service\ApplicationStatusWriter;
 use OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar;
 use OCA\Buildiq\Service\ManifestFormDestinations;
 use OCA\Buildiq\Service\ManifestResolverService;
@@ -35,6 +37,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -42,13 +46,14 @@ use RuntimeException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
-/**
- * @covers \OCA\Buildiq\Controller\ApplicationPublishController
- * @uses   \OCA\Buildiq\Service\PermissionResolver
- * @uses   \OCA\Buildiq\Exception\InsufficientPermissionException
- * @uses   \OCA\Buildiq\Exception\VersionPromotionException
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- */
+#[CoversClass(\OCA\Buildiq\Controller\ApplicationPublishController::class)]
+#[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Exception\InsufficientPermissionException::class)]
+#[UsesClass(\OCA\Buildiq\Exception\VersionPromotionException::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\ApplicationPublication::class)]
+#[UsesClass(\OCA\Buildiq\Service\ApplicationStatusWriter::class)]
+#[UsesClass(\OCA\Buildiq\Service\PromotionAccess::class)]
 class ApplicationPublishControllerFailuresTest extends TestCase {
 	/**
 	 * The owned application every test starts from.
@@ -117,13 +122,20 @@ class ApplicationPublishControllerFailuresTest extends TestCase {
 		return new ApplicationPublishController(
 			request: $this->createMock(IRequest::class),
 			logger: $this->logger,
-			objectService: $this->objectService,
 			userSession: $this->userSession,
-			permissionResolver: new PermissionResolver($groupManager, $this->createMock(LoggerInterface::class)),
 			deletionService: $this->deletionService,
-			credentialRegistrar: $this->registrar,
-			manifests: $manifests,
-			formDestinations: $destinations,
+			publication: new ApplicationPublication(
+				logger: $this->logger,
+				objectService: $this->objectService,
+				permissionResolver: new PermissionResolver($groupManager, $this->createMock(LoggerInterface::class)),
+				manifests: $manifests,
+				formDestinations: $destinations
+			),
+			statusWriter: new ApplicationStatusWriter(
+				logger: $this->logger,
+				objectService: $this->objectService,
+				credentialRegistrar: $this->registrar
+			)
 		);
 
 	}//end controller()
@@ -197,6 +209,7 @@ class ApplicationPublishControllerFailuresTest extends TestCase {
 	public function testDestroyUnauthenticatedIs401(): void {
 		$this->userSession->method('getUser')->willReturn(null);
 		$this->deletionService->expects($this->never())->method('deleteApplication');
+		$this->deletionService->expects($this->never())->method('deleteApplicationAndData');
 
 		$response = $this->controller()->destroy('u-app');
 
@@ -214,6 +227,7 @@ class ApplicationPublishControllerFailuresTest extends TestCase {
 		$this->signInAs(uid: 'alice');
 		$this->rows(application: null);
 		$this->deletionService->expects($this->never())->method('deleteApplication');
+		$this->deletionService->expects($this->never())->method('deleteApplicationAndData');
 
 		$response = $this->controller()->destroy('u-app');
 

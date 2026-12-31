@@ -52,6 +52,15 @@ use Throwable;
  * The test gate in front of a release and a promotion onto production.
  *
  * @spec openspec/specs/app-release-test-gate/spec.md#requirement-release-waits-for-a-green-suite-req-bqrt-004
+ *
+ * @phpstan-type RunParts array{
+ *     subject: array{application: string, version: string, trigger: string},
+ *     report: array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>}
+ * }
+ * @psalm-type RunParts = array{
+ *     subject: array{application: string, version: string, trigger: string},
+ *     report: array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>}
+ * }
  */
 class ReleaseTestGate {
 
@@ -97,36 +106,47 @@ class ReleaseTestGate {
 	 */
 	public function guard(array $application, array $version, string $trigger, ?ReleaseOverride $override = null): array {
 		$report = $this->suite->run(application: $application, version: $version);
+		$subject = self::subjectOf(application: $application, version: $version) + ['trigger' => $trigger];
 
 		if ($report['failed'] === 0) {
-			return $this->record(application: $application, version: $version, trigger: $trigger, report: $report, override: null);
+			return $this->record(subject: $subject, report: $report, override: null);
 		}
 
 		if ($override === null) {
-			throw new ReleaseTestsFailedException(
-				run: $this->record(application: $application, version: $version, trigger: $trigger, report: $report, override: null)
-			);
+			throw new ReleaseTestsFailedException(run: $this->record(subject: $subject, report: $report, override: null));
 		}
 
+		return $this->releaseAnyway(
+			outcome: ['subject' => $subject, 'report' => $report, 'app' => (string)($application['slug'] ?? '')],
+			override: $override
+		);
+	}//end guard()
+
+	/**
+	 * Record an owner's "release anyway" past a failed suite, and log it.
+	 *
+	 * @param array{subject: array<string, string>, report: array<string, mixed>, app: string} $outcome  The ids, report and app slug.
+	 * @param ReleaseOverride                                                                  $override The owner's override.
+	 *
+	 * @return array<string, mixed> The stored run.
+	 *
+	 * @throws RuntimeException When the override cannot be recorded (and ReleaseOverride::assertMayRelease() throws when it is refused).
+	 */
+	private function releaseAnyway(array $outcome, ReleaseOverride $override): array {
 		$override->assertMayRelease();
 
-		$run = $this->record(application: $application, version: $version, trigger: $trigger, report: $report, override: $override);
+		$run = $this->record(subject: $outcome['subject'], report: $outcome['report'], override: $override);
 		if (($run['id'] ?? '') === '') {
 			throw new RuntimeException(message: 'The override could not be recorded, so the version was not released.');
 		}
 
 		$this->logger->warning(
 			'Buildiq: {user} released {app} past {failed} failed test(s): {reason}',
-			[
-				'user' => $override->userId,
-				'app' => (string)($application['slug'] ?? ''),
-				'failed' => $report['failed'],
-				'reason' => $override->reason,
-			]
+			['user' => $override->userId, 'app' => $outcome['app'], 'failed' => $outcome['report']['failed'], 'reason' => $override->reason]
 		);
 
 		return $run;
-	}//end guard()
+	}//end releaseAnyway()
 
 	/**
 	 * Run the suite on demand ("Run tests") and keep the run.
@@ -141,35 +161,23 @@ class ReleaseTestGate {
 	public function runManually(array $application, array $version): array {
 		$report = $this->suite->run(application: $application, version: $version);
 
-		return $this->record(application: $application, version: $version, trigger: self::TRIGGER_MANUAL, report: $report, override: null);
+		$subject = self::subjectOf(application: $application, version: $version) + ['trigger' => self::TRIGGER_MANUAL];
+
+		return $this->record(subject: $subject, report: $report, override: null);
 	}//end runManually()
 
 
 	/**
 	 * Store one run. A store failure is logged and answers the run without an id.
 	 *
-	 * @param array<string, mixed>                                                  $application The built app.
-	 * @param array<string, mixed>                                                  $version     The version.
-	 * @param string                                                                $trigger     What started the run.
+	 * @param array{application: string, version: string, trigger: string}          $subject     Which app, version and trigger the run belongs to.
 	 * @param array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>} $report The suite's report.
 	 * @param ReleaseOverride|null                                                  $override    The accepted override.
 	 *
 	 * @return array<string, mixed> The run; `id` set when stored.
 	 */
-	private function record(array $application, array $version, string $trigger, array $report, ?ReleaseOverride $override): array {
-		$run = [
-			'application' => self::idOf(object: $application),
-			'version' => self::idOf(object: $version),
-			'ranAt' => $this->time->getDateTime()->format(DATE_ATOM),
-			'trigger' => $trigger,
-			'passed' => $report['passed'],
-			'failed' => $report['failed'],
-			'skipped' => $report['skipped'],
-			'report' => $report['checks'],
-		];
-		if ($override !== null) {
-			$run['override'] = ['user' => $override->userId, 'reason' => $override->reason];
-		}
+	private function record(array $subject, array $report, ?ReleaseOverride $override): array {
+		$run = $this->runRow(parts: ['subject' => $subject, 'report' => $report], override: $override);
 
 		try {
 			$saved = $this->objectService->saveObject(
@@ -194,6 +202,62 @@ class ReleaseTestGate {
 	}//end record()
 
 	/**
+	 * The stored row of one run: subject, time, counts, checks and, when one
+	 * was accepted, the override.
+	 *
+	 * @param RunParts             $parts    The run's subject (which app, version and trigger it belongs to) and the suite's report.
+	 * @param ReleaseOverride|null $override The accepted override.
+	 *
+	 * @return array<string, mixed> The row, without an id.
+	 */
+	private function runRow(array $parts, ?ReleaseOverride $override): array {
+		$run = [
+			'application' => $parts['subject']['application'],
+			'version' => $parts['subject']['version'],
+			'ranAt' => $this->time->getDateTime()->format(DATE_ATOM),
+			'trigger' => $parts['subject']['trigger'],
+		] + self::counts(report: $parts['report']);
+		if ($override !== null) {
+			$run['override'] = ['user' => $override->userId, 'reason' => $override->reason];
+		}
+
+		return $run;
+	}//end runRow()
+
+	/**
+	 * The counts and the checks of a run's report, as the stored row keeps them.
+	 *
+	 * @param array{passed: int, failed: int, skipped: int, checks: list<array<string, string>>} $report The suite's report.
+	 *
+	 * @return array{passed: int, failed: int, skipped: int, report: list<array<string, string>>}
+	 */
+	private static function counts(array $report): array {
+		return [
+			'passed' => $report['passed'],
+			'failed' => $report['failed'],
+			'skipped' => $report['skipped'],
+			'report' => $report['checks'],
+		];
+	}//end counts()
+
+	/**
+	 * The ids a run is recorded against.
+	 *
+	 * The caller adds what started the run as `trigger`.
+	 *
+	 * @param array<string, mixed> $application The built app.
+	 * @param array<string, mixed> $version     The version.
+	 *
+	 * @return array{application: string, version: string}
+	 */
+	private static function subjectOf(array $application, array $version): array {
+		return [
+			'application' => self::idOf(object: $application),
+			'version' => self::idOf(object: $version),
+		];
+	}//end subjectOf()
+
+	/**
 	 * The uuid of a stored object.
 	 *
 	 * @param mixed $saved What the store answered.
@@ -203,8 +267,9 @@ class ReleaseTestGate {
 	 */
 	private static function savedId(mixed $saved): string {
 		// The stored entity names its uuid itself; anything else is read as an array.
-		if (is_object($saved) === true && method_exists($saved, 'getUuid') === true && (string)$saved->getUuid() !== '') {
-			return (string)$saved->getUuid();
+		$uuid = self::entityUuid(saved: $saved);
+		if ($uuid !== '') {
+			return $uuid;
 		}
 
 		if (is_object($saved) === true && method_exists($saved, 'jsonSerialize') === true) {
@@ -213,6 +278,21 @@ class ReleaseTestGate {
 
 		return self::idOf(object: (array)$saved);
 	}//end savedId()
+
+	/**
+	 * The uuid a stored entity names itself, or an empty string for anything else.
+	 *
+	 * @param mixed $saved What the object service returned.
+	 *
+	 * @return string
+	 */
+	private static function entityUuid(mixed $saved): string {
+		if (is_object($saved) === true && method_exists($saved, 'getUuid') === true) {
+			return (string)$saved->getUuid();
+		}
+
+		return '';
+	}//end entityUuid()
 
 	/**
 	 * The uuid of an object array: `id`, else `uuid`, else `@self.id`.

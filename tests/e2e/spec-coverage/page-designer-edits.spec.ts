@@ -36,7 +36,9 @@ async function openDesigner(page: Page): Promise<Locator> {
 	const host = page.locator('.page-designer-host')
 	await expect(host).toBeVisible({ timeout: 30_000 })
 	await dismissFirstVisitOverlays(page)
-	await expect(host.getByPlaceholder('page id').first()).toBeVisible({ timeout: 30_000 })
+	await expect(host.getByPlaceholder('page id').first()).toBeVisible({
+		timeout: 30_000,
+	})
 	return host
 }
 
@@ -71,7 +73,9 @@ test('undo reverts a page title edit and makes redo available', async ({ page })
 })
 
 // @e2e page-designer-ui::reject-duplicate-page-ids
-test('a duplicate page id is flagged and blocks Save & open preview', async ({ page }) => {
+test('a duplicate page id is flagged and blocks Save & open preview', async ({
+	page,
+}) => {
 	const host = await openDesigner(page)
 	const ids = host.getByPlaceholder('page id')
 	const first = await ids.nth(0).inputValue()
@@ -82,7 +86,12 @@ test('a duplicate page id is flagged and blocks Save & open preview', async ({ p
 
 	await third.fill(first)
 	await expect(host.getByText(`Duplicate page ids: ${first}`)).toBeVisible()
-	await expect(host.locator('.page-designer__error-row').filter({ hasText: 'must be unique' }).first()).toBeVisible()
+	await expect(
+		host
+			.locator('.page-designer__error-row')
+			.filter({ hasText: 'must be unique' })
+			.first(),
+	).toBeVisible()
 	await expect(preview).toBeDisabled()
 
 	// A unique id clears the error and the preview is allowed again.
@@ -118,7 +127,9 @@ test('a saved page title is still there after a reload', async ({ page }) => {
 			await titleField(host, 1).fill(original)
 			await titleField(host, 1).blur()
 			await host.getByRole('button', { name: 'Save pages' }).click()
-			await expect(host.getByText(/Pages saved\.|Failed to save/).first()).toBeVisible({ timeout: 30_000 })
+			await expect(
+				host.getByText(/Pages saved\.|Failed to save/).first(),
+			).toBeVisible({ timeout: 30_000 })
 		}
 		await expect(titleField(host, 1)).toHaveValue(original)
 	}

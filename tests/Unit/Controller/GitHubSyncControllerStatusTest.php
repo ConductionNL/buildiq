@@ -45,6 +45,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -150,6 +151,7 @@ class GitHubSyncControllerStatusTest extends TestCase {
 			'githubDefaultBranch' => 'main',
 			'productionVersion' => 'v-prod',
 			'lastPushedSha' => 'abc123',
+			'lastPulledSha' => 'def456',
 			'permissions' => ['viewers' => ['user:vera-viewer']],
 		]);
 		$this->syncService->method('isBrokerAvailable')->willReturn(true);
@@ -164,7 +166,7 @@ class GitHubSyncControllerStatusTest extends TestCase {
 		self::assertSame('abc123', $body['lastPushedSha']);
 		self::assertTrue($body['brokerCredentialAvailable']);
 		self::assertTrue($body['publishAvailable']);
-		self::assertNull($body['lastPulledSha'], 'Pull provenance is not reported yet.');
+		self::assertSame('def456', $body['lastPulledSha']);
 	}//end testStatusIsReadableByAViewerAndReportsTheLinkage()
 
 	/**
@@ -172,6 +174,8 @@ class GitHubSyncControllerStatusTest extends TestCase {
 	 * an unavailable broker turns publishing off.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-sync/spec.md#status-reports-publish-unavailable-when-the-broker-rules-are-missing
 	 */
 	public function testStatusReportsNullsForAnUnlinkedAppAndNoBroker(): void {
 		$this->authenticate(uid: 'alice');
@@ -373,10 +377,10 @@ class GitHubSyncControllerStatusTest extends TestCase {
 	 * @param string $outcome The service outcome.
 	 * @param int $expected The HTTP status it must answer with.
 	 *
-	 * @dataProvider pushOutcomes
 	 *
 	 * @return void
 	 */
+	#[DataProvider('pushOutcomes')]
 	public function testAPushOutcomeMapsToItsStatus(string $outcome, int $expected): void {
 		$this->authenticate(uid: 'alice');
 		$this->syncService->method('loadApplicationBySlug')->willReturn([

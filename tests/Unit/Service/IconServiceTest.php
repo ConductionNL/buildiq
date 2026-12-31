@@ -180,6 +180,8 @@ class IconServiceTest extends TestCase {
 	 * Dark icon: no iconDark field → falls back to icon.ref.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-icon-management/spec.md#dark-icon-falls-back-to-light-icon-when-dark-ref-absent
 	 */
 	public function testGetIconStreamDarkFallsBackToLightRef(): void {
 		$lightSvg = '<svg fill="#4376FC"></svg>';
@@ -268,6 +270,28 @@ class IconServiceTest extends TestCase {
 	}//end testGetIconStreamUnknownSlugFallsBack()
 
 	/**
+	 * An unknown slug never reaches the visibility check.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownSlugNeverReachesTheVisibilityCheck(): void {
+		$this->objectService->method('findAll')->willReturn([]);
+
+		$result = $this->service->getIconStream(
+			slug: 'no-such-app',
+			dark: false,
+			mayServe: static function (array $app): bool {
+				throw new \LogicException('the visibility check must not run for an unknown app');
+			}
+		);
+
+		$this->assertSame('image/svg+xml', $result['mimeType']);
+		if ($result['stream'] !== null) {
+			fclose($result['stream']);
+		}
+	}//end testAnUnknownSlugNeverReachesTheVisibilityCheck()
+
+	/**
 	 * REQ-BQOS-002: an app the caller may not see is served as an unknown slug
 	 * is, without reading its own icon; one the caller may see serves its icon.
 	 *
@@ -276,7 +300,7 @@ class IconServiceTest extends TestCase {
 	public function testAnAppTheCallerMayNotSeeIsServedAsAnUnknownOne(): void {
 		$application = ['slug' => 'hello-world', 'uuid' => 'app-uuid-1', 'organisationScope' => 'holder', 'icon' => ['ref' => 'app-icon.svg']];
 		$this->objectService->method('findAll')->willReturn([$application]);
-		$fileMock = $this->createMock(originalClassName: File::class);
+		$fileMock = $this->createMock(type: File::class);
 		$fileMock->method('getContent')->willReturn('<svg/>');
 		$this->fileService->expects($this->once())->method('getFile')->willReturn($fileMock);
 		$seen = [];

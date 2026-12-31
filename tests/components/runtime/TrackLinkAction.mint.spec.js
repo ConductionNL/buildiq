@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * guard and the copy-to-clipboard action (external-form-provisioning
  * REQ-EFP-006).
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -37,7 +38,11 @@ const object = { '@self': { id: 'obj-1', register: 'intake', schema: 'report' } 
 const manifest = {
 	runtime: {
 		externalForms: [
-			{ register: 'intake', schema: 'report', trackLinkAction: { enabled: true } },
+			{
+				register: 'intake',
+				schema: 'report',
+				trackLinkAction: { enabled: true },
+			},
 		],
 	},
 }
@@ -78,7 +83,9 @@ describe('TrackLinkAction mint and copy', () => {
 		await wrapper.find('button').trigger('click')
 		await flushPromises()
 		expect(showError).toHaveBeenCalledTimes(1)
-		expect(showError).toHaveBeenCalledWith('Could not mint a track-link: {error}')
+		expect(showError).toHaveBeenCalledWith(
+			'Could not mint a track-link: {error}',
+		)
 		expect(showSuccess).not.toHaveBeenCalled()
 		expect(wrapper.vm.link).toBeFalsy()
 		expect(wrapper.vm.minting).toBe(false)
@@ -92,12 +99,18 @@ describe('TrackLinkAction mint and copy', () => {
 		expect(showSuccess).toHaveBeenCalledWith('Track-link minted.')
 		expect(wrapper.vm.minting).toBe(false)
 		await wrapper.vm.$nextTick()
-		expect(wrapper.find('.ob-track-link-action__result code').text()).toBe('/t/abc')
+		expect(wrapper.find('.ob-track-link-action__result code').text()).toBe(
+			'/t/abc',
+		)
 	})
 
 	it('ignores a second mint while one is in flight and shows the busy label', async () => {
 		let resolve
-		mintTrackLink.mockReturnValue(new Promise((r) => { resolve = r }))
+		mintTrackLink.mockReturnValue(
+			new Promise((r) => {
+				resolve = r
+			}),
+		)
 		const wrapper = factory()
 		const first = wrapper.vm.mint()
 		await wrapper.vm.$nextTick()

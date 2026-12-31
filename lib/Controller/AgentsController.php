@@ -45,21 +45,14 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Controller;
 
 use OCA\Buildiq\Kernel\AppIdentity;
-use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
+use OCA\Buildiq\Service\AgentRunReader;
 use OCA\Buildiq\Service\CallerContext;
-use OCA\Buildiq\Service\RegisterStore;
-use OCA\Buildiq\Support\ObjectRecord;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Db\RegisterMapper;
-use OCA\OpenRegister\Db\SchemaMapper;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IGroupManager;
 use OCP\IRequest;
-use OCP\IUserSession;
+use OCP\IUser;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -70,21 +63,6 @@ use Throwable;
  */
 class AgentsController extends Controller {
 	/**
-	 * Shared Buildiq register slug.
-	 */
-	private const REGISTER_SLUG = 'buildiq';
-
-	/**
-	 * Schema slug of the Agent object.
-	 */
-	private const AGENT_SCHEMA = 'buildAgent';
-
-	/**
-	 * Schema slug of the AgentRun object.
-	 */
-	private const AGENT_RUN_SCHEMA = 'agentRun';
-
-	/**
 	 * Roles allowed to view an agent's run history — matches
 	 * `CopilotService::assertWriteRoleOnApp()`'s posture for anything
 	 * execute-adjacent (design.md Open Questions).
@@ -94,53 +72,11 @@ class AgentsController extends Controller {
 	private const READ_ROLES = ['owners', 'editors'];
 
 	/**
-	 * OpenRegister object service.
-	 *
-	 * @var ObjectServiceInterface
-	 */
-	private readonly ObjectServiceInterface $objectService;
-
-	/**
-	 * Resolves register slugs to ids.
-	 *
-	 * @var RegisterMapper
-	 */
-	private readonly RegisterMapper $registerMapper;
-
-	/**
-	 * Resolves schema slugs to ids.
-	 *
-	 * @var SchemaMapper
-	 */
-	private readonly SchemaMapper $schemaMapper;
-
-	/**
-	 * Current user session.
-	 *
-	 * @var IUserSession
-	 */
-	private readonly IUserSession $userSession;
-
-	/**
-	 * Group manager (admin bypass logging).
-	 *
-	 * @var IGroupManager
-	 */
-	private readonly IGroupManager $groupManager;
-
-	/**
-	 * Shared permission-grammar resolver.
-	 *
-	 * @var PermissionResolverInterface
-	 */
-	private readonly PermissionResolverInterface $permissionResolver;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The current HTTP request.
 	 * @param LoggerInterface $logger PSR logger.
-	 * @param RegisterStore $store OpenRegister's object service, register and schema mappers and audit trail.
+	 * @param AgentRunReader $reader Reads the agent, its app and its run history from OpenRegister.
 	 * @param CallerContext $caller The caller's session, group memberships and the shared permission matcher.
 	 *
 	 * @return void
@@ -148,15 +84,9 @@ class AgentsController extends Controller {
 	public function __construct(
 		IRequest $request,
 		private readonly LoggerInterface $logger,
-		RegisterStore $store,
+		private readonly AgentRunReader $reader,
 		private readonly CallerContext $caller,
 	) {
-		$this->objectService = $store->objectService;
-		$this->registerMapper = $store->registerMapper;
-		$this->schemaMapper = $store->schemaMapper;
-		$this->userSession = $caller->userSession;
-		$this->groupManager = $caller->groupManager;
-		$this->permissionResolver = $caller->permissionResolver;
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
 
@@ -173,50 +103,13 @@ class AgentsController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function runs(string $uuid): JSONResponse {
-		$user = $this->userSession->getUser();
+		$user = $this->caller->userSession->getUser();
 		if ($user === null) {
 			return $this->error(code: 'unauthenticated', detail: null, status: Http::STATUS_UNAUTHORIZED);
 		}
 
 		try {
-			$agent = $this->loadAgent(uuid: $uuid);
-			if ($agent === null) {
-				return $this->error(code: 'not_found', detail: 'Agent ' . $uuid . ' not found', status: Http::STATUS_NOT_FOUND);
-			}
-
-			$applicationSlug = (string)($agent['applicationSlug'] ?? '');
-			$application = $this->loadApplication(slug: $applicationSlug);
-			// Organisation scope before any role, admins included: another
-			// organisation's scoped app answers as an unknown one (REQ-BQOS-002).
-			if ($application === null || $this->caller->seesApplication(application: $application) === false) {
-				return $this->error(code: 'not_found', detail: 'Application ' . $applicationSlug . ' not found', status: Http::STATUS_NOT_FOUND);
-			}
-
-			$permissions = $this->orArray(value: $application['permissions'] ?? null);
-			$userGroups = $this->permissionResolver->resolveUserGroups(user: $user);
-			$allowed = $this->permissionResolver->matchesCaller(
-				permissions: $permissions,
-				caller: $user,
-				userGroups: $userGroups,
-				allowAdminBypass: true,
-				roles: self::READ_ROLES
-			);
-
-			if ($allowed === false) {
-				return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);
-			}
-
-			if ($this->groupManager->isAdmin($user->getUID()) === true) {
-				$this->logger->info(
-					'Buildiq AgentsController: rbac.admin_bypass',
-					['actor' => $user->getUID(), 'applicationSlug' => $applicationSlug]
-				);
-			}
-
-			$agentUuid = (string)($agent['id'] ?? $agent['uuid'] ?? $uuid);
-			$runs = $this->loadRunsForAgent(agentUuid: $agentUuid);
-
-			return new JSONResponse(data: $runs, statusCode: Http::STATUS_OK);
+			return $this->runsFor(uuid: $uuid, user: $user);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: AgentsController::runs failed for ' . $uuid . ': ' . $e->getMessage(), ['exception' => $e]);
 			return $this->error(code: 'internal_error', detail: $e->getMessage(), status: Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -224,122 +117,90 @@ class AgentsController extends Controller {
 	}//end runs()
 
 	/**
-	 * Load every `AgentRun` row belonging to the given agent uuid, newest first.
-	 *
-	 * OR's `searchObjects` does not reliably filter by relation-string
-	 * equality on the `agentId` field (mirrors the same limitation
-	 * `ApplicationVersionsController::index()` documents) — fetch every row
-	 * in the `agentRun` schema and filter client-side. Cheap: run volume per
-	 * agent is expected to stay small (design.md Risks — retention is a
-	 * follow-up, not a v1 blocker).
-	 *
-	 * PROPAGATION IS DELIBERATE, AND IT IS THE SAFER OF THE TWO OPTIONS.
-	 * `RegisterMapper::find()` / `SchemaMapper::find()` throw
-	 * `DoesNotExistException` when the `buildiq` register or the `agentRun`
-	 * schema is not installed, and `\Exception` when their RBAC check refuses
-	 * — both are deployment faults, not "this agent has no runs". Swallowing
-	 * them here and returning `[]` would render an empty run list that is
-	 * indistinguishable from a genuinely empty history, in the one endpoint
-	 * whose whole purpose is that agent runs are "transparently logged and
-	 * reviewable". So they travel to `runs()`, whose `catch (Throwable)` logs
-	 * the cause and answers HTTP 500 — the honest status for a broken
-	 * install. This is why the sibling `loadAgent()` / `loadApplication()`
-	 * helpers may return `null` and this one may not: there, `null` is
-	 * translated to a 404 the caller can act on.
-	 *
-	 * @param string $agentUuid The Agent object uuid.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 *
-	 * @throws \OCP\AppFramework\Db\DoesNotExistException When the buildiq register or the agentRun schema is absent.
-	 * @throws \Exception When the register/schema RBAC check refuses, or the object search fails.
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function loadRunsForAgent(string $agentUuid): array {
-		$registerId = $this->registerMapper->find(self::REGISTER_SLUG, _multitenancy: false)->getId();
-		$schemaId = $this->schemaMapper->find(self::AGENT_RUN_SCHEMA, _multitenancy: false)->getId();
-
-		$rows = $this->objectService->searchObjects(
-			query: [
-				'@self' => [
-					'register' => $registerId,
-					'schema' => $schemaId,
-				],
-			]
-		);
-
-		$rowsList = [];
-		if (is_array($rows) === true) {
-			$rowsList = $rows;
-		}
-
-		$matching = [];
-		foreach ($rowsList as $row) {
-			$normalised = ObjectRecord::toArray(object: $row);
-			if ((string)($normalised['agentId'] ?? '') !== $agentUuid) {
-				continue;
-			}
-
-			$matching[] = $normalised;
-		}
-
-		usort(
-			$matching,
-			static fn (array $a, array $b): int => strcmp((string)($b['createdAt'] ?? ''), (string)($a['createdAt'] ?? ''))
-		);
-
-		// `$matching` is appended to with `[]=` and usort() reindexes in place,
-		// so it is already a list — the array_values() this replaces was a no-op.
-		return $matching;
-	}//end loadRunsForAgent()
-
-	/**
-	 * Load an Agent object by uuid.
+	 * Answer an agent's runs once the caller may see its app and read it.
 	 *
 	 * @param string $uuid The Agent object uuid.
+	 * @param IUser  $user The signed-in user.
 	 *
-	 * @return array<string,mixed>|null
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 * @return JSONResponse The run list, or the refusal.
 	 */
-	private function loadAgent(string $uuid): ?array {
-		try {
-			$entity = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA));
-		} catch (Throwable $e) {
-			return null;
+	private function runsFor(string $uuid, IUser $user): JSONResponse {
+		$agent = $this->reader->loadAgent(uuid: $uuid);
+		if ($agent === null) {
+			return $this->error(code: 'not_found', detail: 'Agent ' . $uuid . ' not found', status: Http::STATUS_NOT_FOUND);
 		}
 
-		if ($entity === null) {
-			return null;
+		$applicationSlug = (string)($agent['applicationSlug'] ?? '');
+		$refusal = $this->refuseRunsRead(applicationSlug: $applicationSlug, user: $user);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		return ObjectRecord::toArray(object: $entity);
-	}//end loadAgent()
+		$this->logAdminBypass(user: $user, applicationSlug: $applicationSlug);
+		$runs = $this->reader->runsForAgent(agentUuid: (string)($agent['id'] ?? $agent['uuid'] ?? $uuid));
+
+		return new JSONResponse(data: $runs, statusCode: Http::STATUS_OK);
+	}//end runsFor()
 
 	/**
-	 * Load the parent Application by slug.
+	 * Why the caller may not read the runs of an agent of this app, or null when they may.
 	 *
-	 * @param string $slug The Application slug.
+	 * @param string $applicationSlug The agent's app slug.
+	 * @param IUser  $user            The signed-in user.
 	 *
-	 * @return array<string,mixed>|null
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 * @return JSONResponse|null The 404 or 403, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-07-24-agent-workspace/specs/agent-workspace/spec.md
 	 */
-	private function loadApplication(string $slug): ?array {
-		if ($slug === '') {
-			return null;
+	private function refuseRunsRead(string $applicationSlug, IUser $user): ?JSONResponse {
+		$application = $this->reader->loadApplication(slug: $applicationSlug);
+		// Organisation scope before any role, admins included: another
+		// organisation's scoped app answers as an unknown one (REQ-BQOS-002).
+		if ($application === null || $this->caller->seesApplication(application: $application) === false) {
+			return $this->error(code: 'not_found', detail: 'Application ' . $applicationSlug . ' not found', status: Http::STATUS_NOT_FOUND);
 		}
 
-		try {
-			$entity = $this->objectService->find(id: $slug, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: 'built-app'));
-		} catch (Throwable $e) {
-			return null;
+		if ($this->mayReadRuns(application: $application, user: $user) === false) {
+			return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);
 		}
 
-		if ($entity === null) {
-			return null;
-		}
+		return null;
+	}//end refuseRunsRead()
 
-		return ObjectRecord::toArray(object: $entity);
-	}//end loadApplication()
+	/**
+	 * Whether the user holds a read role on the app (admin bypass allowed).
+	 *
+	 * @param array<string,mixed> $application The app object.
+	 * @param IUser               $user        The signed-in user.
+	 *
+	 * @return bool True when a read role matches.
+	 */
+	private function mayReadRuns(array $application, IUser $user): bool {
+		return $this->caller->permissionResolver->matchesCaller(
+			permissions: $this->orArray(value: $application['permissions'] ?? null),
+			caller: $user,
+			userGroups: $this->caller->permissionResolver->resolveUserGroups(user: $user),
+			allowAdminBypass: true,
+			roles: self::READ_ROLES
+		);
+	}//end mayReadRuns()
+
+	/**
+	 * Log an admin reading an app's runs through the RBAC bypass.
+	 *
+	 * @param IUser  $user            The signed-in user.
+	 * @param string $applicationSlug The app slug.
+	 *
+	 * @return void
+	 */
+	private function logAdminBypass(IUser $user, string $applicationSlug): void {
+		if ($this->caller->groupManager->isAdmin($user->getUID()) === true) {
+			$this->logger->info(
+				'Buildiq AgentsController: rbac.admin_bypass',
+				['actor' => $user->getUID(), 'applicationSlug' => $applicationSlug]
+			);
+		}
+	}//end logAdminBypass()
 
 	/**
 	 * Return `$value` when it is an array, otherwise an empty array.

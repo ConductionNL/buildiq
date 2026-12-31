@@ -56,7 +56,10 @@ describe('RegisterWidget loadSchemas', () => {
 			registers: {
 				results: [
 					{ slug: 'other', schemas: [9] },
-					{ slug: 'openbuild-hello-production', schemas: [1, '2', 3, 4, 5] },
+					{
+						slug: 'openbuild-hello-production',
+						schemas: [1, '2', 3, 4, 5],
+					},
 				],
 			},
 			schemas: {
@@ -100,7 +103,9 @@ describe('RegisterWidget loadSchemas', () => {
 		expect(axiosGetMock).toHaveBeenCalledTimes(1)
 		await vi.runAllTimersAsync()
 		expect(axiosGetMock).toHaveBeenCalledTimes(4)
-		expect(axiosGetMock.mock.calls.every((c) => c[0].endsWith('/registers'))).toBe(true)
+		expect(
+			axiosGetMock.mock.calls.every((c) => c[0].endsWith('/registers')),
+		).toBe(true)
 		expect(wrapper.vm.schemas).toEqual([])
 		expect(wrapper.vm.loading).toBe(false)
 	})
@@ -111,7 +116,9 @@ describe('RegisterWidget loadSchemas', () => {
 			throw new Error('boom')
 		})
 		routeReads({
-			registers: { results: [{ slug: 'openbuild-hello-production', schemas: [1] }] },
+			registers: {
+				results: [{ slug: 'openbuild-hello-production', schemas: [1] }],
+			},
 			schemas: { results: 'nope' },
 		})
 		axiosGetMock.mockImplementationOnce(async () => ({ data: null }))

@@ -23,17 +23,18 @@ use OCP\AppFramework\Http\DataDisplayResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 /**
  * Pins the `API-Version` header, the deprecation of unversioned paths and the
  * problem details shape of API errors.
- *
- * @covers \OCA\Buildiq\Middleware\ApiContractMiddleware
- * @uses   \OCA\Buildiq\Middleware\Support\ApiPathAliases
- * @uses   \OCA\Buildiq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Buildiq\Middleware\ApiContractMiddleware::class)]
+#[UsesClass(\OCA\Buildiq\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\Buildiq\Middleware\Support\StandardProtocolPaths::class)]
 class ApiContractMiddlewareTest extends TestCase {
 
 	/**
@@ -45,10 +46,10 @@ class ApiContractMiddlewareTest extends TestCase {
 	 * @return Response The decorated response.
 	 */
 	private function decorate(string|false $path, Response $response): Response {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getPathInfo')->willReturn($path);
 		$request->method('getRequestUri')->willReturn('/index.php'.(string) $path.'?q=1');
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getAppVersion')->willReturn('1.2.3');
 
 		return (new ApiContractMiddleware(request: $request, appManager: $appManager))
@@ -57,6 +58,8 @@ class ApiContractMiddlewareTest extends TestCase {
 
 	/**
 	 * A successful API response carries the installed version and keeps its body.
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#a-successful-api-call-names-its-version
 	 *
 	 * @return void
 	 */
@@ -85,6 +88,8 @@ class ApiContractMiddlewareTest extends TestCase {
 
 	/**
 	 * A JSON error becomes problem details and keeps the members it had.
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#a-not-found-error-becomes-problem-details
 	 *
 	 * @return void
 	 */
@@ -169,6 +174,8 @@ class ApiContractMiddlewareTest extends TestCase {
 	/**
 	 * An unversioned API path keeps answering and names its `/api/v1/` successor.
 	 *
+	 * @spec openspec/specs/api-contract/spec.md#an-unversioned-path-names-its-successor
+	 *
 	 * @return void
 	 */
 	public function testUnversionedPathAnnouncesItsSuccessor(): void {
@@ -183,6 +190,8 @@ class ApiContractMiddlewareTest extends TestCase {
 	/**
 	 * A versioned API path is not deprecated, and still carries the version.
 	 *
+	 * @spec openspec/specs/api-contract/spec.md#the-versioned-path-answers-the-same-request
+	 *
 	 * @return void
 	 */
 	public function testVersionedPathIsNotDeprecated(): void {
@@ -195,6 +204,8 @@ class ApiContractMiddlewareTest extends TestCase {
 
 	/**
 	 * An error of an unversioned path keeps its body and content type; only headers are added.
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#an-unversioned-path-keeps-its-error-as-it-was
 	 *
 	 * @return void
 	 */
@@ -211,6 +222,8 @@ class ApiContractMiddlewareTest extends TestCase {
 
 	/**
 	 * A path that speaks a protocol defined elsewhere keeps that protocol's formats.
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#a-protocol-path-is-left-alone
 	 *
 	 * @return void
 	 */

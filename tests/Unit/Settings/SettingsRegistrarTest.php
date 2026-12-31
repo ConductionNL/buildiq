@@ -30,16 +30,17 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * Registration of the admin settings section and panel.
- *
- * @covers \OCA\Buildiq\Settings\SettingsRegistrar
- * @uses   \OCA\Buildiq\Sections\SettingsSection
- * @uses   \OCA\Buildiq\Settings\AdminSettings
  */
+#[CoversClass(\OCA\Buildiq\Settings\SettingsRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\Sections\SettingsSection::class)]
+#[UsesClass(\OCA\Buildiq\Settings\AdminSettings::class)]
 final class SettingsRegistrarTest extends TestCase {
 
 	/**
@@ -49,7 +50,7 @@ final class SettingsRegistrarTest extends TestCase {
 	 */
 	private function factories(): array {
 		$captured = new \ArrayObject();
-		$context  = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context  = $this->createMock(type: IRegistrationContext::class);
 		$context->method('registerService')
 			->willReturnCallback(
 				static function (string $name, callable $factory) use ($captured): void {
@@ -70,12 +71,12 @@ final class SettingsRegistrarTest extends TestCase {
 	 * @return ContainerInterface The container.
 	 */
 	private function container(array &$requested): ContainerInterface {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')
 			->willReturnCallback(
 				function (string $id) use (&$requested): object {
 					$requested[] = $id;
-					return $this->createMock(originalClassName: $id);
+					return $this->createMock(type: $id);
 				}
 			);
 
@@ -100,7 +101,7 @@ final class SettingsRegistrarTest extends TestCase {
 	 * @return void
 	 */
 	public function testRegistersNothingButTheTwoServices(): void {
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->expects($this->exactly(count: 2))->method('registerService');
 		$context->expects($this->never())->method('registerServiceAlias');
 		$context->expects($this->never())->method('registerEventListener');

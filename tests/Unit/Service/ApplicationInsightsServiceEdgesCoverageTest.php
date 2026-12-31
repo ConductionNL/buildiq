@@ -125,7 +125,7 @@ final class ApplicationInsightsServiceEdgesCoverageTest extends TestCase {
 		$this->wireHybrid(slug: 'pipelinq');
 		$own   = $this->register(app: 'pipelinq', id: 5, schemas: [10, '11', 'x', 10]);
 		$empty = $this->register(app: 'pipelinq', id: 6, schemas: []);
-		$this->registerMapper->method('findAll')->with(false, false)->willReturn(['not-an-object', $own, $empty]);
+		$this->registerMapper->method('findAll')->with([], false)->willReturn(['not-an-object', $own, $empty]);
 		$this->objectService->method('count')->willReturn(2);
 
 		$charts = [];
@@ -257,7 +257,7 @@ final class ApplicationInsightsServiceEdgesCoverageTest extends TestCase {
 	public function testMalformedChartsCountZero(): void {
 		$this->wireVirtual(version: ['manifest' => ['pages' => ['not-a-page', ['config' => 'x'], ['config' => ['register' => 'reg', 'schema' => 's']]]]]);
 		$this->sources->expects($this->once())->method('resolve')
-			->with($this->isType('array'), 'reg', ['s'])
+			->with($this->isArray(), 'reg', ['s'])
 			->willReturn([['register' => 'reg', 'schemaId' => 1, 'schemaSlug' => 'a'], ['register' => 'reg', 'schemaId' => 2, 'schemaSlug' => 'b']]);
 		$this->objectService->method('count')->willReturn(1);
 		$this->audit->method('getActionChartData')->willReturnCallback(
@@ -374,7 +374,7 @@ final class ApplicationInsightsServiceEdgesCoverageTest extends TestCase {
 	 */
 	private function register(string $app, int $id, array $schemas): Register {
 		$reg = $this->getMockBuilder(Register::class)->disableOriginalConstructor()
-			->onlyMethods(['getSchemas', 'getId'])->addMethods(['getApplication'])->getMock();
+			->onlyMethods(['getSchemas', 'getId', 'getApplication'])->getMock();
 		$reg->method('getApplication')->willReturn($app);
 		$reg->method('getId')->willReturn($id);
 		$reg->method('getSchemas')->willReturn($schemas);
@@ -420,7 +420,7 @@ final class ApplicationInsightsServiceEdgesCoverageTest extends TestCase {
 	public function testHybridOnAnOlderAuditMapperReportsZeroUsersAndFiles(): void {
 		$this->wireHybrid(slug: 'pipelinq');
 		$own = $this->register(app: 'pipelinq', id: 5, schemas: [10, 11]);
-		$this->registerMapper->method('findAll')->with(false, false)->willReturn([$own]);
+		$this->registerMapper->method('findAll')->with([], false)->willReturn([$own]);
 		$this->objectService->method('count')->willReturn(2);
 		$this->audit->method('getActionChartData')->willReturn(['labels' => [], 'series' => []]);
 		$audit = $this->audit;

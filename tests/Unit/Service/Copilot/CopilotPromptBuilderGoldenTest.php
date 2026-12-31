@@ -24,6 +24,7 @@ namespace OCA\Buildiq\Tests\Unit\Service\Copilot;
 
 use OCA\Buildiq\Mcp\BuildiqToolProvider;
 use OCA\Buildiq\Service\Copilot\CopilotPromptBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,9 +32,8 @@ use PHPUnit\Framework\TestCase;
  * default and narrowed catalogue (including descriptors missing keys), the
  * target-app and version sections, and the instructions prefix. Set
  * GOLDEN_RECORD=1 to write a missing fixture.
- *
- * @covers \OCA\Buildiq\Service\Copilot\CopilotPromptBuilder
  */
+#[CoversClass(\OCA\Buildiq\Service\Copilot\CopilotPromptBuilder::class)]
 final class CopilotPromptBuilderGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/copilot-prompts.golden.json';
@@ -64,14 +64,11 @@ final class CopilotPromptBuilderGoldenTest extends TestCase {
 			'empty narrowed' => $builder->build(brief: 'b', toolDescriptors: []),
 			'blank instructions' => $builder->build(brief: 'b', instructionsPrefix: "  \n"),
 			'instructions' => $builder->build(brief: 'b', targetContext: $target, toolDescriptors: $narrowed, instructionsPrefix: 'Be terse.'),
-			'repair' => $builder->buildRepairPrompt(brief: 'b', previousOutput: 'not json', parseError: 'Syntax error'),
+			'repair' => $builder->buildRepairPrompt(brief: 'b', previous: ['output' => 'not json', 'error' => 'Syntax error']),
 			'repair full' => $builder->buildRepairPrompt(
 				brief: 'b',
-				previousOutput: '{',
-				parseError: 'eof',
-				targetContext: $target,
-				toolDescriptors: $narrowed,
-				instructionsPrefix: 'Agent X'
+				previous: ['output' => '{', 'error' => 'eof'],
+				context: ['targetContext' => $target, 'toolDescriptors' => $narrowed, 'instructionsPrefix' => 'Agent X']
 			),
 		];
 

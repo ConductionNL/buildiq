@@ -21,14 +21,14 @@ use OCA\Buildiq\Controller\OpenApiController;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 /**
  * Pins what GET /api/openapi.json serves.
- *
- * @covers \OCA\Buildiq\Controller\OpenApiController
  */
+#[CoversClass(\OCA\Buildiq\Controller\OpenApiController::class)]
 class OpenApiControllerTest extends TestCase {
 
 	/**
@@ -39,18 +39,20 @@ class OpenApiControllerTest extends TestCase {
 	 * @return OpenApiController The controller.
 	 */
 	private function controller(string $appPath): OpenApiController {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getAppPath')->willReturn($appPath);
 		$appManager->method('getAppVersion')->willReturn('9.8.7');
 
 		return new OpenApiController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			appManager: $appManager
 		);
 	}//end controller()
 
 	/**
 	 * The shipped document is served with the installed version, readable from any origin.
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#anyone-can-read-the-api-description
 	 *
 	 * @return void
 	 */
@@ -92,6 +94,23 @@ class OpenApiControllerTest extends TestCase {
 		$this->assertSame(expected: 404, actual: $response->getStatus());
 		$this->assertSame(expected: '*', actual: $this->headersOf(response: $response)['Access-Control-Allow-Origin']);
 	}//end testMissingDocumentIsNotFound()
+
+	/**
+	 * A document without an info block is not served: there is no version to stamp on it.
+	 *
+	 * @return void
+	 */
+	public function testADocumentWithoutInfoIsNotFound(): void {
+		$dir = sys_get_temp_dir().'/openapi-'.uniqid();
+		mkdir($dir);
+		file_put_contents($dir.'/openapi.json', '{"openapi":"3.0.3","paths":{}}');
+
+		$response = $this->controller(appPath: $dir)->show();
+		unlink($dir.'/openapi.json');
+		rmdir($dir);
+
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+	}//end testADocumentWithoutInfoIsNotFound()
 
 	/**
 	 * The headers a response set, read without the server container that

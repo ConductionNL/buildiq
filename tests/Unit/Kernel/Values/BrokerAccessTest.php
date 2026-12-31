@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Kernel\Values;
 
 use OCA\Buildiq\Kernel\Values\BrokerAccess;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Construction, defaults and immutability of BrokerAccess.
- *
- * @covers \OCA\Buildiq\Kernel\Values\BrokerAccess
  */
+#[CoversClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
 final class BrokerAccessTest extends TestCase {
 
 	/**

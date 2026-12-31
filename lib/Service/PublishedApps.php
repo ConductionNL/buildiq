@@ -24,6 +24,10 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
+use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use Psr\Log\LoggerInterface;
+use Throwable;
+
 /**
  * The shared published-application read and visibility check order.
  *
@@ -45,4 +49,27 @@ final class PublishedApps {
 		public readonly ?AppOrganisationGuard $organisationGuard = null,
 	) {
 	}//end __construct()
+
+	/**
+	 * The published Applications, null when the query fails (logged as a warning).
+	 *
+	 * Reads through the shared provider; when none was given one is built from the
+	 * object service, so the query itself exists in exactly one place.
+	 *
+	 * @param ObjectServiceInterface $objectService The object service the fallback provider reads with.
+	 * @param LoggerInterface        $logger        Logs a failed query.
+	 *
+	 * @return array<array<string,mixed>>|null The normalised Applications, or null when the query failed.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publish-widgets-to-nc-dashboard/specs/nc-dashboard-widgets/spec.md#requirement-published-applications-are-read-once-per-request
+	 */
+	public function applicationsOrNull(ObjectServiceInterface $objectService, LoggerInterface $logger): ?array {
+		try {
+			$provider = ($this->applicationProvider ?? new PublishedApplicationProvider(objectService: $objectService));
+			return $provider->getPublishedApplications();
+		} catch (Throwable $e) {
+			$logger->warning('AppNavigationService: failed to query published applications: ' . $e->getMessage());
+			return null;
+		}
+	}//end applicationsOrNull()
 }//end class

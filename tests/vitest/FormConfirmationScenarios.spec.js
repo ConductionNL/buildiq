@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -15,7 +15,10 @@
  * mode is CnFormPage's own (`v-if="submitted"` / `v-if="!submitted || mode
  * !== 'public'"`) and is not tested again here. The registration-form
  * scenario is asserted in PHPUnit, RegistrationFormConfirmationTextTest.
+ *
+ * @spec openspec/specs/openbuild-page-designer/spec.md#a-visitor-sees-the-confirmation-after-submitting
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
@@ -72,8 +75,12 @@ vi.mock('@conduction/nextcloud-vue', async (importOriginal) => ({
 	},
 }))
 
-const FormPageEditor = (await import('../../src/components/page-editor/FormPageEditor.vue')).default
-const BuildiqFormPage = (await import('../../src/components/runtime/BuildiqFormPage.vue')).default
+const FormPageEditor = (
+	await import('../../src/components/page-editor/FormPageEditor.vue')
+).default
+const BuildiqFormPage = (
+	await import('../../src/components/runtime/BuildiqFormPage.vue')
+).default
 
 /**
  * The text input inside the editor label that reads `label`.
@@ -102,14 +109,21 @@ describe('a visitor sees the confirmation after submitting (REQ-BQCV-012)', () =
 	})
 
 	it('writes the success message the maker types into config.successMessage', async () => {
-		const wrapper = mount(FormPageEditor, { props: { config: { mode: 'public', fields: [] } } })
+		const wrapper = mount(FormPageEditor, {
+			props: { config: { mode: 'public', fields: [] } },
+		})
 		await inputLabelled(wrapper, 'Success message').setValue(THANKS)
 
-		expect(wrapper.emitted('update:config').at(-1)[0]).toMatchObject({ mode: 'public', successMessage: THANKS })
+		expect(wrapper.emitted('update:config').at(-1)[0]).toMatchObject({
+			mode: 'public',
+			successMessage: THANKS,
+		})
 	})
 
 	it('shows the saved success message when the page is opened again', () => {
-		const wrapper = mount(FormPageEditor, { props: { config: { successMessage: THANKS } } })
+		const wrapper = mount(FormPageEditor, {
+			props: { config: { successMessage: THANKS } },
+		})
 
 		expect(inputLabelled(wrapper, 'Success message').element.value).toBe(THANKS)
 	})

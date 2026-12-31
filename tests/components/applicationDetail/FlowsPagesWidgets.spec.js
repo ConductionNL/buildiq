@@ -10,13 +10,16 @@
  *  - PagesWidget: add-page is forwarded; opening a page pushes the page
  *    designer with its id, with and without a version; a page without an id
  *    does nothing.
+ *
+ * @spec openspec/specs/application-detail-overview/spec.md#row-click-deep-links-to-the-page-designer-focused-on-the-page
  */
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (path, vars) => (vars ? path.replace(/\{(\w+)\}/g, (_, k) => vars[k]) : path),
+	generateUrl: (path, vars) =>
+		vars ? path.replace(/\{(\w+)\}/g, (_, k) => vars[k]) : path,
 }))
 
 import FlowsWidget from '../../../src/components/applicationDetail/widgets/FlowsWidget.vue'
@@ -57,7 +60,10 @@ describe('FlowsWidget', () => {
 	})
 
 	it('lists one row per flow', () => {
-		const wrapper = mountFlows([{ uuid: 'a', name: 'A', enabled: true }, { uuid: 'b', name: 'B' }])
+		const wrapper = mountFlows([
+			{ uuid: 'a', name: 'A', enabled: true },
+			{ uuid: 'b', name: 'B' },
+		])
 		expect(wrapper.findAll('.ob-flows-widget__list li')).toHaveLength(2)
 		expect(wrapper.text()).toContain('A')
 		expect(wrapper.text()).toContain('Unknown')
@@ -72,7 +78,11 @@ describe('PagesWidget', () => {
 	const mountPages = (props = {}) => {
 		const router = { push: vi.fn() }
 		const wrapper = mount(PagesWidget, {
-			props: { appSlug: 'hello', pages: [{ id: 'p1', title: 'Home' }], ...props },
+			props: {
+				appSlug: 'hello',
+				pages: [{ id: 'p1', title: 'Home' }],
+				...props,
+			},
 			global: { mocks: { $router: router } },
 		})
 		return { wrapper, router }
@@ -87,11 +97,13 @@ describe('PagesWidget', () => {
 	it('opens a page in the designer of the version', () => {
 		const { wrapper, router } = mountPages({ versionSlug: 'staging' })
 		wrapper.vm.openPage({ id: 'p1' })
-		expect(router.push).toHaveBeenCalledWith(expect.objectContaining({
-			name: 'PageDesigner',
-			params: { slug: 'hello' },
-			query: { _version: 'staging', pageId: 'p1' },
-		}))
+		expect(router.push).toHaveBeenCalledWith(
+			expect.objectContaining({
+				name: 'PageDesigner',
+				params: { slug: 'hello' },
+				query: { _version: 'staging', pageId: 'p1' },
+			}),
+		)
 	})
 
 	it('opens a page without a version query when none is active', () => {

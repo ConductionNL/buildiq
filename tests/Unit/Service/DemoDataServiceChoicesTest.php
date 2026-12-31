@@ -26,6 +26,8 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\DemoDataService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -34,9 +36,10 @@ use RuntimeException;
 
 /**
  * Tests for the demo-data choices and the exclusion read.
- *
- * @covers \OCA\Buildiq\Service\DemoDataService
  */
+#[CoversClass(\OCA\Buildiq\Service\DemoDataService::class)]
+#[UsesClass(\OCA\Buildiq\Service\DemoImportTally::class)]
+#[UsesClass(\OCA\Buildiq\Service\OpenRegisterAppImport::class)]
 final class DemoDataServiceChoicesTest extends TestCase {
 
 	private ContainerInterface&MockObject $container;

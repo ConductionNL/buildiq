@@ -32,6 +32,8 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\GitHubFormCatalogServiceInterface;
+use OCA\Buildiq\Kernel\Values\GitHubCaller;
+use OCA\Buildiq\Kernel\Values\RepoFile;
 use OCA\Buildiq\Kernel\Values\RepoSource;
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCP\ICacheFactory;
@@ -135,27 +137,14 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 		}
 
 		$page = $this->catalog->fetchTopic(
-			topic: self::FORM_TOPIC,
-			term: $term,
-			actingUserId: $actingUserId,
-			credentialId: $credentialId
+			query: trim(self::FORM_TOPIC . ' ' . $term),
+			caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $credentialId)
 		);
 		if ($page['ok'] === false) {
-			$failure = GitHubCatalogService::OUTCOME_UNREACHABLE;
-			if ($page['rateLimited'] === true) {
-				$failure = GitHubCatalogService::OUTCOME_RATE_LIMITED;
-			}
-
-			return ['outcome' => $failure, 'cards' => [], 'brokerUsed' => $page['brokerUsed'], 'rateLimited' => $page['rateLimited']];
+			return $this->failedSearch(page: $page);
 		}
 
-		$cards = [];
-		foreach ($page['items'] as $item) {
-			$card = $this->buildFormCard(item: $item, actingUserId: $actingUserId, credentialId: $credentialId);
-			if ($card !== null) {
-				$cards[] = $card;
-			}
-		}
+		$cards = $this->cardsFrom(items: $page['items'], caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $credentialId));
 
 		$payload = [
 			'outcome' => GitHubCatalogService::OUTCOME_OK,
@@ -167,6 +156,22 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 
 		return $payload;
 	}//end searchForms()
+
+	/**
+	 * The answer for a topic search that failed: rate limited, or unreachable.
+	 *
+	 * @param array<string, mixed> $page The failed topic page.
+	 *
+	 * @return array{outcome: string, cards: array<int, array<string, mixed>>, brokerUsed: bool, rateLimited: bool}
+	 */
+	private function failedSearch(array $page): array {
+		$failure = GitHubCatalogService::OUTCOME_UNREACHABLE;
+		if ($page['rateLimited'] === true) {
+			$failure = GitHubCatalogService::OUTCOME_RATE_LIMITED;
+		}
+
+		return ['outcome' => $failure, 'cards' => [], 'brokerUsed' => $page['brokerUsed'], 'rateLimited' => $page['rateLimited']];
+	}//end failedSearch()
 
 	/**
 	 * One form card: the repository, and the form export its form.json holds.
@@ -188,32 +193,79 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 
 		$ref = (string)($item['default_branch'] ?? '');
 		$contents = $this->catalog->fetchFileContents(
-			source: new RepoSource(owner: $owner, repo: $repo, ref: $ref, credentialId: $credentialId),
-			path: self::FORM_FILE,
+			file: new RepoFile(
+				source: new RepoSource(owner: $owner, repo: $repo, ref: $ref, credentialId: $credentialId),
+				path: self::FORM_FILE
+			),
 			actingUserId: $actingUserId
 		);
 
 		$export = $this->formExport(contents: $contents);
 
-		$form = [];
-		if ($export !== null) {
-			$form = $export['form'];
+		return $this->cardOf(item: $item, read: ['export' => $export, 'ref' => $ref]);
+	}//end buildFormCard()
+
+	/**
+	 * The cards for a page of repository items; items that are no valid repository are left out.
+	 *
+	 * @param array<int, array<string, mixed>> $items  The search API repository items.
+	 * @param GitHubCaller                     $caller The signed-in user and the OpenRegister broker credential, if any.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function cardsFrom(array $items, GitHubCaller $caller): array {
+		$cards = [];
+		foreach ($items as $item) {
+			$card = $this->buildFormCard(item: $item, actingUserId: $caller->actingUserId, credentialId: $caller->credentialId);
+			if ($card !== null) {
+				$cards[] = $card;
+			}
 		}
+
+		return $cards;
+	}//end cardsFrom()
+
+	/**
+	 * Shape one card from the repository item and the form export its form.json held.
+	 *
+	 * @param array<string, mixed>                                      $item A search API repository item.
+	 * @param array{export: array<string, mixed>|null, ref: string} $read The decoded form export (null when none) and the ref read at.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function cardOf(array $item, array $read): array {
+		$owner = (string)($item['owner']['login'] ?? '');
+		$repo = (string)($item['name'] ?? '');
+		$form = ($read['export']['form'] ?? []);
 
 		return [
 			'owner' => $owner,
 			'repo' => $repo,
-			'ref' => $ref,
-			'name' => (string)($form['name'] ?? $repo),
-			'description' => (string)($form['description'] ?? ($item['description'] ?? '')),
-			'category' => (string)($form['category'] ?? ''),
-			'publisher' => (string)($form['publisher'] ?? $owner),
+			'ref' => $read['ref'],
+			...self::formFields(form: $form, item: $item),
 			'stars' => (int)($item['stargazers_count'] ?? 0),
 			'htmlUrl' => (string)($item['html_url'] ?? ''),
-			'installable' => $export !== null,
-			'export' => $export,
+			'installable' => $read['export'] !== null,
+			'export' => $read['export'],
 		];
-	}//end buildFormCard()
+	}//end cardOf()
+
+	/**
+	 * The card fields the form export describes, falling back to the repository item.
+	 *
+	 * @param array<string, mixed> $form The export's `form` block, or an empty array.
+	 * @param array<string, mixed> $item A search API repository item.
+	 *
+	 * @return array{name: string, description: string, category: string, publisher: string}
+	 */
+	private static function formFields(array $form, array $item): array {
+		return [
+			'name' => (string)($form['name'] ?? ($item['name'] ?? '')),
+			'description' => (string)($form['description'] ?? ($item['description'] ?? '')),
+			'category' => (string)($form['category'] ?? ''),
+			'publisher' => (string)($form['publisher'] ?? ($item['owner']['login'] ?? '')),
+		];
+	}//end formFields()
 
 	/**
 	 * The form export a repository's form.json holds, when it is one.
@@ -230,13 +282,25 @@ class GitHubFormCatalogService implements GitHubFormCatalogServiceInterface {
 		}
 
 		$decoded = json_decode($contents, true);
-		if (is_array($decoded) === true
-			&& ($decoded['kind'] ?? null) === self::FORM_EXPORT_KIND
-			&& is_array($decoded['form'] ?? null) === true
-		) {
+		if (self::isFormExport(decoded: $decoded) === true) {
 			return $decoded;
 		}
 
 		return null;
 	}//end formExport()
+
+	/**
+	 * Whether decoded JSON is a form export: the export kind with a form object.
+	 *
+	 * @param mixed $decoded The decoded JSON.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array $decoded
+	 */
+	private static function isFormExport(mixed $decoded): bool {
+		return is_array($decoded) === true
+			&& ($decoded['kind'] ?? null) === self::FORM_EXPORT_KIND
+			&& is_array($decoded['form'] ?? null) === true;
+	}//end isFormExport()
 }//end class

@@ -81,10 +81,10 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->groupManager = $this->createMock(originalClassName: IGroupManager::class);
-		$this->userManager = $this->createMock(originalClassName: IUserManager::class);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->groupManager = $this->createMock(type: IGroupManager::class);
+		$this->userManager = $this->createMock(type: IUserManager::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
 		$resolver = new PermissionResolver(groupManager: $this->groupManager, logger: $logger);
 
@@ -105,7 +105,7 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 * @return void
 	 */
 	private function arrangeCaller(string $uid, bool $isAdmin): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		$this->userManager->method('get')->with($uid)->willReturn($user);
 		$this->groupManager->method('getUserGroups')->willReturn([]);
@@ -120,7 +120,7 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 * @return void
 	 */
 	private function arrangeParentApp(bool $allowUserOverrides): void {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('jsonSerialize')->willReturn(
 			['uuid' => 'app-A', 'slug' => 'demo', 'allowUserOverrides' => $allowUserOverrides]
 		);
@@ -131,6 +131,10 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 * The owner may transition their own user delta when the flag is on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#owner-edits-their-own-user-delta
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#owner-is-authorised-on-their-own-user-delta
 	 */
 	public function testOwnerAllowedWhenFlagOn(): void {
 		$this->arrangeCaller(uid: 'alice', isAdmin: false);
@@ -146,6 +150,10 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 * A foreign (non-owner, non-admin) caller is denied (no-admin-idor).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#foreign-user-cannot-access-another-users-delta
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#foreign-user-is-denied-on-anothers-user-delta
 	 */
 	public function testForeignUserDenied(): void {
 		$this->arrangeCaller(uid: 'bob', isAdmin: false);
@@ -162,6 +170,10 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 * The owner is denied when the parent app no longer allows user overrides.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/layered-app-deltas/spec.md#user-delta-write-rejected-when-flag-disabled
+	 *
+	 * @spec openspec/specs/openbuild-rbac/spec.md#user-scope-write-is-denied-when-the-flag-is-false
 	 */
 	public function testOwnerDeniedWhenFlagOff(): void {
 		$this->arrangeCaller(uid: 'alice', isAdmin: false);

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -39,7 +39,10 @@ vi.mock('@nextcloud/dialogs', () => ({
 let store
 vi.mock('@conduction/nextcloud-vue', () => ({
 	useObjectStore: () => store,
-	CnDialog: { name: 'CnDialog', template: '<div><slot /><slot name="actions" /></div>' },
+	CnDialog: {
+		name: 'CnDialog',
+		template: '<div><slot /><slot name="actions" /></div>',
+	},
 }))
 
 const AppDeleteDialogSlot = (
@@ -216,7 +219,8 @@ describe('AppDeleteDialogSlot — destroy-endpoint wiring', () => {
 				propsData: { item: { id: 'u-app' }, close: vi.fn() },
 				stubs: { DeleteAppDialog: DeleteAppDialogStub },
 				mocks: {
-					t: (app, key, vars) => key.replace('{error}', String(vars.error)),
+					t: (app, key, vars) =>
+						key.replace('{error}', String(vars.error)),
 				},
 			})
 			await wrapper.vm.onConfirm(false)

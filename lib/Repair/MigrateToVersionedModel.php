@@ -40,13 +40,11 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Repair;
 
-use Closure;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Service\RegisterService;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
@@ -85,15 +83,10 @@ class MigrateToVersionedModel implements IRepairStep {
 	private const STATE_FAILED = 'failed';
 
 	/**
-	 * Per-row outcome: migrated (or nothing to migrate for this row).
-	 */
-	private const ROW_OK = 'row_ok';
-
-	/**
 	 * Per-row outcome: failed with elevation active, or unresolvable data
 	 * (missing slug/uuid) — always operator-facing (see STATE_FAILED).
 	 */
-	private const ROW_FAILED = 'row_failed';
+	private const ROW_FAILED = ApplicationDropper::ROW_FAILED;
 
 	/**
 	 * Reads every row of the schema being migrated.
@@ -101,6 +94,13 @@ class MigrateToVersionedModel implements IRepairStep {
 	 * @var SchemaRowReader
 	 */
 	private readonly SchemaRowReader $rows;
+
+	/**
+	 * Drops one Application's per-app register and row.
+	 *
+	 * @var ApplicationDropper
+	 */
+	private readonly ApplicationDropper $dropper;
 
 	/**
 	 * Constructor.
@@ -122,7 +122,10 @@ class MigrateToVersionedModel implements IRepairStep {
 		private readonly SchemaMapper $schemaMapper,
 		private readonly IAppConfig $appConfig,
 	) {
-		$this->rows = new SchemaRowReader(objectService: $objectService);
+		$this->rows    = new SchemaRowReader(objectService: $objectService);
+		$this->dropper = new ApplicationDropper(
+			logger: $logger, objectService: $objectService, registerService: $registerService, registerMapper: $registerMapper
+		);
 	}//end __construct()
 
 	/**
@@ -166,24 +169,7 @@ class MigrateToVersionedModel implements IRepairStep {
 			return;
 		}
 
-		try {
-			if ($this->isAlreadyVersioned() === true) {
-				$output->info('Migrated-to-versioned-model: schema already in versioned shape, skipping');
-				$this->appConfig->setValueString(AppIdentity::APP_ID, self::STATE_KEY, self::STATE_DONE);
-				return;
-			}
-		} catch (Throwable $e) {
-			// If we cannot even read the schema state we cannot safely
-			// continue — assume the worst and skip rather than blow away
-			// data that we may not own. Not persisted: a transient read
-			// failure (e.g. DB hiccup) should not become a permanent skip.
-			$output->warning(
-				'Migrated-to-versioned-model: could not determine schema state (' . $e->getMessage() . '); skipping for safety.'
-			);
-			$this->logger->error(
-				'Buildiq: MigrateToVersionedModel short-circuit detection failed',
-				['exception' => $e]
-			);
+		if ($this->stopsEarly(output: $output) === true) {
 			return;
 		}
 
@@ -197,6 +183,50 @@ class MigrateToVersionedModel implements IRepairStep {
 		$state = $this->migrateAll(applications: $applications, output: $output);
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::STATE_KEY, $state);
 	}//end run()
+
+	/**
+	 * Whether the schema is already versioned or its state cannot be read, so nothing is migrated.
+	 *
+	 * @param IOutput $output Output channel for progress.
+	 *
+	 * @return bool True when the run stops here.
+	 */
+	private function stopsEarly(IOutput $output): bool {
+		try {
+			if ($this->isAlreadyVersioned() === true) {
+				$output->info('Migrated-to-versioned-model: schema already in versioned shape, skipping');
+				$this->appConfig->setValueString(AppIdentity::APP_ID, self::STATE_KEY, self::STATE_DONE);
+				return true;
+			}
+		} catch (Throwable $e) {
+			// If we cannot even read the schema state we cannot safely
+			// continue — assume the worst and skip rather than blow away
+			// data that we may not own. Not persisted: a transient read
+			// failure (e.g. DB hiccup) should not become a permanent skip.
+			$this->reportUnreadableState(output: $output, error: $e);
+			return true;
+		}
+
+		return false;
+	}//end stopsEarly()
+
+	/**
+	 * Report that the schema state could not be read, so the run skips for safety.
+	 *
+	 * @param IOutput $output Output channel for progress.
+	 * @param Throwable $error What the state read threw.
+	 *
+	 * @return void
+	 */
+	private function reportUnreadableState(IOutput $output, Throwable $error): void {
+		$output->warning(
+			'Migrated-to-versioned-model: could not determine schema state (' . $error->getMessage() . '); skipping for safety.'
+		);
+		$this->logger->error(
+			'Buildiq: MigrateToVersionedModel short-circuit detection failed',
+			['exception' => $error]
+		);
+	}//end reportUnreadableState()
 
 	/**
 	 * Whether a recorded done or failed state means this run is skipped (reported on the output).
@@ -238,7 +268,7 @@ class MigrateToVersionedModel implements IRepairStep {
 		$sawFailed = false;
 
 		foreach ($applications as $application) {
-			$rowOutcome = $this->migrateOne(
+			$rowOutcome = $this->dropper->drop(
 				application: $application,
 				output: $output
 			);
@@ -296,23 +326,26 @@ class MigrateToVersionedModel implements IRepairStep {
 			return true;
 		}
 
-		if ($applications === []) {
-			return true;
-		}
+		return self::anyPreVersionedRow(applications: $applications) === false;
+	}//end isAlreadyVersioned()
 
+	/**
+	 * Whether one of the Application rows still carries a pre-spec-C key.
+	 *
+	 * @param array<int,array<string,mixed>> $applications The Application rows.
+	 *
+	 * @return bool
+	 */
+	private static function anyPreVersionedRow(array $applications): bool {
 		foreach ($applications as $row) {
 			// Pre-C shape keys we need to migrate away from.
-			if (array_key_exists('currentVersion', $row) === true
-				|| array_key_exists('manifest', $row) === true
-				|| array_key_exists('version', $row) === true
-				|| array_key_exists('status', $row) === true
-			) {
-				return false;
+			if (array_intersect_key($row, array_flip(['currentVersion', 'manifest', 'version', 'status'])) !== []) {
+				return true;
 			}
 		}
 
-		return true;
-	}//end isAlreadyVersioned()
+		return false;
+	}//end anyPreVersionedRow()
 
 	/**
 	 * Fetch every Application row in the `buildiq` register.
@@ -340,155 +373,4 @@ class MigrateToVersionedModel implements IRepairStep {
 
 		return $this->rows->rows(registerId: $registerId, schemaId: $schemaId);
 	}//end enumerateApplications()
-
-	/**
-	 * Migrate a single pre-migration Application row.
-	 *
-	 * Drops the per-app register first; only deletes the row when the
-	 * register drop succeeded. On failure, leaves the row in place so
-	 * the operator can retry on the next upgrade after fixing the
-	 * underlying issue (spec REQ-OBGFM-004).
-	 *
-	 * The repair step runs without a Nextcloud user session (Anonymous),
-	 * which OpenRegister RBAC denies write access to by default. Both
-	 * OpenRegister mutations are wrapped in `ObjectService::runAsSystem()`,
-	 * elevating the caller to a trusted system principal for the duration of
-	 * the callable only.
-	 *
-	 * @param array<string,mixed> $application Application row data
-	 * @param IOutput $output Output channel for progress
-	 *
-	 * @return string One of self::ROW_OK, self::ROW_FAILED
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-28
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-29
-	 */
-	private function migrateOne(array $application, IOutput $output): string {
-		$slug = (string)($application['slug'] ?? '');
-		if ($slug === '') {
-			$this->logger->warning(
-				'Buildiq: MigrateToVersionedModel skipped Application without slug',
-				['application' => $application]
-			);
-			return self::ROW_FAILED;
-		}
-
-		// Per-version register — NOT the app's register slug. See
-		// ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX.
-		$perAppRegisterSlug = ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX . $slug;
-
-		if ($this->dropPerAppRegister(slug: $slug, output: $output) === false) {
-			return self::ROW_FAILED;
-		}
-
-		$applicationUuid = (string)($application['id'] ?? $application['uuid'] ?? '');
-		if ($applicationUuid === '') {
-			$this->logger->warning(
-				'Buildiq: MigrateToVersionedModel: Application \'' . $slug . '\' has no UUID; cannot delete row.'
-			);
-			return self::ROW_FAILED;
-		}
-
-		try {
-			$this->runElevated(
-				work: function () use ($applicationUuid): void {
-					$this->objectService->deleteObject(new ObjectDeletion(uuid: $applicationUuid));
-				}
-			);
-		} catch (Throwable $e) {
-			$output->warning(
-				sprintf(
-					'Migrated-to-versioned-model: dropped register \'%s\''
-					. ' but FAILED to delete Application row \'%s\' (%s).',
-					$perAppRegisterSlug,
-					$slug,
-					$e->getMessage()
-				)
-			);
-			$this->logger->error(
-				'Buildiq: MigrateToVersionedModel: row-delete failed after register dropped',
-				['slug' => $slug, 'exception' => $e->getMessage()]
-			);
-			return self::ROW_FAILED;
-		}//end try
-
-		$output->info(
-			"Migrated-to-versioned-model: dropped Application '" . $slug . "' and register 'buildiq-" . $slug . "'"
-		);
-		return self::ROW_OK;
-	}//end migrateOne()
-
-	/**
-	 * Drop the Application's per-version register when it exists.
-	 *
-	 * @param string  $slug   The Application slug.
-	 * @param IOutput $output The repair output.
-	 *
-	 * @return bool False when the register exists but could not be dropped.
-	 */
-	private function dropPerAppRegister(string $slug, IOutput $output): bool {
-		$perAppRegisterSlug = ApplicationVersionServiceInterface::VERSION_REGISTER_PREFIX . $slug;
-
-		try {
-			$register = $this->registerMapper->find($perAppRegisterSlug, _multitenancy: false);
-		} catch (Throwable $e) {
-			// No per-app register to drop — proceed to delete the row.
-			$this->logger->debug(
-				'Buildiq: MigrateToVersionedModel: register ' . $perAppRegisterSlug . ' not found (' . $e->getMessage() . '); proceeding to row delete.'
-			);
-			return true;
-		}
-
-		if ($register === null) {
-			return true;
-		}
-
-		try {
-			$this->runElevated(
-				work: function () use ($register): void {
-					$this->registerService->delete(register: $register);
-				}
-			);
-		} catch (Throwable $e) {
-			$output->warning(
-				sprintf(
-					'Migrated-to-versioned-model: FAILED to drop register \'%s\''
-					. ' for Application \'%s\' (%s); Application row NOT deleted.',
-					$perAppRegisterSlug,
-					$slug,
-					$e->getMessage()
-				)
-			);
-			$this->logger->error(
-				'Buildiq: MigrateToVersionedModel: register-delete failed; preserving Application row',
-				[
-					'slug' => $slug,
-					'register' => $perAppRegisterSlug,
-					'exception' => $e->getMessage(),
-				]
-			);
-			return false;
-		}//end try
-
-		return true;
-	}//end dropPerAppRegister()
-
-	/**
-	 * Run a unit of work under OpenRegister's system context.
-	 *
-	 * Extracted from {@see self::migrateOne()}, which called this twice.
-	 * `runAsSystem()` is declared on ObjectServiceInterface, so the
-	 * `method_exists()` probe that used to guard it could never be false and
-	 * the un-elevated fallback was unreachable — an OpenRegister old enough to
-	 * lack the method also lacks the Contract namespace this class type-hints,
-	 * so the app cannot resolve its dependencies there at all.
-	 *
-	 * @param Closure $work The work to run.
-	 *
-	 * @return void
-	 */
-	private function runElevated(Closure $work): void {
-		$this->objectService->runAsSystem($work);
-
-	}//end runElevated()
 }//end class

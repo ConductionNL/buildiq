@@ -28,6 +28,8 @@ namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 use OCA\Buildiq\Service\Automation\AutomationRuleSets;
 use OCA\Buildiq\Service\StoredDecisionTables;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,11 +37,10 @@ use Psr\Log\NullLogger;
 
 /**
  * Rule set resolution for rule decisions.
- *
- * @covers \OCA\Buildiq\Service\Automation\AutomationRuleSets
- * @uses \OCA\Buildiq\Support\ObjectRecord
- * @uses \OCA\Buildiq\Service\Automation\AutomationRecords
  */
+#[CoversClass(\OCA\Buildiq\Service\Automation\AutomationRuleSets::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
 final class AutomationRuleSetsTest extends TestCase {
 
 	/**
@@ -130,7 +131,7 @@ final class AutomationRuleSetsTest extends TestCase {
 				return [['slug' => 'checks', 'ruleType' => 'condition-action', 'version' => '1.0.0']];
 			}
 		);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')
 			->with('Buildiq: AutomationRuleSets could not read rule set "broken": db down');
 

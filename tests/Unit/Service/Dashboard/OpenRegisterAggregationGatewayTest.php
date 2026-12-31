@@ -124,12 +124,12 @@ namespace OCA\Buildiq\Tests\Unit\Service\Dashboard {
 		 * @return OpenRegisterAggregationGateway
 		 */
 		private function gateway(AggregationRunner $runner, ?LoggerInterface $logger = null): OpenRegisterAggregationGateway {
-			$container = $this->createMock(originalClassName: ContainerInterface::class);
+			$container = $this->createMock(type: ContainerInterface::class);
 			$container->method('get')->willReturn($runner);
 
 			return new OpenRegisterAggregationGateway(
 				container: $container,
-				logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
+				logger: ($logger ?? $this->createMock(type: LoggerInterface::class))
 			);
 		}//end gateway()
 
@@ -209,7 +209,7 @@ namespace OCA\Buildiq\Tests\Unit\Service\Dashboard {
 		 * @return void
 		 */
 		public function testAFailingRunnerReadsAsEmpty(): void {
-			$logger = $this->createMock(originalClassName: LoggerInterface::class);
+			$logger = $this->createMock(type: LoggerInterface::class);
 			$logger->expects(self::once())->method('warning')
 				->with(self::stringContains(string: 'aggregation for a promoted dashboard widget failed: index gone'));
 

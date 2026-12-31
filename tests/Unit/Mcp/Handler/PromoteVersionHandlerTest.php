@@ -81,19 +81,19 @@ class PromoteVersionHandlerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturn(true);
 		$groupManager->method('getUserGroups')->willReturn([]);
 
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->promotion = $this->createMock(originalClassName: VersionPromotionService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->promotion = $this->createMock(type: VersionPromotionService::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with('OCA\Buildiq\Kernel\Contracts\VersionPromotionServiceInterface')->willReturn($this->promotion);
 
 		$this->handler = new PromoteVersionHandler(
@@ -113,7 +113,7 @@ class PromoteVersionHandlerTest extends TestCase {
 	 * @return ObjectEntity&MockObject
 	 */
 	private function entity(array $data): ObjectEntity&MockObject {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('jsonSerialize')->willReturn($data);
 
 		return $entity;
@@ -224,5 +224,10 @@ class PromoteVersionHandlerTest extends TestCase {
 
 		self::assertSame(expected: "Invalid sourceVersionSlug ''.", actual: $noSource['message']);
 		self::assertSame(expected: "Invalid strategy 'overwrite'.", actual: $badStrategy['message']);
+
+		$badApp = $this->handler->handle(args: ['appSlug' => 'Demo App!', 'sourceVersionSlug' => 'development']);
+		$badSource = $this->handler->handle(args: ['appSlug' => 'demo', 'sourceVersionSlug' => '../main']);
+		self::assertSame(expected: "Invalid appSlug 'Demo App!'.", actual: $badApp['message']);
+		self::assertSame(expected: "Invalid sourceVersionSlug '../main'.", actual: $badSource['message']);
 	}//end testRejectsMalformedArguments()
 }//end class

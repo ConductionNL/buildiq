@@ -22,13 +22,13 @@ use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Service\LiveVersionWriteGuard;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A system call may change the live version; a user only as an owner, without the admin bypass.
- *
- * @covers \OCA\Buildiq\Service\LiveVersionWriteGuard
  */
+#[CoversClass(\OCA\Buildiq\Service\LiveVersionWriteGuard::class)]
 class LiveVersionWriteGuardTest extends TestCase {
 	/**
 	 * Without a user (a background job or occ) the live version may change.

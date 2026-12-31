@@ -96,7 +96,11 @@ import {
 } from '@nextcloud/vue'
 import CopilotAssistButton from '../components/copilot/CopilotAssistButton.vue'
 import SaveCancelActions from '../components/SaveCancelActions.vue'
-import { ruleSetRecordUrl, saveRuleSetRecord, slugFromName } from './ruleSetRecords.js'
+import {
+	ruleSetRecordUrl,
+	saveRuleSetRecord,
+	slugFromName,
+} from './ruleSetRecords.js'
 
 export default {
 	name: 'ConditionActionRuleEditor',

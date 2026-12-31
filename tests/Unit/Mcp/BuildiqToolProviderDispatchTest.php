@@ -27,17 +27,18 @@ use OCA\Buildiq\Mcp\BuildiqToolProvider;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IGroupManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Catalogue and dispatch of BuildiqToolProvider.
- *
- * @covers \OCA\Buildiq\Mcp\BuildiqToolProvider
- * @uses   \OCA\Buildiq\Service\AgentPlanService
- * @uses   \OCA\Buildiq\Service\AgentPlanSteps
  */
+#[CoversClass(\OCA\Buildiq\Mcp\BuildiqToolProvider::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanService::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanSteps::class)]
 final class BuildiqToolProviderDispatchTest extends TestCase {
 
 	/**

@@ -24,16 +24,17 @@ use OCA\Buildiq\Service\AuthoredRowReader;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for AuthoredRowReader.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\AuthoredRowReader
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Service\AuthoredRowReader::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class AuthoredRowReaderTest extends TestCase {
 
 	/**
@@ -100,7 +101,7 @@ class AuthoredRowReaderTest extends TestCase {
 	 * @return ObjectEntityInterface The entity.
 	 */
 	private function entity(array $object): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getObject')->willReturn($object);
 
 		return $entity;

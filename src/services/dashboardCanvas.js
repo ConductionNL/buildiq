@@ -27,10 +27,13 @@ const GEOMETRY = ['gridX', 'gridY', 'gridWidth', 'gridHeight']
  */
 export function dashboardCanvasPage(config) {
 	const source = config || {}
-	return toCnPage({
-		widgets: Array.isArray(source.widgets) ? source.widgets : [],
-		layout: Array.isArray(source.layout) ? source.layout : [],
-	}, 'manifest-dashboard')
+	return toCnPage(
+		{
+			widgets: Array.isArray(source.widgets) ? source.widgets : [],
+			layout: Array.isArray(source.layout) ? source.layout : [],
+		},
+		'manifest-dashboard',
+	)
 }
 
 /**
@@ -63,6 +66,95 @@ function freeDefId(base, used) {
 }
 
 /**
+ * @param {object} widget - a canvas widget.
+ * @return {object} Only the geometry keys the widget defines.
+ */
+function geometryOf(widget) {
+	const geometry = {}
+	for (const key of GEOMETRY) {
+		if (widget[key] !== undefined) {
+			geometry[key] = widget[key]
+		}
+	}
+	return geometry
+}
+
+/**
+ * The copy of a duplicated widget's source definition, under a fresh id.
+ *
+ * @param {object} widget - the canvas widget that has no layout item yet.
+ * @param {{defs: object[], usedDefIds: Set<string>}} context - the definitions and the ids taken so far; the fresh id is added.
+ * @return {object|null} the copied definition, or null when the source is gone.
+ */
+function duplicatedDefinition(widget, { defs, usedDefIds }) {
+	const fromId = widget._from && widget._from.widgetId
+	const def = defs.find((candidate) => candidate && candidate.id === fromId)
+	if (!def) {
+		return null
+	}
+	const id = freeDefId(String(def.id), usedDefIds)
+	return { ...JSON.parse(JSON.stringify(def)), id }
+}
+
+/**
+ * Place one canvas widget: a widget still in the layout keeps its keys with the
+ * canvas's geometry, a duplicate gets a new definition and the next layout id.
+ *
+ * @param {object} widget - the canvas widget.
+ * @param {object} context - the placement state: `byCanvasId`, `defs`, `usedDefIds` and `nextLayoutId`.
+ * @return {{def?: object, item?: object}} the added definition and the layout item; empty when the source is gone.
+ */
+function placeWidget(widget, context) {
+	const geometry = geometryOf(widget)
+	const original = context.byCanvasId.get(String(widget.id))
+	if (original) {
+		return { item: { ...original, ...geometry } }
+	}
+	const def = duplicatedDefinition(widget, context)
+	if (!def) {
+		return {}
+	}
+	return { def, item: { id: context.nextLayoutId++, widgetId: def.id, ...geometry } }
+}
+
+/**
+ * Place every canvas widget.
+ *
+ * @param {object[]} canvasWidgets - the widgets the canvas emitted.
+ * @param {{defs: object[], layout: object[]}} config - the config's widget definitions and layout items.
+ * @return {{newDefs: object[], nextLayout: object[]}} the added definitions and the next layout.
+ */
+function placeCanvasWidgets(canvasWidgets, { defs, layout }) {
+	const context = {
+		defs,
+		byCanvasId: new Map(layout.map((item, index) => [canvasIdOf(item, index), item])),
+		usedDefIds: new Set(defs.map((def) => def && def.id)),
+		nextLayoutId: layout.reduce((max, item) => Math.max(max, Number(item && item.id) || 0), 0) + 1,
+	}
+	const placed = canvasWidgets.map((widget) => placeWidget(widget, context))
+	return {
+		newDefs: placed.map((one) => one.def).filter(Boolean),
+		nextLayout: placed.map((one) => one.item).filter(Boolean),
+	}
+}
+
+/**
+ * The definitions to keep: one that was placed before and is no longer placed
+ * is dropped, one that was never placed stays.
+ *
+ * @param {object[]} defs - the config's widget definitions.
+ * @param {{before: object[], now: object[]}} placement - the layout items before and now.
+ * @return {object[]} the definitions that stay.
+ */
+function keptDefinitions(defs, { before, now }) {
+	const placedBefore = new Set(before.map((item) => item && item.widgetId))
+	const placedNow = new Set(now.map((item) => item.widgetId))
+	return defs.filter(
+		(def) => !def || !placedBefore.has(def.id) || placedNow.has(def.id),
+	)
+}
+
+/**
  * Fold a canvas page back into the dashboard config.
  *
  * - a layout item still on the canvas keeps every key, with the canvas's grid numbers;
@@ -74,43 +166,22 @@ function freeDefId(base, used) {
  * @param {object} canvas - the page `CnPageEditor` emitted.
  * @param {object} config - the page's current `config` block.
  * @return {object} the next `config` (other keys untouched).
+ * @spec openspec/specs/openbuild-page-designer/spec.md
  */
 export function fromDashboardCanvas(canvas, config) {
 	const source = config || {}
 	const defs = Array.isArray(source.widgets) ? source.widgets : []
 	const layout = Array.isArray(source.layout) ? source.layout : []
-	const byCanvasId = new Map(layout.map((item, index) => [canvasIdOf(item, index), item]))
-	const usedDefIds = new Set(defs.map((def) => def && def.id))
-	let nextLayoutId = layout.reduce((max, item) => Math.max(max, Number(item && item.id) || 0), 0) + 1
-
-	const newDefs = []
-	const nextLayout = []
-	for (const widget of (canvas && Array.isArray(canvas.widgets) ? canvas.widgets : [])) {
-		const original = byCanvasId.get(String(widget.id))
-		const geometry = {}
-		for (const key of GEOMETRY) {
-			if (widget[key] !== undefined) {
-				geometry[key] = widget[key]
-			}
-		}
-		if (original) {
-			nextLayout.push({ ...original, ...geometry })
-			continue
-		}
-		const fromId = widget._from && widget._from.widgetId
-		const def = defs.find((candidate) => candidate && candidate.id === fromId)
-		if (!def) {
-			continue
-		}
-		const id = freeDefId(String(def.id), usedDefIds)
-		newDefs.push({ ...JSON.parse(JSON.stringify(def)), id })
-		nextLayout.push({ id: nextLayoutId++, widgetId: id, ...geometry })
+	const { newDefs, nextLayout } = placeCanvasWidgets(
+		canvas && Array.isArray(canvas.widgets) ? canvas.widgets : [],
+		{ defs, layout },
+	)
+	const keptDefs = keptDefinitions(defs, { before: layout, now: nextLayout })
+	const next = {
+		...source,
+		widgets: [...keptDefs, ...newDefs],
+		layout: nextLayout,
 	}
-
-	const placedBefore = new Set(layout.map((item) => item && item.widgetId))
-	const placedNow = new Set(nextLayout.map((item) => item.widgetId))
-	const keptDefs = defs.filter((def) => !def || !placedBefore.has(def.id) || placedNow.has(def.id))
-	const next = { ...source, widgets: [...keptDefs, ...newDefs], layout: nextLayout }
 	for (const key of ['widgets', 'layout']) {
 		if (next[key].length === 0) {
 			delete next[key]

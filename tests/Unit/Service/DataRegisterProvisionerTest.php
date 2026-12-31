@@ -79,9 +79,9 @@ class DataRegisterProvisionerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
-		$this->schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->registerMapper = $this->createMock(type: RegisterMapper::class);
+		$this->schemaMapper = $this->createMock(type: SchemaMapper::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 		$this->provisioner = new DataRegisterProvisioner(
 			registerMapper: $this->registerMapper,
 			schemaMapper: $this->schemaMapper,
@@ -116,6 +116,8 @@ class DataRegisterProvisionerTest extends TestCase {
 
 	/**
 	 * An existing register is skipped and nothing is created.
+	 *
+	 * @spec openspec/specs/app-channel-application/spec.md#an-existing-register-is-not-reshaped
 	 *
 	 * @return void
 	 */
@@ -180,7 +182,7 @@ class DataRegisterProvisionerTest extends TestCase {
 					'title' => 'Cases',
 					'schemas' => [
 						'person' => [],
-						'case' => ['title' => 'Case', 'required' => ['title' => 'title'], 'properties' => ['title' => ['type' => 'string']]],
+						'case' => ['title' => 'Case', 'description' => 'A case file', 'required' => ['title' => 'title'], 'properties' => ['title' => ['type' => 'string']]],
 						'broken' => [],
 						'' => [],
 					],
@@ -194,6 +196,7 @@ class DataRegisterProvisionerTest extends TestCase {
 		self::assertSame(expected: 'Case', actual: $created[0]['title']);
 		self::assertSame(expected: ['title'], actual: $created[0]['required']);
 		self::assertSame(expected: '0.1.0', actual: $created[0]['version']);
+		self::assertSame(expected: 'A case file', actual: $created[0]['description']);
 	}//end testCreatesAMissingRegisterWithItsSchemas()
 
 	/**

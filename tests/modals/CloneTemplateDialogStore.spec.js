@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,7 +8,11 @@
  * longer in the catalogue." and emits `stale`; other failures keep their message.
  *
  * @spec openspec/changes/archive/2026-11-24-reuse-remote-store-section/specs/template-catalogue-ui/spec.md#requirement-a-maker-installs-a-catalogue-template-req-bqrs-004
+ *
+ * @spec openspec/specs/template-catalogue-ui/spec.md#a-maker-installs-a-template-from-the-catalogue
+ * @spec openspec/specs/template-catalogue-ui/spec.md#the-template-was-removed-from-the-catalogue
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -17,7 +21,8 @@ const { axiosMock } = vi.hoisted(() => ({
 }))
 vi.mock('@nextcloud/router', async (importOriginal) => ({
 	...(await importOriginal()),
-	generateUrl: (path, params = {}) => path.replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m),
+	generateUrl: (path, params = {}) =>
+		path.replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m),
 }))
 vi.mock('@nextcloud/axios', () => ({ default: axiosMock }))
 
@@ -56,13 +61,17 @@ describe('CloneTemplateDialog store mode', () => {
 		await wrapper.vm.submit()
 		await flushPromises()
 
-		expect(axiosMock.post.mock.calls[0][0]).toBe('/apps/buildiq/api/store/templates/vergunningen-volgen/install')
+		expect(axiosMock.post.mock.calls[0][0]).toBe(
+			'/apps/buildiq/api/store/templates/vergunningen-volgen/install',
+		)
 		expect(wrapper.emitted('installed')[0][0]).toEqual({ slug: 'vergunningen' })
 		expect(wrapper.emitted('stale')).toBeUndefined()
 	})
 
 	it('says a template left the catalogue and asks for a reload', async () => {
-		axiosMock.post.mockRejectedValue({ response: { status: 404, data: { error: 'template_not_found' } } })
+		axiosMock.post.mockRejectedValue({
+			response: { status: 404, data: { error: 'template_not_found' } },
+		})
 		const wrapper = mountDialog()
 
 		await wrapper.vm.submit()
@@ -75,7 +84,12 @@ describe('CloneTemplateDialog store mode', () => {
 	})
 
 	it('keeps any other failure as it was', async () => {
-		axiosMock.post.mockRejectedValue({ response: { status: 409, data: { error: 'slug_taken', detail: 'The slug is already in use.' } } })
+		axiosMock.post.mockRejectedValue({
+			response: {
+				status: 409,
+				data: { error: 'slug_taken', detail: 'The slug is already in use.' },
+			},
+		})
 		const wrapper = mountDialog()
 
 		await wrapper.vm.submit()

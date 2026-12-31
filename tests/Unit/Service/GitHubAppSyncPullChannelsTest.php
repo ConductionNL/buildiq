@@ -34,6 +34,8 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -43,15 +45,23 @@ use RuntimeException;
  * Pins the repo coordinates, ref, credential, acting user and local
  * application a pull passes to the channel applier, and that the pull's
  * result carries the applier's report and warnings.
- *
- * @covers \OCA\Buildiq\Service\GitHubAppSyncService
- * @uses   \OCA\Buildiq\Service\GitHub\CredentialBrokerClient
- * @uses   \OCA\Buildiq\Kernel\Values\LocalApplicationRef
- * @uses   \OCA\Buildiq\Kernel\Values\RepoSource
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Service\AppRepoCodec
- * @uses   \OCA\Buildiq\Service\RegisterStore
  */
+#[CoversClass(\OCA\Buildiq\Service\GitHubAppSyncService::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\CredentialBrokerClient::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\LocalApplicationRef::class)]
+#[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppRepoCodec::class)]
+#[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\AppTemplateCapture::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppSyncRecords::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\BrokeredGitApi::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\DraftRegisterProvisioner::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\RepoCreator::class)]
 class GitHubAppSyncPullChannelsTest extends TestCase {
 
 	/**
@@ -82,13 +92,17 @@ class GitHubAppSyncPullChannelsTest extends TestCase {
 			container: $this->createMock(ContainerInterface::class)
 		);
 
-		$this->assertSame($serializer, (new \ReflectionProperty($service, 'serializer'))->getValue($service));
-		$this->assertSame($parser, (new \ReflectionProperty($service, 'parser'))->getValue($service));
+		$pusher = (new \ReflectionProperty($service, 'pusher'))->getValue($service);
+		$puller = (new \ReflectionProperty($service, 'puller'))->getValue($service);
+		$this->assertSame($serializer, (new \ReflectionProperty($pusher, 'serializer'))->getValue($pusher));
+		$this->assertSame($parser, (new \ReflectionProperty($puller, 'parser'))->getValue($puller));
 	}//end testTheCodecIsWhatTheServiceWritesAndReadsWith()
 
 	/**
 	 * The applier receives the pulled template, the linked repo, the ref,
 	 * the credential, the acting user and this instance's application.
+	 *
+	 * @spec app-channel-application#pulling-a-v2-repo-applies-its-channels
 	 *
 	 * @return void
 	 */

@@ -48,7 +48,10 @@
 			</p>
 		</div>
 		<template #actions>
-			<NcButton data-cn-dialog-cancel :disabled="busy" @click="$emit('update:open', false)">
+			<NcButton
+				data-cn-dialog-cancel
+				:disabled="busy"
+				@click="$emit('update:open', false)">
 				{{ t('buildiq', 'Cancel') }}
 			</NcButton>
 			<NcButton

@@ -17,6 +17,8 @@ backend. Without integriq, or without a mailbox source the maker can read for
 
 #### Scenario: A maker picks the mail trigger
 
+@e2e exclude covered by tests/dialogs/AutomationEditDialog.spec.js > 'REQ-BQTR-001: offers both triggers and lists the mailboxes the maker can read' (vitest)
+
 - **GIVEN** a maker composing an automation, with integriq and a mailbox source `meldingen@gemeente.nl` they can read
 - **WHEN** they open the trigger list
 - **THEN** "Email received" and "Webhook called" are offered, and "Email received" lists `meldingen@gemeente.nl`

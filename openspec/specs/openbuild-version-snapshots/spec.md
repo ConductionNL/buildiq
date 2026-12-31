@@ -40,6 +40,8 @@ else.
 
 #### Scenario: Publishing does NOT create a sibling ApplicationVersion
 
+@e2e exclude covered by tests/Unit/ApplicationVersionLifecycleSchemaTest.php::testNoTransitionCreatesASiblingVersion and ::testPublishUpsertsBuiltAppRoute (phpunit): no lifecycle transition declares create_relation, and publish only upserts the BuiltAppRoute
+
 - **GIVEN** an Application X with one `ApplicationVersion` V in `draft`
 - **WHEN** V transitions from `draft` to `published`
 - **THEN** only V exists in the ApplicationVersion collection for X
@@ -47,6 +49,8 @@ else.
 - **AND** OR's audit trail records the lifecycle transition on V (not a new row)
 
 #### Scenario: No snapshot listener subscribed
+
+@e2e exclude covered by tests/Unit/ApplicationVersionLifecycleSchemaTest.php::testNoSnapshotListenerIsSubscribed (phpunit): the listener class is absent and the bootstrap names neither it nor the lifecycle event
 
 - **WHEN** the Buildiq app boots
 - **THEN** no `ApplicationVersionSnapshotListener` (or successor) is registered as
@@ -105,6 +109,8 @@ respect the parent Application's `permissions` RBAC block (viewers may diff).
 Missing references SHALL return `404`.
 
 #### Scenario: Diff two ApplicationVersions by slug
+
+@e2e exclude covered by tests/Unit/Controller/ApplicationsControllerDiffVersionsTest.php::testDiffVersionsAcceptsVersionSlugs (phpunit)
 
 - **WHEN** an authorised viewer GETs the diff endpoint with `from=development` and
   `to=production` for an Application `<slug>`

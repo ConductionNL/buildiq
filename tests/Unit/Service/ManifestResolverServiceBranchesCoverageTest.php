@@ -25,6 +25,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Exception\InvalidServedManifestException;
 use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCA\Buildiq\Service\ManifestBaseResolver;
+use OCA\Buildiq\Service\ManifestEntryFilter;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\ManifestWidgetRoleFilter;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -52,6 +53,7 @@ use RuntimeException;
 #[UsesClass(AppOrganisationGuard::class)]
 #[UsesClass(ServedManifestShape::class)]
 #[UsesClass(InvalidServedManifestException::class)]
+#[UsesClass(ManifestEntryFilter::class)]
 final class ManifestResolverServiceBranchesCoverageTest extends TestCase {
 
 	private ObjectServiceInterface&MockObject $objects;

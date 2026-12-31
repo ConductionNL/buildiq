@@ -55,6 +55,7 @@ use OCA\Buildiq\Kernel\Contracts\DemoDataServiceInterface;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\SetupServices;
 use OCA\Buildiq\Settings\AdminSettings;
+use OCA\Buildiq\Support\ImportedMessage;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
@@ -107,6 +108,23 @@ class SetupController extends Controller {
 	 * @var string
 	 */
 	private const COMPLETION_KEY = 'setup_completed_version';
+
+	/**
+	 * App-config key holding the setup version at which an admin closed or
+	 * finished the wizard (`manifest.setup.dismissAction`). Reported back as
+	 * `dismissed`, so the wizard stays closed in every browser until the
+	 * setup version is bumped.
+	 *
+	 * @var string
+	 */
+	private const DISMISSED_KEY = 'setup_dismissed_version';
+
+	/**
+	 * Action ids that load a dataset (`install-demo-data` is the older one).
+	 *
+	 * @var list<string>
+	 */
+	private const LOAD_ACTIONS = ['load-demo-data', 'install-demo-data'];
 
 	/**
 	 * Constructor.
@@ -165,13 +183,6 @@ class SetupController extends Controller {
 	 * @spec openspec/specs/first-time-setup/spec.md
 	 */
 	public function report(): array {
-		$seedDone = $this->setup->seedService->countSeeded() > 0;
-		$storeDone = $this->appConfig->getValueString(AppIdentity::APP_ID, 'registry_url', '') !== '';
-		// DEALT WITH, not "demo objects exist". An operator who declines demo
-		// data has finished the step; re-offering it every visit would make
-		// "no thanks" impossible to express.
-		$demoDecided = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, '') !== '';
-		$pickedDataset = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DATASET_KEY, '');
 		// No step is required, so setup is complete by definition. A missing
 		// OpenRegister is the manifest's dependency gate, not a wizard step.
 		$this->stampCompletion();
@@ -179,23 +190,54 @@ class SetupController extends Controller {
 		return [
 			'version' => self::SETUP_VERSION,
 			'completed' => true,
-			'templatesSeeded' => $seedDone,
+			// The version the wizard was closed at, or false. An optional step
+			// left open would otherwise reopen the wizard in every new browser.
+			'dismissed' => $this->dismissedVersion(),
+			'templatesSeeded' => $this->setup->seedService->countSeeded() > 0,
 			// The choice step reads its options from here: it declares
 			// `optionsSource: datasets` and no options of its own, so a
 			// dataset missing from this list is a dataset nobody can pick.
 			'datasets' => $this->setup->demoDataService->listChoices(),
 			// Exactly the ids of `manifest.setup.steps`: a step the server
 			// never reports stays open and reopens the wizard.
-			'steps' => [
-				'welcome' => ['done' => true],
-				// A pick without a load still counts: a wizard that
-				// predates `loadAction` can only record the pick.
-				'demo-data' => ['done' => ($demoDecided === true || $pickedDataset !== '')],
-				'store' => ['done' => $storeDone],
-				'done' => ['done' => true],
-			],
+			'steps' => $this->stepReport(),
 		];
 	}//end report()
+
+	/**
+	 * The done flag of every wizard step.
+	 *
+	 * @return array<string,array{done:bool}>
+	 */
+	private function stepReport(): array {
+		$storeDone = $this->appConfig->getValueString(AppIdentity::APP_ID, 'registry_url', '') !== '';
+		// DEALT WITH, not "demo objects exist". An operator who declines demo
+		// data has finished the step; re-offering it every visit would make
+		// "no thanks" impossible to express.
+		$demoDecided = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, '') !== '';
+		$pickedDataset = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DATASET_KEY, '');
+
+		return [
+			'welcome' => ['done' => true],
+			// A pick without a load still counts: a wizard that
+			// predates `loadAction` can only record the pick.
+			'demo-data' => ['done' => ($demoDecided === true || $pickedDataset !== '')],
+			'store' => ['done' => $storeDone],
+			'done' => ['done' => true],
+		];
+	}//end stepReport()
+
+	/**
+	 * The setup version the wizard was closed at, or false when it never was.
+	 *
+	 * @return int|false
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 */
+	private function dismissedVersion(): int|false {
+		$stored = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, '');
+		return filter_var($stored, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+	}//end dismissedVersion()
 
 	/**
 	 * Stamp the completion key with the current setup version, unless it
@@ -234,38 +276,50 @@ class SetupController extends Controller {
 		$params = $this->request->getParams();
 		unset($params['_route']);
 
-		// 🔴 THE DATASET IS THIS CONTROLLER'S, NOT THE SETTINGS SERVICE'S, AND
-		// IT IS VALIDATED BEFORE IT IS STORED. The load step reads it back and
-		// hands it to the importer, so an unknown value would surface a step
-		// later as a failed import with no clue why.
-		if (array_key_exists(self::DATASET_KEY, $params) === true) {
-			$named = 'that';
-			if (is_scalar($params[self::DATASET_KEY]) === true) {
-				$named = (string)$params[self::DATASET_KEY];
-			}
-
-			unset($params[self::DATASET_KEY]);
-
-			$known = array_column($this->setup->demoDataService->listChoices(), 'id');
-			if (in_array($named, $known, true) === false) {
-				return new JSONResponse(
-					['success' => false, 'message' => 'No dataset is called "' . $named . '".'],
-					Http::STATUS_BAD_REQUEST
-				);
-			}
-
-			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, $named);
+		$refusal = $this->storeDatasetParam(params: $params);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
+		unset($params[self::DATASET_KEY]);
 		$this->setup->settings->updateSettings($params);
 
 		return new JSONResponse(['success' => true]);
 	}//end saveConfig()
 
 	/**
+	 * Validate and store a posted dataset. THE DATASET IS THIS CONTROLLER'S, NOT
+	 * THE SETTINGS SERVICE'S, AND IT IS VALIDATED BEFORE IT IS STORED: the load
+	 * step reads it back and hands it to the importer, so an unknown value would
+	 * surface a step later as a failed import with no clue why.
+	 *
+	 * @param array<string,mixed> $params The posted settings.
+	 *
+	 * @return JSONResponse|null A 400 when the dataset is unknown, null otherwise.
+	 */
+	private function storeDatasetParam(array $params): ?JSONResponse {
+		if (array_key_exists(self::DATASET_KEY, $params) === false) {
+			return null;
+		}
+
+		$named = 'that';
+		if (is_scalar($params[self::DATASET_KEY]) === true) {
+			$named = (string)$params[self::DATASET_KEY];
+		}
+
+		if (in_array($named, array_column($this->setup->demoDataService->listChoices(), 'id'), true) === false) {
+			return new JSONResponse(['success' => false, 'message' => 'No dataset is called "' . $named . '".'], Http::STATUS_BAD_REQUEST);
+		}
+
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, $named);
+
+		return null;
+	}//end storeDatasetParam()
+
+	/**
 	 * Run a privileged server-side setup action.
 	 *
-	 * @param string $actionId The action id; `seed-templates` is the only one.
+	 * @param string $actionId The action id: `seed-templates`, a dataset load, `skip-demo-data` or `dismiss-setup`.
 	 *
 	 * @return JSONResponse `{ success, message, detail }`.
 	 *
@@ -281,34 +335,20 @@ class SetupController extends Controller {
 		// `install-demo-data` is the id the step used before it asked WHICH
 		// dataset, and it still means "import the one this app ships". Kept so
 		// an older manifest, a runbook or a script that posts it keeps working.
-		if ($this->isLoadAction(actionId: $actionId) === true) {
+		if (in_array($actionId, self::LOAD_ACTIONS, true) === true) {
 			return $this->loadDataset(actionId: $actionId);
 		}
 
-		if ($actionId === 'skip-demo-data') {
-			return $this->skipDemoData();
+		$recorded = $this->recordDecision(actionId: $actionId);
+		if ($recorded !== null) {
+			return $recorded;
 		}
 
-		if ($actionId !== 'seed-templates') {
-			return new JSONResponse(
-				['success' => false, 'message' => 'Unknown setup action: ' . $actionId],
-				Http::STATUS_NOT_FOUND
-			);
-		}
-
-		return $this->seedTemplates();
+		return match ($actionId) {
+			'seed-templates' => $this->seedTemplates(),
+			default => new JSONResponse(['success' => false, 'message' => 'Unknown setup action: ' . $actionId], Http::STATUS_NOT_FOUND),
+		};
 	}//end runAction()
-
-	/**
-	 * Whether the action loads a dataset (`install-demo-data` is its older id).
-	 *
-	 * @param string $actionId The setup action id.
-	 *
-	 * @return bool
-	 */
-	private function isLoadAction(string $actionId): bool {
-		return $actionId === 'load-demo-data' || $actionId === 'install-demo-data';
-	}//end isLoadAction()
 
 	/**
 	 * Run the seed-templates action and report what was seeded.
@@ -319,37 +359,32 @@ class SetupController extends Controller {
 		try {
 			$result = $this->setup->seedService->seed();
 		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: setup seed-templates action failed',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->error('Buildiq: setup seed-templates action failed', ['exception' => $e->getMessage()]);
 
-			return new JSONResponse(
-				['success' => false, 'message' => 'Template seeding failed unexpectedly.'],
-				Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return new JSONResponse(['success' => false, 'message' => 'Template seeding failed unexpectedly.'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
-		if (empty($result['errors']) === false) {
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'Seeded ' . $result['seeded'] . ' template(s) with errors: ' . implode('; ', $result['errors']),
-					'detail' => $result,
-				],
-				Http::STATUS_UNPROCESSABLE_ENTITY
-			);
-		}
-
-		return new JSONResponse(
-			[
-				'success' => true,
-				'message' => 'Seeded ' . $result['seeded'] . ' template(s), updated ' . $result['updated']
-					. ', skipped ' . $result['skipped'] . ' already present.',
-				'detail' => $result,
-			]
-		);
+		return $this->seedOutcome(result: $result);
 	}//end seedTemplates()
+
+	/**
+	 * Turn a seed result into the response: the counts, or a 422 naming the errors.
+	 *
+	 * @param array<string,mixed> $result The seed result.
+	 *
+	 * @return JSONResponse
+	 */
+	private function seedOutcome(array $result): JSONResponse {
+		if (empty($result['errors']) === false) {
+			$message = 'Seeded ' . $result['seeded'] . ' template(s) with errors: ' . implode('; ', $result['errors']);
+
+			return new JSONResponse(['success' => false, 'message' => $message, 'detail' => $result], Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+
+		$message = 'Seeded ' . $result['seeded'] . ' template(s), updated ' . $result['updated'] . ', skipped ' . $result['skipped'] . ' already present.';
+
+		return new JSONResponse(['success' => true, 'message' => $message, 'detail' => $result]);
+	}//end seedOutcome()
 
 	/**
 	 * Import the dataset a card's Load button posted as `dataset`, or the
@@ -370,20 +405,21 @@ class SetupController extends Controller {
 
 		// 🔴 NO SILENT DEFAULT. Importing here because the operator clicked Run
 		// one step early would plant example objects nobody asked for.
-		if ($picked === '') {
-			return new JSONResponse(
-				['success' => false, 'message' => 'Pick a dataset first.'],
-				Http::STATUS_BAD_REQUEST
-			);
-		}
+		return match ($picked) {
+			'' => new JSONResponse(['success' => false, 'message' => 'Pick a dataset first.'], Http::STATUS_BAD_REQUEST),
+			DemoDataServiceInterface::NONE_DATASET => $this->skipDemoData(),
+			default => $this->installDataset(picked: $picked),
+		};
+	}//end loadDataset()
 
-		if ($picked === DemoDataServiceInterface::NONE_DATASET) {
-			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
-			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, 'skipped');
-
-			return new JSONResponse(['success' => true, 'message' => 'No example data was loaded.']);
-		}
-
+	/**
+	 * Import the picked dataset and record the pick once the import returned.
+	 *
+	 * @param string $picked The dataset id.
+	 *
+	 * @return JSONResponse
+	 */
+	private function installDataset(string $picked): JSONResponse {
 		try {
 			$imported = $this->setup->demoDataService->install();
 		} catch (Throwable $e) {
@@ -395,23 +431,26 @@ class SetupController extends Controller {
 		// Recorded only after the import actually returned. Marking it first
 		// would let a failed install present as a finished step.
 		// Loading IS choosing the set, so the pick is recorded too.
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, $picked);
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, 'installed');
+		$this->recordInstalled(picked: $picked);
 
 		// 🔴 THE COUNTS, ALWAYS, AND BOTH OF THEM. "Demo data installed" with no
 		// numbers cannot be told apart from an import that wrote nothing — and
 		// neither can a count that merely repeats what was asked for. An
 		// operator who got part of the dataset must see the gap.
-		$message = $this->importedMessage(imported: $imported);
+		return new JSONResponse(['success' => true, 'message' => (new ImportedMessage())->words(imported: $imported), 'detail' => $imported]);
+	}//end installDataset()
 
-		return new JSONResponse(
-			[
-				'success' => true,
-				'message' => $message,
-				'detail' => $imported,
-			]
-		);
-	}//end loadDataset()
+	/**
+	 * Store the chosen dataset and mark the demo-data step as installed.
+	 *
+	 * @param string $picked The dataset id that was imported.
+	 *
+	 * @return void
+	 */
+	private function recordInstalled(string $picked): void {
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, $picked);
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, 'installed');
+	}//end recordInstalled()
 
 	/**
 	 * The dataset to load: the posted one when the body names one, the stored
@@ -447,27 +486,6 @@ class SetupController extends Controller {
 
 		return $picked;
 	}//end pickedDataset()
-
-	/**
-	 * The message of a finished import: landed and declared counts, and the skipped ones.
-	 *
-	 * @param array<string, mixed> $imported The import counts.
-	 *
-	 * @return string
-	 */
-	private function importedMessage(array $imported): string {
-		$declared = (int)($imported['declared'] ?? $imported['objects']);
-		$skipped = (int)($imported['skipped'] ?? 0);
-		$message = sprintf('Imported %d of %d demo object(s).', $imported['objects'], $declared);
-		if ($skipped > 0) {
-			$message .= sprintf(
-				' %d skipped: their schema is not installed on this instance.',
-				$skipped
-			);
-		}
-
-		return $message;
-	}//end importedMessage()
 
 	/**
 	 * Read the dataset id a card's Load button posted.
@@ -523,22 +541,45 @@ class SetupController extends Controller {
 	/**
 	 * Record that the operator declined the demo dataset.
 	 *
-	 * Its own action so "no thanks" is a decision the wizard can record. Without
-	 * it the only way past the step would be to install demo data, which is
-	 * wrong on a production instance.
+	 * Skipping IS choosing "None", so both keys are written: an older runbook
+	 * may read either one.
 	 *
 	 * @return JSONResponse The outcome.
 	 *
-	 * @spec exclude Demo-data skip action (ADR-111 rule 4); no per-app openspec change yet.
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
 	 */
 	private function skipDemoData(): JSONResponse {
-		// Skipping IS choosing "None", so both keys are written: an older
-		// runbook may read either one.
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DATA_DECIDED_KEY, 'skipped');
 
 		return new JSONResponse(['success' => true, 'message' => 'No example data was loaded.']);
 	}//end skipDemoData()
+
+	/**
+	 * Run an action that only records an admin's decision: skipping the
+	 * demo data, or closing the wizard.
+	 *
+	 * @param string $actionId The setup action id.
+	 *
+	 * @return JSONResponse|null The outcome, or null when the action is not one of these.
+	 *
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 */
+	private function recordDecision(string $actionId): ?JSONResponse {
+		if ($actionId === 'skip-demo-data') {
+			return $this->skipDemoData();
+		}
+
+		if ($actionId === 'dismiss-setup') {
+			// The close is stored per setup version, so a version bump offers
+			// the wizard again.
+			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, (string)self::SETUP_VERSION);
+
+			return new JSONResponse(['success' => true, 'message' => 'Setup closed.']);
+		}
+
+		return null;
+	}//end recordDecision()
 
 	/**
 	 * Enforce the explicit admin gate (ADR-005): setup actions provision
@@ -552,17 +593,11 @@ class SetupController extends Controller {
 	private function requireAdmin(): ?JSONResponse {
 		$user = $this->caller->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(
-				['error' => 'unauthenticated'],
-				Http::STATUS_UNAUTHORIZED
-			);
+			return new JSONResponse(['error' => 'unauthenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
 		if ($this->caller->groupManager->isAdmin($user->getUID()) === false) {
-			return new JSONResponse(
-				['error' => 'forbidden', 'message' => 'Setup requires Nextcloud admin privileges.'],
-				Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(['error' => 'forbidden', 'message' => 'Setup requires Nextcloud admin privileges.'], Http::STATUS_FORBIDDEN);
 		}
 
 		return null;

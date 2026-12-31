@@ -47,7 +47,7 @@ class PageBootReadsTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(string $uid): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		return $user;
 	}//end user()
@@ -62,16 +62,17 @@ class PageBootReadsTest extends TestCase {
 	 * @return PageBootReads
 	 */
 	private function reads(bool $isAdmin, ?ContainerInterface $container=null, array $prefs=[]): PageBootReads {
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn($isAdmin);
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->method('getUserValue')->willReturnCallback(
 			static function (string $uid, string $app, string $key, $default='') use ($prefs) {
 				return $prefs[$key] ?? $default;
 			}
 		);
+		$config->method('getUserKeys')->willReturn(array_keys($prefs));
 		if ($container === null) {
-			$container = $this->createMock(originalClassName: ContainerInterface::class);
+			$container = $this->createMock(type: ContainerInterface::class);
 			$container->expects($this->never())->method('get');
 		}
 
@@ -95,9 +96,9 @@ class PageBootReadsTest extends TestCase {
 	 */
 	public function testAnAdminReadsTheSetupReport(): void {
 		$report = ['version' => 1, 'completed' => true, 'steps' => ['welcome' => ['done' => true]]];
-		$setup = $this->createMock(originalClassName: SetupController::class);
+		$setup = $this->createMock(type: SetupController::class);
 		$setup->expects($this->once())->method('report')->willReturn($report);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with(SetupController::class)->willReturn($setup);
 
 		$this->assertSame(expected: $report, actual: $this->reads(isAdmin: true, container: $container)->setupStatus(user: $this->user(uid: 'admin')));
@@ -110,7 +111,7 @@ class PageBootReadsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingReportIsLeftToTheBrowser(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willThrowException(new RuntimeException('no OpenRegister'));
 
 		$this->assertNull(actual: $this->reads(isAdmin: true, container: $container)->setupStatus(user: $this->user(uid: 'admin')));
@@ -127,4 +128,39 @@ class PageBootReadsTest extends TestCase {
 
 		$this->assertSame(expected: ['seen' => '3', 'progress' => null], actual: $reads->walkthroughPreferences(user: $this->user(uid: 'jan')));
 	}//end testWalkthroughPreferencesUseThePreferenceEndpointKeys()
+
+	/**
+	 * Every stored `pref_` value travels under its stored key; empty values
+	 * and other user values stay home.
+	 *
+	 * @return void
+	 */
+	public function testUserPreferencesCarryEveryStoredPreference(): void {
+		$reads = $this->reads(
+			isAdmin: false,
+			prefs: [
+				'pref_cnsavedviewmenu' => '[{"id":"a"}]',
+				'pref_columnsapps'     => '["name"]',
+				'pref_emptyone'        => '',
+				'unrelated'            => 'x',
+			]
+		);
+
+		$this->assertEquals(
+			expected: ['values' => (object) ['cnsavedviewmenu' => '[{"id":"a"}]', 'columnsapps' => '["name"]']],
+			actual: $reads->userPreferences(user: $this->user(uid: 'jan'))
+		);
+	}//end testUserPreferencesCarryEveryStoredPreference()
+
+	/**
+	 * Nothing stored still carries a JSON object, since the library answers
+	 * only from an object.
+	 *
+	 * @return void
+	 */
+	public function testNothingStoredCarriesAnEmptyObject(): void {
+		$carried = $this->reads(isAdmin: false)->userPreferences(user: $this->user(uid: 'jan'));
+
+		$this->assertSame(expected: '{}', actual: json_encode($carried['values']));
+	}//end testNothingStoredCarriesAnEmptyObject()
 }//end class

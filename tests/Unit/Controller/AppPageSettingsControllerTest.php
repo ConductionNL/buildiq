@@ -38,18 +38,19 @@ use OCP\IAppConfig;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for the settings page values endpoint.
- *
- * @covers \OCA\Buildiq\Controller\AppPageSettingsController
- * @uses   \OCA\Buildiq\Service\AppChangeHistory
- * @covers \OCA\Buildiq\Service\AppPageSettingsAccess
- * @uses   \OCA\Buildiq\Service\AppPageSettingsStore
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Controller\AppPageSettingsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppChangeHistory::class)]
+#[CoversClass(\OCA\Buildiq\Service\AppPageSettingsAccess::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppPageSettingsStore::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 final class AppPageSettingsControllerTest extends TestCase {
 	/**
 	 * The app config entries the double holds.
@@ -57,6 +58,13 @@ final class AppPageSettingsControllerTest extends TestCase {
 	 * @var array<string,string>
 	 */
 	private array $config = [];
+
+	/**
+	 * The app record the object search returns.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private array $application = ['id' => 'app-uuid', 'slug' => 'permits', 'permissions' => ['owners' => ['user:olaf']]];
 
 	/**
 	 * The roles each user holds on the app.
@@ -95,6 +103,20 @@ final class AppPageSettingsControllerTest extends TestCase {
 
 		self::assertSame(expected: [200, ['values' => [], 'canSave' => true]], actual: [$read->getStatus(), $read->getData()]);
 	}//end testAnOwnerMaySave()
+
+	/**
+	 * An app record that carries its uuid under `uuid` instead of `id` keeps its settings under that uuid.
+	 *
+	 * @return void
+	 */
+	public function testAnAppKnownByItsUuidKeyStoresUnderThatUuid(): void {
+		$this->application = ['uuid' => 'app-uuid', 'slug' => 'permits', 'permissions' => ['owners' => ['user:olaf']]];
+
+		$saved = $this->controller(uid: 'edith', body: ['replyPeriod' => 21])->update(appSlug: 'permits', pageId: 'settings');
+
+		self::assertSame(expected: 200, actual: $saved->getStatus());
+		self::assertArrayHasKey(key: AppPageSettingsStore::KEY_PREFIX . 'app-uuid', array: $this->config);
+	}//end testAnAppKnownByItsUuidKeyStoresUnderThatUuid()
 
 	/**
 	 * A viewer's save is refused and nothing is written.
@@ -177,29 +199,29 @@ final class AppPageSettingsControllerTest extends TestCase {
 	 * @return AppPageSettingsController
 	 */
 	private function controller(?string $uid, bool $sees=true, array $body=[]): AppPageSettingsController {
-		$application = ['id' => 'app-uuid', 'slug' => 'permits', 'permissions' => ['owners' => ['user:olaf']]];
-		$objects     = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$application = $this->application;
+		$objects     = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturn([$application]);
 
 		$register = new Register();
 		$register->setId(1);
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->method('find')->willReturn($register);
 		$schema = new Schema();
 		$schema->setId(2);
-		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemas = $this->createMock(type: SchemaMapper::class);
 		$schemas->method('find')->willReturn($schema);
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user    = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$resolver = $this->createMock(originalClassName: PermissionResolverInterface::class);
+		$resolver = $this->createMock(type: PermissionResolverInterface::class);
 		$resolver->method('seesApplication')->willReturn($sees);
 		$resolver->method('resolveUserGroups')->willReturn([]);
 		$resolver->method('matchesCaller')->willReturnCallback(
@@ -212,7 +234,7 @@ final class AppPageSettingsControllerTest extends TestCase {
 			}
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default=''): string => ($this->config[$key] ?? $default)
 		);
@@ -223,7 +245,7 @@ final class AppPageSettingsControllerTest extends TestCase {
 			}
 		);
 
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParams')->willReturn($body + ['appSlug' => 'permits', 'pageId' => 'settings', '_route' => 'buildiq.appPageSettings.update']);
 
 		$access = new AppPageSettingsAccess(
@@ -236,7 +258,7 @@ final class AppPageSettingsControllerTest extends TestCase {
 			request: $request,
 			access: $access,
 			store: new AppPageSettingsStore(appConfig: $appConfig),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 		);
 	}//end controller()
 }//end class

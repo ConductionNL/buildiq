@@ -137,56 +137,12 @@ class SettingsService {
 		}
 
 		try {
-			$configPath = __DIR__ . '/../Settings/app_template_register.json';
-			if (file_exists($configPath) === false) {
-				$this->logger->error('AppTemplate: app_template_register.json not found at ' . $configPath);
-				return [
-					'success' => false,
-					'message' => 'Configuration file app_template_register.json not found.',
-				];
+			$read = $this->readConfiguration();
+			if (array_key_exists('data', $read) === false) {
+				return $read;
 			}
 
-			$configContent = file_get_contents($configPath);
-			if ($configContent === false) {
-				$this->logger->error('AppTemplate: failed to read app_template_register.json');
-				return [
-					'success' => false,
-					'message' => 'Failed to read configuration file.',
-				];
-			}
-
-			$configData = json_decode($configContent, true);
-			if (json_last_error() !== JSON_ERROR_NONE) {
-				$this->logger->error('AppTemplate: failed to parse app_template_register.json: ' . json_last_error_msg());
-				return [
-					'success' => false,
-					'message' => 'Failed to parse configuration file: ' . json_last_error_msg(),
-				];
-			}
-
-			$configVersion = ($configData['info']['version'] ?? '0.0.0');
-
-			$configurationService = $this->container->get('OCA\OpenRegister\Service\ConfigurationService');
-			$result = $configurationService->importFromApp(
-				appId: Application::APP_ID,
-				data: $configData,
-				version: $configVersion,
-				force: $force
-			);
-
-			if (empty($result) === false) {
-				$this->logger->info('AppTemplate: register configuration imported successfully');
-				return [
-					'success' => true,
-					'message' => 'Configuration imported successfully.',
-					'version' => ($result['version'] ?? 'unknown'),
-				];
-			}
-
-			return [
-				'success' => false,
-				'message' => 'Import returned an empty result.',
-			];
+			return $this->importConfiguration(configData: $read['data'], force: $force);
 		} catch (\Throwable $e) {
 			$this->logger->error(
 				'AppTemplate: configuration import failed',
@@ -198,4 +154,94 @@ class SettingsService {
 			];
 		}//end try
 	}//end loadConfiguration()
+
+	/**
+	 * Read and parse app_template_register.json.
+	 *
+	 * @return array<string,mixed> `['data' => <parsed>]`, or the failure result (success false, message).
+	 */
+	private function readConfiguration(): array {
+		$configPath = __DIR__ . '/../Settings/app_template_register.json';
+		if (file_exists($configPath) === false) {
+			return $this->failure(
+				log: 'AppTemplate: app_template_register.json not found at ' . $configPath,
+				message: 'Configuration file app_template_register.json not found.'
+			);
+		}
+
+		$configContent = file_get_contents($configPath);
+		if ($configContent === false) {
+			return $this->failure(log: 'AppTemplate: failed to read app_template_register.json', message: 'Failed to read configuration file.');
+		}
+
+		return $this->decodeConfiguration(content: $configContent);
+	}//end readConfiguration()
+
+	/**
+	 * Parse the configuration file's content.
+	 *
+	 * @param string $content The file content.
+	 *
+	 * @return array<string,mixed> `['data' => <parsed>]`, or the failure result.
+	 */
+	private function decodeConfiguration(string $content): array {
+		$configData = json_decode($content, true);
+		if (json_last_error() !== JSON_ERROR_NONE) {
+			return $this->failure(
+				log: 'AppTemplate: failed to parse app_template_register.json: ' . json_last_error_msg(),
+				message: 'Failed to parse configuration file: ' . json_last_error_msg()
+			);
+		}
+
+		return ['data' => $configData];
+	}//end decodeConfiguration()
+
+	/**
+	 * Log an error and answer it as a failed load.
+	 *
+	 * @param string $log     The line to log.
+	 * @param string $message The message to answer.
+	 *
+	 * @return array<string,mixed> The failure result.
+	 */
+	private function failure(string $log, string $message): array {
+		$this->logger->error($log);
+		return ['success' => false, 'message' => $message];
+	}//end failure()
+
+	/**
+	 * Import the parsed configuration through OpenRegister.
+	 *
+	 * @param mixed $configData The parsed app_template_register.json.
+	 * @param bool  $force      Force re-import even if already configured.
+	 *
+	 * @return array<string,mixed> Result with success flag, message, and version.
+	 */
+	private function importConfiguration(mixed $configData, bool $force): array {
+		$configVersion = ($configData['info']['version'] ?? '0.0.0');
+
+		$configurationService = $this->container->get('OCA\OpenRegister\Service\ConfigurationService');
+		$result = (new OpenRegisterAppImport())->run(
+			importer: $configurationService,
+			import: ['appId' => Application::APP_ID, 'data' => $configData, 'version' => $configVersion, 'force' => $force]
+		);
+
+		return $this->importAnswer(result: $result);
+	}//end importConfiguration()
+
+	/**
+	 * The load result for what the import returned.
+	 *
+	 * @param mixed $result The import's result.
+	 *
+	 * @return array<string,mixed> Result with success flag, message, and version.
+	 */
+	private function importAnswer(mixed $result): array {
+		if (empty($result) === true) {
+			return ['success' => false, 'message' => 'Import returned an empty result.'];
+		}
+
+		$this->logger->info('AppTemplate: register configuration imported successfully');
+		return ['success' => true, 'message' => 'Configuration imported successfully.', 'version' => ($result['version'] ?? 'unknown')];
+	}//end importAnswer()
 }//end class

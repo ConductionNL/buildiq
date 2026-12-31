@@ -39,16 +39,16 @@ use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
-/**
- * @covers \OCA\Buildiq\Listener\LiveVersionWriteListener
- * @covers \OCA\Buildiq\Service\LiveVersionWriteGuard
- * @uses   \OCA\Buildiq\Listener\LazyObjectService
- * @uses   \OCA\Buildiq\Service\ProductionVersion
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- */
+#[CoversClass(\OCA\Buildiq\Listener\LiveVersionWriteListener::class)]
+#[CoversClass(\OCA\Buildiq\Service\LiveVersionWriteGuard::class)]
+#[UsesClass(\OCA\Buildiq\Listener\LazyObjectService::class)]
+#[UsesClass(\OCA\Buildiq\Service\ProductionVersion::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class LiveVersionWriteListenerTest extends TestCase {
 
 	/**
@@ -246,11 +246,11 @@ class LiveVersionWriteListenerTest extends TestCase {
 		int $findCalls = -1,
 		bool $applicationFound = true
 	): LiveVersionWriteListener {
-		$slugs = $this->createMock(originalClassName: ObjectSchemaSlugResolverInterface::class);
+		$slugs = $this->createMock(type: ObjectSchemaSlugResolverInterface::class);
 		$slugs->method('registerSlug')->willReturn('buildiq');
 		$slugs->method('schemaSlug')->willReturn($schema);
 
-		$permissions = $this->createMock(originalClassName: PermissionResolverInterface::class);
+		$permissions = $this->createMock(type: PermissionResolverInterface::class);
 		$permissions->method('resolveUserGroups')->willReturn([]);
 		$permissions->method('matchesCaller')->willReturnCallback(
 			static function (array $permissions, IUser $caller, array $userGroups, ?bool $allowAdminBypass, array $roles) use ($isOwner): bool {
@@ -258,19 +258,19 @@ class LiveVersionWriteListenerTest extends TestCase {
 			}
 		);
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user    = null;
 		if ($signedIn === true) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$application = $this->createMock(originalClassName: ObjectEntity::class);
+		$application = $this->createMock(type: ObjectEntity::class);
 		$application->method('jsonSerialize')->willReturn(self::APPLICATION);
 		$application->method('getObject')->willReturn(self::APPLICATION);
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$expectation = $this->any();
 		if ($findCalls >= 0) {
 			$expectation = $this->exactly(count: $findCalls);
@@ -283,10 +283,10 @@ class LiveVersionWriteListenerTest extends TestCase {
 
 		$objects->expects($expectation)->method('find')->willReturn($found);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
 
-		$versions = $this->createMock(originalClassName: ApplicationVersionServiceInterface::class);
+		$versions = $this->createMock(type: ApplicationVersionServiceInterface::class);
 		$versions->method('hashManifest')->willReturnCallback(static fn (array $manifest): string => md5((string)json_encode($manifest)));
 
 		return new LiveVersionWriteListener(
@@ -306,7 +306,7 @@ class LiveVersionWriteListenerTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function entity(string $uuid, array $data): ObjectEntity {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('getObject')->willReturn($data);
 		$entity->method('getUuid')->willReturn($uuid);
 		return $entity;

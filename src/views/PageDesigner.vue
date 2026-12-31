@@ -387,6 +387,10 @@ export default {
 				unregister: (configKey) => this.unregisterConfigField(configKey),
 				errorFor: (configKey) => this.configErrorFor(configKey),
 			},
+
+			// The app's own register, which every register picker below lists
+			// first and preselects (CnRegisterSchemaSelect, openspec/changes/own-register-first).
+			cnPreferredRegister: () => this.appRegister,
 		}
 	},
 
@@ -445,7 +449,9 @@ export default {
 	data() {
 		return {
 			// Whether the instance lets apps work offline (REQ-BQOM-002).
-			offlineAllowed: loadState('buildiq', 'offlineAppsAllowed', false) === true,
+			offlineAllowed:
+				loadState('buildiq', 'offlineAppsAllowed', false) === true,
+
 			// The live preview's error log; it stays in this tab.
 			debugLog: useDebugLog(),
 			selectedIndex: -1,
@@ -503,9 +509,9 @@ export default {
 			if (!i18n.sourceLanguage && i18n.languages.length === 0) {
 				return []
 			}
-			return Array.from(new Set(
-				[i18n.sourceLanguage, ...i18n.languages].filter(Boolean),
-			))
+			return Array.from(
+				new Set([i18n.sourceLanguage, ...i18n.languages].filter(Boolean)),
+			)
 		},
 
 		/**
@@ -1082,7 +1088,10 @@ export default {
 				return {
 					pages: this.actionPages,
 					flows: this.applicationFlows,
-					manualOrder: !!(this.selectedPage && this.selectedPage.manualOrder === true),
+					manualOrder: !!(
+						this.selectedPage && this.selectedPage.manualOrder === true
+					),
+
 					'onUpdate:manualOrder': this.onManualOrderUpdate,
 				}
 			}
@@ -1308,7 +1317,12 @@ export default {
 		 */
 		onOfflineFormsUpdate(forms) {
 			const current = (this.manifest && this.manifest.offline) || {}
-			this.emitManifest(withOffline(this.manifest, { takeAlong: current.takeAlong || [], forms }))
+			this.emitManifest(
+				withOffline(this.manifest, {
+					takeAlong: current.takeAlong || [],
+					forms,
+				}),
+			)
 		},
 
 		onExternalFormsUpdate(list) {
@@ -1738,13 +1752,23 @@ export default {
 }
 
 .page-designer__error-row {
+	position: relative;
 	margin: 0;
 	padding: 4px 6px;
 	background: var(--color-background-hover);
-	border-left: 3px solid var(--color-element-error, var(--color-error));
 	border-radius: var(--border-radius);
 	font-size: 12px;
 	color: var(--color-main-text);
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.page-designer__error-row::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
+	border-inline-start: 3px solid var(--color-element-error, var(--color-error));
+	pointer-events: none;
 }
 
 .page-designer__ok {

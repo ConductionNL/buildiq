@@ -43,11 +43,13 @@ Selecting any preset other than `custom` SHALL skip step 3 and jump straight to 
 
 #### Scenario: Selecting a canned preset skips the custom step
 
+
 - **WHEN** the admin selects the `dev-prod` preset in step 2 and clicks Next
 - **THEN** the wizard advances directly to step 4 (Review)
 - **AND** step 3 (Custom chain) is not visible at any point
 
 #### Scenario: Selecting Custom shows the custom-chain composer
+
 
 - **WHEN** the admin selects the `custom` preset in step 2 and clicks Next
 - **THEN** the wizard advances to step 3 (Custom chain)
@@ -76,6 +78,8 @@ Each preset SHALL produce a deterministic version chain when reviewed and submit
 
 #### Scenario: dev-staging-prod preset produces a three-version chain
 
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationServiceTest.php::resolveVersionChainReturnsDevStagingProdPreset (phpunit): the chain is development, staging, production. The promotesTo and productionVersion wiring is asserted on the two-version chain in tests/Unit/Service/ApplicationCreationRollbackCoverageTest.php::testSuccessfulCreationWiresChainAndReleasesLock, through the same loop.
+
 - **WHEN** the admin completes the wizard with preset `dev-staging-prod`, app name `My App`,
   app slug `my-app`
 - **THEN** three `ApplicationVersion` records exist with slugs `development`, `staging`,
@@ -86,6 +90,8 @@ Each preset SHALL produce a deterministic version chain when reviewed and submit
 - **AND** the Application's `productionVersion` points at the production record's UUID
 
 #### Scenario: Single preset produces one-version chain with terminal production
+
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationServiceTest.php::resolveVersionChainReturnsSinglePreset (phpunit): one version with the slug production
 
 - **WHEN** the admin completes the wizard with preset `single`, app slug `<slug>`
 - **THEN** one `ApplicationVersion` record exists with slug `production`
@@ -109,10 +115,12 @@ row.
 - **AND** clicks `+ Add version` to append a second row, types `Staging` as the name
 - **AND** clicks `+ Add version` again to append a third row, types `Development` as the name
 - **AND** uses the `↑` button on the `Development` row twice to move it to the top
+- **AND** uses the `↓` button on the `Production` row once to move it below `Staging`
 - **THEN** the row order top-to-bottom is `Development`, `Staging`, `Production`
 - **AND** advancing to step 4 shows the chain as `development → staging → production`
 
 #### Scenario: Composer cannot have zero rows
+
 
 - **WHEN** the admin starts on step 3 with the default `Production` row
 - **AND** clicks `×` on the `Production` row
@@ -142,6 +150,7 @@ above, not a gap in it, and nothing depends on it.
 
 #### Scenario: Slug auto-derives from app name
 
+
 - **WHEN** the admin types `My Cool App` in step 1's name field
 - **THEN** the slug chip displays `my-cool-app`
 
@@ -155,6 +164,7 @@ above, not a gap in it, and nothing depends on it.
   custom version chain."
 
 #### Scenario: Slug with invalid characters is rejected
+
 
 - **WHEN** the admin types `My App!` as a version name and opens the Advanced toggle
 - **AND** types `my app!` (with space and `!`) in the slug input
@@ -173,6 +183,7 @@ rows).
 **ID:** REQ-OBWIZ-006
 
 #### Scenario: Client-side duplicate-slug error
+
 
 - **WHEN** the admin's chain in step 3 contains two rows both named `Staging` (auto-derived
   slug `staging`)
@@ -223,11 +234,15 @@ so the admin can resolve manually.
 
 #### Scenario: Validation failure returns 422 without creating anything
 
+@e2e exclude covered by tests/Unit/Controller/ApplicationCreationControllerTest.php::wizardReturns422OnValidationFailure (the 422 body with failedAtStep validate) and tests/Unit/Service/ApplicationCreationServiceTest.php::createApplicationThrowsWhenAppNameEmpty (validation stops before any save) (phpunit)
+
 - **WHEN** a client POSTs a wizard payload with an invalid app slug (`!nope`)
 - **THEN** the response is `422` with body identifying the validation failure
 - **AND** no Application, ApplicationVersion, or register has been created
 
 #### Scenario: Register-provisioning failure triggers full rollback
+
+@e2e exclude covered by tests/Unit/Service/ApplicationCreationRollbackCoverageTest.php::testRegisterProvisionFailureRollsBack (a single-preset run: failedAtStep register-provision-production, the version and the Application deleted, an unfindable register reported as orphaned and the rollback status partial) and ::testSecondVersionCreateFailureRollsBackEverythingBefore (phpunit). A dev-prod run whose second register fails has no test of its own yet.
 
 - **WHEN** a client POSTs a valid `dev-prod` wizard payload
 - **AND** OR's register-create API rejects the second register-provision call (e.g.
@@ -328,12 +343,16 @@ The create-app wizard and the app's detail page SHALL offer to fill the app with
 
 #### Scenario: A maker tries a new app with demo records
 
+@e2e exclude covered by tests/dialogs/CreateApplicationWizard.demoRecords.spec.js > 'fills the new app with demo records when the maker asked, before it closes' (vitest)
+
 - **GIVEN** a maker who created the app `meldingen` with the schema `report`
 - **WHEN** they choose "Fill with demo records"
 - **THEN** the app's register holds report records that validate against the schema, marked as demo data
 - **AND** the app's list page shows them
 
 #### Scenario: The maker removes the demo records
+
+@e2e exclude covered by tests/vitest/ApplicationDetailActionsDemoRecords.spec.js > 'removes the demo records' (vitest)
 
 - **WHEN** the maker chooses "Remove demo records"
 - **THEN** the demo records are deleted and records the maker created are kept

@@ -83,6 +83,8 @@ detail route on activation (`onCardActivate`).
 
 #### Scenario: Activate a card
 
+@e2e exclude covered by tests/components/ApplicationCard.spec.js > 'navigates to the application detail route when activated, by click or Enter' (vitest)
+
 - **WHEN** the user activates an application card
 - **THEN** the index navigates to that application's detail route
 
@@ -100,10 +102,14 @@ to wizard completion (`onWizardCreated`).
 
 #### Scenario: Publish a draft
 
+@e2e exclude covered by tests/vitest/ApplicationDetailActionsBranches.spec.js > 'lets an owner set published=%s' (vitest)
+
 - **WHEN** the maintainer triggers publish and the gate is met
 - **THEN** the action bar publishes the active version
 
 #### Scenario: Save an edited manifest
+
+@e2e exclude covered by tests/components/tabs/ApplicationManifestTab.save.spec.js > 'stops on unparsable JSON without a PUT' (vitest)
 
 - **WHEN** the maintainer edits the raw manifest and saves
 - **THEN** the tab validates the JSON before persisting
@@ -120,10 +126,14 @@ flag, permissions, and the per-app translation helper (`appIcon`,
 
 #### Scenario: Diff two versions
 
+@e2e exclude covered by tests/vitest/components/ManifestDiff.spec.js > 'fetches both sides of the diff' and > 'produces zero added/removed hunks for identical manifests' (vitest)
+
 - **WHEN** the user selects a from/to version pair
 - **THEN** the viewer fetches both manifests and renders a stable diff
 
 #### Scenario: Resolve app context
+
+@e2e exclude covered by tests/vitest/AppShell.spec.js > 'hands the root its app id, manifest, page types, translate and the user permissions' and > 'falls back to Nextcloud for the admin check when the settings store is not ready' (vitest)
 
 - **WHEN** the app shell is created
 - **THEN** it resolves the admin flag, permissions, and translation helper
@@ -149,11 +159,14 @@ application-detail-overview Playwright tests.
 
 #### Scenario: Owner sees the GitHub section with actions
 
+
 - **WHEN** an owner opens the detail cockpit of an app
 - **THEN** the GitHub section renders the credential picker, a link-repo
   affordance, Publish and Pull actions, and the status readout
 
 #### Scenario: Non-owner sees status but not write controls
+
+@e2e exclude covered by tests/modals/GitHubSyncModal.spec.js > 'shows the status readout but no write controls for a non-owner' (vitest)
 
 - **WHEN** a viewer opens the detail cockpit of an app
 - **THEN** the GitHub status readout is visible
@@ -173,11 +186,13 @@ in the UI — the authoritative gate is the server-side broker.
 
 #### Scenario: Publish disabled with a hint when unavailable
 
+
 - **WHEN** the status reports `publishAvailable: false`
 - **THEN** the Publish control is disabled
 - **AND** a clear hint explains what is missing and how to resolve it
 
 #### Scenario: Publish enabled when a credential and rules are present
+
 
 - **WHEN** the status reports `publishAvailable: true` and
   `brokerCredentialAvailable: true`
@@ -206,11 +221,13 @@ Playwright tests.
 
 #### Scenario: Pull surfaces the new draft version
 
+
 - **WHEN** an owner triggers Pull with a ref and the pull succeeds
 - **THEN** the section surfaces the newly-created draft version
 - **AND** the production version is not presented as changed
 
 #### Scenario: Pull parse failure is surfaced as an actionable error
+
 
 - **WHEN** the pull endpoint returns a strict-parse failure
 - **THEN** the section shows an actionable error naming the offending file

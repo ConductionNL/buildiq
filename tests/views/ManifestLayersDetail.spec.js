@@ -14,6 +14,8 @@ import { mount } from '@vue/test-utils'
  *  - User-delta lifecycle: createOverride / resetOverride / onUserDeltaSaved.
  *  - createDraft(): clone prod manifest, auto-name draft-N, POST, refresh.
  *  - Navigation: openInOpenRegister / goBack; formatDate / rowUuid helpers.
+ *
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#new-draft-is-offered-to-editors-and-owners-only
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -102,7 +104,9 @@ function installGet({ app, userDelta, overrides, versions, manifestBase } = {}) 
 	axiosGetMock.mockImplementation((url) => {
 		if (url.includes('/manifest-base')) {
 			if (manifestBase === 'forbidden') return Promise.reject(new Error('403'))
-			return Promise.resolve({ data: manifestBase ?? { base: null, orphanedDeltaPaths: [] } })
+			return Promise.resolve({
+				data: manifestBase ?? { base: null, orphanedDeltaPaths: [] },
+			})
 		}
 		if (url.includes('/user-deltas')) {
 			if (overrides === 'forbidden') return Promise.reject(new Error('403'))
@@ -196,12 +200,19 @@ describe('ManifestLayersDetail', () => {
 	it('warns the maintainers about delta paths that no longer match the base (app-delta-override 5.3)', async () => {
 		installGet({
 			app: APP,
-			manifestBase: { base: { pages: [] }, orphanedDeltaPaths: ['pages[id=gone].title', 'menu[id=old]'] },
+			manifestBase: {
+				base: { pages: [] },
+				orphanedDeltaPaths: ['pages[id=gone].title', 'menu[id=old]'],
+			},
 		})
 		const wrapper = mountDetail()
 		await flush(wrapper)
-		const asked = axiosGetMock.mock.calls.find(([url]) => url.includes('/manifest-base'))
-		expect(asked[0]).toContain('/apps/buildiq/api/applications/petstore/manifest-base')
+		const asked = axiosGetMock.mock.calls.find(([url]) =>
+			url.includes('/manifest-base'),
+		)
+		expect(asked[0]).toContain(
+			'/apps/buildiq/api/applications/petstore/manifest-base',
+		)
 		expect(asked[1]).toEqual({ params: {} })
 		const note = wrapper.find('[data-testid="orphaned-delta-paths"]')
 		expect(note.exists()).toBe(true)
@@ -213,13 +224,17 @@ describe('ManifestLayersDetail', () => {
 		const clean = mountDetail()
 		await flush(clean)
 		expect(clean.vm.orphanedDeltaPaths).toEqual([])
-		expect(clean.find('[data-testid="orphaned-delta-paths"]').exists()).toBe(false)
+		expect(clean.find('[data-testid="orphaned-delta-paths"]').exists()).toBe(
+			false,
+		)
 
 		installGet({ app: APP, manifestBase: 'forbidden' })
 		const refused = mountDetail()
 		await flush(refused)
 		expect(refused.vm.orphanedDeltaPaths).toEqual([])
-		expect(refused.find('[data-testid="orphaned-delta-paths"]').exists()).toBe(false)
+		expect(refused.find('[data-testid="orphaned-delta-paths"]').exists()).toBe(
+			false,
+		)
 	})
 
 	it('sets an error when the app fails to load', async () => {
@@ -249,8 +264,12 @@ describe('ManifestLayersDetail', () => {
 			versionUuid: null,
 			manifestDelta: {},
 		})
-		expect(axiosGetMock).toHaveBeenCalledWith('/apps/buildiq/api/app-overrides/petstore/user')
-		expect(axiosGetMock).toHaveBeenCalledWith('/apps/buildiq/api/app-overrides/petstore/user-deltas')
+		expect(axiosGetMock).toHaveBeenCalledWith(
+			'/apps/buildiq/api/app-overrides/petstore/user',
+		)
+		expect(axiosGetMock).toHaveBeenCalledWith(
+			'/apps/buildiq/api/app-overrides/petstore/user-deltas',
+		)
 	})
 
 	describe('computeds & RBAC', () => {
@@ -298,6 +317,25 @@ describe('ManifestLayersDetail', () => {
 			expect(wrapper.vm.hasRole('owners')).toBe(false)
 			expect(wrapper.vm.canRelease).toBe(false)
 			expect(wrapper.vm.canEdit).toBe(false)
+		})
+
+		it('offers New draft to an editor and an owner, and not to a viewer', async () => {
+			const roles = {
+				owners: ['user:alice'],
+				editors: ['user:erik'],
+				viewers: ['user:vera'],
+			}
+			const offered = {}
+			for (const uid of ['alice', 'erik', 'vera']) {
+				currentUid = uid
+				installGet({ app: { ...APP, permissions: roles } })
+				const wrapper = mountDetail()
+				await flush(wrapper)
+				offered[uid] = wrapper
+					.findAll('.ob-manifest-detail__history-actions button')
+					.some((button) => button.text().includes('New draft'))
+			}
+			expect(offered).toEqual({ alice: true, erik: true, vera: false })
 		})
 
 		it('isAdmin reads OC.isUserAdmin and lets an admin edit', async () => {

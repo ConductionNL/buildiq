@@ -15,7 +15,10 @@
  */
 export const EDITABLE_TYPES = [
 	{ type: 'object-op', keys: ['op', 'values', 'confirm', 'confirmMessage'] },
-	{ type: 'run-node', keys: ['flowId', 'nodeId', 'confirm', 'confirmMessage', 'successMessage'] },
+	{
+		type: 'run-node',
+		keys: ['flowId', 'nodeId', 'confirm', 'confirmMessage', 'successMessage'],
+	},
 	{ type: 'open-form', keys: ['register', 'schema'] },
 	{ type: 'open-page', keys: ['target'] },
 	{ type: 'navigate', keys: ['target'] },
@@ -168,10 +171,18 @@ export function withType(action, type) {
  * @spec openspec/specs/page-action-authoring/spec.md#requirement-status-buttons-follow-the-lifecycle-req-bqab-003
  */
 export function lifecycleFieldPatched(action, lifecycleFields = ['status']) {
-	if (!action || action.type !== 'object-op' || !action.values || typeof action.values !== 'object') {
+	if (
+		!action
+		|| action.type !== 'object-op'
+		|| !action.values
+		|| typeof action.values !== 'object'
+	) {
 		return null
 	}
-	return Object.keys(action.values).find((key) => lifecycleFields.includes(key)) || null
+	return (
+		Object.keys(action.values).find((key) => lifecycleFields.includes(key))
+		|| null
+	)
 }
 
 /**
@@ -185,14 +196,32 @@ export function missingFor(action) {
 	if (!action || !action.id || !action.label) {
 		return 'An action needs an id and a label.'
 	}
-	if (action.type === 'run-node' && (!action.flowId || !action.nodeId)) {
-		return 'Pick the flow and the node to start.'
+	return missingForType(action)
+}
+
+/**
+ * The fields each action type needs, and the message when one is missing.
+ *
+ * @type {Object<string, {fields: Array<string>, message: string}>}
+ */
+const TYPE_NEEDS = {
+	'run-node': { fields: ['flowId', 'nodeId'], message: 'Pick the flow and the node to start.' },
+	'open-form': { fields: ['schema'], message: 'Pick the schema the form creates.' },
+	'open-page': { fields: ['target'], message: 'Pick where the button goes.' },
+	navigate: { fields: ['target'], message: 'Pick where the button goes.' },
+}
+
+/**
+ * What the action's own type still needs, as a short message, or ''.
+ *
+ * @param {object} action - The action.
+ * @return {string}
+ * @spec openspec/specs/page-action-authoring/spec.md#requirement-the-action-editor-authors-typed-actions-req-bqab-001
+ */
+function missingForType(action) {
+	const need = TYPE_NEEDS[action.type]
+	if (!need || need.fields.every((field) => action[field])) {
+		return ''
 	}
-	if (action.type === 'open-form' && !action.schema) {
-		return 'Pick the schema the form creates.'
-	}
-	if ((action.type === 'open-page' || action.type === 'navigate') && !action.target) {
-		return 'Pick where the button goes.'
-	}
-	return ''
+	return need.message
 }

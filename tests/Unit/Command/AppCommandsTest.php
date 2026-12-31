@@ -33,6 +33,8 @@ use OCA\Buildiq\Kernel\Contracts\ApplicationDeletionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ExportJobServiceInterface;
 use OCA\Buildiq\Service\AppCatalogue;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
@@ -41,13 +43,12 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * Tests for the app management commands.
- *
- * @covers \OCA\Buildiq\Command\AppImport
- * @covers \OCA\Buildiq\Command\AppList
- * @covers \OCA\Buildiq\Command\AppDelete
- * @covers \OCA\Buildiq\Command\AppExport
- * @uses   \OCA\Buildiq\Support\ObjectRecord
  */
+#[CoversClass(\OCA\Buildiq\Command\AppImport::class)]
+#[CoversClass(\OCA\Buildiq\Command\AppList::class)]
+#[CoversClass(\OCA\Buildiq\Command\AppDelete::class)]
+#[CoversClass(\OCA\Buildiq\Command\AppExport::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 class AppCommandsTest extends TestCase {
 
 	/**
@@ -102,11 +103,14 @@ class AppCommandsTest extends TestCase {
 	 * The list prints every app with its versions and their status, and as JSON for scripts.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-management-cli/spec.md#an-administrator-lists-the-apps-on-an-instance
 	 */
 	public function testTheListShowsEveryAppWithItsVersions(): void {
 		$tester = self::tester(new AppList($this->catalogue));
 		$this->assertSame(0, $tester->execute([]));
 		$display = $tester->getDisplay();
+		$this->assertMatchesRegularExpression('/Slug\s+\|\s+Name\s+\|\s+Versions/', $display);
 		$this->assertStringContainsString('vergunningen', $display);
 		$this->assertStringContainsString('development (draft), production (published), v1-1 (published)', $display);
 		$this->assertStringContainsString('meldingen', $display);
@@ -122,6 +126,8 @@ class AppCommandsTest extends TestCase {
 	 * The import needs an existing owner and a readable file, and runs the browser's import service.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-management-cli/spec.md#an-administrator-imports-an-archive-for-a-colleague
 	 */
 	public function testTheImportRunsAsAnExistingOwner(): void {
 		$file = (string)tempnam(sys_get_temp_dir(), 'bqcli');
@@ -208,10 +214,12 @@ class AppCommandsTest extends TestCase {
 	 * Delete asks first: a declined prompt deletes nothing, a confirmed one keeps the data by default.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-management-cli/spec.md#an-administrator-deletes-an-app-and-keeps-its-data
 	 */
 	public function testDeleteAsksAndKeepsTheDataByDefault(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
-		$deletion->expects($this->once())->method('deleteApplication')->with('app-m', 'meldingen', false)->willReturn([]);
+		$deletion->expects($this->once())->method('deleteApplication')->with('app-m', 'meldingen')->willReturn([]);
 		$tester = self::tester(new AppDelete($this->catalogue, $deletion));
 
 		$tester->setInputs(['n']);
@@ -231,7 +239,7 @@ class AppCommandsTest extends TestCase {
 	 */
 	public function testAForcedDeleteListsWhatWasLeft(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
-		$deletion->expects($this->once())->method('deleteApplication')->with('app-v', 'vergunningen', true)->willReturn(['register:vergunningen-production']);
+		$deletion->expects($this->once())->method('deleteApplicationAndData')->with('app-v', 'vergunningen')->willReturn(['register:vergunningen-production']);
 		$tester = self::tester(new AppDelete($this->catalogue, $deletion));
 
 		$this->assertSame(Command::FAILURE, $tester->execute(['slug' => 'vergunningen', '--force' => true, '--delete-data' => true]));
@@ -302,4 +310,59 @@ class AppCommandsTest extends TestCase {
 		$this->assertFileDoesNotExist($target);
 
 	}//end testAnExportWithoutAnArchiveFails()
+
+	/**
+	 * The export of the production version leaves a file at the output path that holds openbuild-app.json with the app's slug.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-management-cli/spec.md#an-administrator-exports-the-production-version
+	 */
+	public function testTheExportedFileHoldsTheManifestWithTheSlug(): void {
+		$archive = sys_get_temp_dir() . '/bq-src-' . uniqid() . '.zip';
+		$zip = new \ZipArchive();
+		$zip->open($archive, \ZipArchive::CREATE);
+		$zip->addFromString('openbuild-app.json', (string)json_encode(['slug' => 'vergunningen', 'name' => 'Vergunningen']));
+		$zip->close();
+		$target = sys_get_temp_dir() . '/bq-export-' . uniqid() . '.zip';
+		$exports = $this->createMock(ExportJobServiceInterface::class);
+		$exports->expects($this->once())->method('queue')
+			->with('vergunningen', $this->callback(static fn (array $o): bool => $o['applicationVersionSlug'] === 'production' && $o['includeSeedData'] === false), null)
+			->willReturn('job-3');
+		$exports->method('runNow')->willReturn(true);
+		$exports->method('resolveDownload')->with('job-3')->willReturn(['path' => $archive, 'expired' => false]);
+		$tester = self::tester(new AppExport($this->catalogue, $exports));
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['slug' => 'vergunningen', '--output' => $target]));
+		$this->assertFileExists($target);
+		$read = new \ZipArchive();
+		$this->assertTrue($read->open($target));
+		$manifest = json_decode((string)$read->getFromName('openbuild-app.json'), true);
+		$read->close();
+		$this->assertSame('vergunningen', $manifest['slug']);
+		unlink($target);
+		unlink($archive);
+
+	}//end testTheExportedFileHoldsTheManifestWithTheSlug()
+
+	/**
+	 * An import for an owner that does not exist exits non-zero, names the user and never reaches the import service.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-management-cli/spec.md#an-unknown-owner-is-refused
+	 */
+	public function testAnUnknownOwnerCreatesNothing(): void {
+		$file = (string)tempnam(sys_get_temp_dir(), 'bqcli');
+		$users = $this->createMock(IUserManager::class);
+		$users->method('userExists')->willReturn(false);
+		$importer = $this->createMock(AppPackageImportServiceInterface::class);
+		$importer->expects($this->never())->method('importWithRecords');
+		$tester = self::tester(new AppImport($importer, $users));
+
+		$this->assertNotSame(Command::SUCCESS, $tester->execute(['file' => $file, '--owner' => 'nobody-here']));
+		$this->assertStringContainsString('The user "nobody-here" does not exist', $tester->getDisplay());
+		unlink($file);
+
+	}//end testAnUnknownOwnerCreatesNothing()
 }//end class

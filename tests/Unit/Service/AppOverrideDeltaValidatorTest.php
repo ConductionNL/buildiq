@@ -21,21 +21,23 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\AppOverrideDeltaValidator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for AppOverrideDeltaValidator.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Buildiq\Service\AppOverrideDeltaValidator
  */
+#[CoversClass(\OCA\Buildiq\Service\AppOverrideDeltaValidator::class)]
 class AppOverrideDeltaValidatorTest extends TestCase {
 
 	/**
 	 * An empty delta and a well-formed keyed delta have no violations.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#a-keyed-delta-has-the-contracts-ids-and-markers
 	 */
 	public function testAWellFormedDeltaHasNoViolations(): void {
 		$validator = new AppOverrideDeltaValidator();
@@ -69,6 +71,8 @@ class AppOverrideDeltaValidatorTest extends TestCase {
 	 * Unknown markers, a scalar order and id-less list entries are reported with their paths, in walk order.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#a-keyed-delta-has-the-contracts-ids-and-markers
 	 */
 	public function testViolationsCarryTheirPaths(): void {
 		$violations = (new AppOverrideDeltaValidator())->validateDeltaShape(
@@ -96,11 +100,27 @@ class AppOverrideDeltaValidatorTest extends TestCase {
 	}//end testViolationsCarryTheirPaths()
 
 	/**
+	 * An entry whose id is an empty string is refused like a missing one.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyIdIsRefusedLikeAMissingOne(): void {
+		$violations = (new AppOverrideDeltaValidator())->validateDeltaShape(['pages' => [['id' => '']]]);
+
+		$this->assertSame(
+			['$.pages[0] entry is missing a string "id" (page/widget entries must carry ids for keyed merge)'],
+			$violations
+		);
+	}//end testAnEmptyIdIsRefusedLikeAMissingOne()
+
+	/**
 	 * Only keyed arrays need their merge key: a dashboard widget added in
 	 * buildiq edit mode carries columns and a layout without ids, and the
 	 * merge replaces those lists whole.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#only-keyed-lists-need-their-merge-key
 	 */
 	public function testOnlyKeyedListsNeedTheirKey(): void {
 		$validator = new AppOverrideDeltaValidator();
@@ -153,6 +173,8 @@ class AppOverrideDeltaValidatorTest extends TestCase {
 	 * merge then replaces that list whole, so the validator does not refuse it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-override-persistence/spec.md#only-keyed-lists-need-their-merge-key
 	 */
 	public function testWholeListReplacementsNeedNoKey(): void {
 		$validator = new AppOverrideDeltaValidator();

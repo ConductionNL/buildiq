@@ -25,6 +25,8 @@ namespace OCA\Buildiq\Tests\Unit\Service\Credential;
 use ArrayObject;
 use OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar;
 use OCA\Buildiq\Service\ManifestResolverService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -34,9 +36,9 @@ use RuntimeException;
 /**
  * An installed service is taken from the container; one the container cannot
  * build is logged and treated as absent.
- *
- * @covers \OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar
  */
+#[CoversClass(\OCA\Buildiq\Service\Credential\VirtualAppCredentialRegistrar::class)]
+#[UsesClass(\OCA\Buildiq\AppInfo\OpenRegisterAutoloader::class)]
 class VirtualAppCredentialRegistrarResolveServiceTest extends TestCase {
 	/**
 	 * @var LoggerInterface&MockObject

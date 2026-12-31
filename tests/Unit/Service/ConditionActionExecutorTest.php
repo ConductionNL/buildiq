@@ -108,10 +108,6 @@ final class ConditionActionExecutorTest extends TestCase {
 	 * @return void
 	 */
 	public function testDryRunSkipsSideEffects(): void {
-		$dispatched = 0;
-		$dispatcher = static function () use (&$dispatched): void {
-			++$dispatched;
-		};
 		$rules = [
 			[
 				'name' => 'notify',
@@ -119,8 +115,7 @@ final class ConditionActionExecutorTest extends TestCase {
 				'actions' => [['type' => 'send-notification', 'parameters' => ['recipient' => 'x']]],
 			],
 		];
-		$result = $this->executor->execute($rules, [], true, $dispatcher);
-		$this->assertSame(0, $dispatched);
+		$result = $this->executor->preview($rules, []);
 		$this->assertStringContainsString('dry-run', $result['triggeredRules'][0]['actions_executed'][0]);
 
 	}//end testDryRunSkipsSideEffects()
@@ -142,7 +137,7 @@ final class ConditionActionExecutorTest extends TestCase {
 			],
 		];
 
-		$result = $this->executor->execute($rules, [], true, null);
+		$result = $this->executor->preview($rules, []);
 
 		$this->assertEmpty($result['errors']);
 		$this->assertStringContainsString('dry-run', $result['triggeredRules'][0]['actions_executed'][0]);
@@ -163,7 +158,7 @@ final class ConditionActionExecutorTest extends TestCase {
 		$rules = [
 			['name' => 'notify', 'condition' => '', 'actions' => [['type' => 'send-notification', 'parameters' => []]]],
 		];
-		$this->executor->execute($rules, [], false, $dispatcher);
+		$this->executor->execute($rules, [], $dispatcher);
 		$this->assertSame(['send-notification'], $dispatched);
 
 	}//end testLiveModeDispatches()
@@ -181,4 +176,24 @@ final class ConditionActionExecutorTest extends TestCase {
 		$this->assertEmpty($result['triggeredRules']);
 
 	}//end testInactiveRuleSkipped()
+
+	/**
+	 * A condition that cannot be evaluated is reported by rule name, and the next rule still runs.
+	 *
+	 * @return void
+	 */
+	public function testAConditionThatCannotBeEvaluatedIsReportedAndSkipped(): void {
+		$rules = [
+			['name' => 'broken', 'priority' => 20, 'condition' => '((', 'actions' => [['type' => 'set-field', 'parameters' => ['field' => 'a', 'value' => 1]]]],
+			['name' => 'fine', 'priority' => 10, 'condition' => '', 'actions' => [['type' => 'set-field', 'parameters' => ['field' => 'b', 'value' => 2]]]],
+		];
+
+		$result = $this->executor->execute($rules, []);
+
+		$this->assertCount(1, $result['errors']);
+		$this->assertStringStartsWith('Condition error in rule "broken": ', $result['errors'][0]);
+		$this->assertSame(['fine'], array_column($result['triggeredRules'], 'name'));
+		$this->assertArrayNotHasKey('a', $result['result']);
+		$this->assertSame(2, $result['result']['b']);
+	}//end testAConditionThatCannotBeEvaluatedIsReportedAndSkipped()
 }//end class

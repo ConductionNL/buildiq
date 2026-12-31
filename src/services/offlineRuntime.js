@@ -118,10 +118,17 @@ export async function startOffline({
 		return result
 	}
 
-	result.registered = (await registerOfflineWorker(workerUrls(slug, generateUrl))) !== null
+	result.registered =
+		(await registerOfflineWorker(workerUrls(slug, generateUrl))) !== null
 
 	for (const entry of offline.takeAlong) {
-		result.stored += await takeAlongOne({ slug, register, entry, storePlanning, fetchObjects })
+		result.stored += await takeAlongOne({
+			slug,
+			register,
+			entry,
+			storePlanning,
+			fetchObjects,
+		})
 	}
 	return result
 }
@@ -142,7 +149,11 @@ export async function startOffline({
  */
 async function takeAlongOne({ slug, register, entry, storePlanning, fetchObjects }) {
 	try {
-		const items = await fetchObjects({ register, schema: entry.schema, query: takeAlongQuery(entry) })
+		const items = await fetchObjects({
+			register,
+			schema: entry.schema,
+			query: takeAlongQuery(entry),
+		})
 		const list = (Array.isArray(items) ? items : []).slice(0, entry.limit)
 		await storePlanning({
 			register,
@@ -155,7 +166,11 @@ async function takeAlongOne({ slug, register, entry, storePlanning, fetchObjects
 	} catch (error) {
 		// One schema that cannot be read leaves the others on the device.
 		// eslint-disable-next-line no-console
-		console.warn('[buildiq:offline] a take-along was not downloaded', entry.schema, error)
+		console.warn(
+			'[buildiq:offline] a take-along was not downloaded',
+			entry.schema,
+			error,
+		)
 		return 0
 	}
 }

@@ -512,6 +512,15 @@ namespace OCA\OpenRegister\Db {
 			protected ?string $source = null;
 
 			/**
+			 * Return the app that owns this register (declared so a mock can configure it; PHPUnit 13 has no addMethods()).
+			 *
+			 * @return string|null
+			 */
+			public function getApplication(): ?string {
+				return null;
+			}//end getApplication()
+
+			/**
 			 * Return the backing source id or uuid.
 			 *
 			 * @return string|null
@@ -1782,16 +1791,16 @@ namespace OCA\OpenRegister\Db {
 			}//end find()
 
 			/**
-			 * Signature mirrors the real OR mapper so callers passing
-			 * `_rbac:` / `_multitenancy:` as named arguments resolve identically.
+			 * Signature mirrors the real OR mapper (findAll(filters, _multitenancy);
+			 * OpenRegister dropped the `_rbac` argument), so a caller still passing
+			 * `_rbac:` fails here as it does against OpenRegister.
 			 *
-			 * @param array<string, mixed>|null $filters Filter map (ignored).
-			 * @param array<int, string>|null $searchConditions Search conditions (ignored).
-			 * @param array<string, mixed>|null $searchParams Search params (ignored).
+			 * @param array<string, mixed>|null $filters       Filter map (ignored).
+			 * @param bool                      $_multitenancy Whether to scope to the active organisation (ignored).
 			 *
 			 * @return array<int, Register>
 			 */
-			public function findAll(?int $limit = null, ?int $offset = null, ?array $filters = [], ?array $searchConditions = [], ?array $searchParams = [], bool $_rbac = true, bool $_multitenancy = true): array {
+			public function findAll(array|null $filters = [], bool $_multitenancy = true): array {
 				return [];
 			}//end findAll()
 
@@ -2656,7 +2665,7 @@ namespace OCA\OpenRegister\Service {
 			/**
 			 * @return array<string, mixed>
 			 */
-			public function lockObject(LockRequest $request, bool $advisory = false): array {
+			public function lockObject(LockRequest $request): array {
 				return [];
 			}//end lockObject()
 

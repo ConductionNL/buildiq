@@ -17,7 +17,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service\Automation;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationCombinationException;
+use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Service\Automation\AiStepNodes;
 use OCA\Buildiq\Service\Automation\AutomationFlowBuilder;
 use OCA\Buildiq\Service\Automation\CompileInput;
@@ -25,6 +25,7 @@ use OCA\Buildiq\Service\Automation\RuleDecisionNodes;
 use OCA\Buildiq\Service\Automation\RunAutomationNodes;
 use OCA\Buildiq\Service\Automation\ScriptStepNodes;
 use OCA\Buildiq\Service\FeelParser;
+use OCA\Buildiq\Service\FeelTokenStream;
 use OCA\Buildiq\Service\FeelToJsonLogic;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -39,14 +40,17 @@ use PHPUnit\Framework\TestCase;
  * @link     https://github.com/ConductionNL/buildiq
  */
 #[CoversClass(AutomationFlowBuilder::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\ActionStepConfig::class)]
 #[UsesClass(AiStepNodes::class)]
 #[UsesClass(CompileInput::class)]
 #[UsesClass(FeelParser::class)]
+#[UsesClass(FeelTokenStream::class)]
 #[UsesClass(FeelToJsonLogic::class)]
 #[UsesClass(RuleDecisionNodes::class)]
 #[UsesClass(RunAutomationNodes::class)]
 #[UsesClass(ScriptStepNodes::class)]
-#[UsesClass(UnsupportedAutomationCombinationException::class)]
+#[UsesClass(UnsupportedAutomationShapeException::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\FlowBuildScope::class)]
 final class AutomationFlowBuilderTriggersCoverageTest extends TestCase {
 
 	/**
@@ -104,7 +108,7 @@ final class AutomationFlowBuilderTriggersCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnknownTriggerIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('Unknown or unsupported trigger type "on-sunrise".');
 
 		$this->build(['type' => 'on-sunrise'], self::step());
@@ -117,7 +121,7 @@ final class AutomationFlowBuilderTriggersCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnknownRecordOperationIsRefused(): void {
-		$this->expectException(UnsupportedAutomationCombinationException::class);
+		$this->expectException(UnsupportedAutomationShapeException::class);
 		$this->expectExceptionMessage('A record step can create or update a record, not "delete".');
 
 		$this->build(['type' => 'schedule', 'cron' => '0 3 * * *'], self::step('delete'));

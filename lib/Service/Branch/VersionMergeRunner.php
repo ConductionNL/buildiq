@@ -139,7 +139,7 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 		$merged = $this->merger->merge(base: $states['base'], source: $states['source'], target: $states['target']);
 
 		return $merged + [
-			'breaking' => VersionSchemaWriter::breakingChanges(current: $states['target']['schemas'], merged: $merged['schemas']),
+			'breaking' => $this->schemas->breakingChanges(current: $states['target']['schemas'], merged: $merged['schemas']),
 			'targetHash' => $this->hashOf(version: $request->target),
 		];
 	}//end preview()
@@ -168,7 +168,7 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 			throw new VersionBranchRefused(errorCode: 'unresolved_conflicts', detail: $e->getMessage());
 		}
 
-		$breaking = VersionSchemaWriter::breakingChanges(current: $states['target']['schemas'], merged: $merged['schemas']);
+		$breaking = $this->schemas->breakingChanges(current: $states['target']['schemas'], merged: $merged['schemas']);
 		if ($breaking !== [] && $request->acknowledgeBreaking() === false) {
 			throw new VersionBranchRefused(errorCode: 'breaking_change', detail: 'The merge makes a breaking schema change: ' . implode(' ', $breaking));
 		}
@@ -191,6 +191,8 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 	 * @param array{manifest: array<string,mixed>, branchBase: array<string,mixed>} $changes The neutral merged manifest and the new `branchBase`.
 	 *
 	 * @return array<string,mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	private function saveTarget(VersionMergeRequest $request, array $changes): array {
 		$current = $request->target;
@@ -203,16 +205,27 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 		return ObjectRecord::toArray(
 			object: $this->objects->saveObject(
 				object: $this->branches->versions->onSave(current: $current, next: $next),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: ApplicationVersionServiceInterface::REGISTER_SLUG,
-							schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-						),
-					uuid: $uuid
-				)
+				options: $this->versionSaveOptions(uuid: $uuid)
 			)
 		);
 	}//end saveTarget()
+
+	/**
+	 * The save options that address one ApplicationVersion by uuid.
+	 *
+	 * @param string $uuid The version's uuid.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private function versionSaveOptions(string $uuid): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(
+				register: ApplicationVersionServiceInterface::REGISTER_SLUG,
+				schema: ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
+			),
+			uuid: $uuid
+		);
+	}//end versionSaveOptions()
 
 	/**
 	 * The base, source and target states of an allowed merge.
@@ -250,8 +263,7 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 	 * @throws VersionBranchRefused When the target cannot take a merge.
 	 */
 	private static function guardTarget(array $application, array $target): void {
-		$uuid = (string)($target['id'] ?? $target['uuid'] ?? '');
-		if ($uuid !== '' && $uuid === (string)($application['productionVersion'] ?? '')) {
+		if (self::isProduction(application: $application, version: $target) === true) {
 			throw new VersionBranchRefused(
 				errorCode: 'target_is_production',
 				detail: 'The production version changes through release and promotion only.',
@@ -263,6 +275,19 @@ class VersionMergeRunner implements VersionMergeRunnerInterface {
 			throw new VersionBranchRefused(errorCode: 'target_not_draft', detail: 'Only a draft version takes a merge.', status: 422);
 		}
 	}//end guardTarget()
+
+	/**
+	 * Whether the version is the application's production version.
+	 *
+	 * @param array<string, mixed> $application The application.
+	 * @param array<string, mixed> $version     The version.
+	 *
+	 * @return bool
+	 */
+	private static function isProduction(array $application, array $version): bool {
+		$uuid = (string)($version['id'] ?? $version['uuid'] ?? '');
+		return $uuid !== '' && $uuid === (string)($application['productionVersion'] ?? '');
+	}//end isProduction()
 
 	/**
 	 * The hash of a version's manifest as stored.

@@ -72,9 +72,9 @@ final class ScriptStepSweepTest extends TestCase {
 	 * @return ScriptStepSweep
 	 */
 	private function sweep(array $automations, array &$saved, string $failing = ''): ScriptStepSweep {
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('findAll')->willReturn($automations);
-		$compiler = $this->createMock(originalClassName: AutomationCompilerServiceInterface::class);
+		$compiler = $this->createMock(type: AutomationCompilerServiceInterface::class);
 		$compiler->method('remove')->willReturnCallback(
 			static function (array $automation) use ($failing): void {
 				if ($automation['id'] === $failing) {
@@ -82,7 +82,7 @@ final class ScriptStepSweepTest extends TestCase {
 				}
 			}
 		);
-		$writer = $this->createMock(originalClassName: AutomationWriteServiceInterface::class);
+		$writer = $this->createMock(type: AutomationWriteServiceInterface::class);
 		$writer->method('saveCompiled')->willReturnCallback(
 			static function (array $automation, string $uuid) use (&$saved): array {
 				$saved[$uuid] = $automation;
@@ -95,6 +95,8 @@ final class ScriptStepSweepTest extends TestCase {
 
 	/**
 	 * Enabled script automations are disabled with the reason and keep their author; others are untouched.
+	 *
+	 * @spec openspec/specs/automation-script-step/spec.md#an-administrator-turns-scripts-off
 	 *
 	 * @return void
 	 */
@@ -141,16 +143,16 @@ final class ScriptStepSweepTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadableAutomationListDisablesNothing(): void {
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('findAll')->willThrowException(new RuntimeException(message: 'register gone'));
-		$writer = $this->createMock(originalClassName: AutomationWriteServiceInterface::class);
+		$writer = $this->createMock(type: AutomationWriteServiceInterface::class);
 		$writer->expects(self::never())->method('saveCompiled');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects(self::once())->method('warning')->with('ScriptStepSweep: automations could not be read: register gone');
 
 		$counts = (new ScriptStepSweep(
 			objectService: $objectService,
-			compiler: $this->createMock(originalClassName: AutomationCompilerServiceInterface::class),
+			compiler: $this->createMock(type: AutomationCompilerServiceInterface::class),
 			writeService: $writer,
 			logger: $logger
 		))->disableAll();

@@ -42,6 +42,8 @@ unchanged. No new OpenRegister schema is introduced by this requirement.
 
 #### Scenario: Saving a registry URL persists it as an app-config value
 
+@e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testASavedRegistryUrlIsStoredAndReadBack (phpunit)
+
 - **WHEN** an admin saves a non-empty `registry_url` on the Buildiq admin
   settings page
 - **THEN** the value is stored under the `buildiq` app config

@@ -108,18 +108,21 @@ class FormLiveValuesListener implements IEventListener {
 			return;
 		}
 
-		$entity = $this->entityOf(event: $event);
+		$this->dispatch(event: $event, entity: $this->entityOf(event: $event));
+	}//end handle()
 
-		$schemaSlug = $this->slugs->schemaSlug(entity: $entity);
-		$registerSlug = $this->slugs->registerSlug(entity: $entity);
-		$data = $entity->getObject();
-		if (is_array($data) === false) {
-			$data = [];
-		}
-
-		if ($registerSlug === ObjectSchemaSlugResolverInterface::REGISTER_SLUG
-			&& $schemaSlug === ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-		) {
+	/**
+	 * Reindex when the saved record is an application version, else recompute the live forms writing to it.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event  The save event
+	 * @param ObjectEntity                            $entity The saved object
+	 *
+	 * @return void
+	 */
+	private function dispatch(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $entity): void {
+		$keys = ['register' => $this->slugs->registerSlug(entity: $entity), 'schema' => $this->slugs->schemaSlug(entity: $entity)];
+		$data = self::dataOf(entity: $entity);
+		if (self::isVersionRecord(keys: $keys) === true) {
 			$this->reindex(entity: $entity, version: $data);
 			return;
 		}
@@ -128,14 +131,54 @@ class FormLiveValuesListener implements IEventListener {
 			return;
 		}
 
-		$bindings = $this->index->bindingsFor(
-			registerKeys: [$registerSlug, (string)$entity->getRegister()],
-			schemaKeys: [$schemaSlug, (string)$entity->getSchema()]
-		);
+		$bindings = $this->bindingsFor(entity: $entity, keys: $keys);
 		if ($bindings !== []) {
 			$this->apply(event: $event, data: $data, bindings: $bindings);
 		}
-	}//end handle()
+	}//end dispatch()
+
+	/**
+	 * The entity's data, or none when it is not an array.
+	 *
+	 * @param ObjectEntity $entity The saved object
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function dataOf(ObjectEntity $entity): array {
+		$data = $entity->getObject();
+		if (is_array($data) === false) {
+			return [];
+		}
+
+		return $data;
+	}//end dataOf()
+
+	/**
+	 * Whether the slugs name an application version.
+	 *
+	 * @param array{register:string,schema:string} $keys The register and schema slugs
+	 *
+	 * @return bool
+	 */
+	private static function isVersionRecord(array $keys): bool {
+		return $keys['register'] === ObjectSchemaSlugResolverInterface::REGISTER_SLUG
+			&& $keys['schema'] === ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA;
+	}//end isVersionRecord()
+
+	/**
+	 * The live bindings writing to the entity's register and schema.
+	 *
+	 * @param ObjectEntity                         $entity The saved object
+	 * @param array{register:string,schema:string} $keys   The register and schema slugs
+	 *
+	 * @return list<LiveBinding>
+	 */
+	private function bindingsFor(ObjectEntity $entity, array $keys): array {
+		return $this->index->bindingsFor(
+			registerKeys: [$keys['register'], (string)$entity->getRegister()],
+			schemaKeys: [$keys['schema'], (string)$entity->getSchema()]
+		);
+	}//end bindingsFor()
 
 	/**
 	 * The object an OpenRegister save event carries.
@@ -217,29 +260,76 @@ class FormLiveValuesListener implements IEventListener {
 	private function checkDutchFormats(array $data, array $bindings): array {
 		$changes = [];
 		foreach ($bindings as $binding) {
-			foreach ((array)($binding['formats'] ?? []) as $field => $format) {
-				$value = $data[$field] ?? null;
-				if ($this->dutchFormats === null || $this->dutchFormats->knows(format: (string)$format) === false) {
-					continue;
-				}
-
-				if (is_string($value) === false || trim($value) === '') {
-					continue;
-				}
-
-				$normalised = $this->dutchFormats->normalise(format: (string)$format, value: $value);
-				if ($normalised === null) {
-					return ['refusal' => $this->dutchFormats->message(format: (string)$format), 'field' => (string)$field, 'changes' => []];
-				}
-
-				if ($normalised !== $value) {
-					$changes[(string)$field] = $normalised;
-				}
+			$checked = $this->checkFormats(data: $data, formats: (array)($binding['formats'] ?? []));
+			if ($checked['refusal'] !== null) {
+				return $checked;
 			}
+
+			$changes = array_replace($changes, $checked['changes']);
 		}
 
 		return ['refusal' => null, 'field' => null, 'changes' => $changes];
 	}//end checkDutchFormats()
+
+	/**
+	 * Check the Dutch formats of one binding against the submitted data.
+	 *
+	 * @param array<string,mixed>     $data    The submitted data.
+	 * @param array<int|string,mixed> $formats The binding's formats, keyed by field.
+	 *
+	 * @return array{refusal: string|null, field: string|null, changes: array<string,string>}
+	 */
+	private function checkFormats(array $data, array $formats): array {
+		$changes = [];
+		foreach ($this->checkableFormats(data: $data, formats: $formats) as $field => $format) {
+			$value      = $data[$field];
+			$normalised = $this->dutchFormats->normalise(format: (string)$format, value: $value);
+			if ($normalised === null) {
+				return ['refusal' => $this->dutchFormats->message(format: (string)$format), 'field' => (string)$field, 'changes' => []];
+			}
+
+			if ($normalised !== $value) {
+				$changes[(string)$field] = $normalised;
+			}
+		}
+
+		return ['refusal' => null, 'field' => null, 'changes' => $changes];
+	}//end checkFormats()
+
+	/**
+	 * The formats whose field holds a value that can be checked, keyed by field.
+	 *
+	 * @param array<string,mixed>     $data    The submitted data.
+	 * @param array<int|string,mixed> $formats The binding's formats, keyed by field.
+	 *
+	 * @return array<int|string,string>
+	 */
+	private function checkableFormats(array $data, array $formats): array {
+		$checkable = [];
+		foreach ($formats as $field => $format) {
+			if ($this->isCheckable(format: (string)$format, value: ($data[$field] ?? null)) === true) {
+				$checkable[$field] = (string)$format;
+			}
+		}
+
+		return $checkable;
+	}//end checkableFormats()
+
+	/**
+	 * Whether a value is non-blank text in a format the Dutch-format service knows.
+	 *
+	 * @param string $format The declared format.
+	 * @param mixed  $value  The submitted value.
+	 *
+	 * @return bool
+	 */
+	private function isCheckable(string $format, mixed $value): bool {
+		if ($this->dutchFormats === null || $this->dutchFormats->knows(format: $format) === false) {
+			return false;
+		}
+
+		return is_string($value) === true && trim($value) !== '';
+	}//end isCheckable()
 
 	/**
 	 * Read an app version's manifest into the index. A failure is logged and
@@ -251,17 +341,7 @@ class FormLiveValuesListener implements IEventListener {
 	 * @return void
 	 */
 	private function reindex(ObjectEntity $entity, array $version): void {
-		$versionId = '';
-		try {
-			$versionId = (string)$entity->getUuid();
-		} catch (Throwable) {
-			$versionId = '';
-		}
-
-		if ($versionId === '') {
-			$versionId = (string)($version['id'] ?? ($version['slug'] ?? ''));
-		}
-
+		$versionId = $this->versionIdOf(entity: $entity, version: $version);
 		if ($versionId === '') {
 			return;
 		}
@@ -275,4 +355,26 @@ class FormLiveValuesListener implements IEventListener {
 			);
 		}
 	}//end reindex()
+
+	/**
+	 * The id a version is indexed under: the entity uuid, else the row id or slug.
+	 *
+	 * @param ObjectEntity         $entity  The saved version entity.
+	 * @param array<string, mixed> $version The version row.
+	 *
+	 * @return string The id, or '' when the version has none.
+	 */
+	private function versionIdOf(ObjectEntity $entity, array $version): string {
+		try {
+			$versionId = (string)$entity->getUuid();
+		} catch (Throwable) {
+			$versionId = '';
+		}
+
+		if ($versionId !== '') {
+			return $versionId;
+		}
+
+		return (string)($version['id'] ?? ($version['slug'] ?? ''));
+	}//end versionIdOf()
 }//end class

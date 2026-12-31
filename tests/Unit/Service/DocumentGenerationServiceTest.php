@@ -26,7 +26,9 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\DocumentGenerateClient;
 use OCA\Buildiq\Service\DocumentGenerationService;
+use OCA\Buildiq\Service\DocumentOutputWriter;
 use OCA\Buildiq\Service\JobOwnerImpersonator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -183,12 +185,9 @@ final class DocumentGenerationServiceTest extends TestCase {
 			$this->ownerImpersonator,
 			$this->ruleActionDispatcher,
 			$this->userSession,
-			$this->urlGenerator,
-			$this->httpClientService,
-			$this->rootFolder,
-			$this->appDataFactory,
-			$this->container,
 			new NullLogger(),
+			new DocumentGenerateClient($this->userSession, $this->urlGenerator, $this->httpClientService, $this->container, new NullLogger()),
+			new DocumentOutputWriter($this->userSession, $this->urlGenerator, $this->rootFolder, $this->appDataFactory, new NullLogger()),
 		);
 
 	}//end setUp()
@@ -202,7 +201,7 @@ final class DocumentGenerationServiceTest extends TestCase {
 	 * @return void
 	 */
 	private function wireSuccessfulDocudeskCall(array &$captured): void {
-		$provider = $this->getMockBuilder(stdClass::class)->addMethods(['generateToken', 'invalidateToken'])->getMock();
+		$provider = $this->createMock(type: \OCA\Buildiq\Tests\Support\TokenProviderDouble::class);
 		$provider->method('generateToken')->willReturn(null);
 		$provider->method('invalidateToken')->willReturn(null);
 
@@ -231,12 +230,9 @@ final class DocumentGenerationServiceTest extends TestCase {
 			$this->ownerImpersonator,
 			$this->ruleActionDispatcher,
 			$this->userSession,
-			$this->urlGenerator,
-			$this->httpClientService,
-			$this->rootFolder,
-			$this->appDataFactory,
-			$this->container,
 			new NullLogger(),
+			new DocumentGenerateClient($this->userSession, $this->urlGenerator, $this->httpClientService, $this->container, new NullLogger()),
+			new DocumentOutputWriter($this->userSession, $this->urlGenerator, $this->rootFolder, $this->appDataFactory, new NullLogger()),
 		);
 
 	}//end wireSuccessfulDocudeskCall()
@@ -342,6 +338,32 @@ final class DocumentGenerationServiceTest extends TestCase {
 	}//end testDownloadLinkModeNeverTouchesUserFiles()
 
 	/**
+	 * When app-data storage cannot be opened, `download-link` writes no
+	 * token folder, the exception does not escape, and the generation
+	 * reports that it did not deliver.
+	 *
+	 * @return void
+	 */
+	public function testDownloadLinkModeSurvivesUnopenableAppData(): void {
+		$captured = [];
+		$this->wireSuccessfulDocudeskCall($captured);
+
+		$this->rootFolder->expects($this->never())->method('getUserFolder');
+		$this->appDataFactory->expects($this->once())->method('get')
+			->willThrowException(new \RuntimeException('app data unavailable'));
+
+		$result = $this->service->generate(
+			self::AUTOMATION,
+			['templateId' => 'tpl-1', 'output' => ['download-link']],
+			'permit',
+			'obj-uuid-9'
+		);
+
+		$this->assertFalse($result);
+
+	}//end testDownloadLinkModeSurvivesUnopenableAppData()
+
+	/**
 	 * `notify` paired with `attach` dispatches through the shared
 	 * RuleActionDispatcher (reuse, not a second notification path).
 	 *
@@ -417,12 +439,9 @@ final class DocumentGenerationServiceTest extends TestCase {
 			$this->ownerImpersonator,
 			$this->ruleActionDispatcher,
 			$this->userSession,
-			$this->urlGenerator,
-			$this->httpClientService,
-			$this->rootFolder,
-			$this->appDataFactory,
-			$this->container,
 			new NullLogger(),
+			new DocumentGenerateClient($this->userSession, $this->urlGenerator, $this->httpClientService, $this->container, new NullLogger()),
+			new DocumentOutputWriter($this->userSession, $this->urlGenerator, $this->rootFolder, $this->appDataFactory, new NullLogger()),
 		);
 
 		$this->ownerImpersonator->expects($this->never())->method('runAsOwner');

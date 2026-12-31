@@ -15,7 +15,12 @@
 <template>
 	<div class="journey-branch">
 		<p v-if="localRules.length === 0" class="journey-branch__empty">
-			{{ t('buildiq', 'No branch rules: the journey goes on to the next step.') }}
+			{{
+				t(
+					'buildiq',
+					'No branch rules: the journey goes on to the next step.',
+				)
+			}}
 		</p>
 		<div
 			v-for="(rule, index) in localRules"
@@ -50,7 +55,7 @@
 				:aria-label="t('buildiq', 'Value')"
 				:placeholder="t('buildiq', 'Value')"
 				data-testid="journey-branch-value"
-				@input="updateWhen(index, { value: $event.target.value })">
+				@input="updateWhen(index, { value: $event.target.value })" />
 			<select
 				:value="rule.goto || ''"
 				:aria-label="t('buildiq', 'Go to step')"
@@ -137,7 +142,9 @@ export default {
 		 * @return {object}
 		 */
 		whenOf(rule) {
-			return rule && rule.when && typeof rule.when === 'object' ? rule.when : {}
+			return rule && rule.when && typeof rule.when === 'object'
+				? rule.when
+				: {}
 		},
 
 		/**
@@ -200,7 +207,10 @@ export default {
 		 * @param {number} index - the rule's position.
 		 */
 		remove(index) {
-			this.$emit('update:modelValue', this.localRules.filter((_, i) => i !== index))
+			this.$emit(
+				'update:modelValue',
+				this.localRules.filter((_, i) => i !== index),
+			)
 		},
 
 		/**
@@ -209,7 +219,10 @@ export default {
 		 * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-branch-rules-must-be-authored-only-from-the-shared-operator-set
 		 */
 		add() {
-			this.$emit('update:modelValue', [...this.localRules, { when: { field: '', op: 'eq', value: '' }, goto: '' }])
+			this.$emit('update:modelValue', [
+				...this.localRules,
+				{ when: { field: '', op: 'eq', value: '' }, goto: '' },
+			])
 		},
 	},
 }

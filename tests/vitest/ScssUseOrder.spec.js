@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  *
  * @spec exclude build guard for the Sass module system, not a product requirement
  */
+
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -45,7 +46,9 @@ function stylesheets(path) {
 	if (path.endsWith('.scss')) {
 		return [text]
 	}
-	return [...text.matchAll(/<style\b[^>]*lang=["']scss["'][^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])
+	return [
+		...text.matchAll(/<style\b[^>]*lang=["']scss["'][^>]*>([\s\S]*?)<\/style>/g),
+	].map((m) => m[1])
 }
 
 /**
@@ -61,14 +64,21 @@ export function hasRuleBeforeUse(scss) {
 		return false
 	}
 	const head = code.slice(0, uses[uses.length - 1].index)
-	const statements = head.split(';').map((s) => s.trim()).filter((s) => s !== '')
+	const statements = head
+		.split(';')
+		.map((s) => s.trim())
+		.filter((s) => s !== '')
 	return statements.some((s) => !/^(@use|@forward|@charset|\$[\w-]+\s*:)/.test(s))
 }
 
 describe('SCSS @use order', () => {
 	it('recognises a rule written before @use', () => {
-		expect(hasRuleBeforeUse(".a {\n\tgap: 4px;\n}\n\n@use 'x' as c;\n")).toBe(true)
-		expect(hasRuleBeforeUse("$w: 1px;\n@use 'x' as c;\n.a { gap: 4px; }\n")).toBe(false)
+		expect(hasRuleBeforeUse(".a {\n\tgap: 4px;\n}\n\n@use 'x' as c;\n")).toBe(
+			true,
+		)
+		expect(
+			hasRuleBeforeUse("$w: 1px;\n@use 'x' as c;\n.a { gap: 4px; }\n"),
+		).toBe(false)
 		expect(hasRuleBeforeUse("// .a { }\n@use 'x';\n")).toBe(false)
 	})
 

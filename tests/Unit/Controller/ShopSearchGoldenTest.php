@@ -31,6 +31,8 @@ use OCA\Buildiq\Service\GitHubShopSearch;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -42,12 +44,12 @@ use RuntimeException;
  * the status, the body, the arguments the catalogue receives, what the
  * reporter is told and the log lines. Set GOLDEN_RECORD=1 to write a
  * missing fixture.
- *
- * @covers \OCA\Buildiq\Controller\ShopController
- * @covers \OCA\Buildiq\Service\GitHubShopSearch
- * @uses \OCA\Buildiq\Controller\GitHubRequestParams
- * @uses \OCA\Buildiq\Service\GitHub\TokenScrubber
  */
+#[CoversClass(\OCA\Buildiq\Controller\ShopController::class)]
+#[CoversClass(\OCA\Buildiq\Service\GitHubShopSearch::class)]
+#[UsesClass(\OCA\Buildiq\Controller\GitHubShopSearchFlow::class)]
+#[UsesClass(\OCA\Buildiq\Controller\GitHubRequestParams::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
 class ShopSearchGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/fixtures/shop-search.golden.json';

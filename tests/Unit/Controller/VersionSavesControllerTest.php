@@ -41,6 +41,7 @@ use OCP\EventDispatcher\Event;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -74,16 +75,16 @@ class VersionSavesControllerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->saves = $this->createMock(originalClassName: VersionSaveHistory::class);
+		$this->saves = $this->createMock(type: VersionSaveHistory::class);
 	}//end setUp()
 
 	/**
 	 * A viewer lists the saves of the development version, without an admin bypass.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function aViewerListsTheSavesOfAVersion(): void {
 		$list = [['id' => 'save-2', 'savedAt' => '2026-11-24T10:00:02+00:00', 'user' => 'sanne', 'pages' => ['dashboard']]];
 		$this->saves->expects(self::once())->method('saves')->with('v-dev')->willReturn($list);
@@ -97,10 +98,10 @@ class VersionSavesControllerTest extends TestCase {
 	/**
 	 * One save's manifest comes back whole; an unknown save is 404.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function oneSavesManifestComesBack(): void {
 		$manifest = ['pages' => [['id' => 'permits']]];
 		$this->saves->method('manifest')->willReturnMap([['v-dev', 'save-1', $manifest], ['v-dev', 'save-9', null]]);
@@ -116,10 +117,10 @@ class VersionSavesControllerTest extends TestCase {
 	 * Refusals: nobody signed in 401, no role 403, an app the caller cannot see or another app's version 404;
 	 * none of them reads a save.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function refusalsReadNoSave(): void {
 		$this->saves->expects(self::never())->method('saves');
 		$this->saves->expects(self::never())->method('manifest');
@@ -141,10 +142,10 @@ class VersionSavesControllerTest extends TestCase {
 	/**
 	 * A store that fails is a 500 without detail.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function aFailingStoreIsAnInternalError(): void {
 		$this->saves->method('saves')->willThrowException(new RuntimeException('storage down'));
 
@@ -156,10 +157,10 @@ class VersionSavesControllerTest extends TestCase {
 	/**
 	 * The listener keeps the manifest of a created or updated version, as the signed-in user.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function theListenerKeepsEveryVersionSave(): void {
 		$kept = [];
 		$this->saves->method('record')->willReturnCallback(
@@ -181,10 +182,10 @@ class VersionSavesControllerTest extends TestCase {
 	/**
 	 * Other records, versions without a manifest and other events are left alone; a failing store never throws.
 	 *
-	 * @test
 	 *
 	 * @return void
 	 */
+	#[Test]
 	public function theListenerLeavesEverythingElseAlone(): void {
 		$this->saves->expects(self::once())->method('record')->willThrowException(new RuntimeException('storage down'));
 
@@ -205,7 +206,7 @@ class VersionSavesControllerTest extends TestCase {
 	 * @return VersionSaveListener
 	 */
 	private function listener(string $schema): VersionSaveListener {
-		$slugs = $this->createMock(originalClassName: ObjectSchemaSlugResolverInterface::class);
+		$slugs = $this->createMock(type: ObjectSchemaSlugResolverInterface::class);
 		$slugs->method('registerSlug')->willReturn('buildiq');
 		$slugs->method('schemaSlug')->willReturn($schema);
 
@@ -213,7 +214,7 @@ class VersionSavesControllerTest extends TestCase {
 			slugs: $slugs,
 			saves: $this->saves,
 			userSession: $this->session(uid: 'olaf'),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end listener()
 
@@ -226,7 +227,7 @@ class VersionSavesControllerTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function entity(string $uuid, array $data): ObjectEntity {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('getUuid')->willReturn($uuid);
 		$entity->method('getObject')->willReturn($data);
 		return $entity;
@@ -242,11 +243,11 @@ class VersionSavesControllerTest extends TestCase {
 	private function session(?string $uid): IUserSession {
 		$user = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 		return $session;
 	}//end session()
@@ -265,7 +266,7 @@ class VersionSavesControllerTest extends TestCase {
 			['id' => 'v-dev', 'slug' => 'development', 'application' => 'app-uuid'],
 			['id' => 'v-other', 'slug' => 'production', 'application' => 'other-uuid'],
 		];
-		$objects     = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects     = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			static function (array $query) use ($application, $versions): array {
 				if (isset($query['slug']) === true) {
@@ -278,14 +279,14 @@ class VersionSavesControllerTest extends TestCase {
 
 		$register = new Register();
 		$register->setId(1);
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->method('find')->willReturn($register);
 		$schema = new Schema();
 		$schema->setId(2);
-		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemas = $this->createMock(type: SchemaMapper::class);
 		$schemas->method('find')->willReturn($schema);
 
-		$resolver = $this->createMock(originalClassName: PermissionResolverInterface::class);
+		$resolver = $this->createMock(type: PermissionResolverInterface::class);
 		$resolver->method('seesApplication')->willReturn($sees);
 		$resolver->method('resolveUserGroups')->willReturn([]);
 		$resolver->method('matchesCaller')->willReturnCallback(
@@ -296,14 +297,14 @@ class VersionSavesControllerTest extends TestCase {
 		);
 
 		return new VersionSavesController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			reader: new VersionSaveReader(
 				permissionResolver: $resolver,
 				apps: new AppChangeHistory(objectService: $objects, registerMapper: $registers, schemaMapper: $schemas),
 				saves: $this->saves,
 				userSession: $this->session(uid: $uid)
 			),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end controller()
 }//end class

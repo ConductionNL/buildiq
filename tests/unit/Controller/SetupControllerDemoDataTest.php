@@ -91,6 +91,9 @@ class SetupControllerDemoDataTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @spec openspec/specs/first-time-setup/spec.md#the-status-ids-match-the-manifest
+	 */
 	public function testStatusReportsEveryManifestStepId(): void {
 		$this->demoData->method('listChoices')->willReturn([]);
 
@@ -237,6 +240,8 @@ class SetupControllerDemoDataTest extends TestCase {
 	 * handed cannot be told apart from a run that seeded everything, which is
 	 * how "Demo data installed: 18 objects" hid 18 skipped objects on
 	 * 2026-09-15.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#a-call-without-a-body-keeps-working
 	 */
 	public function testAPartialImportNamesWhatLandedAndWhatWasSkipped(): void {
 		$this->config['demo_dataset'] = 'demo';
@@ -299,6 +304,9 @@ class SetupControllerDemoDataTest extends TestCase {
 		$this->assertSame([], $this->written);
 	}
 
+	/**
+	 * @spec openspec/specs/first-time-setup/spec.md#a-failed-load-leaves-the-step-open
+	 */
 	public function testAFailedCardLoadStoresNothing(): void {
 		$this->demoData->method('listChoices')->willReturn($this->choices());
 		$this->demoData->method('install')->willThrowException(new RuntimeException('OpenRegister is not installed.'));

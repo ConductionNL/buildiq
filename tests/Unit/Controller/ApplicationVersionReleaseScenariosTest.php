@@ -25,6 +25,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\ApplicationVersionsController;
+use OCA\Buildiq\Service\CallerGroups;
+use OCA\Buildiq\Service\PageCodePolicy;
+use OCA\Buildiq\Service\RegisterSchemaIds;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -58,7 +61,7 @@ final class ApplicationVersionReleaseScenariosTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->versionService = $this->createMock(originalClassName: ApplicationVersionService::class);
+		$this->versionService = $this->createMock(type: ApplicationVersionService::class);
 	}//end setUp()
 
 	/**
@@ -67,6 +70,7 @@ final class ApplicationVersionReleaseScenariosTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/version-lifecycle-ui/spec.md#requirement-a-change-goes-live-only-when-an-owner-releases-it-req-bqcv-027
+	 * @spec openspec/specs/version-lifecycle-ui/spec.md#a-release-by-someone-else-is-refused
 	 */
 	public function testAReleaseBySomeoneElseIsRefused(): void {
 		$this->versionService->expects(self::never())->method('releaseVersion');
@@ -105,11 +109,11 @@ final class ApplicationVersionReleaseScenariosTest extends TestCase {
 	 * @return ApplicationVersionsController
 	 */
 	private function controllerFor(string $uid): ApplicationVersionsController {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([]);
 
 		$app = [
@@ -122,19 +126,17 @@ final class ApplicationVersionReleaseScenariosTest extends TestCase {
 			['id' => 'v120', 'slug' => 'production', 'application' => 'app-uuid', 'semver' => '1.2.0', 'status' => 'published'],
 			['id' => 'v130', 'slug' => 'draft-130', 'application' => 'app-uuid', 'semver' => '1.3.0', 'status' => 'draft'],
 		];
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			static fn (array $query): array => self::rowsFor(query: $query, app: $app, versions: $versions)
 		);
 
 		return new ApplicationVersionsController(
-			request: $this->createMock(originalClassName: IRequest::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			request: $this->createMock(type: IRequest::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			objectService: $objects,
-			registerMapper: $this->createMock(originalClassName: RegisterMapper::class),
-			schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
-			userSession: $session,
-			groupManager: $groups,
+			ids: new RegisterSchemaIds(registerMapper: $this->createMock(type: RegisterMapper::class), schemaMapper: $this->createMock(type: SchemaMapper::class)),
+			caller: new CallerGroups(userSession: $session, groupManager: $groups),
 			versionService: $this->versionService,
 			auditTrailMapper: null,
 		);

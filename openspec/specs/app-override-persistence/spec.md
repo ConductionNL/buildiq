@@ -26,10 +26,14 @@ The system SHALL persist a fleet app's manifest customization as a **hybrid `App
 
 #### Scenario: Saving an override persists a single hybrid Application keyed by appId
 
+@e2e exclude covered by tests/Unit/Service/AppOverrideServiceTest.php::testFirstSaveCreatesOneHybridApplicationAndADeltaVersion (phpunit)
+
 - **WHEN** a delta is saved for `appId` `opencatalogi` and no hybrid Application exists yet
 - **THEN** the system SHALL create one `Application(appType:hybrid, slug:"opencatalogi", baseRef.id:"opencatalogi")` and one delta-only `ApplicationVersion` carrying the supplied `manifestDelta`
 
 #### Scenario: Re-saving the same appId updates the existing hybrid Application
+
+@e2e exclude covered by tests/Unit/Service/AppOverrideServiceTest.php::testResaveWritesTheDeltaOntoTheProductionVersion (phpunit)
 
 - **WHEN** a delta is saved for an `appId` that already has a hybrid Application
 - **THEN** the system SHALL update that Application's production version delta in place (not create a second Application)
@@ -52,6 +56,8 @@ session. A caller SHALL never receive another user's delta.
 
 #### Scenario: Existing override returns the stored delta from the hybrid Application
 
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerTest.php::testGetReturnsStoredDelta and tests/Unit/Service/AppOverrideServiceLayeredTest.php::testAdminOnlyWhenFlagOff (phpunit)
+
 - **WHEN** an authenticated user GETs `/api/app-overrides/opencatalogi` and a
   hybrid Application exists for it with `allowUserOverrides: false`
 - **THEN** the response SHALL be `200 application/json` with the hybrid
@@ -60,6 +66,8 @@ session. A caller SHALL never receive another user's delta.
 
 #### Scenario: Caller's user delta is layered when overrides are enabled
 
+@e2e exclude covered by tests/Unit/Service/AppOverrideServiceLayeredTest.php::testMergesAdminAndUserWhenAllowed (phpunit)
+
 - **WHEN** an authenticated user who owns a `scope: user` delta GETs
   `/api/app-overrides/{appId}` and the app has `allowUserOverrides: true`
 - **THEN** the response SHALL carry the layered admin + caller's-user delta chain
@@ -67,12 +75,16 @@ session. A caller SHALL never receive another user's delta.
 
 #### Scenario: No override returns an empty delta
 
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerTest.php::testGetReturnsEmptyObjectWhenNoOverride (phpunit)
+
 - **WHEN** an authenticated user GETs `/api/app-overrides/somefleetapp` and no
   hybrid Application exists
 - **THEN** the response SHALL be `200` with an empty delta so the loader's merge
   is a no-op
 
 #### Scenario: Another user's delta is never returned
+
+@e2e exclude covered by tests/Unit/Service/AppOverrideServiceUserDeltaTest.php::testGetUserDeltaReturnsOnlyTheCallersRow and tests/Unit/Service/AppOverrideServiceLayeredTest.php::testMergesAdminAndUserWhenAllowed (phpunit)
 
 - **WHEN** user B GETs `/api/app-overrides/{appId}` for an app where user A owns a
   user delta and B owns none
@@ -85,11 +97,15 @@ The system SHALL keep `PUT /index.php/apps/buildiq/api/app-overrides/{appId}` as
 
 #### Scenario: Authenticated save creates or updates the hybrid Application
 
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerTest.php::testInScopeSaveIsAllowed and tests/Unit/Service/AppOverrideServiceTest.php::testFirstSaveCreatesOneHybridApplicationAndADeltaVersion and tests/Unit/Service/AppOverrideServiceTest.php::testResaveWritesTheDeltaOntoTheProductionVersion (phpunit)
+
 - **WHEN** an authenticated user with Buildiq access PUTs a valid delta to `/api/app-overrides/pipelinq`
 - **THEN** the endpoint SHALL upsert the hybrid Application for `pipelinq` and respond `2xx`
 - **AND** the stored version delta SHALL equal the supplied delta
 
 #### Scenario: Anonymous write is rejected
+
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerTest.php::testAnonymousSaveIsRejected (phpunit)
 
 - **WHEN** an unauthenticated request PUTs a delta to `/api/app-overrides/pipelinq`
 - **THEN** the endpoint SHALL reject the request and SHALL NOT persist any record
@@ -100,11 +116,15 @@ The system SHALL keep `DELETE /index.php/apps/buildiq/api/app-overrides/{appId}`
 
 #### Scenario: Delete clears the hybrid Application override
 
+@e2e exclude covered by tests/Unit/Service/AppOverrideServiceTest.php::testDeleteRemovesHybridAppAndVersion and tests/Unit/Controller/AppOverrideControllerTest.php::testInScopeClearSucceeds and tests/Unit/Service/AppOverrideServiceTest.php::testFindByAppIdReturnsNullWhenNone (phpunit)
+
 - **WHEN** an authenticated user with Buildiq access DELETEs `/api/app-overrides/opencatalogi` and a hybrid Application exists
 - **THEN** the system SHALL clear the override and respond `2xx`
 - **AND** a subsequent GET for that `appId` SHALL return an empty delta
 
 #### Scenario: Delete of a non-existent override is idempotent
+
+@e2e exclude covered by tests/Unit/Service/AppOverrideServiceTest.php::testDeleteIsIdempotentWhenNoRecord (phpunit)
 
 - **WHEN** an authenticated user DELETEs `/api/app-overrides/neverhadone`
 - **THEN** the endpoint SHALL respond success without error (no record to clear)
@@ -127,6 +147,8 @@ callers SHALL be rejected. A user SHALL never write another user's delta.
 
 #### Scenario: Owner writes their own user delta when enabled
 
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerTest.php::testInScopeSaveUserIsAllowedAndOwnerScoped and tests/Unit/Service/AppOverrideServiceUserDeltaTest.php::testUpsertUserDeltaCreatesAnOwnedRow (phpunit)
+
 - **WHEN** an authenticated user PUTs a valid user delta for an `appId` with
   `allowUserOverrides: true`
 - **THEN** the system upserts a `scope: user` `ApplicationVersion` owned by the
@@ -134,11 +156,15 @@ callers SHALL be rejected. A user SHALL never write another user's delta.
 
 #### Scenario: User-delta write rejected when overrides disabled
 
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerOutcomesTest.php::testUserOverridesNotAllowedIsForbidden and tests/Unit/Service/AppOverrideServiceUserDeltaTest.php::testUpsertUserDeltaRefusesWhenTheAppDisallowsIt (phpunit)
+
 - **WHEN** an authenticated user PUTs a user delta for an `appId` with
   `allowUserOverrides: false`
 - **THEN** the request is rejected and no `scope: user` row is persisted
 
 #### Scenario: Cannot write a delta owned by another user
+
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerTest.php::testSaveUserIgnoresAnOwnerInTheBody (phpunit)
 
 - **WHEN** an authenticated user PUTs a user delta whose `owner` is a different
   UID
@@ -150,10 +176,14 @@ The system SHALL validate, before persisting, that the request body is a keyed d
 
 #### Scenario: Malformed body is rejected with 422
 
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerTest.php::testMalformedBodyIsUnprocessable (phpunit)
+
 - **WHEN** a PUT body is not a keyed delta (e.g. a whole manifest, or `null`)
 - **THEN** the endpoint SHALL respond `422` and SHALL NOT persist an `AppOverride`
 
 #### Scenario: A keyed delta has the contract's ids and markers
+
+@e2e exclude covered by tests/Unit/Service/AppOverrideDeltaValidatorTest.php::testAWellFormedDeltaHasNoViolations and tests/Unit/Service/AppOverrideDeltaValidatorTest.php::testViolationsCarryTheirPaths and tests/Unit/Controller/AppOverrideControllerOutcomesTest.php::testShapeViolationIsUnprocessable (phpunit)
 
 - **WHEN** a PUT body is a plain object whose page and widget entries carry the ids the contract requires, whose `$op` values are the known deletion marker, and whose `__order` value, when present, is an array of ids
 - **THEN** the shape check SHALL accept it
@@ -161,11 +191,15 @@ The system SHALL validate, before persisting, that the request body is a keyed d
 
 #### Scenario: Only keyed lists need their merge key
 
+@e2e exclude covered by tests/Unit/Service/AppOverrideDeltaValidatorTest.php::testOnlyKeyedListsNeedTheirKey and tests/Unit/Service/AppOverrideDeltaValidatorTest.php::testWholeListReplacementsNeedNoKey (phpunit)
+
 - **WHEN** a PUT body adds a dashboard widget whose `content.columns` entries and whose page `layout` entries carry no string `id`
 - **THEN** the shape check SHALL accept it, because the merge replaces those lists whole
 - **AND** an entry of a keyed list (`pages`, `widgets`, `menu`, `children` by `id`; `defaultSavedViews` by `slug`) without its key SHALL still be answered `422`
 
 #### Scenario: App-blanking delta is rejected
+
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerTest.php::testAppBlankingDeltaIsUnprocessable and tests/Unit/Service/AppOverrideServiceTest.php::testWouldBlankAppTrueWhenAllPagesRemovedAndMenuEmptied (phpunit)
 
 - **WHEN** a PUT body is a delta that removes every page and leaves no menu
 - **THEN** the endpoint SHALL respond `422` and SHALL NOT persist it
@@ -182,15 +216,21 @@ The system SHALL gate the write and delete endpoints on the caller having Buildi
 
 #### Scenario: User with Buildiq access may write
 
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerTest.php::testInScopeSaveIsAllowed (phpunit)
+
 - **WHEN** a logged-in user who can reach the enabled Buildiq app saves a valid delta
 - **THEN** the write SHALL be permitted
 
 #### Scenario: Logged-in user outside Buildiq scope is forbidden
 
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerTest.php::testOutOfScopeSaveIsForbidden (phpunit)
+
 - **WHEN** a logged-in user who is NOT within Buildiq's app group-restriction PUTs a delta
 - **THEN** the endpoint SHALL respond forbidden and SHALL NOT persist the override
 
 #### Scenario: The routes need a login, not an admin role
+
+@e2e exclude covered by tests/Unit/Controller/AppOverrideControllerTest.php::testWriteRoutesNeedALoginNotAnAdminRole (phpunit)
 
 - **WHEN** the write and delete methods of the override controller are read
 - **THEN** each SHALL be declared `#[NoAdminRequired]` (login required, not admin-only)

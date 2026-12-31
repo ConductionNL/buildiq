@@ -124,8 +124,7 @@ class ManifestDeltaMerger {
 
 			$out[$key] = $this->mergeChild(
 				key: (string)$key,
-				base: ($base[$key] ?? null),
-				delta: $deltaChild,
+				sides: ['base' => ($base[$key] ?? null), 'delta' => $deltaChild],
 				path: $this->shape->childPath(path: $path, key: (string)$key),
 				orphans: $orphans
 			);
@@ -142,8 +141,7 @@ class ManifestDeltaMerger {
 	 * a key-less object) is replaced as a whole, as the JS util does.
 	 *
 	 * @param string       $key     The key.
-	 * @param mixed        $base    The base's value under it.
-	 * @param mixed        $delta   The delta's value under it.
+	 * @param array{base: mixed, delta: mixed} $sides The base's and the delta's value under it.
 	 * @param string       $path    Where this is, for orphan reporting.
 	 * @param list<string> $orphans The orphan paths found so far.
 	 *
@@ -151,22 +149,44 @@ class ManifestDeltaMerger {
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-2.1
 	 */
-	private function mergeChild(string $key, mixed $base, mixed $delta, string $path, array &$orphans): mixed {
+	private function mergeChild(string $key, array $sides, string $path, array &$orphans): mixed {
+		$base = $sides['base'];
+		$delta = $sides['delta'];
 		$keyField = (self::KEYED_ARRAYS[$key] ?? null);
-		if ($keyField !== null
-			&& $this->shape->isList(value: $delta) === true
-			&& $this->shape->isList(value: $base) === true
-			&& $this->allKeyed(entries: $delta, keyField: $keyField) === true
-		) {
-			return $this->mergeKeyedArray(base: $base, delta: $delta, keyField: $keyField, path: $path, orphans: $orphans);
+		if ($keyField !== null && $this->bothLists(base: $base, delta: $delta) === true && $this->allKeyed(entries: $delta, keyField: $keyField) === true) {
+			return $this->mergeKeyedArray(lists: ['base' => $base, 'delta' => $delta], keyField: $keyField, path: $path, orphans: $orphans);
 		}
 
-		if ($this->shape->isObject(value: $delta) === true && $this->shape->isObject(value: $base) === true) {
+		if ($this->bothObjects(base: $base, delta: $delta) === true) {
 			return $this->mergeValue(base: $base, delta: $delta, path: $path, orphans: $orphans);
 		}
 
 		return $delta;
 	}//end mergeChild()
+
+	/**
+	 * Whether the base and the delta are both lists.
+	 *
+	 * @param mixed $base  The base value.
+	 * @param mixed $delta The delta value.
+	 *
+	 * @return bool
+	 */
+	private function bothLists(mixed $base, mixed $delta): bool {
+		return $this->shape->isList(value: $delta) === true && $this->shape->isList(value: $base) === true;
+	}//end bothLists()
+
+	/**
+	 * Whether the base and the delta are both objects.
+	 *
+	 * @param mixed $base  The base value.
+	 * @param mixed $delta The delta value.
+	 *
+	 * @return bool
+	 */
+	private function bothObjects(mixed $base, mixed $delta): bool {
+		return $this->shape->isObject(value: $delta) === true && $this->shape->isObject(value: $base) === true;
+	}//end bothObjects()
 
 	/**
 	 * Whether every entry of a delta list is an object carrying its key.
@@ -214,44 +234,57 @@ class ManifestDeltaMerger {
 	/**
 	 * Merge two lists of keyed entries: patch a match, append a new key, remove on the marker.
 	 *
-	 * @param list<mixed>  $base     The base entries.
-	 * @param list<mixed>  $delta    The delta entries.
+	 * @param array{base: list<mixed>, delta: list<mixed>} $lists The base entries and the delta entries.
 	 * @param string       $keyField The field that identifies an entry.
 	 * @param string       $path     Where this list is, for orphan reporting.
 	 * @param list<string> $orphans  The orphan paths found so far.
 	 *
 	 * @return list<mixed> The merged entries.
 	 */
-	private function mergeKeyedArray(array $base, array $delta, string $keyField, string $path, array &$orphans): array {
-		$merged = $base;
-		$indexByKey = $this->indexByKey(entries: $merged, keyField: $keyField);
-		$removed = [];
-		foreach ($delta as $deltaEntry) {
-			if ($this->shape->isObject(value: $deltaEntry) === false) {
-				continue;
-			}
+	private function mergeKeyedArray(array $lists, string $keyField, string $path, array &$orphans): array {
+		$state = [
+			'merged' => $lists['base'],
+			'removed' => [],
+			'indexByKey' => $this->indexByKey(entries: $lists['base'], keyField: $keyField),
+			'keyField' => $keyField,
+			'path' => $path,
+			'orphans' => &$orphans,
+		];
+		$entries = array_filter($lists['delta'], fn (mixed $entry): bool => $this->shape->isObject(value: $entry));
+		foreach ($entries as $deltaEntry) {
+			$this->applyKeyedEntry(deltaEntry: $deltaEntry, state: $state);
+		}
 
-			$key = ($deltaEntry[$keyField] ?? null);
-			$index = $indexByKey[(string)$this->shape->lookupOf(value: $key)] ?? null;
-			$entryPath = $path . '/' . $this->shape->pathPart(value: $key);
-
-			if (($deltaEntry[self::OP_KEY] ?? null) === self::REMOVE) {
-				$this->markRemoved(index: $index, removed: $removed, orphans: $orphans, entryPath: $entryPath);
-				continue;
-			}
-
-			if ($index !== null) {
-				unset($deltaEntry[self::OP_KEY]);
-				$merged[$index] = $this->mergeValue(base: $merged[$index], delta: $deltaEntry, path: $entryPath, orphans: $orphans);
-				continue;
-			}
-
-			unset($deltaEntry[self::OP_KEY], $deltaEntry[self::ORDER_KEY]);
-			$merged[] = $deltaEntry;
-		}//end foreach
-
-		return array_values(array_diff_key($merged, $removed));
+		return array_values(array_diff_key($state['merged'], $state['removed']));
 	}//end mergeKeyedArray()
+
+	/**
+	 * Apply one delta entry to a keyed list being merged: remove it on the marker, patch a match, or append it.
+	 *
+	 * @param array<string, mixed> $deltaEntry The delta entry (an object).
+	 * @param array<string, mixed> $state      The merge in progress: `merged` entries, `removed` indexes, the base
+	 *                                         `indexByKey`, the `keyField`, the list `path` and the `orphans` collector
+	 *                                         (held by reference).
+	 *
+	 * @return void
+	 */
+	private function applyKeyedEntry(array $deltaEntry, array &$state): void {
+		$key = ($deltaEntry[$state['keyField']] ?? null);
+		$index = $state['indexByKey'][(string)$this->shape->lookupOf(value: $key)] ?? null;
+		$entryPath = $state['path'] . '/' . $this->shape->pathPart(value: $key);
+		if (($deltaEntry[self::OP_KEY] ?? null) === self::REMOVE) {
+			$this->markRemoved(index: $index, removed: $state['removed'], orphans: $state['orphans'], entryPath: $entryPath);
+			return;
+		}
+
+		if ($index !== null) {
+			$patch = array_diff_key($deltaEntry, [self::OP_KEY => true]);
+			$state['merged'][$index] = $this->mergeValue(base: $state['merged'][$index], delta: $patch, path: $entryPath, orphans: $state['orphans']);
+			return;
+		}
+
+		$state['merged'][] = array_diff_key($deltaEntry, [self::OP_KEY => true, self::ORDER_KEY => true]);
+	}//end applyKeyedEntry()
 
 	/**
 	 * Mark a matched entry removed, or record the removal as an orphan when nothing matched.
@@ -304,27 +337,41 @@ class ManifestDeltaMerger {
 	 * @return list<mixed> The reordered entries.
 	 */
 	private function applyOrder(array $entries, array $order, string $keyField): array {
-		$byKey = $this->firstByKey(entries: $entries, keyField: $keyField);
+		$picked = $this->pickInOrder(
+			byKey: $this->firstByKey(entries: $entries, keyField: $keyField),
+			order: $order
+		);
 
-		$result = [];
-		$used = [];
-		foreach ($order as $key) {
-			$lookup = $this->shape->lookupOf(value: $key);
-			if ($lookup !== null && array_key_exists($lookup, $byKey) === true && isset($used[$lookup]) === false) {
-				$result[] = $byKey[$lookup];
-				$used[$lookup] = true;
-			}
-		}
-
+		$result = array_values($picked);
 		foreach ($entries as $entry) {
 			$lookup = $this->shape->lookupOf(value: $this->shape->fieldOf(entry: $entry, keyField: $keyField));
-			if ($lookup === null || isset($used[$lookup]) === false) {
+			if ($lookup === null || array_key_exists($lookup, $picked) === false) {
 				$result[] = $entry;
 			}
 		}
 
 		return $result;
 	}//end applyOrder()
+
+	/**
+	 * The entries the order names, once each, in the order's sequence.
+	 *
+	 * @param array<string, mixed> $byKey The first entry for each lookup key.
+	 * @param list<mixed>          $order The wanted key sequence.
+	 *
+	 * @return array<string, mixed> The picked entries by lookup key.
+	 */
+	private function pickInOrder(array $byKey, array $order): array {
+		$picked = [];
+		foreach ($order as $key) {
+			$lookup = $this->shape->lookupOf(value: $key);
+			if ($lookup !== null && array_key_exists($lookup, $byKey) === true) {
+				$picked[$lookup] = $byKey[$lookup];
+			}
+		}
+
+		return $picked;
+	}//end pickInOrder()
 
 	/**
 	 * The first entry for each lookup key.

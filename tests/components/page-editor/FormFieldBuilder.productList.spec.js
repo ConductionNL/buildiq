@@ -18,33 +18,53 @@ function lastEmit(wrapper) {
 
 describe('FormFieldBuilder product list', () => {
 	it('adds a product list from the palette as the sub-objects widget', async () => {
-		const wrapper = mount(FormFieldBuilder, { propsData: { modelValue: [], showLogic: true } })
+		const wrapper = mount(FormFieldBuilder, {
+			propsData: { modelValue: [], showLogic: true },
+		})
 
 		await wrapper.find('[data-testid="palette-product-list"]').trigger('click')
 
-		expect(lastEmit(wrapper)).toEqual([{
-			key: '',
-			label: '',
-			type: 'product-list',
-			widget: 'sub-objects',
-			columns: [{ key: 'product', label: 'Product', options: [] }],
-			maxItems: 10,
-		}])
+		expect(lastEmit(wrapper)).toEqual([
+			{
+				key: '',
+				label: '',
+				type: 'product-list',
+				widget: 'sub-objects',
+				columns: [{ key: 'product', label: 'Product', options: [] }],
+				maxItems: 10,
+			},
+		])
 	})
 
 	it('sets the products, the details and the most rows', async () => {
 		const field = productListField({ key: 'producten', label: 'Producten' })
-		const wrapper = mount(FormFieldBuilder, { propsData: { modelValue: [field], showLogic: true } })
+		const wrapper = mount(FormFieldBuilder, {
+			propsData: { modelValue: [field], showLogic: true },
+		})
 		await wrapper.find('.form-field-builder__disclosure').trigger('click')
 
-		await wrapper.find('[data-testid="product-list-products"]').setValue('parkeervergunning, afvalcontainer,')
-		expect(lastEmit(wrapper)[0].columns[0].options).toEqual(['parkeervergunning', 'afvalcontainer'])
+		await wrapper
+			.find('[data-testid="product-list-products"]')
+			.setValue('parkeervergunning, afvalcontainer,')
+		expect(lastEmit(wrapper)[0].columns[0].options).toEqual([
+			'parkeervergunning',
+			'afvalcontainer',
+		])
 
 		await wrapper.setProps({ modelValue: [lastEmit(wrapper)[0]] })
-		await wrapper.find('[data-testid="product-list-details"]').setValue('toelichting, kenteken')
+		await wrapper
+			.find('[data-testid="product-list-details"]')
+			.setValue('toelichting, kenteken')
 		const withDetails = lastEmit(wrapper)[0]
-		expect(withDetails.columns.map((col) => col.key)).toEqual(['product', 'toelichting', 'kenteken'])
-		expect(withDetails.columns[0].options).toEqual(['parkeervergunning', 'afvalcontainer'])
+		expect(withDetails.columns.map((col) => col.key)).toEqual([
+			'product',
+			'toelichting',
+			'kenteken',
+		])
+		expect(withDetails.columns[0].options).toEqual([
+			'parkeervergunning',
+			'afvalcontainer',
+		])
 
 		await wrapper.setProps({ modelValue: [withDetails] })
 		await wrapper.find('[data-testid="product-list-max-items"]').setValue('40')

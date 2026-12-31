@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,8 @@
  *     edit actions: owner/editor see it, viewer (and none) do not.
  *   - Opening the action gathers the app manifest + companion schemas +
  *     visible templates and opens the dialog with the app context.
+ *
+ * @spec openspec/specs/save-as-template/spec.md#viewer-cannot-save-a-template
  */
 
 import { shallowMount } from '@vue/test-utils'

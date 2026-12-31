@@ -31,6 +31,7 @@ namespace OCA\Buildiq\Service;
 use OCA\Buildiq\Kernel\Contracts\ExportArchiveStoreInterface;
 use OCP\Files\IAppData;
 use OCP\Files\NotFoundException;
+use OCP\Files\SimpleFS\ISimpleFile;
 use OCP\Files\SimpleFS\ISimpleFolder;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -88,24 +89,13 @@ class ExportArchiveStore implements ExportArchiveStoreInterface {
 	 * @spec openspec/specs/platform-properties/spec.md#REQ-PLAT-010
 	 */
 	public function store(string $jobUuid, string $localZip): bool {
-		$name = self::fileName(jobUuid: $jobUuid);
-		if ($name === null || is_readable($localZip) === false) {
-			return false;
-		}
-
-		$bytes = file_get_contents($localZip);
-		if ($bytes === false) {
+		$archive = $this->localArchive(jobUuid: $jobUuid, localZip: $localZip);
+		if ($archive === null) {
 			return false;
 		}
 
 		try {
-			$folder = $this->folder();
-			if ($folder->fileExists($name) === true) {
-				$folder->getFile($name)->putContent($bytes);
-				return true;
-			}
-
-			$folder->newFile($name, $bytes);
+			$this->put(name: $archive['name'], bytes: $archive['bytes']);
 			return true;
 		} catch (Throwable $e) {
 			$this->logger->warning(
@@ -115,6 +105,47 @@ class ExportArchiveStore implements ExportArchiveStoreInterface {
 			return false;
 		}
 	}//end store()
+
+	/**
+	 * The app-data file name and the bytes of a finished local archive, or null
+	 * when the job id is not valid or the archive cannot be read.
+	 *
+	 * @param string $jobUuid  The ExportJob UUID.
+	 * @param string $localZip The finished archive on the local disk.
+	 *
+	 * @return array{name: string, bytes: string}|null
+	 */
+	private function localArchive(string $jobUuid, string $localZip): ?array {
+		$name = self::fileName(jobUuid: $jobUuid);
+		if ($name === null || is_readable($localZip) === false) {
+			return null;
+		}
+
+		$bytes = file_get_contents($localZip);
+		if ($bytes === false) {
+			return null;
+		}
+
+		return ['name' => $name, 'bytes' => $bytes];
+	}//end localArchive()
+
+	/**
+	 * Write the bytes to the named app-data file, replacing an existing one.
+	 *
+	 * @param string $name  The app-data file name.
+	 * @param string $bytes The archive bytes.
+	 *
+	 * @return void
+	 */
+	private function put(string $name, string $bytes): void {
+		$folder = $this->folder();
+		if ($folder->fileExists($name) === true) {
+			$folder->getFile($name)->putContent($bytes);
+			return;
+		}
+
+		$folder->newFile($name, $bytes);
+	}//end put()
 
 	/**
 	 * The bytes of a job's archive in app data.
@@ -154,29 +185,50 @@ class ExportArchiveStore implements ExportArchiveStoreInterface {
 	 */
 	#[\Override]
 	public function purgeOlderThan(int $now, int $window): int {
-		try {
-			$files = $this->appData->getFolder(self::FOLDER)->getDirectoryListing();
-		} catch (NotFoundException) {
-			return 0;
-		}
-
 		$purged = 0;
-		foreach ($files as $file) {
+		foreach ($this->archives() as $file) {
 			if (str_ends_with($file->getName(), '.zip') === false || ($now - $file->getMTime()) <= $window) {
 				continue;
 			}
 
-			try {
-				$file->delete();
+			if ($this->deleted(file: $file) === true) {
 				$purged++;
-			} catch (Throwable $e) {
-				// A sibling worker deleting the same archive is harmless.
-				$this->logger->debug('Buildiq cleanup: an app-data archive could not be deleted', ['name' => $file->getName(), 'reason' => $e->getMessage()]);
 			}
 		}
 
 		return $purged;
 	}//end purgeOlderThan()
+
+	/**
+	 * The files in the export folder, or [] when the folder does not exist yet.
+	 *
+	 * @return array<ISimpleFile>
+	 */
+	private function archives(): array {
+		try {
+			return $this->appData->getFolder(self::FOLDER)->getDirectoryListing();
+		} catch (NotFoundException) {
+			return [];
+		}
+	}//end archives()
+
+	/**
+	 * Delete one app-data archive; false when it could not be deleted.
+	 *
+	 * @param ISimpleFile $file The archive.
+	 *
+	 * @return bool
+	 */
+	private function deleted(ISimpleFile $file): bool {
+		try {
+			$file->delete();
+			return true;
+		} catch (Throwable $e) {
+			// A sibling worker deleting the same archive is harmless.
+			$this->logger->debug('Buildiq cleanup: an app-data archive could not be deleted', ['name' => $file->getName(), 'reason' => $e->getMessage()]);
+			return false;
+		}
+	}//end deleted()
 
 	/**
 	 * The exports folder, created on first use.

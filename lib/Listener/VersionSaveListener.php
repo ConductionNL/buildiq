@@ -32,6 +32,7 @@ namespace OCA\Buildiq\Listener;
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ObjectSchemaSlugResolverInterface;
 use OCA\Buildiq\Service\VersionSaveHistory;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\EventDispatcher\Event;
@@ -88,14 +89,8 @@ class VersionSaveListener implements IEventListener {
 	 */
 	#[\Override]
 	public function handle(Event $event): void {
-		if (($event instanceof ObjectCreatedEvent || $event instanceof ObjectUpdatedEvent) === false) {
-			return;
-		}
-
-		$entity = $event->getObject();
-		if ($this->slugs->registerSlug(entity: $entity) !== ObjectSchemaSlugResolverInterface::REGISTER_SLUG
-			|| $this->slugs->schemaSlug(entity: $entity) !== ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA
-		) {
+		$entity = $this->versionEntityOf(event: $event);
+		if ($entity === null) {
 			return;
 		}
 
@@ -118,4 +113,37 @@ class VersionSaveListener implements IEventListener {
 			);
 		}
 	}//end handle()
+
+	/**
+	 * The saved object when the event is the create or update of an
+	 * application version; null for any other event or object.
+	 *
+	 * @param Event $event The object event.
+	 *
+	 * @return ObjectEntity|null The application version entity, or null.
+	 */
+	private function versionEntityOf(Event $event): ?ObjectEntity {
+		if (($event instanceof ObjectCreatedEvent || $event instanceof ObjectUpdatedEvent) === false) {
+			return null;
+		}
+
+		$entity = $event->getObject();
+		if ($this->isApplicationVersion(entity: $entity) === false) {
+			return null;
+		}
+
+		return $entity;
+	}//end versionEntityOf()
+
+	/**
+	 * Whether an object is an application version in buildiq's register.
+	 *
+	 * @param ObjectEntity $entity The saved object.
+	 *
+	 * @return bool True for an application version.
+	 */
+	private function isApplicationVersion(ObjectEntity $entity): bool {
+		return $this->slugs->registerSlug(entity: $entity) === ObjectSchemaSlugResolverInterface::REGISTER_SLUG
+			&& $this->slugs->schemaSlug(entity: $entity) === ApplicationVersionServiceInterface::APPLICATION_VERSION_SCHEMA;
+	}//end isApplicationVersion()
 }//end class

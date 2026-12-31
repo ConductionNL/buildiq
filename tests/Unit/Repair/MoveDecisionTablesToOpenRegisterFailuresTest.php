@@ -36,6 +36,8 @@ use OCA\OpenRegister\Service\Dmn\DecisionTableStore;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -43,15 +45,14 @@ use RuntimeException;
 
 /**
  * Tests for the refusal and degradation paths of {@see MoveDecisionTablesToOpenRegister}.
- *
- * @covers \OCA\Buildiq\Repair\MoveDecisionTablesToOpenRegister
- * @uses   \OCA\Buildiq\Service\StoredDecisionTables
- * @uses   \OCA\Buildiq\Service\DecisionTableShape
- * @uses   \OCA\Buildiq\Service\DecisionTableEvaluator
- * @uses   \OCA\Buildiq\Service\ExpressionEvaluator
- * @uses   \OCA\Buildiq\Support\ObjectRecord
- * @uses   \OCA\Buildiq\Support\SlugSearch
  */
+#[CoversClass(\OCA\Buildiq\Repair\MoveDecisionTablesToOpenRegister::class)]
+#[UsesClass(\OCA\Buildiq\Service\StoredDecisionTables::class)]
+#[UsesClass(\OCA\Buildiq\Service\DecisionTableShape::class)]
+#[UsesClass(\OCA\Buildiq\Service\DecisionTableEvaluator::class)]
+#[UsesClass(\OCA\Buildiq\Service\ExpressionEvaluator::class)]
+#[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
+#[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 final class MoveDecisionTablesToOpenRegisterFailuresTest extends TestCase {
 
 	/**
@@ -327,6 +328,36 @@ final class MoveDecisionTablesToOpenRegisterFailuresTest extends TestCase {
 		);
 
 	}//end testATableWithoutARuleSetIsRefusedAndBlocksTheRename()
+
+	/**
+	 * A table OpenRegister refuses stays in place and the log names its rule set and key.
+	 *
+	 * @return void
+	 */
+	public function testARefusedTableIsLoggedWithItsKeyAndLeftInPlace(): void {
+		$this->schemas(schemas: ['decision-table' => [3]]);
+		$this->registerResolves();
+		$this->objects->method('searchObjects')->willReturn([['ruleSetId' => 'pricing', 'rules' => []]]);
+		$this->objects->method('saveObject')->willThrowException(new RuntimeException('schema refused'));
+		$this->db->expects($this->never())->method('executeStatement');
+
+		$this->logger->expects($this->once())->method('warning')
+			->with(
+				'MoveDecisionTablesToOpenRegister: OpenRegister refused the table of rule set "pricing"; left in place.',
+				$this->callback(
+					static fn (array $context): bool => is_string($context['key'] ?? null) === true
+						&& str_contains($context['key'], 'pricing') === true
+						&& str_contains($context['exception'] ?? '', 'schema refused') === true
+				)
+			);
+
+		$this->step()->run($this->output);
+
+		$this->assertContains(
+			'info: MoveDecisionTablesToOpenRegister: 0 moved, 0 already in OpenRegister, 1 refused.',
+			$this->said
+		);
+	}//end testARefusedTableIsLoggedWithItsKeyAndLeftInPlace()
 
 	/**
 	 * Two schemas still called `decision-table`: the step refuses to guess.

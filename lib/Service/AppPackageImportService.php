@@ -151,7 +151,6 @@ class AppPackageImportService implements AppPackageImportServiceInterface {
 	 */
 	#[\Override]
 	public function importWithRecords(string $archivePath, array $target): array {
-		$ownerUid = (string)($target['owner'] ?? '');
 		try {
 			$files = $this->readPackage(archivePath: $archivePath);
 			$template = $this->parser->parse(files: $this->packageFiles(files: $files));
@@ -159,29 +158,37 @@ class AppPackageImportService implements AppPackageImportServiceInterface {
 			return self::refusal(exception: $exception);
 		}
 
+		$result = $this->installTemplate(template: $template, target: $target);
+		if (($target['records'] ?? false) !== true || $result['status'] !== Http::STATUS_CREATED) {
+			return $result;
+		}
+
+		$installed = ((array)$result['data'] + ['owner' => (string)($target['owner'] ?? '')]);
+		$result['data']['records'] = $this->records->import(files: $files, installed: $installed);
+		return $result;
+	}//end importWithRecords()
+
+	/**
+	 * Install a parsed package template under the target's slug and name, or refuse it.
+	 *
+	 * @param array<string, mixed> $template The parsed template.
+	 * @param array<string, mixed> $target   `name`, `slug` and `owner`, as {@see importWithRecords()} takes them.
+	 *
+	 * @return array{status: int, data: array<string, mixed>} The install result, or the refusal.
+	 */
+	private function installTemplate(array $template, array $target): array {
 		$slug = self::orDefault(value: (string)($target['slug'] ?? ''), default: (string)($template['slug'] ?? ''));
 		$refusal = ($this->refuseCode(template: $template) ?? self::refuseSlug(slug: $slug));
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
-		$result = $this->install->installFromTemplateArray(
-			template: $template,
-			name: self::orDefault(value: (string)($target['name'] ?? ''), default: (string)($template['title'] ?? $slug)),
-			newSlug: $slug,
-			ownerUid: $ownerUid
+		$name = self::orDefault(value: (string)($target['name'] ?? ''), default: (string)($template['title'] ?? $slug));
+		return $this->install->installFromTemplateArray(
+			install: new TemplateInstall(template: $template, name: $name, newSlug: $slug),
+			ownerUid: (string)($target['owner'] ?? '')
 		);
-
-		if (($target['records'] ?? false) !== true || $result['status'] !== Http::STATUS_CREATED) {
-			return $result;
-		}
-
-		$result['data']['records'] = $this->records->import(
-			files: $files,
-			installed: ((array)$result['data'] + ['owner' => $ownerUid])
-		);
-		return $result;
-	}//end importWithRecords()
+	}//end installTemplate()
 
 	/**
 	 * Refuse a slug that is not lowercase letters, digits and hyphens.
@@ -243,6 +250,8 @@ class AppPackageImportService implements AppPackageImportServiceInterface {
 	 * @return array{status:int,data:array<string,mixed>} 200 with the summary; 413 or 422 with an error code.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-a-maker-imports-an-exported-archive-as-a-new-app-req-bqic-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) AppRecordsImporter::recordFiles is a pure file-list reader with no collaborators.
 	 */
 	#[\Override]
 	public function preview(string $archivePath): array {
@@ -284,14 +293,7 @@ class AppPackageImportService implements AppPackageImportServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-the-archive-is-read-and-never-run-req-bqic-002
 	 */
 	public function readPackage(string $archivePath): array {
-		$size = @filesize($archivePath);
-		if ($size === false) {
-			throw new AppRepoParseException(errorCode: 'archive_unreadable', message: 'The archive could not be read.');
-		}
-
-		if ($size > self::MAX_ARCHIVE_BYTES) {
-			throw new AppRepoParseException(errorCode: 'archive_too_large', message: 'The archive is larger than 50 MB.');
-		}
+		self::checkArchiveSize(archivePath: $archivePath);
 
 		$zip = new ZipArchive();
 		if ($zip->open($archivePath, ZipArchive::RDONLY) !== true) {
@@ -304,6 +306,32 @@ class AppPackageImportService implements AppPackageImportServiceInterface {
 			$zip->close();
 		}
 	}//end readPackage()
+
+	/**
+	 * Refuse an archive that cannot be read or is larger than the archive limit.
+	 *
+	 * @param string $archivePath The archive.
+	 *
+	 * @return void
+	 *
+	 * @throws AppRepoParseException When the archive is unreadable or too large.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-the-archive-is-read-and-never-run-req-bqic-002
+	 */
+	private static function checkArchiveSize(string $archivePath): void {
+		$readable = (is_file($archivePath) === true && is_readable($archivePath) === true);
+		$size     = match ($readable) {
+			true => filesize($archivePath),
+			false => false,
+		};
+		if ($size === false) {
+			throw new AppRepoParseException(errorCode: 'archive_unreadable', message: 'The archive could not be read.');
+		}
+
+		if ($size > self::MAX_ARCHIVE_BYTES) {
+			throw new AppRepoParseException(errorCode: 'archive_too_large', message: 'The archive is larger than 50 MB.');
+		}
+	}//end checkArchiveSize()
 
 	/**
 	 * Check every entry, then read the package entries within the unpacked-size limit.

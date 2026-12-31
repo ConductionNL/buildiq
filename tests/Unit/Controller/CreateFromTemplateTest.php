@@ -38,6 +38,7 @@ use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Service\RegisterStore;
 use OCA\Buildiq\Kernel\Values\RepoSource;
+use OCA\Buildiq\Service\TemplateInstall;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
@@ -526,6 +527,7 @@ class CreateFromTemplateTest extends TestCase {
 	 * slug of its own records the new slug as its origin.
 	 *
 	 * @return void
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#installing-a-conforming-github-app-creates-a-local-application
 	 */
 	public function testTheStoredApplicationRecordsNameOwnerAndOrigin(): void {
 		$withSlug = $this->templateRecord(self::TEMPLATE_SLUG);
@@ -748,6 +750,7 @@ class CreateFromTemplateTest extends TestCase {
 	 * Test 4 — Manifest schema-refs are rewritten with the new-slug prefix.
 	 *
 	 * @return void
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#installing-a-conforming-github-app-creates-a-local-application
 	 */
 	public function testManifestSchemaRefsRewrittenWithNewSlugPrefix(): void {
 		$this->authenticateAs('alice');
@@ -986,6 +989,8 @@ class CreateFromTemplateTest extends TestCase {
 	 * wizard's admin gate.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-template-catalogue/spec.md#an-unauthorized-caller-cannot-instantiate-a-template
 	 */
 	public function testNonAdminIsForbidden(): void {
 		$this->authenticateAs(uid: 'bob', admin: false);
@@ -1030,7 +1035,7 @@ class CreateFromTemplateTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('cloneEndpoints')]
-	public function testCloneRefusesAnAnonymousCaller(string $endpoint): void {
+	public function testCloneRefusesAnAnonymousCaller(string $endpoint, string ...$refusal): void {
 		$this->userSession->method('getUser')->willReturn(null);
 		$this->groupManager->expects(self::never())->method('isInGroup');
 		$this->request->expects(self::never())->method('getParams');
@@ -1094,6 +1099,8 @@ class CreateFromTemplateTest extends TestCase {
 	 * The endpoint carries a UserRateLimit attribute (amplification guard).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-template-catalogue/spec.md#repeated-template-instantiation-is-throttled
 	 */
 	public function testCreateFromTemplateHasRateLimit(): void {
 		$method = new ReflectionMethod(ApplicationsController::class, 'createFromTemplate');
@@ -1149,9 +1156,7 @@ class CreateFromTemplateTest extends TestCase {
 	 */
 	private function installFromRepo(string $owner, string $repo, ?string $credentialId): array {
 		return $this->controller->installFromTemplateArray(
-			template: $this->templateRecord(self::TEMPLATE_SLUG),
-			name: 'Repo app',
-			newSlug: 'repo-app',
+			install: new TemplateInstall(template: $this->templateRecord(self::TEMPLATE_SLUG), name: 'Repo app', newSlug: 'repo-app'),
 			ownerUid: 'dora',
 			source: new RepoSource(owner: $owner, repo: $repo, ref: null, credentialId: $credentialId)
 		);

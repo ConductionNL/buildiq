@@ -29,6 +29,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 require_once __DIR__ . '/../../../lib/Resources/template/lib/AppInfo/Application.php';
 require_once __DIR__ . '/../../../lib/Resources/template/lib/Service/SettingsService.php';
+require_once __DIR__ . '/../../../lib/Resources/template/lib/Service/OpenRegisterAppImport.php';
 
 use OCA\AppTemplate\AppInfo\Application;
 use OCA\AppTemplate\Service\SettingsService;
@@ -48,8 +49,6 @@ use RuntimeException;
 /**
  * Tests for the template's SettingsService.
  */
-#[CoversClass(SettingsService::class)]
-#[UsesClass(Application::class)]
 final class AppTemplateSettingsServiceTest extends TestCase {
 	/**
 	 * Mock app config.

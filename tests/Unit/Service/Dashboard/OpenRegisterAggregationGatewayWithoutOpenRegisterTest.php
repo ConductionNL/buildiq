@@ -55,12 +55,17 @@ class OpenRegisterAggregationGatewayWithoutOpenRegisterTest extends TestCase {
 		// OpenRegister path that holds the runner off the autoloader here; the
 		// separate process keeps that from reaching any other test.
 		$this->withoutOpenRegisterRunnerOnTheAutoloader();
-		$this->assertFalse(class_exists('OCA\\OpenRegister\\Service\\Aggregation\\AggregationRunner'), 'this process must not know the runner');
+		if (class_exists('OCA\\OpenRegister\\Service\\Aggregation\\AggregationRunner') === true) {
+			// Inside a Nextcloud tree with OpenRegister enabled, Nextcloud's own
+			// app autoloader (not a Composer loader) can still load the runner, and
+			// this test cannot take that off. The case is an instance without it.
+			$this->markTestSkipped('OpenRegister is installed here; this test models an instance without it.');
+		}
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->never())->method('get');
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('debug')
 			->with('Buildiq: OpenRegister aggregation runner unavailable; widget renders an empty state.');

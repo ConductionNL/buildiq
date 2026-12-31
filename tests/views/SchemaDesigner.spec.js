@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 ConductionNL / Buildiq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -26,6 +26,14 @@
  *  - Delete only fires when the SchemaListPanel emits a confirmed
  *    `@delete` event — the SchemaDesigner re-emits to
  *    `store.deleteObject` and refreshes the list.
+ *
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#designer-lists-the-schemas-of-the-current-virtual-app
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#schemas-from-other-virtual-apps-are-not-listed
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#valid-add-schema-submission-persists-and-routes-to-the-schema
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#duplicate-slug-is-rejected-before-route-change
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#successful-save-round-trips-through-the-runtime-endpoint
+ *
+ * @spec openspec/specs/schema-designer-ui/spec.md#save-a-valid-edit
  */
 
 import { mount } from '@vue/test-utils'
@@ -459,6 +467,113 @@ describe('SchemaDesigner', () => {
 		expect(dialogMocks.showSuccess).toHaveBeenCalled()
 	})
 
+	it('REQ-OBSD-004: a draft -> published -> archived lifecycle saves as one declarative x-openregister-lifecycle block', async () => {
+		storeMocks.fetchCollection.mockResolvedValue([persistedSchema])
+		storeMocks.fetchObject.mockResolvedValue(persistedSchema)
+		storeMocks.saveObject.mockImplementation(async (_type, body) => body)
+		const wrapper = mount(SchemaDesigner, {
+			stubs: editorStubs,
+			mocks: {
+				$route: makeRouter({ schemaId: 'hello' }),
+				$router: { push: vi.fn().mockResolvedValue() },
+			},
+		})
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		await wrapper.vm.$nextTick()
+
+		wrapper.vm.onStatesChange([
+			{ _key: 's1', name: 'draft', label: 'Draft', initial: true },
+			{ _key: 's2', name: 'published', label: 'Published', initial: false },
+			{ _key: 's3', name: 'archived', label: 'Archived', initial: false },
+		])
+		wrapper.vm.onTransitionsChange([
+			{
+				_key: 't1',
+				from: 'draft',
+				to: 'published',
+				label: '',
+				actions: [{ _key: 'a1', type: 'audit-event-emit', payload: '' }],
+			},
+			{
+				_key: 't2',
+				from: 'published',
+				to: 'archived',
+				label: '',
+				actions: [],
+			},
+			{ _key: 't3', from: 'archived', to: 'draft', label: '', actions: [] },
+		])
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.save()
+
+		const [, body] = storeMocks.saveObject.mock.calls[0]
+		expect(body['x-openregister-lifecycle']).toEqual({
+			initial: 'draft',
+			states: [
+				{ name: 'draft', label: 'Draft' },
+				{ name: 'published', label: 'Published' },
+				{ name: 'archived', label: 'Archived' },
+			],
+			transitions: [
+				{
+					from: 'draft',
+					to: 'published',
+					on_transition: { actions: [{ type: 'audit-event-emit' }] },
+				},
+				{ from: 'published', to: 'archived' },
+				{ from: 'archived', to: 'draft' },
+			],
+		})
+		// Declarative only: no service class or callable anywhere in the body.
+		expect(JSON.stringify(body)).not.toMatch(
+			/OCA\\|\\Service\\|::|handler|class"/i,
+		)
+	})
+
+	it('REQ-OBSD-003: moving body above title is saved as x-property-order and renders that way on reload', async () => {
+		const twoFields = {
+			...persistedSchema,
+			properties: { title: { type: 'string' }, body: { type: 'string' } },
+			'x-property-order': ['title', 'body'],
+		}
+		storeMocks.fetchCollection.mockResolvedValue([twoFields])
+		storeMocks.fetchObject.mockResolvedValue(twoFields)
+		storeMocks.saveObject.mockImplementation(async (_type, body) => body)
+		const mountDetail = async () => {
+			const wrapper = mount(SchemaDesigner, {
+				stubs: editorStubs,
+				mocks: {
+					$route: makeRouter({ schemaId: 'hello' }),
+					$router: { push: vi.fn().mockResolvedValue() },
+				},
+			})
+			await new Promise((resolve) => setTimeout(resolve, 0))
+			await wrapper.vm.$nextTick()
+			return wrapper
+		}
+		const wrapper = await mountDetail()
+		expect(wrapper.vm.staged.fields.map((f) => f.name)).toEqual([
+			'title',
+			'body',
+		])
+
+		const [title, body] = wrapper.vm.staged.fields
+		wrapper.vm.onFieldsChange([body, title])
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.save()
+
+		const [, saved] = storeMocks.saveObject.mock.calls[0]
+		expect(saved['x-property-order']).toEqual(['body', 'title'])
+
+		// Reload: the detail view reads the saved schema back.
+		storeMocks.fetchObject.mockResolvedValue({ ...saved, id: 'hello' })
+		const reloaded = await mountDetail()
+		expect(reloaded.vm.staged.fields.map((f) => f.name)).toEqual([
+			'body',
+			'title',
+		])
+	})
+
 	it('REQ-OBSD-008: delete flows via store.deleteObject + refreshes the list', async () => {
 		storeMocks.fetchCollection.mockResolvedValue([persistedSchema])
 		storeMocks.deleteObject.mockResolvedValue(true)
@@ -816,7 +931,8 @@ describe('SchemaDesigner', () => {
 				name: 'DataModelDiagram',
 				props: ['model', 'loading', 'error'],
 				emits: ['open'],
-				template: '<div class="diagram-stub"><button class="diagram-open" @click="$emit(\'open\', \'document\')" /></div>',
+				template:
+					'<div class="diagram-stub"><button class="diagram-open" @click="$emit(\'open\', \'document\')" /></div>',
 			},
 		}
 
@@ -828,7 +944,10 @@ describe('SchemaDesigner', () => {
 		 */
 		async function mountList(query = {}) {
 			const route = { params: { slug: 'vergunningen', schemaId: '' }, query }
-			const router = { push: vi.fn().mockResolvedValue(), replace: vi.fn().mockResolvedValue() }
+			const router = {
+				push: vi.fn().mockResolvedValue(),
+				replace: vi.fn().mockResolvedValue(),
+			}
 			const wrapper = mount(SchemaDesigner, {
 				stubs: diagramStubs,
 				mocks: { $route: route, $router: router },
@@ -845,7 +964,9 @@ describe('SchemaDesigner', () => {
 		 * @return {Array<string>} Their URLs.
 		 */
 		function modelUrls() {
-			return axios.get.mock.calls.map((call) => String(call[0])).filter((url) => url.includes('/model'))
+			return axios.get.mock.calls
+				.map((call) => String(call[0]))
+				.filter((url) => url.includes('/model'))
 		}
 
 		it('shows the list by default and reads no model', async () => {
@@ -853,61 +974,99 @@ describe('SchemaDesigner', () => {
 
 			expect(wrapper.find('.schema-list-stub').exists()).toBe(true)
 			expect(wrapper.find('.diagram-stub').exists()).toBe(false)
-			expect(wrapper.find('.buildiq-schema-designer__view-list').attributes('aria-pressed')).toBe('true')
+			expect(
+				wrapper
+					.find('.buildiq-schema-designer__view-list')
+					.attributes('aria-pressed'),
+			).toBe('true')
 			expect(modelUrls()).toEqual([])
 		})
 
 		it('opens on the diagram from ?view=diagram and reads the version register model', async () => {
-			registerModel = { nodes: [{ id: '1', slug: 'permit', title: 'Permit' }], edges: [] }
+			registerModel = {
+				nodes: [{ id: '1', slug: 'permit', title: 'Permit' }],
+				edges: [],
+			}
 			const { wrapper } = await mountList({ view: 'diagram' })
 
 			expect(wrapper.find('.schema-list-stub').exists()).toBe(false)
 			const diagram = wrapper.findComponent({ name: 'DataModelDiagram' })
 			expect(diagram.exists()).toBe(true)
 			expect(modelUrls()).toHaveLength(1)
-			expect(modelUrls()[0]).toContain(`/apps/openregister/api/registers/${REGISTER}/model`)
+			expect(modelUrls()[0]).toContain(
+				`/apps/openregister/api/registers/${REGISTER}/model`,
+			)
 			expect(diagram.props('model')).toEqual(registerModel)
-			expect(wrapper.find('.buildiq-schema-designer__view-diagram').attributes('aria-pressed')).toBe('true')
+			expect(
+				wrapper
+					.find('.buildiq-schema-designer__view-diagram')
+					.attributes('aria-pressed'),
+			).toBe('true')
 		})
 
 		it('keeps the choice in the view query key next to _version', async () => {
 			const { wrapper, router } = await mountList({ _version: 'production' })
 
-			await wrapper.find('.buildiq-schema-designer__view-diagram').trigger('click')
+			await wrapper
+				.find('.buildiq-schema-designer__view-diagram')
+				.trigger('click')
 			await new Promise((resolve) => setTimeout(resolve, 0))
-			expect(router.replace).toHaveBeenCalledWith({ query: { _version: 'production', view: 'diagram' } })
+			expect(router.replace).toHaveBeenCalledWith({
+				query: { _version: 'production', view: 'diagram' },
+			})
 			expect(modelUrls()).toHaveLength(1)
 
-			await wrapper.find('.buildiq-schema-designer__view-list').trigger('click')
-			expect(router.replace).toHaveBeenLastCalledWith({ query: { _version: 'production' } })
+			await wrapper
+				.find('.buildiq-schema-designer__view-list')
+				.trigger('click')
+			expect(router.replace).toHaveBeenLastCalledWith({
+				query: { _version: 'production' },
+			})
 		})
 
 		it('opens a schema chosen in the diagram in the designer for the same version', async () => {
-			const { wrapper, router } = await mountList({ view: 'diagram', _version: 'production' })
+			const { wrapper, router } = await mountList({
+				view: 'diagram',
+				_version: 'production',
+			})
 
 			await wrapper.find('.diagram-open').trigger('click')
 
 			expect(router.push).toHaveBeenCalledTimes(1)
 			const target = router.push.mock.calls[0][0]
-			expect(target.params).toMatchObject({ slug: 'vergunningen', schemaId: 'document' })
+			expect(target.params).toMatchObject({
+				slug: 'vergunningen',
+				schemaId: 'document',
+			})
 			expect(target.query).toMatchObject({ _version: 'production' })
 		})
 
 		it('offers the version register and the app data registers, and draws the one picked', async () => {
-			applicationsList = [{
-				slug: 'vergunningen',
-				dataRegisters: [{ register: 'permits-db', label: 'Permits database' }, { register: 'zones' }],
-			}]
+			applicationsList = [
+				{
+					slug: 'vergunningen',
+					dataRegisters: [
+						{ register: 'permits-db', label: 'Permits database' },
+						{ register: 'zones' },
+					],
+				},
+			]
 			const { wrapper } = await mountList({ view: 'diagram' })
 
 			const options = wrapper.findAll('#buildiq-diagram-register option')
-			expect(options.map((o) => o.attributes('value'))).toEqual([REGISTER, 'permits-db', 'zones'])
+			expect(options.map((o) => o.attributes('value'))).toEqual([
+				REGISTER,
+				'permits-db',
+				'zones',
+			])
 			expect(options[1].text()).toBe('Permits database')
 			expect(options[2].text()).toBe('zones')
 
 			await wrapper.find('#buildiq-diagram-register').setValue('permits-db')
 			await new Promise((resolve) => setTimeout(resolve, 0))
-			expect(modelUrls().at(-1)).toContain('/apps/openregister/api/registers/permits-db/model')
+			expect(modelUrls().at(-1)).toContain(
+				'/apps/openregister/api/registers/permits-db/model',
+			)
 		})
 
 		it('hides the register switch when the app binds no data register', async () => {
@@ -918,12 +1077,18 @@ describe('SchemaDesigner', () => {
 
 		it('passes a failed model read to the diagram as its error', async () => {
 			const original = axios.get.getMockImplementation()
-			axios.get.mockImplementation((url) => (String(url).includes('/model')
-				? Promise.reject(new Error('Register not found'))
-				: original(url)))
+			axios.get.mockImplementation((url) =>
+				String(url).includes('/model')
+					? Promise.reject(new Error('Register not found'))
+					: original(url),
+			)
 			try {
 				const { wrapper } = await mountList({ view: 'diagram' })
-				expect(wrapper.findComponent({ name: 'DataModelDiagram' }).props('error')).toContain('Register not found')
+				expect(
+					wrapper
+						.findComponent({ name: 'DataModelDiagram' })
+						.props('error'),
+				).toContain('Register not found')
 			} finally {
 				axios.get.mockImplementation(original)
 			}

@@ -24,6 +24,7 @@ namespace OCA\Buildiq\Tests\Unit\Listener;
 
 use OCA\Buildiq\Listener\FormDestinationDependentsListener;
 use OCA\Buildiq\Service\FormDestinationCheck;
+use OCA\Buildiq\Service\RegistrationFormStore;
 use OCA\Buildiq\Service\RegistrationFormTargetSchemaReader;
 use OCA\Buildiq\Service\RegistrationFormTargetWarnings;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
@@ -168,10 +169,7 @@ final class FormDestinationDependentsListenerTest extends TestCase {
 	 */
 	private function listenerOver(array $rows): FormDestinationDependentsListener {
 		$this->saved = [];
-		$objectService = $this->getMockBuilder(ObjectServiceInterface::class)
-			->disableOriginalConstructor()
-			->onlyMethods(['setRegister', 'setSchema', 'findAll', 'saveObject'])
-			->getMockForAbstractClass();
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturn($rows);
@@ -205,11 +203,9 @@ final class FormDestinationDependentsListenerTest extends TestCase {
 		);
 
 		return new FormDestinationDependentsListener(
-			objectService: $objectService,
+			store: new RegistrationFormStore(objectService: $objectService, appConfig: $appConfig, logger: $this->createMock(LoggerInterface::class)),
 			registerMapper: $registerMapper,
-			appConfig: $appConfig,
 			forms: $forms,
-			logger: $this->createMock(LoggerInterface::class),
 		);
 	}//end listenerOver()
 }//end class

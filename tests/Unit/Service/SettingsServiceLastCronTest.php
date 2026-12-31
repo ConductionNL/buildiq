@@ -56,7 +56,7 @@ final class SettingsServiceLastCronTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$this->appConfig = $this->createMock(type: IAppConfig::class);
 		$this->appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = ''): string => $default
 		);
@@ -71,25 +71,25 @@ final class SettingsServiceLastCronTest extends TestCase {
 	 * @return SettingsService
 	 */
 	private function sut(bool $admin): SettingsService {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$userSession = $this->createMock(originalClassName: IUserSession::class);
+		$userSession = $this->createMock(type: IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
 
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturn($admin);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturn(true);
 
 		return new SettingsService(
 			appConfig: $this->appConfig,
 			appManager: $appManager,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			caller: new CallerContext(
 				userSession: $userSession,
 				groupManager: $groupManager,
-				permissionResolver: $this->createMock(originalClassName: PermissionResolver::class)
+				permissionResolver: $this->createMock(type: PermissionResolver::class)
 			),
 			logger: new NullLogger(),
 		);

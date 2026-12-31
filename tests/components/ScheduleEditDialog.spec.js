@@ -7,6 +7,15 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: schedules-editor / buildiq-schedules-authoring
  * (REQ-OBSA-002, REQ-OBSA-003, REQ-OBSA-004, REQ-OBSA-006).
+ *
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#selecting-a-non-custom-preset-writes-interval
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#custom-writes-a-validated-cron-and-clears-interval
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#switching-cadence-enforces-the-one-of-invariant
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#choosing-a-flow-writes-both-fields
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#a-stored-synchronization-schedule-stays-and-can-move-to-a-flow
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#target-picker-degrades-to-free-text-when-the-list-cant-load
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#enabled-defaults-on-and-toggles-off
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#id-is-a-unique-slug
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -123,7 +132,9 @@ describe('ScheduleEditDialog', () => {
 		const entry = wrapper.vm.candidateEntry
 		expect(entry.action).toBe('openregister:flow')
 		expect(entry.arguments).toEqual({ flowId: 'flow-123' })
-		expect(wrapper.vm.actionOptions.map((o) => o.value)).toEqual(['openregister:flow'])
+		expect(wrapper.vm.actionOptions.map((o) => o.value)).toEqual([
+			'openregister:flow',
+		])
 	})
 
 	it('an entry on the classic synchronization keeps it and may move to a flow', async () => {
@@ -136,11 +147,17 @@ describe('ScheduleEditDialog', () => {
 		}
 		const wrapper = factory({ entry })
 		await openDialog(wrapper)
-		expect(wrapper.vm.candidateEntry.action).toBe('openconnector:synchronization')
-		expect(wrapper.vm.candidateEntry.arguments).toEqual({ synchronizationId: 'sync-123' })
+		expect(wrapper.vm.candidateEntry.action).toBe(
+			'openconnector:synchronization',
+		)
+		expect(wrapper.vm.candidateEntry.arguments).toEqual({
+			synchronizationId: 'sync-123',
+		})
 		expect(axios.get.mock.calls[0][0]).toContain('/synchronization')
 
-		axios.get.mockResolvedValueOnce({ data: { results: [{ uuid: 'f1', name: 'Import' }] } })
+		axios.get.mockResolvedValueOnce({
+			data: { results: [{ uuid: 'f1', name: 'Import' }] },
+		})
 		wrapper.vm.onActionSelect(wrapper.vm.actionOptions[0])
 		await flush()
 		expect(wrapper.vm.targetId).toBe('')
@@ -242,6 +259,26 @@ describe('ScheduleEditDialog', () => {
 		expect(wrapper.vm.cadenceOption.id).toBe('custom-interval')
 		expect(wrapper.vm.intervalSeconds).toBe('43200')
 		expect(wrapper.vm.candidateEntry.interval).toBe(43200)
+	})
+
+	it('switching a cron entry to Weekly writes the interval and drops the cron', async () => {
+		const wrapper = factory({
+			entry: {
+				id: 'cron-one',
+				enabled: true,
+				cron: '0 3 * * 1',
+				action: 'openconnector:synchronization',
+				arguments: { synchronizationId: 'abc' },
+			},
+		})
+		await openDialog(wrapper)
+		expect(wrapper.vm.candidateEntry.cron).toBe('0 3 * * 1')
+
+		wrapper.vm.cadenceOption = cadence(wrapper, 'weekly')
+		const entry = wrapper.vm.candidateEntry
+
+		expect(entry.interval).toBe(604800)
+		expect('cron' in entry).toBe(false)
 	})
 
 	it('reverse-maps a cron entry to custom-cron', async () => {
