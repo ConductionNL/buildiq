@@ -22,6 +22,7 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { adminOcs } from './support/adminBasicAuth.ts'
 import { suppressSupportDialog } from './support/appFixture.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
 
@@ -59,35 +60,23 @@ async function readKey(request: APIRequestContext, key: string): Promise<string>
 }
 
 /**
- * Delete an app-config value.
+ * Delete an app-config value. Over basic auth: the provisioning API asks a
+ * stale cookie session to confirm the admin password first.
  *
- * @param request An admin request context.
  * @param key The key.
  */
-async function deleteKey(request: APIRequestContext, key: string): Promise<void> {
-	await request.delete(`${CONFIG}/${key}`, {
-		headers: OCS,
-		failOnStatusCode: false,
-	})
+async function deleteKey(key: string): Promise<void> {
+	await adminOcs('DELETE', `${CONFIG}/${key}`)
 }
 
 /**
- * Write an app-config value back.
+ * Write an app-config value back, over basic auth like deleteKey().
  *
- * @param request An admin request context.
  * @param key The key.
  * @param value The value.
  */
-async function writeKey(
-	request: APIRequestContext,
-	key: string,
-	value: string,
-): Promise<void> {
-	await request.post(`${CONFIG}/${key}`, {
-		headers: OCS,
-		form: { value },
-		failOnStatusCode: false,
-	})
+async function writeKey(key: string, value: string): Promise<void> {
+	await adminOcs('POST', `${CONFIG}/${key}`, { value })
 }
 
 // The admin's own "tour seen" preference. ci-seed sets it far above any real
@@ -161,7 +150,7 @@ test.describe.serial('first-time setup', () => {
 	test.beforeAll(async ({ request }) => {
 		for (const key of KEYS) {
 			saved[key] = await readKey(request, key)
-			await deleteKey(request, key)
+			await deleteKey(key)
 		}
 		savedTourPref = await readTourPref(request)
 		await writeTourPref(request, '')
@@ -172,7 +161,7 @@ test.describe.serial('first-time setup', () => {
 	test.afterAll(async ({ request }) => {
 		for (const key of KEYS) {
 			if (saved[key] !== '') {
-				await writeKey(request, key, saved[key])
+				await writeKey(key, saved[key])
 			}
 		}
 		await writeTourPref(request, savedTourPref)
