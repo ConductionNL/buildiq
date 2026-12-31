@@ -103,7 +103,8 @@
       "minimatch": "^11.0.1"
     },
     "@nextcloud/stylelint-config": {
-      "stylelint": "$stylelint"
+      "stylelint": "$stylelint",
+      "stylelint-config-recommended-scss": "$stylelint-config-recommended-scss"
     }
   },
   "devDependencies": {
