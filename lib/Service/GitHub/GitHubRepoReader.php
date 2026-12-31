@@ -64,12 +64,11 @@ class GitHubRepoReader {
 	 * @spec openspec/changes/github-app-sync/specs/github-app-sync/spec.md
 	 */
 	public function resolveCommitSha(RepoSource $source, ?string $actingUserId): ?string {
-		$ref = (string)$source->ref;
-		if ($this->validRepo(owner: $source->owner, repo: $source->repo, ref: $ref) === false || $ref === '') {
+		if ($this->validRepo(source: $source) === false || (string)$source->ref === '') {
 			return null;
 		}
 
-		$path = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/commits/' . rawurlencode($ref);
+		$path = '/repos/' . rawurlencode($source->owner) . '/' . rawurlencode($source->repo) . '/commits/' . rawurlencode((string)$source->ref);
 		$result = $this->transport->get(path: $path, caller: new GitHubCaller(actingUserId: $actingUserId, credentialId: $source->credentialId));
 		if ($result['ok'] === false) {
 			return null;
@@ -94,27 +93,46 @@ class GitHubRepoReader {
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
 	public function fetchRepoFiles(RepoSource $source, ?string $actingUserId): array {
-		if ($this->validRepo(owner: $source->owner, repo: $source->repo, ref: $source->ref) === false) {
+		if ($this->validRepo(source: $source) === false) {
 			return [];
 		}
 
-		$files = [];
-		foreach ([AppRepoParser::DESCRIPTOR_FILE, AppRepoParser::MANIFEST_FILE] as $rootFile) {
-			$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: $rootFile), actingUserId: $actingUserId);
-			if ($contents !== null) {
-				$files[$rootFile] = $contents;
-			}
-		}
+		$rootPaths = [AppRepoParser::DESCRIPTOR_FILE, AppRepoParser::MANIFEST_FILE];
+		$files     = $this->fetchAll(files: self::repoFiles(source: $source, paths: $rootPaths), actingUserId: $actingUserId);
+		$schemas   = $this->listSchemaFiles(source: $source, actingUserId: $actingUserId);
 
-		foreach ($this->listSchemaFiles(source: $source, actingUserId: $actingUserId) as $schemaPath) {
-			$contents = $this->fetchFileContents(file: new RepoFile(source: $source, path: $schemaPath), actingUserId: $actingUserId);
-			if ($contents !== null) {
-				$files[$schemaPath] = $contents;
-			}
-		}
-
-		return $files;
+		return array_merge($files, $this->fetchAll(files: self::repoFiles(source: $source, paths: $schemas), actingUserId: $actingUserId));
 	}//end fetchRepoFiles()
+	/**
+	 * The repo files at the given paths of one source.
+	 *
+	 * @param RepoSource        $source The repository.
+	 * @param array<int,string> $paths  Repo-relative paths.
+	 *
+	 * @return array<int,RepoFile>
+	 */
+	private static function repoFiles(RepoSource $source, array $paths): array {
+		return array_map(static fn (string $path): RepoFile => new RepoFile(source: $source, path: $path), $paths);
+	}//end repoFiles()
+	/**
+	 * Fetch each file's contents, keyed by its path; unreadable files are left out.
+	 *
+	 * @param array<int,RepoFile> $files        The files to fetch, in order.
+	 * @param string|null         $actingUserId The session UID (broker identity), or null.
+	 *
+	 * @return array<string,string>
+	 */
+	private function fetchAll(array $files, ?string $actingUserId): array {
+		$contents = [];
+		foreach ($files as $file) {
+			$body = $this->fetchFileContents(file: $file, actingUserId: $actingUserId);
+			if ($body !== null) {
+				$contents[$file->path] = $body;
+			}
+		}
+
+		return $contents;
+	}//end fetchAll()
 	/**
 	 * Decode a JSON object body; null when it is not valid JSON or not an object.
 	 *
@@ -229,14 +247,8 @@ class GitHubRepoReader {
 		}
 
 		$content = (string)($decoded['content'] ?? '');
-		$encoding = (string)($decoded['encoding'] ?? '');
-		if ($encoding === 'base64') {
-			$raw = base64_decode(str_replace("\n", '', $content), true);
-			if ($raw === false) {
-				return null;
-			}
-
-			return $raw;
+		if ((string)($decoded['encoding'] ?? '') === 'base64') {
+			return self::decodeBase64(content: $content);
 		}
 
 		if ($content === '') {
@@ -246,25 +258,44 @@ class GitHubRepoReader {
 		return $content;
 	}//end fetchFileContents()
 	/**
+	 * Decode base64 file contents as the contents API sends them, line-wrapped.
+	 *
+	 * @param string $content The encoded contents.
+	 *
+	 * @return string|null The raw contents, or null when the encoding is invalid.
+	 */
+	private static function decodeBase64(string $content): ?string {
+		$raw = base64_decode(str_replace("\n", '', $content), true);
+		if ($raw === false) {
+			return null;
+		}
+
+		return $raw;
+	}//end decodeBase64()
+	/**
 	 * Validate owner/repo/ref against safe patterns before path interpolation.
 	 *
-	 * @param string $owner The repo owner.
-	 * @param string $repo The repo name.
-	 * @param string|null $ref Optional git ref.
+	 * @param RepoSource $source Owner, repo and optional git ref.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
-	public function validRepo(string $owner, string $repo, ?string $ref): bool {
-		if (preg_match(self::OWNER_REPO_PATTERN, $owner) !== 1 || preg_match(self::OWNER_REPO_PATTERN, $repo) !== 1) {
+	public function validRepo(RepoSource $source): bool {
+		if (preg_match(self::OWNER_REPO_PATTERN, $source->owner) !== 1 || preg_match(self::OWNER_REPO_PATTERN, $source->repo) !== 1) {
 			return false;
 		}
 
-		if ($ref !== null && $ref !== '' && preg_match(self::REF_PATTERN, $ref) !== 1) {
-			return false;
-		}
-
-		return true;
+		return self::validRef(ref: $source->ref);
 	}//end validRepo()
+	/**
+	 * Whether an optional git ref is absent or matches the safe ref pattern.
+	 *
+	 * @param string|null $ref Optional git ref.
+	 *
+	 * @return bool
+	 */
+	private static function validRef(?string $ref): bool {
+		return $ref === null || $ref === '' || preg_match(self::REF_PATTERN, $ref) === 1;
+	}//end validRef()
 }//end class
