@@ -51,43 +51,56 @@ class CopilotAnswerChecker {
 	/**
 	 * Check one model answer and shape it for the dialog.
 	 *
-	 * @param string                  $target The editor field.
-	 * @param string                  $mode   `write` or `explain`.
-	 * @param string                  $raw    The model's text.
-	 * @param array<string, string[]> $names  The names the prompt carried.
+	 * @param array{target: string, mode: string, names?: array<string, string[]>} $ask The editor field, `write` or
+	 *        `explain`, and the names the prompt carried.
+	 * @param string                                                                $raw The model's text.
 	 *
 	 * @return array{0: array<string, mixed>|null, 1: string} `[answer|null, checker message]`.
 	 *
 	 * @spec openspec/specs/ai-builder-assist/spec.md#requirement-the-assist-proposes-a-checked-value-req-bqch-002
 	 */
-	public function checkAnswer(string $target, string $mode, string $raw, array $names): array {
+	public function checkAnswer(array $ask, string $raw): array {
 		$decoded = $this->decodeObject(text: $raw);
 		[$explanation, $error] = $this->explanationOf(decoded: $decoded);
 		if ($explanation === null) {
 			return [null, $error];
 		}
 
-		if ($mode === 'explain') {
+		if ($ask['mode'] === 'explain') {
 			return [['mode' => 'explain', 'explanation' => $explanation], ''];
 		}
 
-		if (array_key_exists('value', $decoded) === false) {
-			return [null, 'The answer has no value.'];
-		}
-
-		[$value, $error] = match ($target) {
-			'feel-condition' => $this->checkCondition(value: $decoded['value']),
-			'decision-rule' => $this->checkDecisionRule(value: $decoded['value'], columns: ($names['columns'] ?? [])),
-			'field-mapping' => $this->checkFieldMapping(value: $decoded['value'], properties: ($names['properties'] ?? [])),
-			default => $this->checkPayloadTemplate(value: $decoded['value']),
-		};
-
+		[$value, $error] = $this->checkValue(ask: $ask, decoded: $decoded);
 		if ($error !== '') {
 			return [null, $error];
 		}
 
 		return [['mode' => 'write', 'value' => $value, 'explanation' => $explanation], ''];
 	}//end checkAnswer()
+
+	/**
+	 * The written value of a decoded answer, checked against the grammar of the construct it is for.
+	 *
+	 * @param array{target: string, names?: array<string, string[]>} $ask     The editor field and the names the prompt carried.
+	 * @param array<string, mixed>                                   $decoded The decoded answer.
+	 *
+	 * @return array{0: mixed, 1: string} The value and the error.
+	 *
+	 * @spec openspec/specs/ai-builder-assist/spec.md#requirement-the-assist-proposes-a-checked-value-req-bqch-002
+	 */
+	private function checkValue(array $ask, array $decoded): array {
+		if (array_key_exists('value', $decoded) === false) {
+			return [null, 'The answer has no value.'];
+		}
+
+		$names = ($ask['names'] ?? []);
+		return match ($ask['target']) {
+			'feel-condition' => $this->checkCondition(value: $decoded['value']),
+			'decision-rule' => $this->checkDecisionRule(value: $decoded['value'], columns: ($names['columns'] ?? [])),
+			'field-mapping' => $this->checkFieldMapping(value: $decoded['value'], properties: ($names['properties'] ?? [])),
+			default => $this->checkPayloadTemplate(value: $decoded['value']),
+		};
+	}//end checkValue()
 	/**
 	 * The trimmed explanation of a decoded answer, or null and why not.
 	 *

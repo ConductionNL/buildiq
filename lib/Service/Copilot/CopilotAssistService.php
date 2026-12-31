@@ -462,6 +462,6 @@ class CopilotAssistService {
 	 * @spec openspec/specs/ai-copilot/spec.md
 	 */
 	public function checkAnswer(string $target, string $mode, string $raw, array $names): array {
-		return $this->checker->checkAnswer(target: $target, mode: $mode, raw: $raw, names: $names);
+		return $this->checker->checkAnswer(ask: ['target' => $target, 'mode' => $mode, 'names' => $names], raw: $raw);
 	}//end checkAnswer()
 }//end class

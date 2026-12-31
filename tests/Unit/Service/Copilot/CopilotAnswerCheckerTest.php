@@ -29,10 +29,10 @@ class CopilotAnswerCheckerTest extends TestCase {
 	public function testExplanationIsRequired(): void {
 		$checker = new CopilotAnswerChecker(feelParser: new FeelParser(), cellCondition: new FeelCellCondition());
 
-		self::assertSame([['mode' => 'explain', 'explanation' => 'Because.'], ''], $checker->checkAnswer(target: 'feel-condition', mode: 'explain', raw: '{"explanation":" Because. "}', names: []));
-		self::assertSame([null, 'The answer has no explanation.'], $checker->checkAnswer(target: 'feel-condition', mode: 'write', raw: '{"value":"x"}', names: []));
-		self::assertNull($checker->checkAnswer(target: 'feel-condition', mode: 'write', raw: 'not json', names: [])[0]);
-		self::assertSame([null, 'The answer has no value.'], $checker->checkAnswer(target: 'feel-condition', mode: 'write', raw: '{"explanation":"e"}', names: []));
+		self::assertSame([['mode' => 'explain', 'explanation' => 'Because.'], ''], $checker->checkAnswer(ask: ['target' => 'feel-condition', 'mode' => 'explain', 'names' => []], raw: '{"explanation":" Because. "}'));
+		self::assertSame([null, 'The answer has no explanation.'], $checker->checkAnswer(ask: ['target' => 'feel-condition', 'mode' => 'write', 'names' => []], raw: '{"value":"x"}'));
+		self::assertNull($checker->checkAnswer(ask: ['target' => 'feel-condition', 'mode' => 'write', 'names' => []], raw: 'not json')[0]);
+		self::assertSame([null, 'The answer has no value.'], $checker->checkAnswer(ask: ['target' => 'feel-condition', 'mode' => 'write', 'names' => []], raw: '{"explanation":"e"}'));
 	}//end testExplanationIsRequired()
 
 	/**
@@ -43,7 +43,7 @@ class CopilotAnswerCheckerTest extends TestCase {
 	public function testPayloadTemplateIsPrettyJson(): void {
 		$checker = new CopilotAnswerChecker(feelParser: new FeelParser(), cellCondition: new FeelCellCondition());
 
-		[$answer, $error] = $checker->checkAnswer(target: 'payload-template', mode: 'write', raw: '{"explanation":"e","value":{"a":1}}', names: []);
+		[$answer, $error] = $checker->checkAnswer(ask: ['target' => 'payload-template', 'mode' => 'write', 'names' => []], raw: '{"explanation":"e","value":{"a":1}}');
 
 		self::assertSame('', $error);
 		self::assertSame('write', $answer['mode']);

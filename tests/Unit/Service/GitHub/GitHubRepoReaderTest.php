@@ -51,10 +51,10 @@ class GitHubRepoReaderTest extends TestCase {
 	public function testValidRepo(): void {
 		$reader = $this->reader(bodies: []);
 
-		self::assertTrue($reader->validRepo(owner: 'Conduction', repo: 'app.x', ref: 'feature/1'));
-		self::assertTrue($reader->validRepo(owner: 'o', repo: 'r', ref: null));
-		self::assertFalse($reader->validRepo(owner: 'o/x', repo: 'r', ref: null));
-		self::assertFalse($reader->validRepo(owner: 'o', repo: 'r', ref: 'a b'));
+		self::assertTrue($reader->validRepo(source: new RepoSource(owner: 'Conduction', repo: 'app.x', ref: 'feature/1', credentialId: null)));
+		self::assertTrue($reader->validRepo(source: new RepoSource(owner: 'o', repo: 'r', ref: null, credentialId: null)));
+		self::assertFalse($reader->validRepo(source: new RepoSource(owner: 'o/x', repo: 'r', ref: null, credentialId: null)));
+		self::assertFalse($reader->validRepo(source: new RepoSource(owner: 'o', repo: 'r', ref: 'a b', credentialId: null)));
 	}//end testValidRepo()
 
 	/**

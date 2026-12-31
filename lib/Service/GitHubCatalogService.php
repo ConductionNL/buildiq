@@ -50,6 +50,7 @@ use OCA\Buildiq\Service\GitHub\GitHubRepoReader;
 use OCA\Buildiq\Service\GitHub\GitHubTransport;
 use OCA\Buildiq\Service\GitHub\ShortLivedCache;
 use OCP\Http\Client\IClientService;
+use OCP\ICache;
 use OCP\ICacheFactory;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -166,14 +167,25 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		$this->transport = new GitHubTransport(clientService: $clientService, logger: $logger, container: $container);
 		$this->reader    = new GitHubRepoReader(transport: $this->transport);
 		$this->channels  = new GitHubChannelReader(transport: $this->transport, reader: $this->reader, logger: $logger);
-		$cache = null;
-		if ($cacheFactory->isAvailable() === true) {
-			$cache = $cacheFactory->createDistributed(self::CACHE_NS);
-		}
-
+		$cache = self::distributedCache(cacheFactory: $cacheFactory);
 		$this->searchCache = new ShortLivedCache(cache: $cache, ttl: self::SEARCH_TTL);
 		$this->descriptorCache = new ShortLivedCache(cache: $cache, ttl: self::DESCRIPTOR_TTL);
 	}//end __construct()
+
+	/**
+	 * The distributed cache for this service, or null when none is available.
+	 *
+	 * @param ICacheFactory $cacheFactory NC cache factory.
+	 *
+	 * @return ICache|null
+	 */
+	private static function distributedCache(ICacheFactory $cacheFactory): ?ICache {
+		if ($cacheFactory->isAvailable() === false) {
+			return null;
+		}
+
+		return $cacheFactory->createDistributed(self::CACHE_NS);
+	}//end distributedCache()
 
 	/**
 	 * Search GitHub for `topic:buildiq-app` repos and build installable cards.
@@ -412,7 +424,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
 	public function fetchDescriptor(RepoSource $source, ?string $actingUserId): ?array {
-		if ($this->reader->validRepo(owner: $source->owner, repo: $source->repo, ref: $source->ref) === false) {
+		if ($this->reader->validRepo(source: $source) === false) {
 			return null;
 		}
 
@@ -422,13 +434,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			return $cached;
 		}
 
-		$descriptorFile = new RepoFile(source: $source, path: AppRepoParser::DESCRIPTOR_FILE);
-		$contents       = $this->reader->fetchFileContents(file: $descriptorFile, actingUserId: $actingUserId);
-		if ($contents === null) {
-			return null;
-		}
-
-		$decoded = $this->reader->decodeObject(json: $contents);
+		$decoded = $this->readDescriptor(source: $source, actingUserId: $actingUserId);
 		if ($decoded === null) {
 			return null;
 		}
@@ -437,6 +443,24 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 
 		return $decoded;
 	}//end fetchDescriptor()
+
+	/**
+	 * Fetch and decode a repo's root descriptor, uncached.
+	 *
+	 * @param RepoSource  $source       Owner, repo, ref and credential.
+	 * @param string|null $actingUserId The session UID (broker identity), or null.
+	 *
+	 * @return array<string,mixed>|null The parsed descriptor, or null when missing/unparseable.
+	 */
+	private function readDescriptor(RepoSource $source, ?string $actingUserId): ?array {
+		$descriptorFile = new RepoFile(source: $source, path: AppRepoParser::DESCRIPTOR_FILE);
+		$contents       = $this->reader->fetchFileContents(file: $descriptorFile, actingUserId: $actingUserId);
+		if ($contents === null) {
+			return null;
+		}
+
+		return $this->reader->decodeObject(json: $contents);
+	}//end readDescriptor()
 
 	/**
 	 * Build a card from a search hit's descriptor (non-installable when the
@@ -565,7 +589,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 */
 	#[\Override]
 	public function fetchRepoFiles(RepoSource $source, ?string $actingUserId): array {
-		if ($this->reader->validRepo(owner: $source->owner, repo: $source->repo, ref: $source->ref) === false) {
+		if ($this->reader->validRepo(source: $source) === false) {
 			return [];
 		}
 
@@ -604,6 +628,6 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
 	 */
 	public function validRepo(string $owner, string $repo, ?string $ref): bool {
-		return $this->reader->validRepo(owner: $owner, repo: $repo, ref: $ref);
+		return $this->reader->validRepo(source: new RepoSource(owner: $owner, repo: $repo, ref: $ref, credentialId: null));
 	}//end validRepo()
 }//end class
