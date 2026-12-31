@@ -51,6 +51,9 @@ final class ListenerRegistrar {
 	 * @spec openspec/specs/app-composition-bindings/spec.md
 	 */
 	public function filteredObjectListeners(): array {
+		$cache = PublishedApplicationCacheListener::class;
+		$cached = PublishedApplicationCacheListener::SCHEMAS;
+
 		return [
 			// Cross-row integrity guard, CREATE half (see registerObjectGuardListeners() for the full
 			// rationale and the UPDATE half). Declares its schema interest up front:
@@ -63,7 +66,10 @@ final class ListenerRegistrar {
 			// (`buildiq-pet-store-production`, `buildiq-library-desk-development`,
 			// …), so a static register list could never cover a register that does
 			// not exist yet. Schema-only is exactly the handler's own guard.
-			self::schemaOnly(registration: ['event' => ObjectCreatingEvent::class, 'listener' => ProductionVersionGuardListener::class], schemas: ['built-app']),
+			self::schemaOnly(
+				registration: ['event' => ObjectCreatingEvent::class, 'listener' => ProductionVersionGuardListener::class],
+				schemas: ['built-app']
+			),
 			// Automation-designer artifact cleanup (spec REQ-AUTD-005). Automation
 			// CRUD (including delete) stays on OR REST per ADR-022 — no delete
 			// route on AutomationsController — so removing exactly the
@@ -80,9 +86,9 @@ final class ListenerRegistrar {
 			self::schemaOnly(registration: ['event' => ObjectDeletedEvent::class, 'listener' => AutomationCleanupListener::class], schemas: ['automation']),
 			// The published-Application read is cached across requests; a write
 			// to an Application or one of its versions drops it (a saved manifest is a version write).
-			self::schemaOnly(registration: ['event' => ObjectCreatedEvent::class, 'listener' => PublishedApplicationCacheListener::class], schemas: PublishedApplicationCacheListener::SCHEMAS),
-			self::schemaOnly(registration: ['event' => ObjectUpdatedEvent::class, 'listener' => PublishedApplicationCacheListener::class], schemas: PublishedApplicationCacheListener::SCHEMAS),
-			self::schemaOnly(registration: ['event' => ObjectDeletedEvent::class, 'listener' => PublishedApplicationCacheListener::class], schemas: PublishedApplicationCacheListener::SCHEMAS),
+			self::schemaOnly(registration: ['event' => ObjectCreatedEvent::class, 'listener' => $cache], schemas: $cached),
+			self::schemaOnly(registration: ['event' => ObjectUpdatedEvent::class, 'listener' => $cache], schemas: $cached),
+			self::schemaOnly(registration: ['event' => ObjectDeletedEvent::class, 'listener' => $cache], schemas: $cached),
 		];
 	}//end filteredObjectListeners()
 
