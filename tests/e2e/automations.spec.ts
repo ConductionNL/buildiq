@@ -337,8 +337,10 @@ const HAND_ENTRY = {
  * @return {Promise<any>} The schema.
  */
 async function schemaBySlug(request: APIRequestContext, slug: string): Promise<any> {
+	// Filtered by slug on the server: a shared instance holds more schemas than
+	// one page, and an unfiltered first page can leave the slug out.
 	const resp = await request.get(
-		'/index.php/apps/openregister/api/schemas?_limit=1000',
+		`/index.php/apps/openregister/api/schemas?filters[slug]=${encodeURIComponent(slug)}`,
 		{ headers: { 'OCS-APIRequest': 'true' } },
 	)
 	expect(resp.ok(), 'the schema list is readable').toBe(true)
