@@ -47,6 +47,8 @@ use RuntimeException;
  * result carries the applier's report and warnings.
  */
 #[CoversClass(\OCA\Buildiq\Service\GitHubAppSyncService::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
 #[UsesClass(\OCA\Buildiq\Service\GitHub\CredentialBrokerClient::class)]
 #[UsesClass(\OCA\Buildiq\Kernel\Values\LocalApplicationRef::class)]
 #[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
