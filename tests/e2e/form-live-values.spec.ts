@@ -38,6 +38,7 @@
 import type { APIRequestContext, Browser, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { adminOcs } from './support/adminBasicAuth.ts'
 import {
 	ensureApp,
 	suppressSetupWizard,
@@ -237,44 +238,31 @@ async function seedPermitForm(request: APIRequestContext): Promise<void> {
 /**
  * Provision the colleague (idempotent) with an e-mail address and a group.
  *
- * @param request - An admin request context.
  * @return {Promise<void>}
  */
-async function ensureColleague(request: APIRequestContext): Promise<void> {
-	const users = `${BASE_URL}/ocs/v2.php/cloud/users`
-	await request.post(`${BASE_URL}/ocs/v2.php/cloud/groups`, {
-		headers: OCS,
-		form: { groupid: COLLEAGUE.group },
+async function ensureColleague(): Promise<void> {
+	const users = '/ocs/v2.php/cloud/users'
+	await adminOcs('POST', '/ocs/v2.php/cloud/groups', { groupid: COLLEAGUE.group })
+	const created = await adminOcs('POST', users, {
+		userid: COLLEAGUE.id,
+		password: COLLEAGUE.pass,
+		email: COLLEAGUE.email,
+		'groups[]': COLLEAGUE.group,
 	})
-	const created = await request.post(users, {
-		headers: OCS,
-		form: {
-			userid: COLLEAGUE.id,
-			password: COLLEAGUE.pass,
-			email: COLLEAGUE.email,
-			'groups[]': COLLEAGUE.group,
-		},
-	})
-	if (!created.ok()) {
+	if (created.status !== 200) {
 		// Already there: put back the password, the e-mail and the group.
 		const user = `${users}/${encodeURIComponent(COLLEAGUE.id)}`
 		for (const [key, value] of [
 			['password', COLLEAGUE.pass],
 			['email', COLLEAGUE.email],
 		]) {
-			const edited = await request.put(user, {
-				headers: OCS,
-				form: { key, value },
-			})
+			const edited = await adminOcs('PUT', user, { key, value })
 			expect(
-				edited.ok(),
+				edited.status,
 				`resetting the colleague ${key} must succeed`,
-			).toBeTruthy()
+			).toBe(200)
 		}
-		await request.post(`${user}/groups`, {
-			headers: OCS,
-			form: { groupid: COLLEAGUE.group },
-		})
+		await adminOcs('POST', `${user}/groups`, { groupid: COLLEAGUE.group })
 	}
 }
 
@@ -337,7 +325,7 @@ test.describe('a running form prefills, calculates and checks as it is filled in
 				CHECK_TABLE,
 			)
 			await seedPermitForm(page.request)
-			await ensureColleague(page.request)
+			await ensureColleague()
 			await grantAppRoles(page, APP_SLUG, {
 				viewers: [`group:${COLLEAGUE.group}`],
 			})

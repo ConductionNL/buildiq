@@ -18,7 +18,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, request as playwrightRequest, test } from '@playwright/test'
 import path from 'node:path'
-import { setUserPassword } from './support/adminBasicAuth.ts'
+import { adminOcs, setUserPassword } from './support/adminBasicAuth.ts'
 import {
 	dismissOverlays,
 	ensureApp,
@@ -146,24 +146,19 @@ async function provision(
 	group: string,
 ): Promise<void> {
 	if (group !== '') {
-		await api(page, 'POST', '/ocs/v2.php/cloud/groups?format=json', {
-			groupid: group,
-		})
+		await adminOcs('POST', '/ocs/v2.php/cloud/groups?format=json', { groupid: group })
 	}
-	const created = await api(page, 'POST', '/ocs/v2.php/cloud/users?format=json', {
+	const created = await adminOcs('POST', '/ocs/v2.php/cloud/users?format=json', {
 		userid: who.user,
 		password: who.pass,
-		groups: group === '' ? [] : [group],
+		...(group === '' ? {} : { 'groups[]': group }),
 	})
 	if (created.status >= 300 || created.data?.ocs?.meta?.statuscode !== 200) {
 		await setUserPassword(who.user, who.pass)
 		if (group !== '') {
-			await api(
-				page,
-				'POST',
-				`/ocs/v2.php/cloud/users/${who.user}/groups?format=json`,
-				{ groupid: group },
-			)
+			await adminOcs('POST', `/ocs/v2.php/cloud/users/${who.user}/groups?format=json`, {
+				groupid: group,
+			})
 		}
 	}
 }

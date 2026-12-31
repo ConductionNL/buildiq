@@ -22,6 +22,7 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { adminOcs } from './support/adminBasicAuth.ts'
 import { confirmAction } from './support/confirmDialog.ts'
 
 const APP_SLUG = process.env.NC_BUILDIQ_TEST_SLUG ?? 'hello-world'
@@ -245,13 +246,11 @@ async function ensureGroupAndUser(
 	user: string,
 ): Promise<string> {
 	const headers = { 'OCS-APIRequest': 'true' }
-	await request.post('/ocs/v2.php/cloud/groups', {
-		headers,
-		form: { groupid: group },
-	})
-	await request.post('/ocs/v2.php/cloud/users', {
-		headers,
-		form: { userid: user, password: 'Fenna-e2e-2026!', displayName: user },
+	await adminOcs('POST', '/ocs/v2.php/cloud/groups', { groupid: group })
+	await adminOcs('POST', '/ocs/v2.php/cloud/users', {
+		userid: user,
+		password: 'Fenna-e2e-2026!',
+		displayName: user,
 	})
 	const check = await request.get(`/ocs/v2.php/cloud/users/${user}?format=json`, {
 		headers,
