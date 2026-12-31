@@ -661,17 +661,18 @@ async function seedRoleUsersAndSessions(
 }
 
 /**
- * Set the language of every user the suite signs in as.
+ * Set the language and locale of every user the suite signs in as.
  *
- * The specs assert English labels. A user without a language of their own
- * gets the instance's `default_language`, so on an instance that defaults to
- * Dutch every label assertion fails although the page is right. Override the
- * language with BUILDIQ_E2E_LANGUAGE.
+ * The specs assert English labels and en_US number formats. A user without a
+ * language or locale of their own gets the instance's `default_language` and
+ * `default_locale`, so on an instance that defaults to Dutch every label and
+ * number assertion fails although the page is right. Override them with
+ * BUILDIQ_E2E_LANGUAGE and BUILDIQ_E2E_LOCALE.
  *
  * @param baseURL Absolute base URL of the instance under test.
  * @param adminUser Admin username.
  * @param adminPassword Admin password.
- * @param userIds The users to set the language for.
+ * @param userIds The users to set the language and locale for.
  * @return {Promise<void>}
  */
 async function pinUserLanguage(
@@ -680,7 +681,10 @@ async function pinUserLanguage(
 	adminPassword: string,
 	userIds: string[],
 ): Promise<void> {
-	const language = process.env.BUILDIQ_E2E_LANGUAGE || 'en'
+	const settings = {
+		language: process.env.BUILDIQ_E2E_LANGUAGE || 'en',
+		locale: process.env.BUILDIQ_E2E_LOCALE || 'en_US',
+	}
 	const headers = {
 		Authorization:
 			'Basic ' + Buffer.from(`${adminUser}:${adminPassword}`).toString('base64'),
@@ -689,23 +693,27 @@ async function pinUserLanguage(
 		Accept: 'application/json',
 	}
 	for (const userId of userIds) {
-		try {
-			const resp = await fetch(
-				`${baseURL}/ocs/v2.php/cloud/users/${encodeURIComponent(userId)}`,
-				{
-					method: 'PUT',
-					headers,
-					body: new URLSearchParams({ key: 'language', value: language }).toString(),
-				},
-			)
-			if (resp.ok === false) {
-				console.warn(`[globalSetup] language of ${userId} not set: HTTP ${resp.status}`)
+		for (const [key, value] of Object.entries(settings)) {
+			try {
+				const resp = await fetch(
+					`${baseURL}/ocs/v2.php/cloud/users/${encodeURIComponent(userId)}`,
+					{
+						method: 'PUT',
+						headers,
+						body: new URLSearchParams({ key, value }).toString(),
+					},
+				)
+				if (resp.ok === false) {
+					console.warn(`[globalSetup] ${key} of ${userId} not set: HTTP ${resp.status}`)
+				}
+			} catch (e) {
+				console.warn(`[globalSetup] ${key} of ${userId} not set: ${(e as Error).message}`)
 			}
-		} catch (e) {
-			console.warn(`[globalSetup] language of ${userId} not set: ${(e as Error).message}`)
 		}
 	}
-	console.log(`[globalSetup] language '${language}' set for ${userIds.join(', ')}`)
+	console.log(
+		`[globalSetup] language '${settings.language}' and locale '${settings.locale}' set for ${userIds.join(', ')}`,
+	)
 }
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
