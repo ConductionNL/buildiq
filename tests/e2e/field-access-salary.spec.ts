@@ -26,6 +26,7 @@ import {
 } from './support/appFixture.ts'
 import { E2E_BASE_URL } from './support/baseUrl.ts'
 import { saveSchemaAndAwait } from './support/schemaSave.ts'
+import { setUserPassword } from './support/userPassword.ts'
 
 const ADMIN = {
 	baseURL: E2E_BASE_URL,
@@ -155,10 +156,7 @@ async function provision(
 		groups: group === '' ? [] : [group],
 	})
 	if (created.status >= 300 || created.data?.ocs?.meta?.statuscode !== 200) {
-		await api(page, 'PUT', `/ocs/v2.php/cloud/users/${who.user}?format=json`, {
-			key: 'password',
-			value: who.pass,
-		})
+		await setUserPassword(who.user, who.pass)
 		if (group !== '') {
 			await api(
 				page,

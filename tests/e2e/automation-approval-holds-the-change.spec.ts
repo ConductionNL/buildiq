@@ -31,6 +31,7 @@ import {
 } from './support/appFixture.ts'
 import { grantAppRoles } from './support/appRoles.ts'
 import { E2E_BASE_URL as BASE_URL } from './support/baseUrl.ts'
+import { setUserPassword } from './support/userPassword.ts'
 
 const ADMIN_STORAGE_STATE = 'tests/e2e/.auth/admin.json'
 const SOURCE_APP = process.env.NC_BUILDIQ_TEST_SLUG ?? 'hello-world'
@@ -151,10 +152,7 @@ async function ensureApprover(page: Page): Promise<void> {
 	})
 	if (created.status !== 200) {
 		// Already there (OCS 102): give it the spec's password.
-		const reset = await call(page, 'PUT', `${ocs}/users/${user}?format=json`, {
-			key: 'password',
-			value: APPROVER.pass,
-		})
+		const reset = await setUserPassword(APPROVER.user, APPROVER.pass)
 		expect(
 			reset.status,
 			`set the approver's password: ${JSON.stringify(reset.data).slice(0, 200)}`,
