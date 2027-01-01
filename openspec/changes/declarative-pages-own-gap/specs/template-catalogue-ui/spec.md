@@ -48,6 +48,7 @@ The `/templates` page MUST be declared in the manifest as a `type: "store"` page
 - GIVEN a GitHub search result with `installable: false`
 - WHEN the page lists it
 - THEN its card shows "Unreadable app descriptor" and offers no Install
+- AND the card is titled with the repository name
 
 #### Scenario: the GitHub search uses the reader's own credential
 
@@ -108,6 +109,17 @@ The card action SHALL lead to `/templates/{slug}/use?source=builtin`, which open
 
 - **WHEN** the user clicks the action of a built-in template
 - **THEN** `/templates/{slug}/use` opens the clone dialog seeded with that template
+
+#### Scenario: An organisation template carries its badge
+
+- **WHEN** the register holds a seeded template and an organisation template
+- **THEN** the organisation template's card carries the "Organisation template" badge
+- **AND** the seeded template's card carries none
+
+#### Scenario: No built-in template is seeded
+
+- **WHEN** the register holds no application template
+- **THEN** the built-in section says "No templates yet" instead of drawing an empty grid
 
 #### Scenario: Use this template creates a draft application
 

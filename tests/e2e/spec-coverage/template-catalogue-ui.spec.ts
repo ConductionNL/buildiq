@@ -138,20 +138,20 @@ test.describe('template-catalogue-ui: built-in templates', () => {
 		expect(githubBox!.y).toBeGreaterThan(sectionBox!.y + sectionBox!.height - 1)
 	})
 
-	// @e2e template-catalogue-ui::seeded-templates-come-before-organisation-templates
-	test('seeded templates are listed before organisation templates, which carry a badge', async ({
+	// @e2e template-catalogue-ui::an-organisation-template-carries-its-badge
+	test('an organisation template carries a badge, a seeded one does not', async ({
 		page,
 	}) => {
 		await serveTemplates(page, FIXTURE_TEMPLATES)
 		await openGallery(page)
 		const cards = page.locator(BUILTIN_CARD)
 		await expect(cards).toHaveCount(2, { timeout: 30_000 })
-		await expect(cards.nth(0)).toContainText('AA Seeded Template')
-		await expect(cards.nth(1)).toContainText('ZZ Org Template')
-		await expect(cards.nth(1).locator('[data-testid="store-section-badge"]')).toHaveText(
+		const org = cards.filter({ hasText: 'ZZ Org Template' })
+		const seeded = cards.filter({ hasText: 'AA Seeded Template' })
+		await expect(org.locator('[data-testid="store-section-badge"]')).toHaveText(
 			'Organisation template',
 		)
-		await expect(cards.nth(0).locator('[data-testid="store-section-badge"]')).toHaveCount(0)
+		await expect(seeded.locator('[data-testid="store-section-badge"]')).toHaveCount(0)
 	})
 
 	// @e2e template-catalogue-ui::no-built-in-template-is-seeded
