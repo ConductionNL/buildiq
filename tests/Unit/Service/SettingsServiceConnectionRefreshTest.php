@@ -77,21 +77,21 @@ class SettingsServiceConnectionRefreshTest extends TestCase {
 			);
 		}
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = ''): string => $default
 		);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturn(true);
 
 		return new SettingsService(
 			appConfig: $appConfig,
 			appManager: $appManager,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			caller: new CallerContext(
-				userSession: $this->createMock(originalClassName: IUserSession::class),
-				groupManager: $this->createMock(originalClassName: IGroupManager::class),
+				userSession: $this->createMock(type: IUserSession::class),
+				groupManager: $this->createMock(type: IGroupManager::class),
 				permissionResolver: $this->createMock(PermissionResolver::class)
 			),
 			logger: new NullLogger(),

@@ -35,7 +35,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the template's AdminSettings.
  */
-#[CoversClass(AdminSettings::class)]
 final class AppTemplateAdminSettingsTest extends TestCase {
 	/**
 	 * The form renders the admin template with the installed version.

@@ -141,7 +141,7 @@ final class ExportServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testServerBundleDockerfileBuildsWithoutLockfiles(): void {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getAppVersion')->with('openregister')->willReturn('1.14.2');
 		$service = $this->buildService(serverBundleWriter: new ServerBundleWriter(appManager: $appManager));
 
@@ -238,7 +238,7 @@ final class ExportServiceTest extends TestCase {
 
 		$age = time() - (int)filemtime($zipPath);
 		self::assertLessThan(
-			expected: 86400,
+			maximum: 86400,
 			actual: $age,
 			message: 'a just-written export archive is already past the cleanup window, so the next pass deletes it'
 		);
@@ -344,7 +344,7 @@ final class ExportServiceTest extends TestCase {
 			flowAndAgentBundler: new \OCA\Buildiq\Service\FlowAndAgentExportBundler(
 				$flowMapper,
 				$agents,
-				appManager: $this->createMock(originalClassName: \OCP\App\IAppManager::class),
+				appManager: $this->createMock(type: \OCP\App\IAppManager::class),
 				logger: new NullLogger()
 			)
 		);
@@ -785,7 +785,7 @@ final class ExportServiceTest extends TestCase {
 				flowAndAgentBundler: $flowAndAgentBundler ?? new \OCA\Buildiq\Service\FlowAndAgentExportBundler(
 					$this->createMock(\OCA\OpenRegister\Db\FlowMapper::class),
 					$this->createMock(\OCA\OpenRegister\Service\ObjectService::class),
-					appManager: $this->createMock(originalClassName: \OCP\App\IAppManager::class),
+					appManager: $this->createMock(type: \OCP\App\IAppManager::class),
 					logger: new NullLogger()
 				),
 				contentBundler: $contentBundler,

@@ -87,17 +87,20 @@ class ApplicationCreationOrganisationScopeTest extends TestCase {
 	}//end testANewAppStartsWithTheGuardsDefaultScope()
 
 	/**
-	 * The caller, an ordinary user and not an admin, is the sole owner of a new app: the copilot's createApp relies on it.
+	 * Creating an app needs only a signed-in user: the caller ends up as the sole
+	 * owner, and nobody else holds an editors or viewers role.
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */
 	public function testTheCallerBecomesTheSoleOwnerOfANewApp(): void {
 		$this->service(guard: null, existing: [])->createApplication(['name' => 'Toezicht', 'slug' => 'toezicht', 'preset' => 'single']);
 
-		self::assertSame(['user:maker'], $this->saved[0]['permissions']['owners']);
-		self::assertSame([], $this->saved[0]['permissions']['editors']);
+		self::assertSame(
+			['owners' => ['user:maker'], 'editors' => [], 'viewers' => []],
+			$this->saved[0]['permissions']
+		);
 	}//end testTheCallerBecomesTheSoleOwnerOfANewApp()
 
 	/**

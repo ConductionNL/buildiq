@@ -55,8 +55,11 @@ use stdClass;
 #[UsesClass(\OCA\Buildiq\Service\RegistrationFormTargetSchemaReader::class)]
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 #[UsesClass(\OCA\Buildiq\Support\SlugSearch::class)]
 #[UsesClass(\OCA\Buildiq\Service\Copilot\CopilotAssistPrompt::class)]
+#[UsesClass(\OCA\Buildiq\Service\Copilot\CopilotAnswerChecker::class)]
+#[UsesClass(\OCA\Buildiq\Service\Copilot\CopilotAskValidator::class)]
 final class CopilotAssistServiceTest extends TestCase {
 
 	/**

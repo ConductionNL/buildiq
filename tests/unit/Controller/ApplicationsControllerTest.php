@@ -259,6 +259,8 @@ class ApplicationsControllerTest extends TestCase {
 	 * to a caller whose group is in `permissions.viewers`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#endpoint-returns-the-stored-manifest
 	 */
 	public function testGetManifestReturnsManifestForViewer(): void {
 		$controller = $this->buildController(uid: 'bob', callerGroups: ['team-alpha']);
@@ -290,6 +292,8 @@ class ApplicationsControllerTest extends TestCase {
 	 * Editor role passes the RBAC check.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#caller-in-any-role-gets-200
 	 */
 	public function testGetManifestPassesForEditor(): void {
 		$controller = $this->buildController(uid: 'carol', callerGroups: ['team-beta']);
@@ -298,12 +302,17 @@ class ApplicationsControllerTest extends TestCase {
 		$result = $controller->getManifest(slug: 'hello-world');
 
 		self::assertSame(Http::STATUS_OK, $result->getStatus());
+		// The body is the stored manifest blob, without the permissions roster.
+		self::assertSame(expected: [['id' => 'p1', 'route' => '/', 'type' => 'index']], actual: $result->getData()['pages']);
+		self::assertArrayNotHasKey(key: 'permissions', array: $result->getData());
 	}//end testGetManifestPassesForEditor()
 
 	/**
 	 * Caller with no role intersection gets 403 (NOT 404) — REQ-OBRBAC-002.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#caller-without-a-role-gets-403-not-200-not-404
 	 */
 	public function testGetManifestReturns403ForNoRole(): void {
 		$controller = $this->buildController(uid: 'eve', callerGroups: ['stranger']);
@@ -311,7 +320,7 @@ class ApplicationsControllerTest extends TestCase {
 
 		$result = $controller->getManifest(slug: 'hello-world');
 
-		self::assertSame(Http::STATUS_FORBIDDEN, $result->getStatus());
+		self::assertSame(expected: Http::STATUS_FORBIDDEN, actual: $result->getStatus());
 		$data = $result->getData();
 		self::assertSame('forbidden', $data['error']);
 		self::assertSame('buildiq.rbac.no_role', $data['code']);
@@ -320,6 +329,32 @@ class ApplicationsControllerTest extends TestCase {
 		self::assertArrayNotHasKey('pages', $data);
 		self::assertArrayNotHasKey('name', $data);
 	}//end testGetManifestReturns403ForNoRole()
+
+	/**
+	 * A caller the permissions do not admit is refused before the manifest is resolved.
+	 *
+	 * The refusal comes before either serving branch: the resolver, which reads a
+	 * legacy blob or merges a base and delta, is never asked, so no payload of
+	 * either kind can reach the response.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#the-permissions-gate-answers-before-any-manifest-is-emitted
+	 */
+	public function testGetManifestRefusesBeforeResolvingTheManifest(): void {
+		$controller = $this->buildController(uid: 'eve', callerGroups: ['stranger']);
+		$this->wireApplication(permissions: ['owners' => ['team-alpha'], 'editors' => [], 'viewers' => []]);
+		$this->manifestResolver->expects(self::never())->method('resolveServed');
+
+		$result = $controller->getManifest(slug: 'hello-world');
+
+		self::assertSame(expected: Http::STATUS_FORBIDDEN, actual: $result->getStatus());
+		self::assertSame(expected: 'forbidden', actual: $result->getData()['error']);
+		self::assertSame(expected: 'buildiq.rbac.no_role', actual: $result->getData()['code']);
+		self::assertArrayNotHasKey(key: 'pages', array: $result->getData());
+		self::assertArrayNotHasKey(key: 'baseRef', array: $result->getData());
+		self::assertArrayNotHasKey(key: 'manifestDelta', array: $result->getData());
+	}//end testGetManifestRefusesBeforeResolvingTheManifest()
 
 	/**
 	 * Empty `permissions` array still produces a 403 — no group means no role.
@@ -332,7 +367,7 @@ class ApplicationsControllerTest extends TestCase {
 
 		$result = $controller->getManifest(slug: 'hello-world');
 
-		self::assertSame(Http::STATUS_FORBIDDEN, $result->getStatus());
+		self::assertSame(expected: Http::STATUS_FORBIDDEN, actual: $result->getStatus());
 	}//end testGetManifestReturns403WhenPermissionsEmpty()
 
 	/**
@@ -365,6 +400,8 @@ class ApplicationsControllerTest extends TestCase {
 	 * Unknown slug → 404 with not_found error code (preserved from spec #1).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#unknown-slug-returns-404
 	 */
 	public function testGetManifestReturns404WhenSlugUnknown(): void {
 		$controller = $this->buildController();
@@ -385,6 +422,8 @@ class ApplicationsControllerTest extends TestCase {
 	 * falls back to the Application's own slug.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#an-app-without-a-route-entry-still-resolves
 	 */
 	public function testGetManifestFindsAnAppWithoutARouteEntry(): void {
 		$controller = $this->buildController(uid: 'bob');
@@ -418,6 +457,8 @@ class ApplicationsControllerTest extends TestCase {
 	 * A search hit whose slug differs is not the app (no fuzzy matches).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#an-app-without-a-route-entry-still-resolves
 	 */
 	public function testGetManifestFallbackIgnoresAHitWithAnotherSlug(): void {
 		$controller = $this->buildController(uid: 'bob');
@@ -667,6 +708,8 @@ class ApplicationsControllerTest extends TestCase {
 	 * `name`, so the runtime top-bar shows "Pet Store", not the raw slug.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#manifest-name-always-reflects-the-applications-authoritative-display-name
 	 */
 	public function testGetManifestOverridesStaleBlobNameWithApplicationName(): void {
 		$controller = $this->buildController(uid: 'bob');
@@ -684,6 +727,8 @@ class ApplicationsControllerTest extends TestCase {
 	 * absent, which caused the runtime to fall back to the raw slug).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#manifest-name-always-reflects-the-applications-authoritative-display-name
 	 */
 	public function testGetManifestSuppliesNameWhenBlobHasNone(): void {
 		$controller = $this->buildController(uid: 'bob');
@@ -701,6 +746,8 @@ class ApplicationsControllerTest extends TestCase {
 	 * returned unchanged.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-runtime/spec.md#manifest-name-matches-an-already-consistent-manifest-blob
 	 */
 	public function testGetManifestKeepsConsistentName(): void {
 		$controller = $this->buildController(uid: 'bob');

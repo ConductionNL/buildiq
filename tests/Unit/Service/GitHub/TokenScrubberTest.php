@@ -91,14 +91,14 @@ class TokenScrubberTest extends TestCase {
 	 */
 	public function testAFailedShopSearchLogsNoToken(): void {
 		$logged = [];
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->method('error')->willReturnCallback(
 			static function (string $message) use (&$logged): void {
 				$logged[] = $message;
 			}
 		);
 
-		$search = new GitHubShopSearch(catalogService: $this->createMock(originalClassName: GitHubCatalogService::class), logger: $logger);
+		$search = new GitHubShopSearch(catalogService: $this->createMock(type: GitHubCatalogService::class), logger: $logger);
 		$search->failed(error: new RuntimeException(message: '401 for Bearer gh' . 'p_' . str_repeat('Ab3', 12)));
 
 		$this->assertCount(expectedCount: 1, haystack: $logged);

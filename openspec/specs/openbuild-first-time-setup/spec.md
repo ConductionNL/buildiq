@@ -20,6 +20,8 @@ Buildiq's `src/manifest.json` SHALL declare an ADR-042 `setup` block (`enabled`,
 
 #### Scenario: Setup block is present and schema-valid
 
+@e2e exclude covered in part by tests/manifest/firstTimeSetup.spec.js (vitest): the setup block is enabled and versioned, records completion under `setup_completed_version`, declares its steps in order and marks the example data and the marketplace skippable. Spec drift in the wording: the shipped steps are an introduction, the example data, the marketplace and a summary, because the starter templates seed on their own instead of through a required `run-action` step; schema validation itself is `npm run check:manifest`
+
 - **WHEN** the manifest is validated against `app-manifest-v2.schema.json`
 - **THEN** validation SHALL pass
 - **AND** the `setup` block SHALL declare the four steps with the seed action marked `required` and the store configuration marked optional

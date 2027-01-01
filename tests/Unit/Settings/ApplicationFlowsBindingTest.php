@@ -24,7 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
@@ -44,7 +44,7 @@ class ApplicationFlowsBindingTest extends TestCase {
 	private static function application(): array {
 		$dir = __DIR__ . '/../../../lib/Settings';
 		$config = json_decode((string)file_get_contents($dir . '/openbuild_register.json'), true);
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(RegisterConfigLoader::class, 'deepMergeConfig');
 		$files = glob($dir . '/register.d/*.json');
 		sort($files);
 		foreach ($files as $file) {
@@ -88,6 +88,25 @@ class ApplicationFlowsBindingTest extends TestCase {
 		$this->assertSame($flows, json_decode((string)json_encode($object), true)['flows']);
 
 	}//end testAnApplicationDeclaresItsFlows()
+
+	/**
+	 * An application stored before flows existed, with no `flows` property, still validates, and the
+	 * schema neither requires `flows` nor supplies anything but an empty list as its default.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md
+	 */
+	public function testAnApplicationWithoutFlowsStaysValidAndGetsNone(): void {
+		$application = self::application();
+		$object      = ['slug' => 'older-app', 'name' => 'Older app'];
+
+		$this->assertTrue(self::valid($object));
+		$this->assertNotContains('flows', $application['required'] ?? []);
+		// The only default is the empty list: no binding is invented.
+		$this->assertSame([], $application['properties']['flows']['default'] ?? []);
+		$this->assertArrayNotHasKey('flows', $object);
+	}//end testAnApplicationWithoutFlowsStaysValidAndGetsNone()
 
 	/**
 	 * A flow is bound by UUID: a numeric id and a value that is not UUID-shaped are refused.
@@ -142,6 +161,25 @@ class ApplicationFlowsBindingTest extends TestCase {
 		$this->assertArrayNotHasKey('$ref', $flow['items']['properties']['flow']);
 
 	}//end testADanglingFlowUuidStillValidates()
+
+	/**
+	 * An application that predates `flows` validates without it: the property is optional, and the only default
+	 * it declares is the empty list, never a binding. Whether even an empty list counts as "inventing a value" is
+	 * not decided by this test.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-composition-bindings/spec.md#scenario-an-application-that-binds-no-flows-stays-valid
+	 */
+	public function testAnApplicationWithoutFlowsStaysValid(): void {
+		$schema = self::application();
+
+		$this->assertTrue(self::valid(['slug' => 'old-app', 'name' => 'Old app']));
+		$this->assertNotContains('flows', $schema['required'] ?? []);
+		$this->assertSame([], $schema['properties']['flows']['default'] ?? []);
+
+	}//end testAnApplicationWithoutFlowsStaysValid()
+
 	/**
 	 * `flows` has the shape of `dataRegisters`: an array of objects with a `label` and exactly one
 	 * required reference field (`register` there, `flow` here).

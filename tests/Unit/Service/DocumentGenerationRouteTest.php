@@ -27,7 +27,9 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\DocumentGenerateClient;
 use OCA\Buildiq\Service\DocumentGenerationService;
+use OCA\Buildiq\Service\DocumentOutputWriter;
 use OCA\Buildiq\Service\JobOwnerImpersonator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -65,7 +67,7 @@ class DocumentGenerationRouteTest extends TestCase {
 	 * @return array{0: string, 1: string|null} What generateRoute() answered.
 	 */
 	private function resolve(array $known): array {
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		$urls->method('getAbsoluteURL')->willReturn(self::ROOT_URL);
 		$urls->method('linkToRouteAbsolute')->willReturnCallback(
 			static function (string $route) use ($known): string {
@@ -77,24 +79,17 @@ class DocumentGenerationRouteTest extends TestCase {
 			}
 		);
 
-		$service = new DocumentGenerationService(
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
-			registerMapper: $this->createMock(originalClassName: RegisterMapper::class),
-			schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
-			ownerImpersonator: $this->createMock(originalClassName: JobOwnerImpersonator::class),
-			ruleActionDispatcher: $this->createMock(originalClassName: RuleActionDispatcher::class),
-			userSession: $this->createMock(originalClassName: IUserSession::class),
+		$client = new DocumentGenerateClient(
+			userSession: $this->createMock(type: IUserSession::class),
 			urlGenerator: $urls,
-			httpClientService: $this->createMock(originalClassName: IClientService::class),
-			rootFolder: $this->createMock(originalClassName: IRootFolder::class),
-			appDataFactory: $this->createMock(originalClassName: IAppDataFactory::class),
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			logger: new NullLogger()
+			httpClientService: $this->createMock(type: IClientService::class),
+			container: $this->createMock(type: ContainerInterface::class),
+			logger: new NullLogger(),
 		);
 
-		$method = new ReflectionMethod(DocumentGenerationService::class, 'generateRoute');
+		$method = new ReflectionMethod(DocumentGenerateClient::class, 'generateRoute');
 
-		return $method->invoke($service);
+		return $method->invoke($client);
 	}//end resolve()
 
 	/**

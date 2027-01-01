@@ -43,7 +43,6 @@ use ReflectionProperty;
 #[UsesClass(\OCA\Buildiq\Controller\DashboardController::class)]
 #[UsesClass(\OCA\Buildiq\Service\Dashboard\PageFramingPolicy::class)]
 #[UsesClass(\OCA\Buildiq\Service\Icon\SvgRasteriser::class)]
-#[UsesClass(\OCA\Buildiq\Service\Dashboard\PageFramingPolicy::class)]
 class ControllerRegistrarDashboardTest extends TestCase {
 	/**
 	 * The registered DashboardController factory passes the initial state
@@ -53,7 +52,7 @@ class ControllerRegistrarDashboardTest extends TestCase {
 	 */
 	public function testDashboardFactoryPassesTheInitialStatePublisher(): void {
 		$factories = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->method('registerService')->willReturnCallback(
 			static function (string $name, callable $factory) use (&$factories): void {
 				$factories[$name] = $factory;
@@ -64,10 +63,10 @@ class ControllerRegistrarDashboardTest extends TestCase {
 		$this->assertArrayHasKey(key: DashboardController::class, array: $factories);
 
 		$services = [];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use (&$services): object {
-				$services[$id] ??= $this->createMock(originalClassName: $id);
+				$services[$id] ??= $this->createMock(type: $id);
 
 				return $services[$id];
 			}
@@ -92,7 +91,7 @@ class ControllerRegistrarDashboardTest extends TestCase {
 	 */
 	public function testDashboardFactoryBuildsTheFramingPolicyFromItsServices(): void {
 		$factories = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->method('registerService')->willReturnCallback(
 			static function (string $name, callable $factory) use (&$factories): void {
 				$factories[$name] = $factory;
@@ -102,10 +101,10 @@ class ControllerRegistrarDashboardTest extends TestCase {
 		(new ControllerRegistrar())->registerConcreteControllers($context);
 
 		$services = [];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use (&$services): object {
-				$services[$id] ??= $this->createMock(originalClassName: $id);
+				$services[$id] ??= $this->createMock(type: $id);
 
 				return $services[$id];
 			}

@@ -199,7 +199,7 @@ final class RunExportJobTest extends TestCase {
 		$inside  = false;
 		$seen    = [];
 
-		$service = $this->createMock(originalClassName: ExportJobService::class);
+		$service = $this->createMock(type: ExportJobService::class);
 		$service->method('transitionJob')->willReturn(true);
 		$service->method('loadJob')->willReturnCallback(
 			function () use (&$inside, &$seen): array {
@@ -209,7 +209,7 @@ final class RunExportJobTest extends TestCase {
 		);
 		$service->expects(self::once())
 			->method('runAsJobOwner')
-			->with(self::identicalTo(value: $jobUuid), self::isType(type: 'callable'))
+			->with(self::identicalTo(value: $jobUuid), self::isCallable())
 			->willReturnCallback(
 				static function (string $owned, callable $work) use (&$inside): mixed {
 					$inside = true;

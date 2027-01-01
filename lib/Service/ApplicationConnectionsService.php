@@ -204,9 +204,7 @@ class ApplicationConnectionsService {
 
 			$uuid = self::sourceUuid(source: $source);
 			$rows[$uuid] = self::linkedRow(
-				kind: 'source',
-				id: $uuid,
-				name: (string)($source['name'] ?? $path),
+				row: ['kind' => 'source', 'id' => $uuid, 'name' => (string)($source['name'] ?? $path)],
 				health: self::healthOf(uuid: $uuid, integrations: $integrations)
 			);
 		}
@@ -311,7 +309,7 @@ class ApplicationConnectionsService {
 	private static function integrationRow(array $row): array {
 		$id = (string)(ObjectRecord::uuid(record: $row) ?? ($row['slug'] ?? ''));
 
-		return self::linkedRow(kind: 'integration', id: $id, name: (string)($row['title'] ?? ($row['key'] ?? $id)), health: $row);
+		return self::linkedRow(row: ['kind' => 'integration', 'id' => $id, 'name' => (string)($row['title'] ?? ($row['key'] ?? $id))], health: $row);
 	}//end integrationRow()
 
 	/**
@@ -336,20 +334,17 @@ class ApplicationConnectionsService {
 	 * A row that links to the integriq object with the same id: kind, name,
 	 * status (null when not checked), message, last check and link id.
 	 *
-	 * @param string               $kind   `source` or `integration`.
-	 * @param string               $id     The row id, also the link id.
-	 * @param string               $name   The name shown.
-	 * @param array<string, mixed> $health The connection row carrying status, statusMessage and checkedAt.
+	 * @param array{kind: string, id: string, name: string} $row    The kind (`source` or `integration`), the row id
+	 *                                                             (also the link id) and the name shown.
+	 * @param array<string, mixed>                          $health The connection row carrying status, statusMessage and checkedAt.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function linkedRow(string $kind, string $id, string $name, array $health): array {
+	private static function linkedRow(array $row, array $health): array {
 		return [
-			'kind' => $kind,
-			'id' => $id,
-			'name' => $name,
+			...$row,
 			...self::statusFields(health: $health),
-			'linkId' => $id,
+			'linkId' => $row['id'],
 		];
 	}//end linkedRow()
 

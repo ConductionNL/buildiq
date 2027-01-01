@@ -23,6 +23,7 @@ The binding is OPTIONAL and absent MUST mean "this application binds no flows". 
 @e2e exclude covered by tests/Unit/Settings/ApplicationFlowsBindingTest.php::testAnApplicationDeclaresItsFlows (phpunit)
 
 #### Scenario: An application that binds no flows stays valid
+@e2e exclude covered by ApplicationFlowsBindingTest::testAnApplicationWithoutFlowsStaysValidAndGetsNone (phpunit): an application object with only slug and name validates against the merged Application schema, flows is not required, and its only default is the empty list, so no binding is invented; a non-empty default fails it. Loading and re-saving through OpenRegister is not driven here.
 - **WHEN** an existing application object with no `flows` property is loaded and re-saved
 - **THEN** it MUST validate
 - **AND** no `flows` value MUST be invented for it

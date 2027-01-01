@@ -138,6 +138,8 @@ class CopilotControllerTest extends TestCase {
 	 * health() returns 200 when the service reports available.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-200-with-a-configured-provider
 	 */
 	public function testHealthReturns200WhenAvailable(): void {
 		$this->copilotService->method('health')->willReturn(['available' => true]);
@@ -150,6 +152,8 @@ class CopilotControllerTest extends TestCase {
 	 * health() returns 503 with the reason when the service reports unavailable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-503-without-a-provider
 	 */
 	public function testHealthReturns503WithReason(): void {
 		$this->copilotService->method('health')->willReturn(['available' => false, 'reason' => 'no_provider']);
@@ -214,6 +218,8 @@ class CopilotControllerTest extends TestCase {
 	 * plan() returns 503 when the copilot is unavailable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-503-without-a-provider
 	 */
 	public function testPlanReturns503WhenUnavailable(): void {
 		$this->wireUser(uid: 'alice');
@@ -331,6 +337,8 @@ class CopilotControllerTest extends TestCase {
 	 * execute() returns 403 when the service denies a viewer-role caller against an existing app.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-copilot/spec.md#a-viewer-cannot-execute-against-someone-elses-app
 	 */
 	public function testExecuteReturns403ForViewerRole(): void {
 		$this->wireUser(uid: 'bob');

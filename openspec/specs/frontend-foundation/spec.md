@@ -107,6 +107,8 @@ empty string is written. Both endpoints SHALL return `{value: string|null}`.
 
 #### Scenario: Reject an unsafe key
 
+@e2e exclude covered by tests/Unit/Controller/PreferencesControllerTest.php::testGetPreferenceReturns400OnUnsafeKey (phpunit)
+
 - **WHEN** a request supplies a key that sanitises to empty
 - **THEN** the controller returns 400 without touching IConfig
 

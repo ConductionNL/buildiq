@@ -74,7 +74,7 @@ final class LeafProviderDescriptorTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('leaves')]
-	public function testAccessRequirements(string $class): void {
+	public function testAccessRequirements(string $class, array ...$descriptor): void {
 		$leaf = (new ReflectionClass($class))->newInstanceWithoutConstructor();
 
 		self::assertNull($leaf->requiresPermission());

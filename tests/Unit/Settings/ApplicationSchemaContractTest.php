@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -58,7 +58,7 @@ class ApplicationSchemaContractTest extends TestCase {
 
 		$root   = __DIR__ . '/../../../lib/Settings/';
 		$config = json_decode((string)file_get_contents($root . 'openbuild_register.json'), true);
-		$merge  = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge  = new ReflectionMethod(RegisterConfigLoader::class, 'deepMergeConfig');
 		$merge->setAccessible(true);
 		$fragments = glob($root . 'register.d/*.json');
 		sort($fragments);
@@ -371,6 +371,21 @@ class ApplicationSchemaContractTest extends TestCase {
 
 		$this->assertContains('hybrid', self::schema('Application')['properties']['appType']['enum']);
 	}//end testTheRegisterHasNoAppOverrideSchema()
+
+	/**
+	 * A permissions block with a key other than owners, editors and viewers is
+	 * refused, and the error names the unknown property under permissions.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#saving-with-extra-properties-is-rejected
+	 */
+	public function testAPermissionsBlockWithAnUnknownKeyIsRefused(): void {
+		$errors = self::errors(name: 'Application', object: self::application(['permissions' => ['owners' => ['x'], 'admins' => ['y']]]));
+
+		$this->assertNotSame([], $errors);
+		$this->assertStringContainsString('permissions', implode(' ', array_keys($errors)), json_encode($errors));
+	}//end testAPermissionsBlockWithAnUnknownKeyIsRefused()
 
 	/**
 	 * On the version, baseRef names what the delta extends (a template,

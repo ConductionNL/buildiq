@@ -1,0 +1,4 @@
+- [x] Evaluation timeout: the spec names the 408 answer and the engine's own error text (already on main)
+- [x] Global rule: reworded as a planned requirement (REQ-BRE-023), scenario marked as not built
+- [x] Notification on rule update: reworded as a planned requirement (REQ-BRE-024); REQ-BRE-010 describes the impact analysis as built
+- [x] Old logs archived: the scenario says purge only, and the cleanup job's docblock says purge

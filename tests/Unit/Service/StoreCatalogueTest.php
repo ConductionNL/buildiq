@@ -42,7 +42,7 @@ final class StoreCatalogueTest extends TestCase {
 	 * @return StoreCatalogue
 	 */
 	private function catalogue(string $url): StoreCatalogue {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturn($url);
 
 		return new StoreCatalogue(appConfig: $config);

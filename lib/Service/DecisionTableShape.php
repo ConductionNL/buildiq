@@ -33,6 +33,15 @@ namespace OCA\Buildiq\Service;
  * Converts a decision table between the authoring and the stored shape.
  *
  * @spec openspec/changes/decision-tables-live-in-openregister/specs/business-rules-engine/spec.md
+ *
+ * @phpstan-type RuleSlot array{
+ *     id: string,
+ *     columns: array{inputs: list<array<string,mixed>>, outputs: list<array<string,mixed>>}
+ * }
+ * @psalm-type RuleSlot = array{
+ *     id: string,
+ *     columns: array{inputs: list<array<string,mixed>>, outputs: list<array<string,mixed>>}
+ * }
  */
 class DecisionTableShape {
 
@@ -78,7 +87,7 @@ class DecisionTableShape {
 
 		$storedRules = [];
 		foreach ($rules as $index => $rule) {
-			$storedRules[] = $this->storedRule(id: 'rule-' . $index, rule: $rule, columns: ['inputs' => $inputs, 'outputs' => $outputs]);
+			$storedRules[] = $this->storedRule(rule: $rule, slot: ['id' => 'rule-' . $index, 'columns' => ['inputs' => $inputs, 'outputs' => $outputs]]);
 		}
 
 		return [
@@ -98,29 +107,18 @@ class DecisionTableShape {
 	 * in the stored cell dialect, an output entry per output column, its
 	 * priority, and its label when it has one.
 	 *
-	 * @param string                                                    $id      The stored rule id.
-	 * @param array<string,mixed>                                       $rule    The rule in authoring shape.
-	 * @param array{inputs: list<array<string,mixed>>, outputs: list<array<string,mixed>>} $columns The table's input and output columns.
+	 * @param array<string,mixed> $rule The rule in authoring shape.
+	 * @param RuleSlot            $slot The stored rule id and the table's input and output columns.
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function storedRule(string $id, array $rule, array $columns): array {
-		$inputEntries = [];
-		foreach ($columns['inputs'] as $column) {
-			$inputEntries[] = $this->evaluator->sharedCell(
-				cell: (string)($rule['conditions'][$column['name']] ?? '')
-			);
-		}
-
-		$outputEntries = [];
-		foreach ($columns['outputs'] as $column) {
-			$outputEntries[] = ($rule['values'][$column['name']] ?? null);
-		}
-
+	private function storedRule(array $rule, array $slot): array {
 		$storedRule = [
-			'id' => $id,
-			'inputEntries' => $inputEntries,
-			'outputEntries' => $outputEntries,
+			'id' => $slot['id'],
+			'inputEntries' => $this->inputEntries(rule: $rule, inputs: $slot['columns']['inputs']),
+			'outputEntries' => array_values(
+				array_map(static fn (array $column): mixed => ($rule['values'][$column['name']] ?? null), $slot['columns']['outputs'])
+			),
 			'priority' => (int)($rule['priority'] ?? 0),
 		];
 		$label = trim((string)($rule['label'] ?? ''));
@@ -130,6 +128,23 @@ class DecisionTableShape {
 
 		return $storedRule;
 	}//end storedRule()
+
+	/**
+	 * One rule's input cells, in the stored cell dialect, one per input column.
+	 *
+	 * @param array<string,mixed>            $rule   The rule in authoring shape.
+	 * @param list<array<string,mixed>>      $inputs The table's input columns.
+	 *
+	 * @return list<mixed>
+	 */
+	private function inputEntries(array $rule, array $inputs): array {
+		$entries = [];
+		foreach ($inputs as $column) {
+			$entries[] = $this->evaluator->sharedCell(cell: (string)($rule['conditions'][$column['name']] ?? ''));
+		}
+
+		return $entries;
+	}//end inputEntries()
 
 	/**
 	 * Map a stored table back onto buildiq's authoring shape.

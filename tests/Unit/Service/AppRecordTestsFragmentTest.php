@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -31,7 +31,7 @@ use ReflectionMethod;
  */
 final class AppRecordTestsFragmentTest extends TestCase {
 	/**
-	 * Invoke the private static SettingsService::deepMergeConfig().
+	 * Invoke the private static RegisterConfigLoader::deepMergeConfig().
 	 *
 	 * @param array<mixed> $base    Base config.
 	 * @param array<mixed> $overlay Fragment.
@@ -39,7 +39,7 @@ final class AppRecordTestsFragmentTest extends TestCase {
 	 * @return array<mixed> Merged config.
 	 */
 	private function merge(array $base, array $overlay): array {
-		$m = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$m = new ReflectionMethod(RegisterConfigLoader::class, 'deepMergeConfig');
 		$m->setAccessible(true);
 		return $m->invoke(null, $base, $overlay);
 	}//end merge()

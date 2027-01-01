@@ -38,6 +38,7 @@ use OCA\Buildiq\Kernel\Values\EvaluationMode;
 use OCA\Buildiq\Kernel\Values\PiiMasking;
 use OCA\Buildiq\Kernel\Values\RuleEvaluationOptions;
 use OCA\Buildiq\Service\RuleEvaluators;
+use OCA\Buildiq\Service\RuleBundles;
 use OCA\Buildiq\Service\RuleObjectReader;
 use OCA\Buildiq\Service\RuleSetCacheManager;
 use OCA\Buildiq\Service\StoredDecisionTables;
@@ -159,9 +160,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
 		);
 
 	}//end setUp()
@@ -607,9 +606,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $session,
-			logger: $logger,
-			reader: new RuleObjectReader($objectService, $this->registerMapper(), $this->schemaMapper(), $this->createMock(LoggerInterface::class)),
-			tables: $this->storedTables(evaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator())),
+			bundles: new RuleBundles(reader: new RuleObjectReader($objectService, $this->registerMapper(), $this->schemaMapper(), $this->createMock(LoggerInterface::class)), tables: $this->storedTables(evaluator: new DecisionTableEvaluator($evaluator, $this->sharedEvaluator())), cacheManager: $this->cacheManager, logger: $logger),
 		);
 
 		$answer = $service->evaluate($case['slug'], $case['payload'], new RuleEvaluationOptions(mode: EvaluationMode::DryRun, pii: ($case['maskPii'] ? PiiMasking::Masked : PiiMasking::Raw)));
@@ -741,9 +738,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
 		);
 
 		$this->stubScopedRows(
@@ -792,9 +787,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
 		);
 		$this->stubScopedRows(
 			function (string $registerSlug, string $schema, array $filters = []): array {
@@ -803,7 +796,7 @@ final class RuleEngineServiceTest extends TestCase {
 		);
 		$conditionExecutor->expects($this->once())
 			->method('preview')
-			->with($this->anything(), [], $this->isInstanceOf(\Closure::class))
+			->with($this->anything(), [])
 			->willThrowException(new RuntimeException('executor failed'));
 
 		$outcome = $service->evaluate(ruleSetSlug: 'escalate', payload: [], options: new RuleEvaluationOptions(mode: EvaluationMode::Preview));
@@ -832,9 +825,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
 		);
 
 		$this->stubScopedRows(
@@ -885,9 +876,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
 		);
 		$this->stubScopedRows(
 			function (string $registerSlug, string $schema, array $filters = []): array {
@@ -1466,9 +1455,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $cacheManager, logger: $this->createMock(LoggerInterface::class)),
 		);
 
 	}//end serviceWith()
@@ -1523,9 +1510,7 @@ final class RuleEngineServiceTest extends TestCase {
 				cacheManager: $this->cacheManager
 			),
 			userSession: $this->userSession,
-			logger: $this->createMock(LoggerInterface::class),
-			reader: $this->reader,
-			tables: $this->tables,
+			bundles: new RuleBundles(reader: $this->reader, tables: $this->tables, cacheManager: $this->cacheManager, logger: $this->createMock(LoggerInterface::class)),
 			runLog: new \OCA\Buildiq\Service\AutomationRunLog(recorder: $recorder, objectService: $automations, logger: $this->createMock(LoggerInterface::class))
 		);
 

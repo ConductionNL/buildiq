@@ -49,14 +49,13 @@ use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\Buildiq\Support\ReleaseRecords;
 use OCA\Buildiq\Support\ReleaseRequest;
+use OCA\Buildiq\Support\VersionBranch;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\RegisterService;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -920,11 +919,7 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * Clone every `automation` object belonging to a source ApplicationVersion
 	 * onto a newly-created version (automation-designer design.md Decision 6).
 	 *
-	 * Each clone gets a fresh object uuid and is recompiled from scratch
-	 * (fresh `aut-<uuid8>` rule-set slug when it compiles to the rules
-	 * backend) so `promotesTo` chain members never share a mutable compiled
-	 * artifact. A per-automation failure is logged and skipped — it must not
-	 * abort the rest of the clone batch or the version-creation flow itself.
+	 * The work is done by {@see AutomationVersionCloner}.
 	 *
 	 * @param string $applicationSlug The owning Application's slug.
 	 * @param string $sourceVersionUuid The ApplicationVersion being branched from.
@@ -936,118 +931,17 @@ class ApplicationVersionService implements ApplicationVersionServiceInterface {
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-009
 	 */
 	public function cloneAutomationsToVersion(string $applicationSlug, string $sourceVersionUuid, string $newVersionUuid): int {
-		if ($sourceVersionUuid === '' || $newVersionUuid === '' || $sourceVersionUuid === $newVersionUuid) {
-			return 0;
-		}
+		$cloner = new AutomationVersionCloner(
+			logger: $this->logger,
+			objectService: $this->objectService,
+			automationCompiler: $this->automationCompiler
+		);
 
-		$automations = $this->findAutomationsForVersion(applicationSlug: $applicationSlug, versionUuid: $sourceVersionUuid);
-
-		$cloned = 0;
-		foreach ($automations as $source) {
-			try {
-				$this->cloneOneAutomation(source: $source, newVersionUuid: $newVersionUuid);
-				$cloned++;
-			} catch (Throwable $e) {
-				$sourceSlug = (string)($source['slug'] ?? '');
-				$this->logger->error(
-					'Buildiq: failed to clone automation "' . $sourceSlug . '" onto new version ' . $newVersionUuid . ': ' . $e->getMessage()
-				);
-			}
-		}
-
-		return $cloned;
+		return $cloner->cloneToVersion(
+			applicationSlug: $applicationSlug,
+			branch: new VersionBranch(sourceVersionUuid: $sourceVersionUuid, newVersionUuid: $newVersionUuid)
+		);
 	}//end cloneAutomationsToVersion()
-
-	/**
-	 * Find every `automation` object for an Application scoped to one version.
-	 *
-	 * @param string $applicationSlug The owning Application's slug.
-	 * @param string $versionUuid The ApplicationVersion uuid to filter on.
-	 *
-	 * @return array<int,array<string,mixed>>
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function findAutomationsForVersion(string $applicationSlug, string $versionUuid): array {
-		try {
-			$results = $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => self::REGISTER_SLUG,
-						'schema' => 'automation',
-						'applicationSlug' => $applicationSlug,
-						'versionUuid' => $versionUuid,
-					],
-				]
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('Buildiq: cloneAutomationsToVersion lookup failed: ' . $e->getMessage());
-			return [];
-		}
-
-		$normalised = [];
-		foreach ($results as $row) {
-			$normalised[] = ObjectRecord::toArray(object: $row);
-		}
-
-		return $normalised;
-	}//end findAutomationsForVersion()
-
-	/**
-	 * Clone one automation object onto the new version and recompile it there.
-	 *
-	 * @param array<string,mixed> $source The source automation object.
-	 * @param string $newVersionUuid The target ApplicationVersion uuid.
-	 *
-	 * @return void
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function cloneOneAutomation(array $source, string $newVersionUuid): void {
-		$payload = $source;
-		unset($payload['id'], $payload['uuid'], $payload['@self'], $payload['provenance']);
-		$payload['versionUuid'] = $newVersionUuid;
-
-		$created = $this->objectService->saveObject(
-			object: $payload,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: 'automation'))
-		);
-		$createdArray = ObjectRecord::toArray(object: $created);
-
-		// Prefer the entity's own uuid (NC Entity's magic getUuid() — not
-		// detectable via method_exists(), same reasoning as
-		// JobOwnerImpersonator::impersonate()) since jsonSerialize()/getObject()
-		// do not reliably merge the uuid into an `id` key on every OR entity shape.
-		// `saveObject()` returns ObjectEntityInterface, so the `is_object()`
-		// guard this replaces could never be false.
-		$newUuid = '';
-		try {
-			$newUuid = (string)$created->getUuid();
-		} catch (Throwable $e) {
-			$newUuid = '';
-		}
-
-		if ($newUuid === '') {
-			$newUuid = (string)($createdArray['id'] ?? $createdArray['uuid'] ?? '');
-		}
-
-		if ($newUuid === '') {
-			$sourceSlug = (string)($source['slug'] ?? '');
-			$this->logger->warning(
-				'Buildiq: cloned automation "' . $sourceSlug . '" did not yield a new uuid — skipping recompile.'
-			);
-			return;
-		}
-
-		$createdArray['id'] = $newUuid;
-
-		$plan = $this->automationCompiler->compile(automation: $createdArray);
-		$provenance = $this->automationCompiler->apply(automation: $createdArray, plan: $plan, priorProvenance: []);
-
-		$createdArray['provenance'] = $provenance;
-		$this->objectService->saveObject(
-			object: $createdArray,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: 'automation'), uuid: $newUuid)
-		);
-	}//end cloneOneAutomation()
 
 	/**
 	 * Describe a Register entity for diagnostic strings.

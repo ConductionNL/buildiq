@@ -40,6 +40,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Repair;
 
 use OCA\Buildiq\Kernel\Contracts\AppOverrideServiceInterface;
+use OCA\Buildiq\Kernel\Values\OverrideWriteContext;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
@@ -262,7 +263,7 @@ class MigrateAppOverridesToHybrid implements IRepairStep {
 			// satisfy the Application schema's create:[admin] guard — write in
 			// system context so OR RBAC + multitenancy are bypassed.
 			$override = ['appId' => $appId, 'delta' => $this->deltaOf(row: $row), 'baseRef' => $this->encodedBaseRef(row: $row)];
-			$this->appOverrideService->upsert(override: $override, updatedBy: (string)($row['updatedBy'] ?? ''), systemContext: true);
+			$this->appOverrideService->upsert(override: $override, updatedBy: (string)($row['updatedBy'] ?? ''), context: OverrideWriteContext::System);
 
 			return true;
 		} catch (Throwable $e) {

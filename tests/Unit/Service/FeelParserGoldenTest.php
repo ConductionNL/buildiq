@@ -36,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(\OCA\Buildiq\Service\FeelParser::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 final class FeelParserGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/feel-parser-golden.json';

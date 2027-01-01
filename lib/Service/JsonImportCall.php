@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service;
 
-use OCA\OpenRegister\Kernel\Contracts\SchemaInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ImportRequest;
 use OCA\OpenRegister\Kernel\Contracts\Value\ImportScope;
 use ReflectionMethod;
@@ -38,32 +37,42 @@ class JsonImportCall {
 	 * as named parameters. The form is read off the importer's own signature, so the same
 	 * buildiq works against both instead of failing every schema with `import_failed`.
 	 *
-	 * @param object              $importer OpenRegister's importer.
-	 * @param string              $path     The JSON array file.
-	 * @param array<string,mixed> $target   The register and user (see target()).
-	 * @param SchemaInterface     $schema   The schema the records belong to.
+	 * @param array<string,mixed> $target The importer, register, user and schema the records go to.
+	 * @param string              $path   The JSON array file.
 	 *
 	 * @return mixed The import's result.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-records-come-along-only-when-asked-req-bqic-003
 	 */
-	public function run(object $importer, string $path, array $target, SchemaInterface $schema): mixed {
-		if (self::takesImportRequest(importer: $importer) === true) {
-			return $importer->importFromJson(
-				request: new ImportRequest(
-					filePath: $path,
-					scope: new ImportScope(register: $target['register'], schema: $schema, currentUser: $target['user'])
-				)
-			);
+	public function run(array $target, string $path): mixed {
+		if (self::takesImportRequest(importer: $target['importer']) === true) {
+			return $target['importer']->importFromJson(request: self::request(target: $target, path: $path));
 		}
 
-		return $importer->importFromJson(
+		return $target['importer']->importFromJson(
 			filePath: $path,
 			register: $target['register'],
-			schema: $schema,
+			schema: $target['schema'],
 			currentUser: $target['user']
 		);
 	}//end run()
+
+	/**
+	 * The ImportRequest for the file and the target's register, schema and user.
+	 *
+	 * @param array<string,mixed> $target The register, user and schema the records go to.
+	 * @param string              $path   The JSON array file.
+	 *
+	 * @return ImportRequest The request.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-package-import/spec.md#requirement-records-come-along-only-when-asked-req-bqic-003
+	 */
+	private static function request(array $target, string $path): ImportRequest {
+		return new ImportRequest(
+			filePath: $path,
+			scope: new ImportScope(register: $target['register'], schema: $target['schema'], currentUser: $target['user'])
+		);
+	}//end request()
 
 	/**
 	 * Whether the importer's `importFromJson()` takes an ImportRequest as its first parameter.

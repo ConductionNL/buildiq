@@ -74,11 +74,11 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->writes  = $this->createMock(originalClassName: JourneyWritesCheckInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
+		$this->writes  = $this->createMock(type: JourneyWritesCheckInterface::class);
 		$this->author  = new FormJourneyAuthor(
 			objects: $this->objects,
-			forms: new RegistrationFormTargetWarnings(check: $this->createMock(originalClassName: FormDestinationCheck::class)),
+			forms: new RegistrationFormTargetWarnings(check: $this->createMock(type: FormDestinationCheck::class)),
 			writes: $this->writes,
 			journeys: new JourneyStore(objects: $this->objects)
 		);
@@ -349,7 +349,7 @@ final class FormJourneyAuthorTest extends TestCase {
 	 * @return ObjectEntityInterface The double.
 	 */
 	private function entity(string $uuid, array $data): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn($uuid);
 		$entity->method('getObject')->willReturn($data);
 		return $entity;

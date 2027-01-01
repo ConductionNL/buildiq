@@ -26,7 +26,9 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\DocumentGenerateClient;
 use OCA\Buildiq\Service\DocumentGenerationService;
+use OCA\Buildiq\Service\DocumentOutputWriter;
 use OCA\Buildiq\Service\JobOwnerImpersonator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -183,12 +185,9 @@ final class DocumentGenerationServiceTest extends TestCase {
 			$this->ownerImpersonator,
 			$this->ruleActionDispatcher,
 			$this->userSession,
-			$this->urlGenerator,
-			$this->httpClientService,
-			$this->rootFolder,
-			$this->appDataFactory,
-			$this->container,
 			new NullLogger(),
+			new DocumentGenerateClient($this->userSession, $this->urlGenerator, $this->httpClientService, $this->container, new NullLogger()),
+			new DocumentOutputWriter($this->userSession, $this->urlGenerator, $this->rootFolder, $this->appDataFactory, new NullLogger()),
 		);
 
 	}//end setUp()
@@ -202,7 +201,7 @@ final class DocumentGenerationServiceTest extends TestCase {
 	 * @return void
 	 */
 	private function wireSuccessfulDocudeskCall(array &$captured): void {
-		$provider = $this->getMockBuilder(stdClass::class)->addMethods(['generateToken', 'invalidateToken'])->getMock();
+		$provider = $this->createMock(type: \OCA\Buildiq\Tests\Support\TokenProviderDouble::class);
 		$provider->method('generateToken')->willReturn(null);
 		$provider->method('invalidateToken')->willReturn(null);
 
@@ -231,12 +230,9 @@ final class DocumentGenerationServiceTest extends TestCase {
 			$this->ownerImpersonator,
 			$this->ruleActionDispatcher,
 			$this->userSession,
-			$this->urlGenerator,
-			$this->httpClientService,
-			$this->rootFolder,
-			$this->appDataFactory,
-			$this->container,
 			new NullLogger(),
+			new DocumentGenerateClient($this->userSession, $this->urlGenerator, $this->httpClientService, $this->container, new NullLogger()),
+			new DocumentOutputWriter($this->userSession, $this->urlGenerator, $this->rootFolder, $this->appDataFactory, new NullLogger()),
 		);
 
 	}//end wireSuccessfulDocudeskCall()
@@ -443,12 +439,9 @@ final class DocumentGenerationServiceTest extends TestCase {
 			$this->ownerImpersonator,
 			$this->ruleActionDispatcher,
 			$this->userSession,
-			$this->urlGenerator,
-			$this->httpClientService,
-			$this->rootFolder,
-			$this->appDataFactory,
-			$this->container,
 			new NullLogger(),
+			new DocumentGenerateClient($this->userSession, $this->urlGenerator, $this->httpClientService, $this->container, new NullLogger()),
+			new DocumentOutputWriter($this->userSession, $this->urlGenerator, $this->rootFolder, $this->appDataFactory, new NullLogger()),
 		);
 
 		$this->ownerImpersonator->expects($this->never())->method('runAsOwner');

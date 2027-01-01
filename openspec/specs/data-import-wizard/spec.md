@@ -91,6 +91,8 @@ The import wizard's result summary SHALL offer an Undo action. Undo SHALL roll t
 
 #### Scenario: A maker undoes an import that went wrong
 
+@e2e exclude covered by tests/dialogs/ImportDataWizard.undoScenarios.spec.js > 'Undo rolls the import back by its job, and the summary says it was undone' and "the rollback goes to OpenRegister's import rollback with only the job id" (vitest); which records the rollback removes is OpenRegister's import rollback
+
 - **GIVEN** a maker who imported 200 rows into the schema `request` and sees the summary
 - **WHEN** they choose Undo
 - **THEN** the 200 records that import created are removed from the register

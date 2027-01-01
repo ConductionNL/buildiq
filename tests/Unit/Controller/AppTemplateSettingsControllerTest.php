@@ -38,7 +38,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the template's SettingsController.
  */
-#[CoversClass(SettingsController::class)]
 final class AppTemplateSettingsControllerTest extends TestCase {
 	/**
 	 * Mock request.

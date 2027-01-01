@@ -119,10 +119,9 @@ final class PromotionFailureResponder {
 			'Buildiq: VersionPromotionController::promote unexpected failure: ' . $error->getMessage(),
 			['exception' => $error]
 		);
-		return $this->errorResponse(
-			code: 'internal_error',
-			detail: $error->getMessage(),
-			status: Http::STATUS_INTERNAL_SERVER_ERROR
+		return new JSONResponse(
+			data: ['error' => 'internal_error', 'detail' => $error->getMessage()],
+			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
 		);
 	}//end unexpectedFailureResponse()
 
@@ -149,10 +148,9 @@ final class PromotionFailureResponder {
 
 		if ($error instanceof ReleaseOverrideRefusedException) {
 			$this->logger->info('Buildiq: promote rejected (override refused): ' . $error->getMessage());
-			return $this->errorResponse(
-				code: $error->getErrorCode(),
-				detail: $error->getMessage(),
-				status: $error->getStatus()
+			return new JSONResponse(
+				data: ['error' => $error->getErrorCode(), 'detail' => $error->getMessage()],
+				statusCode: $error->getStatus()
 			);
 		}
 
@@ -179,7 +177,7 @@ final class PromotionFailureResponder {
 		}
 
 		$this->logger->info('Buildiq: promote rejected (' . $rejection[0] . '): ' . $error->getMessage());
-		return $this->errorResponse(code: $error->getErrorCode(), detail: $error->getMessage(), status: $rejection[1]);
+		return new JSONResponse(data: ['error' => $error->getErrorCode(), 'detail' => $error->getMessage()], statusCode: $rejection[1]);
 	}//end promotionRejection()
 
 	/**
@@ -208,22 +206,4 @@ final class PromotionFailureResponder {
 
 		return new JSONResponse(data: $body, statusCode: Http::STATUS_CONFLICT);
 	}//end buildLockedResponse()
-
-	/**
-	 * Build a uniform error envelope.
-	 *
-	 * @param string $code Error code
-	 * @param string|null $detail Optional detail message
-	 * @param int $status HTTP status code
-	 *
-	 * @return JSONResponse
-	 */
-	private function errorResponse(string $code, ?string $detail = null, int $status = Http::STATUS_BAD_REQUEST): JSONResponse {
-		$body = ['error' => $code];
-		if ($detail !== null) {
-			$body['detail'] = $detail;
-		}
-
-		return new JSONResponse(data: $body, statusCode: $status);
-	}//end errorResponse()
 }//end class

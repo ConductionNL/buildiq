@@ -20,11 +20,15 @@ message asking for another slug, and nothing SHALL be created.
 
 #### Scenario: A maker moves the permit app to the test instance
 
+@e2e tests/e2e/import-app.spec.ts ('REQ-BQIC-001: the archive imports under a new slug with the same pages and menu, owned by the maker, and opens': same pages and menu, the maker as owner, and the app opens; the schemas carried along are not checked by this test)
+
 - **GIVEN** a maker signed in on the test instance with the archive `vergunningen-1.2.0.zip` exported from production
 - **WHEN** they click "Import app", pick the archive, keep the slug `vergunningen` and import
 - **THEN** the app `vergunningen` appears on the Applications page with the same pages, menu and schemas, and the maker is its owner
 
 #### Scenario: A slug that is taken is refused
+
+@e2e tests/e2e/import-app.spec.ts ('REQ-BQIC-001: an import under a slug that is taken is refused and creates nothing': 409, the dialog names the error and stays open, and no second app exists)
 
 - **GIVEN** an instance that already has the app `vergunningen`
 - **WHEN** a maker imports an archive with the slug `vergunningen`
