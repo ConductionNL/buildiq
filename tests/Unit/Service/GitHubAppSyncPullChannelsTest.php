@@ -47,12 +47,21 @@ use RuntimeException;
  * result carries the applier's report and warnings.
  */
 #[CoversClass(\OCA\Buildiq\Service\GitHubAppSyncService::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
 #[UsesClass(\OCA\Buildiq\Service\GitHub\CredentialBrokerClient::class)]
 #[UsesClass(\OCA\Buildiq\Kernel\Values\LocalApplicationRef::class)]
 #[UsesClass(\OCA\Buildiq\Kernel\Values\RepoSource::class)]
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 #[UsesClass(\OCA\Buildiq\Service\AppRepoCodec::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\AppTemplateCapture::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppSyncRecords::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\BrokeredGitApi::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\DraftRegisterProvisioner::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\RepoCreator::class)]
 class GitHubAppSyncPullChannelsTest extends TestCase {
 
 	/**
@@ -83,8 +92,10 @@ class GitHubAppSyncPullChannelsTest extends TestCase {
 			container: $this->createMock(ContainerInterface::class)
 		);
 
-		$this->assertSame($serializer, (new \ReflectionProperty($service, 'serializer'))->getValue($service));
-		$this->assertSame($parser, (new \ReflectionProperty($service, 'parser'))->getValue($service));
+		$pusher = (new \ReflectionProperty($service, 'pusher'))->getValue($service);
+		$puller = (new \ReflectionProperty($service, 'puller'))->getValue($service);
+		$this->assertSame($serializer, (new \ReflectionProperty($pusher, 'serializer'))->getValue($pusher));
+		$this->assertSame($parser, (new \ReflectionProperty($puller, 'parser'))->getValue($puller));
 	}//end testTheCodecIsWhatTheServiceWritesAndReadsWith()
 
 	/**

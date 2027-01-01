@@ -23,7 +23,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -33,7 +33,7 @@ use ReflectionMethod;
 /**
  * The merged register accepts a binding with `runOn` and an automation with `shared`.
  */
-#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
+#[CoversClass(RegisterConfigLoader::class)]
 final class FlowBindingRunOnFragmentTest extends TestCase {
 
 	private const UUID = '0b6f3f5e-2a4c-4d8e-9f10-1a2b3c4d5e6f';
@@ -50,7 +50,7 @@ final class FlowBindingRunOnFragmentTest extends TestCase {
 		$this->assertIsArray($merged);
 		$files = glob($settings . '/register.d/*.json');
 		sort($files);
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(RegisterConfigLoader::class, 'deepMergeConfig');
 		foreach ($files as $file) {
 			$fragment = json_decode((string)file_get_contents($file), true);
 			$this->assertIsArray($fragment, basename($file));

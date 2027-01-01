@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -32,7 +32,7 @@ use ReflectionMethod;
 /**
  * Validates run-automation steps against the merged Automation schema.
  */
-#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
+#[CoversClass(RegisterConfigLoader::class)]
 final class AutomationRunAutomationFragmentTest extends TestCase {
 
 	/**
@@ -46,7 +46,7 @@ final class AutomationRunAutomationFragmentTest extends TestCase {
 		$this->assertIsArray(actual: $merged);
 		$files = glob(pattern: $settings . '/register.d/*.json');
 		sort(array: $files);
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(RegisterConfigLoader::class, 'deepMergeConfig');
 		foreach ($files as $file) {
 			$fragment = json_decode(json: (string)file_get_contents(filename: $file), associative: true);
 			$this->assertIsArray(actual: $fragment, message: basename(path: $file));

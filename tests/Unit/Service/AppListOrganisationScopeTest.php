@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -241,7 +241,7 @@ class AppListOrganisationScopeTest extends TestCase {
 	}//end keysBelow()
 
 	/**
-	 * The Application schema of the register as SettingsService imports it: the
+	 * The Application schema of the register as RegisterConfigLoader imports it: the
 	 * base register with every register.d fragment merged on in file-name order.
 	 *
 	 * @return array<string, mixed>
@@ -249,7 +249,7 @@ class AppListOrganisationScopeTest extends TestCase {
 	private function applicationSchema(): array {
 		$settings = $this->root() . '/lib/Settings';
 		$config = json_decode((string)file_get_contents($settings . '/openbuild_register.json'), true);
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(RegisterConfigLoader::class, 'deepMergeConfig');
 		$merge->setAccessible(true);
 
 		$fragments = glob($settings . '/register.d/*.json');

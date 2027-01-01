@@ -67,6 +67,12 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(\OCA\Buildiq\Support\ObjectRecord::class)]
 #[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecords::class)]
 #[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationAccess::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationAccessGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationDryRun::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecompiler::class)]
+#[UsesClass(\OCA\Buildiq\Support\ErrorEnvelope::class)]
 final class AutomationsControllerManualRunTest extends TestCase {
 
 	private const APPLICATION = [

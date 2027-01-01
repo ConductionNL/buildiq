@@ -25,6 +25,7 @@ describe('cnPage dry run', () => {
 	it('finds the dashboard pages of a manifest', () => {
 		const found = findDashboardPages(manifest())
 		expect(found.map((page) => page.id)).toEqual([
+			'Dashboard',
 			'ApplicationsReport',
 			'DeliveryReport',
 		])

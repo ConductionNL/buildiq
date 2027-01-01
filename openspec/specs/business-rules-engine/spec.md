@@ -215,7 +215,7 @@ The system SHALL provide a PHP runtime service `RuleEngineService` and a control
 
 ### Requirement: REQ-BRE-007 Per-tenant isolation and multitenancy
 
-RuleSet objects SHALL be automatically scoped to the tenant via OpenRegister's multitenancy layer. A RuleSet created by TenantA is not visible to TenantB, and cross-tenant rule-evaluation API calls are forbidden (return 403). If a rule is marked `isGlobal: true`, it is read-only for all tenants; tenants may create an `OverrideRule` that modifies the outcome.
+RuleSet objects SHALL be automatically scoped to the tenant via OpenRegister's multitenancy layer. A RuleSet created by TenantA is not visible to TenantB, and cross-tenant rule-evaluation API calls are forbidden (return 403).
 
 #### Scenario: Tenant isolation
 
@@ -225,14 +225,6 @@ RuleSet objects SHALL be automatically scoped to the tenant via OpenRegister's m
 - **WHEN** TenantB queries `/api/rules/proprietary-pricing/evaluate` (or tries to read the RuleSet)
 - **THEN** the API returns 404 (not found) — not 403 (forbidden) to avoid information leakage
 - **AND** TenantB cannot see `proprietary-pricing` in their RuleSet list
-
-#### Scenario: Global rule with tenant override
-
-@e2e exclude spec drift: the schema declares `isGlobal`, but nothing in lib/ refuses an edit of a global rule or creates an override rule, so this cannot be asserted until the spec or the code changes
-
-- **GIVEN** the platform creates a global rule `gdpr-compliance` with `isGlobal: true`
-- **WHEN** TenantA tries to edit it
-- **THEN** they receive an error "This rule is global (read-only)" but can create an OverrideRule that modifies the outcome
 
 ---
 
@@ -267,27 +259,27 @@ Every call to the runtime-evaluation API SHALL produce a `RuleExecutionLog` reco
 
 #### Scenario: Audit trail queryable for compliance
 
-@e2e exclude covered in part by tests/Unit/Service/RuleEngineServiceTest.php::testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField (phpunit; every evaluation writes its input, output and triggered rules to RuleExecutionLog). The query by date and rule set, and the rule that no log can be deleted, are OpenRegister's and have no buildiq test yet
+@e2e exclude covered in part by tests/Unit/Service/RuleEngineServiceTest.php::testAnEvaluationPersistsAnExecutionLogWithEveryAuditedField (phpunit; every evaluation writes its input, output and triggered rules to RuleExecutionLog) and tests/Unit/BackgroundJob/RuleExecutionLogCleanupTest.php::testPurgesOnlyOldRecords (a log inside the 90-day window is left untouched). The read filtered by date and rule set is OpenRegister's and has no buildiq test yet
 
 - **GIVEN** a regulator requests audit of all loan decisions from March 2026
 - **WHEN** the auditor queries `RuleExecutionLog` filtered by date and RuleSet ID
 - **THEN** every logged evaluation (input, output, triggered rules) is visible
-- **AND** no execution log can be deleted — only archived after retention period
+- **AND** no execution log is deleted before its retention window of 90 days has passed
 
 ---
 
-### Requirement: REQ-BRE-010 Impact analysis: notify apps when rules change
+### Requirement: REQ-BRE-010 Impact analysis: list the apps that call a rule set
 
-When a RuleSet version is activated or archived, the system SHALL identify apps that have called this RuleSet via the runtime API in the past 30 days and send a notification to those apps' owners (via openregister-notifications or email) summarizing the change.
+The system SHALL identify the apps that have called a RuleSet via the runtime API in the past 30 days, from the RuleExecutionLog, and report each with its call count and the time of its last call. Notifying those apps' owners is planned (REQ-BRE-024); today the report is the whole of the behaviour.
 
-#### Scenario: Notification on rule update
+#### Scenario: Callers of a rule set are listed
 
-@e2e exclude spec drift: no code sends a notification when a version is activated, so this cannot be asserted until the spec or the code changes
+- **GIVEN** a RuleSet `invoice-routing` that the invoicing app has called 50 times in the past month
+- **WHEN** the impact analysis runs for it
+- **THEN** the report lists the invoicing app with 50 calls and the time of its last call
+- **AND** an app that last called it more than 30 days ago is not listed
 
-- **GIVEN** a RuleSet `invoice-routing` that has been called 50 times by the invoicing app in the past month
-- **WHEN** a new version is activated
-- **THEN** the invoicing app's owner receives a notification: "Rule set 'invoice-routing' updated from v1.0.0 to v1.0.1. 50 calls in past 30 days."
-- **AND** the notification includes a link to view the RuleExecutionLog
+@e2e exclude covered by tests/Unit/Service/RuleImpactAnalysisServiceTest.php::testAnalyzeReturnsConsumerAppsFromTwoApps, ::testLastCallAtIsTheMostRecent and ::testOldEntriesExcluded (phpunit)
 
 ---
 
@@ -343,16 +335,16 @@ The DecisionTableEditor SHALL display warnings when: (a) two rules overlap (thei
 
 ### Requirement: REQ-BRE-013 Cleanup job for aged execution logs
 
-A background job `RuleExecutionLogCleanup` (TimedJob, 7-day interval) SHALL archive and purge RuleExecutionLog records older than the configured retention policy (default 90 days). Archived logs are moved to a separate table or marked for deletion; they are no longer queryable via the normal REST API. Purged logs cannot be recovered.
+A background job `RuleExecutionLogCleanup` (TimedJob, 7-day interval) SHALL purge RuleExecutionLog records older than the retention window (90 days). Purged logs cannot be recovered. The job does not archive: no log is marked or moved before it is deleted.
 
-#### Scenario: Old logs archived
+#### Scenario: Old logs are purged
 
-@e2e exclude covered in part by tests/Unit/BackgroundJob/RuleExecutionLogCleanupTest.php::testPurgesOnlyOldRecords (phpunit): logs older than the retention window are deleted and recent ones kept; the job does not mark logs archived first, so the archive step cannot be asserted until the spec or the job changes
-
-- **GIVEN** RuleExecutionLog records from March 2026, and a 90-day retention policy
+- **GIVEN** RuleExecutionLog records from March 2026, and a 90-day retention window
 - **WHEN** the cleanup job runs in late June 2026
-- **THEN** March logs are archived (still auditable if needed for compliance)
-- **AND** logs older than 90 days are purged (deleted)
+- **THEN** the March logs are deleted
+- **AND** logs younger than 90 days are left untouched
+
+@e2e exclude covered by tests/Unit/BackgroundJob/RuleExecutionLogCleanupTest.php::testPurgesOnlyOldRecords and ::testNoRecordsNoDeletes (phpunit)
 
 ### Requirement: REQ-BRE-020 Rule matching is delegated, translation is not
 
@@ -631,3 +623,29 @@ The rule sets page SHALL offer an Export action on each rule set. Export SHALL d
 - **WHEN** a maker chooses Export on that rule set
 - **THEN** the browser downloads a JSON file named after the rule set's slug
 - **AND** the file holds the decision table and both test cases, and no execution logs
+
+### Requirement: REQ-BRE-023 Global rules are read-only for tenants (planned)
+
+This requirement is planned and not built: no code reads `isGlobal` today. A rule marked `isGlobal: true` SHALL be read-only for all tenants, and a tenant SHALL be able to create an override rule that modifies the outcome.
+
+#### Scenario: Global rule with tenant override
+
+- **GIVEN** the platform has a global rule `gdpr-compliance` with `isGlobal: true`
+- **WHEN** TenantA tries to edit it
+- **THEN** the edit is refused with "This rule is global (read-only)"
+- **AND** TenantA can create an override rule that modifies the outcome
+
+@e2e exclude planned, not built: no code reads `isGlobal` yet, so there is nothing to test
+
+### Requirement: REQ-BRE-024 Callers are notified when a rule set version is activated (planned)
+
+This requirement is planned and not built: no code sends the notification today. When a RuleSet version is activated, the owners of the apps that called it in the past 30 days (REQ-BRE-010) SHALL receive a notification through OpenRegister's notifications.
+
+#### Scenario: Notification on rule update
+
+- **GIVEN** a RuleSet `invoice-routing` that the invoicing app has called 50 times in the past month
+- **WHEN** a new version is activated
+- **THEN** the invoicing app's owner receives a notification: "Rule set 'invoice-routing' updated from v1.0.0 to v1.0.1. 50 calls in past 30 days."
+- **AND** the notification links to the RuleExecutionLog
+
+@e2e exclude planned, not built: no code sends the notification yet, so there is nothing to test
