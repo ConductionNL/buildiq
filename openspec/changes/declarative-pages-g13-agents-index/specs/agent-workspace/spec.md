@@ -35,3 +35,15 @@ The Agents list SHALL be a manifest `type: "index"` page over the `buildAgent` s
 - **WHEN** a developer opens an agent's chat panel and asks it to add a page
 - **THEN** the plan request carries that agent's `agentId`
 - **AND** approving the resulting proposal executes with the same `agentId`
+
+### Requirement: The app detail page leads to its agents (REQ-BQAG-003)
+
+The actions menu of the app detail page SHALL offer "Agents" to the same roles that see "Automations". Choosing it SHALL open the Agents list filtered to that app through the `applicationSlug` query parameter, which the index merges into its fetch as a filter. Without `applicationSlug` the list shows the agents of every app the caller can read, and adding an agent shows a notice that asks the user to open an app's agents first.
+
+#### Scenario: A maker opens the agents of an app
+
+@e2e exclude covered by tests/components/ApplicationDetailActionsAutomations.spec.js > 'offers Agents next to Business rules and opens the Agents page on this app (REQ-BQAG-003)' (vitest)
+
+- **GIVEN** a maker on the detail page of app `permits`
+- **WHEN** they open the actions menu and choose "Agents"
+- **THEN** the Agents list opens filtered to `permits`

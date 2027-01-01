@@ -17,6 +17,7 @@
 </template>
 
 <script>
+import { showInfo } from '@nextcloud/dialogs'
 import AgentEditDialog from '../../dialogs/AgentEditDialog.vue'
 
 export default {
@@ -60,6 +61,12 @@ export default {
 		 */
 		show(open) {
 			if (open && this.applicationSlug === '') {
+				showInfo(
+					t(
+						'buildiq',
+						'Open the agents of an application to add an agent.',
+					),
+				)
 				this.close()
 			}
 		},

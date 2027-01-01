@@ -304,7 +304,6 @@ export default {
 	// Automation designer dashboard (type:"custom" page).
 	AutomationsPageView: page(AutomationsPageView),
 
-	// Agent detail page widgets: the per-agent chat and the run history.
 	// Fills CnIndexPage's `#form-dialog` slot on the Agents index.
 	AgentFormDialogSlot: modal(AgentFormDialogSlot, {
 		show: { type: 'boolean' },
@@ -312,6 +311,7 @@ export default {
 		close: { type: 'function' },
 		refresh: { type: 'function' },
 	}),
+	// Agent detail page widgets: the per-agent chat and the run history.
 	AgentChatWidget: widget(AgentChatWidget),
 	AgentRunsWidget: widget(AgentRunsWidget),
 
