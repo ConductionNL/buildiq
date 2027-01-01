@@ -13,7 +13,9 @@ const root = resolve(__dirname, '../..')
 const read = (file) => readFileSync(resolve(root, file), 'utf8')
 
 const LAZY = [
-	'AgentsPageView',
+	'AgentChatWidget',
+	'AgentFormDialogSlot',
+	'AgentRunsWidget',
 	'AutomationsPageView',
 	'BuilderHostView',
 	'JourneyDesignerView',

@@ -1,0 +1,81 @@
+<!-- SPDX-License-Identifier: EUPL-1.2 -->
+<!--
+  - AgentFormDialogSlot: fills CnIndexPage's `#form-dialog` slot on the Agents
+  - index (manifest `page.slots["form-dialog"]`). The shared form cannot hold
+  - the tool whitelist's rules or the knowledge files, so the index opens
+  - AgentEditDialog for create and edit and refreshes the list when it saves.
+  -
+  - @spec openspec/changes/declarative-pages-g13-agents-index/specs/agent-workspace/spec.md
+  -->
+<template>
+	<AgentEditDialog
+		:open="show && applicationSlug !== ''"
+		:agent="item"
+		:applicationSlug="applicationSlug"
+		@update:open="onOpenChange"
+		@saved="onSaved" />
+</template>
+
+<script>
+import AgentEditDialog from '../../dialogs/AgentEditDialog.vue'
+
+export default {
+	name: 'AgentFormDialogSlot',
+
+	components: { AgentEditDialog },
+
+	props: {
+		/** Whether the index page wants the dialog open. */
+		show: { type: Boolean, default: false },
+		/** The agent being edited, or null when creating. */
+		item: { type: Object, default: null },
+		/** Closes the dialog on the index page. */
+		close: { type: Function, default: () => {} },
+		/** Re-reads the index list. */
+		refresh: { type: Function, default: () => {} },
+	},
+
+	computed: {
+		/** The application the agent belongs to: the edited agent's, else the list's filter. */
+		applicationSlug() {
+			if (this.item && this.item.applicationSlug) {
+				return String(this.item.applicationSlug)
+			}
+			const query = (this.$route && this.$route.query) || {}
+			return String(query.applicationSlug || '')
+		},
+	},
+
+	watch: {
+		show(open) {
+			if (open && this.applicationSlug === '') {
+				this.close()
+			}
+		},
+	},
+
+	methods: {
+		/**
+		 * Close the index dialog when the dialog closes itself.
+		 *
+		 * @param {boolean} open The dialog's new open state.
+		 * @return {void}
+		 */
+		onOpenChange(open) {
+			if (!open) {
+				this.close()
+			}
+		},
+
+		/**
+		 * Re-read the list after a save, then close.
+		 *
+		 * @return {void}
+		 */
+		onSaved() {
+			this.refresh()
+			this.close()
+		},
+	},
+}
+</script>

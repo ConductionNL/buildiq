@@ -1,14 +1,66 @@
 {
-	"_comment": "ADR-037 manifest fragment — agent-workspace. Registers the Agents page only; NO top-level menu entry, mirroring 40-automations.json's off-nav posture. Agents exist only as part of an app (reached from within the app builder), so the standalone /agents page stays routable for deep-links but is intentionally off the main nav. src/main.js mergeManifestFragments() concatenates pages onto src/manifest.json.",
+	"_comment": "ADR-037 manifest fragment, agent-workspace. The Agents list and the agent detail page are declared pages over the agent schema and registered widgets. No top-level menu entry: agents are reached from an app's detail page, which links to /agents?applicationSlug=<slug>. src/main.js mergeManifestFragments() concatenates the pages onto src/manifest.json.",
 	"menu": [],
 	"pages": [
 		{
 			"id": "Agents",
 			"route": "/agents",
-			"type": "custom",
+			"type": "index",
 			"title": "Agents",
-			"component": "AgentsPageView",
-			"_note": "Custom page hosting the Agent Workspace (AgentsPage.vue) — Agent CRUD, per-agent chat (reusing CopilotPanel.vue scoped to that agent's agentId/enabledTools), and the transparent run-history list (AgentRunHistory.vue). type:custom because the chat panel + run-log viewer are bespoke and no built-in page type covers them."
+			"slots": { "form-dialog": "AgentFormDialogSlot" },
+			"config": {
+				"register": "buildiq",
+				"schema": "buildAgent",
+				"columns": [
+					{ "key": "name", "label": "Name" },
+					{ "key": "applicationSlug", "label": "Application" },
+					{
+						"key": "enabledTools",
+						"label": "Enabled tools",
+						"sortable": false
+					},
+					{ "key": "maxActionsPerRun", "label": "Max actions per run" }
+				],
+				"defaultSort": { "field": "name", "direction": "asc" },
+				"createQueryFields": ["applicationSlug"],
+				"editOpensDetail": false,
+				"emptyText": "No agents yet. Create an agent to give it instructions and a scoped subset of the builder tools.",
+				"documentationUrl": "https://buildiq.conduction.nl"
+			}
+		},
+		{
+			"id": "AgentDetail",
+			"route": "/agents/:objectId",
+			"type": "detail",
+			"title": "Agent",
+			"config": {
+				"register": "buildiq",
+				"schema": "buildAgent",
+				"titleField": "name",
+				"sidebar": { "enabled": false },
+				"showRelatedObjects": false,
+				"documentationUrl": "https://buildiq.conduction.nl"
+			},
+			"widgets": [
+				{
+					"id": "agent-chat",
+					"widgetKey": "AgentChatWidget",
+					"slot": "body",
+					"gridX": 0,
+					"gridY": 0,
+					"gridWidth": 7,
+					"gridHeight": 6
+				},
+				{
+					"id": "agent-runs",
+					"widgetKey": "AgentRunsWidget",
+					"slot": "body",
+					"gridX": 7,
+					"gridY": 0,
+					"gridWidth": 5,
+					"gridHeight": 6
+				}
+			]
 		}
 	]
 }

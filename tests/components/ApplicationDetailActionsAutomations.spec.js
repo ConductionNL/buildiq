@@ -149,7 +149,7 @@ describe('ApplicationDetailActions automations entry', () => {
 
 		expect(router.push).toHaveBeenCalledWith({
 			name: 'Agents',
-			query: { app: 'permit-tracker' },
+			query: { applicationSlug: 'permit-tracker' },
 		})
 	})
 })
