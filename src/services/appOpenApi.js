@@ -238,18 +238,42 @@ function openApiDocument(built, { appName, version, apiBase }) {
 		info: { title: text(appName), version: text(version) },
 		servers: [{ url: text(apiBase) }],
 		paths: built.paths,
-		components:
-			Object.keys(built.securitySchemes).length > 0
-				? {
-						schemas: built.components,
-						securitySchemes: built.securitySchemes,
-					}
-				: { schemas: built.components },
+		components: componentsOf(built),
 	}
 	if (built.security !== null) {
 		document.security = built.security
 	}
 	return document
+}
+
+/**
+ * The document's components: the schemas, and the security schemes when there are any.
+ *
+ * @param {object} built - `{components, securitySchemes}`.
+ * @return {object} The components object.
+ * @spec openspec/specs/app-api-docs/spec.md#requirement-an-app-has-an-api-tab-per-version-req-bqad-001
+ */
+function componentsOf(built) {
+	if (Object.keys(built.securitySchemes).length === 0) {
+		return { schemas: built.components }
+	}
+	return { schemas: built.components, securitySchemes: built.securitySchemes }
+}
+
+/**
+ * An empty build: no paths, components, security or schemas yet.
+ *
+ * @return {object} `{paths, components, securitySchemes, security, schemas}`.
+ * @spec openspec/specs/app-api-docs/spec.md#requirement-an-app-has-an-api-tab-per-version-req-bqad-001
+ */
+function emptyBuild() {
+	return {
+		paths: {},
+		components: {},
+		securitySchemes: {},
+		security: null,
+		schemas: [],
+	}
 }
 
 /**
@@ -266,13 +290,7 @@ function openApiDocument(built, { appName, version, apiBase }) {
  * @spec openspec/specs/app-api-docs/spec.md#requirement-an-app-has-an-api-tab-per-version-req-bqad-001
  */
 export function buildAppOpenApi({ manifest, documents, appName, version, apiBase }) {
-	const built = {
-		paths: {},
-		components: {},
-		securitySchemes: {},
-		security: null,
-		schemas: [],
-	}
+	const built = emptyBuild()
 	for (const binding of boundSchemas(manifest)) {
 		const document = documents?.[binding.register]
 		const own = document

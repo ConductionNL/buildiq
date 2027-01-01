@@ -121,6 +121,19 @@ function placeWidget(widget, context) {
 }
 
 /**
+ * The layout id after the highest one the layout already uses.
+ *
+ * @param {object[]} layout - the layout items.
+ * @return {number} the next free layout id.
+ */
+function nextLayoutIdOf(layout) {
+	return (
+		layout.reduce((max, item) => Math.max(max, Number(item && item.id) || 0), 0)
+		+ 1
+	)
+}
+
+/**
  * Place every canvas widget.
  *
  * @param {object[]} canvasWidgets - the widgets the canvas emitted.
@@ -134,11 +147,7 @@ function placeCanvasWidgets(canvasWidgets, { defs, layout }) {
 			layout.map((item, index) => [canvasIdOf(item, index), item]),
 		),
 		usedDefIds: new Set(defs.map((def) => def && def.id)),
-		nextLayoutId:
-			layout.reduce(
-				(max, item) => Math.max(max, Number(item && item.id) || 0),
-				0,
-			) + 1,
+		nextLayoutId: nextLayoutIdOf(layout),
 	}
 	const placed = canvasWidgets.map((widget) => placeWidget(widget, context))
 	return {
