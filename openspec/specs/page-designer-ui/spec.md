@@ -49,6 +49,7 @@ every page/menu/config change (`emitManifest`, `onPagesUpdate`, `onMenuUpdate`,
 
 #### Scenario: Undo a change
 
+@e2e tests/e2e/spec-coverage/page-designer-edits.spec.ts
 
 - **WHEN** the user triggers undo with available history
 - **THEN** the manifest reverts to the previous snapshot and `canRedo` becomes true
@@ -67,12 +68,14 @@ A builder deep-link URL SHALL be derived (`builderUrl`).
 
 #### Scenario: Unknown version
 
+@e2e tests/e2e/spec-coverage/page-designer-ui.spec.ts
 
 - **WHEN** the resolved `?_version=` slug is unknown or unauthorised
 - **THEN** the host renders the version-not-found state instead of the designer
 
 #### Scenario: Persist edits
 
+@e2e tests/e2e/spec-coverage/page-designer-edits.spec.ts
 - **WHEN** the designer emits an updated manifest
 - **THEN** the host PUTs it to OpenRegister and reflects the saved state
 
@@ -142,6 +145,7 @@ editor SHALL validate uniqueness and route patterns (`duplicateIds`,
 
 #### Scenario: Reject duplicate page ids
 
+@e2e tests/e2e/spec-coverage/page-designer-edits.spec.ts
 
 - **WHEN** the user adds a page whose id duplicates an existing one
 - **THEN** the page-list editor flags the error and blocks confirmation

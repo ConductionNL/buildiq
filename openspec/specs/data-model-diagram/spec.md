@@ -20,12 +20,14 @@ it, and it SHALL NOT let the maker create or change a relation by drawing.
 
 #### Scenario: A maker sees how permits, applicants and documents link
 
+@e2e tests/e2e/data-model-diagram.spec.ts
 - **GIVEN** the app `vergunningen`, development version, with the schemas `permit`, `applicant` and `document`, where `permit` has the relation `applicant` (one) and the relation `documents` (many)
 - **WHEN** a maker opens the schema list and chooses "Diagram"
 - **THEN** three boxes show with their fields, a line from `permit` to `applicant` marked `1` and a line from `permit` to `document` marked `n`, and the address carries `view=diagram`
 
 #### Scenario: Dragging does not make a relation
 
+@e2e tests/e2e/data-model-diagram.spec.ts
 - **GIVEN** the diagram of `vergunningen`
 - **WHEN** a maker drags from the `applicant` box to the `document` box
 - **THEN** no line is added and the schemas are unchanged
@@ -54,6 +56,7 @@ NOT open.
 
 #### Scenario: A maker opens the document schema from the diagram
 
+@e2e tests/e2e/data-model-diagram.spec.ts
 - **GIVEN** the diagram of `vergunningen`, development version
 - **WHEN** a maker tabs to the `document` box and presses Enter
 - **THEN** the schema designer opens `document` for the development version
@@ -75,6 +78,7 @@ SHALL fold to their titles while the table stays complete.
 
 #### Scenario: A screen-reader user reads the model
 
+@e2e tests/e2e/data-model-diagram.spec.ts
 - **GIVEN** the diagram of `vergunningen`
 - **WHEN** a maker who uses a screen reader tabs past the canvas
 - **THEN** they reach a table with the rows "permit, applicant, applicant, one" and "permit, documents, document, many", each with an "Open" button

@@ -18,6 +18,7 @@ write `config.smartPaste` with `enabled`, `fields[]` and `hint`.
 
 #### Scenario: A maker allows three fields
 
+@e2e tests/e2e/form-smart-paste.spec.ts
 - **GIVEN** a maker editing the form page `Nieuwe klant` in `create` mode
 - **WHEN** they switch on "Fill from pasted text", tick `naam`, `adres` and `telefoon`, and save
 - **THEN** the page config carries `smartPaste` with `enabled` true and those three field keys
@@ -55,6 +56,7 @@ SHALL show this behaviour with a sample answer.
 
 #### Scenario: An app user fills a form from an email
 
+@e2e tests/e2e/form-smart-paste.spec.ts
 - **GIVEN** an app user on the `Nieuwe klant` form with smart paste on `naam`, `adres` and `telefoon`
 - **WHEN** they click "Paste to fill", paste an email signature and confirm
 - **THEN** the three fields show proposed values marked as suggestions, the other fields stay empty, and the form waits for Submit

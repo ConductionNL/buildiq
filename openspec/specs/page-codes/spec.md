@@ -17,12 +17,14 @@ this code."
 
 #### Scenario: A technician opens a device by its label
 
+@e2e tests/e2e/page-codes.spec.ts
 - **GIVEN** an index page `Apparaten` with scan on, field `serienummer`, and match action open
 - **WHEN** a technician taps "Scan" on a phone and points it at the label `SN-40211`
 - **THEN** the detail page of the device with `serienummer` `SN-40211` opens
 
 #### Scenario: No match is said plainly
 
+@e2e tests/e2e/page-codes.spec.ts
 - **GIVEN** the same page
 - **WHEN** the scanned code matches no record
 - **THEN** the page says "No record has this code." and keeps the list as it was
@@ -48,6 +50,7 @@ and an EAN-13 source field that is not digits.
 
 #### Scenario: A maker puts a QR code on the asset page
 
+@e2e tests/e2e/page-codes.spec.ts
 - **GIVEN** a maker editing the detail page of `apparaat`
 - **WHEN** they add a code widget with format QR and source address, and save
 - **THEN** the detail page shows a QR code that opens that device's page in the app, with "Download as SVG"

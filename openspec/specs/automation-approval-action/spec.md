@@ -86,6 +86,7 @@ leave the approval exactly as it is without a form.
 
 #### Scenario: A maker asks the approver for two fields
 
+@e2e tests/e2e/automation-approval-form.spec.ts
 
 - **GIVEN** an automation "Klacht ter goedkeuring" on schema `klacht` with a "Require approval" action
 - **WHEN** the maker adds `bedrag` (required) and `motivering` (not required) to "Fields the approver fills in" and saves
@@ -149,6 +150,7 @@ values itself.
 
 #### Scenario: Approving with a form writes the values
 
+@e2e tests/e2e/automation-approval-form.spec.ts
 - **GIVEN** an open approval task for complaint C-2026-0412 asking for `bedrag` (required) and `motivering`
 - **WHEN** a team lead clicks "Approve", fills in `bedrag` 450 and confirms
 - **THEN** the task completes with outcome `approved`
@@ -156,6 +158,7 @@ values itself.
 
 #### Scenario: A missing required field keeps the dialog open
 
+@e2e tests/e2e/automation-approval-form.spec.ts
 - **WHEN** the team lead confirms without filling in `bedrag`
 - **THEN** the dialog stays open with `motivering` still filled in
 - **AND** `bedrag` is marked as required
@@ -229,6 +232,7 @@ hash. An approval action without a hold SHALL compile exactly as before.
 
 #### Scenario: A changed bank account waits for the second person
 
+@e2e tests/e2e/automation-approval-holds-the-change.spec.ts
 - **GIVEN** the automation above is compiled and enabled
 - **WHEN** a colleague changes `iban` on a supplier
 - **THEN** the supplier still shows the old `iban` and "My approvals" shows the change to `financieel-beheer`

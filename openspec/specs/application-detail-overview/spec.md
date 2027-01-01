@@ -86,6 +86,7 @@ newly-selected version on the same render cycle.
 
 #### Scenario: Pill strip renders chain order
 
+@e2e tests/e2e/application-detail-overview-pills.spec.ts
 
 - **GIVEN** an Application `hello-world` with three ApplicationVersion records whose
   `promotesTo` chain is `development → staging → production`
@@ -96,6 +97,7 @@ newly-selected version on the same render cycle.
 
 #### Scenario: Non-authorised version is hidden from the strip
 
+@e2e tests/e2e/application-detail-overview-pills.spec.ts
 
 - **GIVEN** an Application `hello-world` with three ApplicationVersions:
   `development`, `staging`, `production`
@@ -128,12 +130,14 @@ and Files-count KPI SHALL NOT scope to the window — they are point-in-time tot
 
 #### Scenario: Default window is 7d
 
+@e2e tests/e2e/application-detail-overview-insights.spec.ts
 - **WHEN** the page first loads
 - **THEN** the window toggle has `7d` selected
 - **AND** the insights request carries `?window=7d`
 
 #### Scenario: Changing the window reloads windowed values only
 
+@e2e tests/e2e/application-detail-overview-structure.spec.ts
 - **GIVEN** the window toggle is on `7d`
 - **WHEN** the user clicks `30d`
 - **THEN** the insights request fires with `?window=30d`
@@ -162,6 +166,7 @@ selected version's register.
 
 #### Scenario: KPI grid renders four cards with values from the insights response
 
+@e2e tests/e2e/application-detail-overview-insights.spec.ts
 
 - **GIVEN** the insights endpoint returns
   `{"kpis":{"activeUsers":12,"objectCount":487,"filesCount":89,"auditEventCount":1043}}`
@@ -190,6 +195,7 @@ than an empty chart frame.
 
 #### Scenario: Activity graph renders the timeline
 
+@e2e tests/e2e/application-detail-overview-insights.spec.ts
 
 - **GIVEN** the insights endpoint returns
   `"activity":[{"timestamp":"2026-05-08T00:00:00Z","eventCount":142},
@@ -199,6 +205,7 @@ than an empty chart frame.
 
 #### Scenario: Empty activity renders an empty-state message
 
+@e2e tests/e2e/application-detail-overview-insights.spec.ts
 
 - **GIVEN** the insights endpoint returns `"activity":[]`
 - **WHEN** the page renders
@@ -224,6 +231,7 @@ No inline create. No row click action.
 
 #### Scenario: Register widget deep-links to OpenRegister
 
+@e2e tests/e2e/spec-coverage/application-detail-overview.spec.ts
 - **GIVEN** an Application `hello-world` with the `production` version selected
 - **WHEN** the user clicks "Open in OpenRegister" on the Register card
 - **THEN** the browser navigates to
@@ -288,6 +296,7 @@ apply time and recorded in the apply-time task notes.
 
 #### Scenario: Groups card lists permissions entries with role badges
 
+@e2e tests/e2e/application-detail-overview-pills.spec.ts
 - **GIVEN** an Application with `permissions.owners=["g:admins"]`,
   `permissions.editors=["u:alice", "g:devs"]`, `permissions.viewers=["g:everyone"]`
 - **WHEN** the page renders
@@ -307,6 +316,7 @@ type, and title. Row click SHALL navigate to
 
 #### Scenario: Row click deep-links to the page designer focused on the page
 
+@e2e tests/e2e/application-detail-overview-structure.spec.ts
 
 - **GIVEN** the user is viewing `hello-world` with `?_version=development`
 - **AND** the Pages card lists a page with `id: "customers-list"` and
@@ -328,6 +338,7 @@ order, and section. Row click SHALL navigate to
 
 #### Scenario: Row click deep-links to the page designer with menu focus
 
+@e2e tests/e2e/application-detail-overview-structure.spec.ts
 - **GIVEN** the user is viewing `hello-world` with `?_version=production`
 - **AND** the Menu card lists an entry with `label: "Home"`, `route: "/"`
 - **WHEN** the user clicks the row
@@ -379,6 +390,7 @@ applied), the button SHALL render but click SHALL log a deferred notice and no-o
 
 #### Scenario: Promote button renders on non-terminal pills
 
+@e2e tests/e2e/application-detail-overview-pills.spec.ts
 - **GIVEN** an Application with chain `development → staging → production`
 - **AND** the user is in `permissions.editors`
 - **WHEN** the page renders
@@ -388,6 +400,7 @@ applied), the button SHALL render but click SHALL log a deferred notice and no-o
 
 #### Scenario: Promote click invokes the registered dialog
 
+@e2e tests/e2e/application-detail-overview-pills.spec.ts
 
 - **GIVEN** the promotion dialog from `buildiq-version-promotion` is registered
 - **WHEN** the user clicks Promote on the `staging` pill

@@ -19,12 +19,14 @@ maker authored it.
 
 #### Scenario: An app user opens a page bound to an external API
 
+@e2e tests/e2e/connector-bound-pages.spec.ts
 - **GIVEN** a maker published an app whose `Suppliers` index page is bound to the integriq endpoint `suppliers` with fields `name` and `city`
 - **WHEN** an app user opens `/apps/buildiq/builder/{slug}` and goes to `Suppliers`
 - **THEN** the page shows a list with the columns `name` and `city` and one row per item the endpoint returned
 
 #### Scenario: The page designer still shows what the maker authored
 
+@e2e tests/e2e/connector-bound-pages.spec.ts
 - **GIVEN** the same published app
 - **WHEN** the maker opens the `Suppliers` page in the page designer
 - **THEN** the page is still an index page with its data source set to OpenConnector and its field mapping intact
@@ -38,6 +40,7 @@ box that filters the loaded rows on the mapped fields.
 
 #### Scenario: The endpoint is down
 
+@e2e tests/e2e/connector-bound-pages.spec.ts
 - **GIVEN** an app user on a connector-bound page whose endpoint answers with an error
 - **WHEN** the page loads
 - **THEN** the page says the data could not be loaded and offers Retry, and no blank page or unknown widget message appears
@@ -50,6 +53,7 @@ mapper for that widget, and the published dashboard SHALL render its rows.
 
 #### Scenario: A maker adds an external list to a dashboard
 
+@e2e tests/e2e/connector-bound-pages.spec.ts
 - **GIVEN** a maker editing a dashboard page in the page designer
 - **WHEN** they add the connector widget, pick the endpoint `open-requests`, map two fields and publish
 - **THEN** the published dashboard shows that widget with the two mapped columns

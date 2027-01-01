@@ -32,6 +32,7 @@ calling the `openEditForm` function the detail page hands down through its
 
 #### Scenario: Rename a virtual app
 
+@e2e tests/e2e/application-rename-and-delete.spec.ts
 - **GIVEN** a virtual app the user owns
 - **WHEN** the user clicks Edit on the app's detail page, changes the name and description and saves
 - **THEN** the Application record SHALL hold the new name and description
@@ -39,6 +40,7 @@ calling the `openEditForm` function the detail page hands down through its
 
 #### Scenario: A slug ending in -dark is refused
 
+@e2e tests/e2e/application-rename-and-delete.spec.ts
 - **WHEN** the user saves a slug ending in `-dark`
 - **THEN** the save SHALL be refused by the schema pattern, because that slug would collide with the dark icon route `/icons/{slug}-dark.svg`
 
@@ -82,6 +84,7 @@ only the resources it tried and failed to remove.
 
 #### Scenario: Delete an app and keep its data
 
+@e2e tests/e2e/application-rename-and-delete.spec.ts
 - **GIVEN** an app the user owns, with two versions and a register holding records
 - **WHEN** the user deletes it from the applications index without ticking the data checkbox
 - **THEN** the versions, routes and Application record SHALL be deleted
@@ -90,6 +93,7 @@ only the resources it tried and failed to remove.
 
 #### Scenario: Delete an app with its data
 
+@e2e tests/e2e/application-rename-and-delete.spec.ts
 - **WHEN** the owner ticks "Also permanently delete all data" and confirms
 - **THEN** the version registers, their records and the schemas no other register uses SHALL be deleted as well
 - **AND** the app's slug SHALL be free to use again

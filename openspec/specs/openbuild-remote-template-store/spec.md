@@ -231,6 +231,7 @@ Templates page behaves exactly as before this change.
 
 #### Scenario: Local templates render with no registry configured
 
+@e2e tests/e2e/template-gallery-local-fallback.spec.ts
 - **WHEN** a user opens the Templates page on an instance with no `registry_url`
   set
 - **THEN** the locally seeded templates are listed as before
