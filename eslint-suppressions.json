@@ -253,11 +253,6 @@
       "count": 2
     }
   },
-  "src/views/TemplateGallery.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    }
-  },
   "src/views/VersionHistory.vue": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
