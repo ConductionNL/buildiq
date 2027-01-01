@@ -121,12 +121,7 @@ final class CredentialBrokerClient {
 	 */
 	public function personalCredentialFor(string $uid, string $provider): ?string {
 		try {
-			$broker = $this->container->get(self::BROKER_CLASS);
-			if (method_exists($broker, 'personalCredentialFor') === false) {
-				return null;
-			}
-
-			$credentialId = $broker->personalCredentialFor($uid, $provider);
+			$credentialId = $this->askBroker(uid: $uid, provider: $provider);
 		} catch (\Throwable $e) {
 			$this->logger?->debug(
 				'Personal credential lookup failed: '.$e->getMessage(),
@@ -135,10 +130,27 @@ final class CredentialBrokerClient {
 			return null;
 		}
 
-		if (is_string($credentialId) === false || $credentialId === '') {
+		if (is_string($credentialId) === true && $credentialId !== '') {
+			return $credentialId;
+		}
+
+		return null;
+	}//end personalCredentialFor()
+
+	/**
+	 * Ask the broker for the user's personal credential id.
+	 *
+	 * @param string $uid      The user.
+	 * @param string $provider The provider id.
+	 *
+	 * @return mixed What the broker answered, or null when it has no such lookup.
+	 */
+	private function askBroker(string $uid, string $provider): mixed {
+		$broker = $this->container->get(self::BROKER_CLASS);
+		if (method_exists($broker, 'personalCredentialFor') === false) {
 			return null;
 		}
 
-		return $credentialId;
-	}//end personalCredentialFor()
+		return $broker->personalCredentialFor($uid, $provider);
+	}//end askBroker()
 }//end class
