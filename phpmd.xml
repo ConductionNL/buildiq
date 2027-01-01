@@ -5,5 +5,31 @@
     xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 http://pmd.sourceforge.net/ruleset_xml_schema.xsd">
     <description>buildiq — Conduction PHPMD ruleset (single source: conduction/hydra-gates).</description>
 
-    <rule ref="vendor/conduction/hydra-gates/quality-config/phpmd.xml"/>
+    <rule ref="vendor/conduction/hydra-gates/quality-config/phpmd.xml">
+        <exclude name="StaticAccess"/>
+    </rule>
+
+    <!-- StaticAccess: the shared rule, with buildiq's pure helpers added to its
+         exceptions. Declaring the rule here REPLACES the shared properties, so
+         the shared FleetAppId list is repeated first.
+
+         The rule exists to catch hidden dependencies: a static call that grabs
+         collaborators a caller cannot see or replace. Each class below holds no
+         state and calls nothing else, so injecting it would add a constructor
+         dependency for no gain. The rule stays fully active for every other class.
+
+           - Support\ObjectRecord          pure coercion of an OpenRegister object to an array
+           - Service\GitHub\TokenScrubber  pure text function that redacts token-shaped strings
+           - Support\ImportedMessage       pure wording of an import result
+           - Support\ApplicationStories    pure transformation of a plan's stories
+           - Service\RuleSetColumns        pure reading of a decision table's columns
+           - Service\AppOrganisationGuard  only its static isShared(), a pure scope check;
+                                           the instance methods are injected as usual -->
+    <rule ref="rulesets/cleancode.xml/StaticAccess">
+        <properties>
+            <property
+                name="exceptions"
+                value="\OCA\OpenRegister\Support\FleetAppId,\OCA\Larpinq\Support\FleetAppId,\OCA\Dossiq\Support\FleetAppId,\OCA\Pipelinq\Support\FleetAppId,\OCA\Shillinq\Support\FleetAppId,\OCA\Learniq\Support\FleetAppId,\OCA\Decidiq\Support\FleetAppId,\OCA\Humaniq\Support\FleetAppId,\OCA\Buildiq\Support\ObjectRecord,\OCA\Buildiq\Service\GitHub\TokenScrubber,\OCA\Buildiq\Support\ImportedMessage,\OCA\Buildiq\Support\ApplicationStories,\OCA\Buildiq\Service\RuleSetColumns,\OCA\Buildiq\Service\AppOrganisationGuard"/>
+        </properties>
+    </rule>
 </ruleset>
