@@ -146,6 +146,7 @@ draft version MUST NOT alter the production version's `authorization`.
 **ID:** REQ-OBDSA-006
 
 #### Scenario: Draft-version scope change leaves production untouched
+@e2e tests/e2e/schema-access-scopes-rbac.spec.ts
 - GIVEN an application with a production version and a draft version
 - WHEN the author sets a group `read` scope on a schema under `?_version=<draft>` and saves
 - THEN the draft register's schema body carries the new `authorization.read`

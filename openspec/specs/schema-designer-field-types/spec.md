@@ -19,6 +19,7 @@ named type that matches it.
 
 #### Scenario: A maker adds a date field
 
+@e2e tests/e2e/schema-designer-field-types.spec.ts
 
 - **GIVEN** a maker editing the `Permit` schema in the schema designer
 - **WHEN** they add a field `decidedOn`, pick "Date" and save
@@ -26,6 +27,7 @@ named type that matches it.
 
 #### Scenario: An existing date field opens as a date
 
+@e2e tests/e2e/schema-designer-field-types.spec.ts
 
 - **GIVEN** a schema whose property `startsOn` is `type: string, format: date`
 - **WHEN** the maker opens it in the schema designer
@@ -40,6 +42,7 @@ property.
 
 #### Scenario: A maker points a field at the shared list of municipalities
 
+@e2e tests/e2e/schema-designer-field-types.spec.ts
 - **GIVEN** a maker adding a choice field `municipality` in the schema designer and a concept scheme `gemeenten` in OpenRegister
 - **WHEN** they choose "Use a shared list", pick `gemeenten` and save
 - **THEN** the property carries `conceptScheme: gemeenten` and no `enum`, and a concept added to `gemeenten` later is accepted without saving the schema again
@@ -51,6 +54,7 @@ Nextcloud user id; "several users" SHALL store an array of them.
 
 #### Scenario: A record is assigned to a colleague
 
+@e2e tests/e2e/schema-designer-field-types.spec.ts
 - **GIVEN** a maker added a user field `assignee` to the `Task` schema and published the app
 - **WHEN** an app user creates a task and picks a colleague in `assignee`
 - **THEN** the saved record holds that colleague's user id and the form showed a searchable list of users
@@ -64,6 +68,7 @@ slots.
 
 #### Scenario: An imported enum survives a save
 
+@e2e tests/e2e/schema-designer-field-types.spec.ts
 
 - **GIVEN** a schema imported with a property `status` carrying an `enum` of three values
 - **WHEN** a maker opens the schema in the designer, renames another field and saves

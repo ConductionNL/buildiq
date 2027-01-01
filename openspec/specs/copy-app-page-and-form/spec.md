@@ -17,6 +17,7 @@ NOT be copied.
 
 #### Scenario: A maker starts a variant of the permit tracker
 
+@e2e tests/e2e/copy-app-and-page.spec.ts
 - **GIVEN** a maker who edits the app "Permit tracker" and is a Nextcloud administrator
 - **WHEN** they choose "Copy app", enter "Event permits" and slug `event-permits`, and confirm
 - **THEN** the app list shows "Event permits" with the same pages and schemas and no records, and editing it leaves "Permit tracker" unchanged

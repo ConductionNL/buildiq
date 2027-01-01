@@ -49,6 +49,7 @@ one. The fallback SHALL be per label.
 
 #### Scenario: A case handler with English set sees English labels
 
+@e2e tests/e2e/app-languages.spec.ts
 - **GIVEN** `vergunningen` written in Dutch with English translations for all labels but the column "Kadastraal perceel"
 - **WHEN** a case handler whose Nextcloud language is English opens the permit list
 - **THEN** the menu, the page title and the columns show in English, and that one column shows "Kadastraal perceel"

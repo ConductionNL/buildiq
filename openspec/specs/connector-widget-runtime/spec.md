@@ -50,6 +50,7 @@ Buildiq SHALL treat the following as the closed, normative set of ways a widget 
 
 #### Scenario: An endpoint-bound object-table renders on the published path
 
+@e2e tests/e2e/connector-widget-runtime.spec.ts
 - **GIVEN** a published app whose page places an `object-table` widget declaring `props.endpointSource`
 - **WHEN** an end user opens the page at `/apps/buildiq/builder/{slug}`
 - **THEN** the table renders rows plucked from the endpoint payload at `responsePath`
@@ -93,6 +94,7 @@ A registry-resolved widget key SHALL be proven to render on the published virtua
 
 #### Scenario: connector-data resolves on the published route
 
+@e2e tests/e2e/connector-widget-runtime.spec.ts
 - **GIVEN** a published fixture app with a page placing a `connector-data` widget bound to a placeholder endpoint path
 - **WHEN** the test opens `/apps/buildiq/builder/{slug}` for that app
 - **THEN** the `ConnectorDataView` surface renders — its projected table, or its error state with a Retry action
@@ -100,6 +102,7 @@ A registry-resolved widget key SHALL be proven to render on the published virtua
 
 #### Scenario: An unresolved widget key fails the test
 
+@e2e tests/e2e/connector-widget-runtime.spec.ts
 - **GIVEN** the same published fixture with the runtime registry removed from the published entry
 - **WHEN** the test runs
 - **THEN** it fails on the `Unknown widgetKey "connector-data"` console warning
@@ -107,6 +110,7 @@ A registry-resolved widget key SHALL be proven to render on the published virtua
 
 #### Scenario: Fixture carries no credential
 
+@e2e tests/e2e/connector-widget-runtime.spec.ts
 - **GIVEN** the fixture app's `dataSource.connector` binding
 - **WHEN** it is validated before publication
 - **THEN** it contains none of `headers`, `token`, `apiKey` or `authorization`

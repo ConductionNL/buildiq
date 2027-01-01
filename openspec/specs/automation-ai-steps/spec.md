@@ -33,6 +33,7 @@ carry placeholders for the named source fields only.
 
 #### Scenario: A new report gets its category
 
+@e2e tests/e2e/automation-ai-step.spec.ts
 - **GIVEN** the classify automation from REQ-BQLS-001, applied, and Hermiq installed
 - **WHEN** an app user submits a `melding` with omschrijving "Lantaarnpaal kapot bij de school"
 - **THEN** the flow run writes `verlichting` to the record's `categorie`, and the run appears in the flow's run log

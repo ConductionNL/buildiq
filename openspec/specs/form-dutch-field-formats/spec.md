@@ -18,10 +18,12 @@ The form designer's "Controle" block SHALL offer a "Formaat" select with the eig
 - **THEN** it offers BSN, IBAN, Kenteken, Telefoonnummer (Nederlands), Telefoonnummer (internationaal), Postcode, KvK-nummer and Vestigingsnummer
 
 #### Scenario: a maker adds an IBAN check
+@e2e tests/e2e/form-dutch-formats.spec.ts
 - **WHEN** a maker sets "Formaat" to IBAN on field `rekeningnummer` and publishes the form
 - **THEN** the published form field carries `"format": "iban"`
 
 #### Scenario: a format and a pattern on one field
+@e2e tests/e2e/form-dutch-formats.spec.ts
 - **WHEN** a maker has set "Formaat" to BSN
 - **THEN** "Patroon (regex)" is disabled with "Het formaat controleert dit veld al."
 
@@ -37,10 +39,12 @@ A form published as a buildiq app page SHALL check a field with a Dutch format o
 
 #### Scenario: a wrong IBAN is refused
 
+@e2e tests/e2e/form-dutch-formats.spec.ts
 
 - **WHEN** a colleague saves the form with IBAN NL91ABNA0417164301
 - **THEN** the save is refused with "Dit IBAN klopt niet. Controleer de cijfers."
 
 #### Scenario: a licence plate with dashes
+@e2e tests/e2e/form-dutch-formats.spec.ts
 - **WHEN** a colleague saves "gz-482-k" in a Kenteken field
 - **THEN** the stored value is "GZ482K"

@@ -20,6 +20,7 @@ NOT be offered.
 
 #### Scenario: A maker of the omgevingsdienst creates an app
 
+@e2e tests/e2e/organisation-scoped-apps.spec.ts
 - **GIVEN** an instance with multitenancy on and a maker whose active organisation is "Omgevingsdienst Noord"
 - **WHEN** the maker creates the app `toezicht`
 - **THEN** its settings show "This organisation only", held by "Omgevingsdienst Noord"
@@ -41,6 +42,7 @@ the role check and SHALL fail closed when the scope cannot be read.
 
 #### Scenario: A link to another organisation's app finds nothing
 
+@e2e tests/e2e/organisation-scoped-apps.spec.ts
 
 - **GIVEN** the scoped app `toezicht` of "Omgevingsdienst Noord", and a user of "Gemeente Zuid"
 - **WHEN** that user opens `/apps/buildiq/builder/toezicht`

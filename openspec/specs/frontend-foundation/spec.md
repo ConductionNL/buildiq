@@ -249,6 +249,7 @@ the create-app wizard SHALL load the first time they render, not with the entry.
 
 #### Scenario: Opening the Apps index
 
+@e2e tests/e2e/main-bundle-after-first-paint.spec.ts
 - **GIVEN** an administrator opens the Apps index
 - **WHEN** the page loads
 - **THEN** no designer, sidebar tab or create-app wizard code is loaded
@@ -256,12 +257,14 @@ the create-app wizard SHALL load the first time they render, not with the entry.
 
 #### Scenario: Opening a designer
 
+@e2e tests/e2e/main-bundle-after-first-paint.spec.ts
 - **GIVEN** an administrator on the Apps index
 - **WHEN** they open an app's page designer
 - **THEN** the designer's chunk loads and the designer renders
 
 #### Scenario: Adding an app
 
+@e2e tests/e2e/main-bundle-after-first-paint.spec.ts
 - **GIVEN** an administrator on the Apps index
 - **WHEN** they choose Add app
 - **THEN** the create-app wizard loads and opens
