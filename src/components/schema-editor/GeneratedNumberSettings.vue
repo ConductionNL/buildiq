@@ -51,7 +51,7 @@
 				class="buildiq-generated-number__example"
 				aria-live="polite">
 				{{
-					t('buildiq', 'Next number: {example}', { example }, undefined, {
+					t('buildiq', 'Next number: {example}', { example }, {
 						escape: false,
 					})
 				}}
@@ -122,7 +122,6 @@ export default {
 					'buildiq',
 					'The format uses {placeholder}, which is not one of {seq}, {seq:n}, {year} or {month}.',
 					{ placeholder: problem.placeholder },
-					undefined,
 					{ escape: false },
 				)
 			}
