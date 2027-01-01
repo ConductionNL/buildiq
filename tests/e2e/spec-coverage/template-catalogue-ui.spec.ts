@@ -106,7 +106,7 @@ async function openPermitClone(page: Page) {
 }
 
 test.describe('template-catalogue-ui: built-in templates', () => {
-	// @e2e template-catalogue-ui::the-templates-tab-lists-the-built-in-templates-above-the-github-search
+	// @e2e template-catalogue-ui::the-page-loads-as-a-store-page
 	test('the Templates tab lists the built-in templates above the GitHub search', async ({
 		page,
 	}) => {
@@ -201,6 +201,7 @@ test.describe('template-catalogue-ui: built-in templates', () => {
 	})
 
 	// @e2e template-catalogue-ui::open-clone
+	// @e2e template-catalogue-ui::a-function-of-the-old-page-is-still-reachable
 	test('Use this template opens the clone dialog seeded with that template', async ({
 		page,
 	}) => {
