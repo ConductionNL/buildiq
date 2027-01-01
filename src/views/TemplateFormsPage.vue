@@ -1,4 +1,5 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
+<!-- @visual exclude thin wrapper that mounts a library component (the form library; the clone dialog), covered by the template-catalogue-ui e2e scenarios; no baseline of its own yet -->
 <!--
   The Forms tab of the old Templates gallery as its own page under Marketplace
   (ConductionNL/buildiq#2876): the form library with the template categories
@@ -33,6 +34,7 @@ export default {
 		/**
 		 * The category filter options.
 		 *
+		 * @spec openspec/changes/declarative-pages-own-gap/specs/template-catalogue-ui/spec.md
 		 * @return {Array<{id: string, label: string}>}
 		 */
 		categoryOptions() {
@@ -45,6 +47,7 @@ export default {
 		/**
 		 * The category in the address, or null when none or an unknown one.
 		 *
+		 * @spec openspec/changes/declarative-pages-own-gap/specs/template-catalogue-ui/spec.md
 		 * @return {?string}
 		 */
 		category() {
@@ -60,6 +63,8 @@ export default {
 		 * Keep the chosen category in the address.
 		 *
 		 * @param {?string} category The category id, or null to clear it.
+		 *
+		 * @spec openspec/changes/declarative-pages-own-gap/specs/template-catalogue-ui/spec.md
 		 * @return {void}
 		 */
 		onCategory(category) {

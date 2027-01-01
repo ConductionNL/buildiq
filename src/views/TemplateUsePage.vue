@@ -1,4 +1,5 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
+<!-- @visual exclude thin wrapper that mounts a library component (the form library; the clone dialog), covered by the template-catalogue-ui e2e scenarios; no baseline of its own yet -->
 <!--
   The page a Templates store-section card leads to (ConductionNL/buildiq#2876):
   it opens the clone dialog for one template, from the section the card came
@@ -81,6 +82,7 @@ export default {
 		/**
 		 * The section the card came from; an unknown one is treated as built-in.
 		 *
+		 * @spec openspec/changes/declarative-pages-own-gap/specs/template-catalogue-ui/spec.md
 		 * @return {string}
 		 */
 		source() {
@@ -91,6 +93,7 @@ export default {
 		/**
 		 * The template the dialog is for, from the route.
 		 *
+		 * @spec openspec/changes/declarative-pages-own-gap/specs/template-catalogue-ui/spec.md
 		 * @return {{slug: string, title: string, description: string}}
 		 */
 		cloneTarget() {
@@ -106,6 +109,7 @@ export default {
 		/**
 		 * The GitHub repository of a GitHub card, or null.
 		 *
+		 * @spec openspec/changes/declarative-pages-own-gap/specs/template-catalogue-ui/spec.md
 		 * @return {{owner: string, repo: string}|null}
 		 */
 		githubRepo() {
@@ -154,6 +158,7 @@ export default {
 		/**
 		 * Close the dialog and go back to the Templates page.
 		 *
+		 * @spec openspec/changes/declarative-pages-own-gap/specs/template-catalogue-ui/spec.md
 		 * @return {void}
 		 */
 		backToTemplates() {
