@@ -471,7 +471,10 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		);
 
 		if ($descriptor === null) {
+			// The repository name stands in for the descriptor's, so the card
+			// still has a title.
 			return $card + [
+				'name' => $repo,
 				'installable' => false,
 				'unparseable' => true,
 			];
