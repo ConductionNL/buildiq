@@ -19,6 +19,7 @@ Closing the editor without Done MUST NOT write anything.
 
 #### Scenario: A maker saves a support note
 
+@e2e tests/e2e/support-note-editor.spec.ts
 - **GIVEN** a user who may edit the versions of app "subsidieloket"
 - **WHEN** they open "Support & donation", switch on "Show the support note on first open", set the title to "Over het Subsidieloket" and click Done
 - **THEN** one `PUT /api/applications/subsidieloket/manifest` is sent
@@ -26,6 +27,7 @@ Closing the editor without Done MUST NOT write anything.
 
 #### Scenario: Closing without Done keeps the saved note
 
+@e2e tests/e2e/support-note-editor.spec.ts
 
 - **GIVEN** app "subsidieloket" whose saved note has the title "Over het Subsidieloket"
 - **WHEN** a maker changes the title in the editor and closes it with the close button
@@ -34,6 +36,7 @@ Closing the editor without Done MUST NOT write anything.
 
 #### Scenario: A viewer does not get the action
 
+@e2e tests/e2e/support-note-editor.spec.ts
 
 - **GIVEN** a user who may only view app "subsidieloket"
 - **WHEN** they open the app's actions menu
@@ -49,6 +52,7 @@ note" with the reason. The maker MUST be able to click Done again.
 
 #### Scenario: The server refuses the save
 
+@e2e tests/e2e/support-note-editor.spec.ts
 - **GIVEN** the manifest endpoint answers 500 for app "subsidieloket"
 - **WHEN** a maker edits the note and clicks Done
 - **THEN** the editor stays open with the edited title
@@ -64,12 +68,14 @@ with the switch off, MUST show no note.
 
 #### Scenario: Switched on, the note shows on first open
 
+@e2e tests/e2e/support-note-editor.spec.ts
 - **GIVEN** virtual app "subsidieloket" with `support.enabled: true`
 - **WHEN** a user opens it for the first time
 - **THEN** the support note shows with the saved title
 
 #### Scenario: No support block, no note
 
+@e2e tests/e2e/support-note-editor.spec.ts
 - **GIVEN** virtual app "meldingen" without a `support` block
 - **WHEN** a user opens it for the first time
 - **THEN** no support note shows

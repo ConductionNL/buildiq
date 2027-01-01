@@ -19,6 +19,7 @@ entries and leave out the designer's own requests to buildiq's API.
 
 #### Scenario: A maker sees a failed list request
 
+@e2e tests/e2e/page-designer-debug-log.spec.ts
 
 - **GIVEN** a maker in the page designer of `vergunningen`, previewing the index page `permits`
 - **WHEN** the preview's list request for `permits` answers 403
@@ -57,6 +58,7 @@ find. An entry SHALL offer to open its page in the designer.
 
 #### Scenario: A column points at a property that is gone
 
+@e2e tests/e2e/page-designer-debug-log.spec.ts
 - **GIVEN** the index page `permits` with a column `kvkNumber`, and a schema `permit` without that property
 - **WHEN** the maker opens the preview
 - **THEN** the error log shows a binding entry that `kvkNumber` is not a field of schema `permit`, and its "Go to the page" selects the page `permits`
@@ -68,6 +70,7 @@ request or response bodies, and SHALL be empty when the designer is opened again
 
 #### Scenario: A reload starts a clean log
 
+@e2e tests/e2e/page-designer-debug-log.spec.ts
 - **GIVEN** an error log with twelve entries
 - **WHEN** the maker reloads the page designer
 - **THEN** the log is empty and no request carrying log entries was made

@@ -29,6 +29,7 @@ exist.
 
 #### Scenario: Clicking Add Application opens the wizard
 
+@e2e tests/e2e/spec-coverage/application-creation-wizard.spec.ts
 - **WHEN** the admin clicks the "Add Application" button on the Virtual apps index
 - **THEN** the `CreateApplicationWizard` `NcModal` opens at step 1 (Basics)
 - **AND** no other dialog opens; the legacy single-form Add dialog is absent from the bundle
@@ -43,6 +44,7 @@ Selecting any preset other than `custom` SHALL skip step 3 and jump straight to 
 
 #### Scenario: Selecting a canned preset skips the custom step
 
+@e2e tests/e2e/spec-coverage/application-creation-wizard.spec.ts
 
 - **WHEN** the admin selects the `dev-prod` preset in step 2 and clicks Next
 - **THEN** the wizard advances directly to step 4 (Review)
@@ -50,6 +52,7 @@ Selecting any preset other than `custom` SHALL skip step 3 and jump straight to 
 
 #### Scenario: Selecting Custom shows the custom-chain composer
 
+@e2e tests/e2e/spec-coverage/application-creation-wizard.spec.ts
 
 - **WHEN** the admin selects the `custom` preset in step 2 and clicks Next
 - **THEN** the wizard advances to step 3 (Custom chain)
@@ -57,6 +60,7 @@ Selecting any preset other than `custom` SHALL skip step 3 and jump straight to 
 
 #### Scenario: Back navigation preserves state
 
+@e2e tests/e2e/spec-coverage/application-creation-wizard.spec.ts
 - **WHEN** the admin is on step 4 and clicks Back twice (to land on step 2)
 - **THEN** the previously-entered name, slug, and description from step 1 are still in place
 - **AND** the previously-selected preset is still highlighted
@@ -111,6 +115,7 @@ row.
 
 #### Scenario: Admin composes a 3-version chain by adding rows
 
+@e2e tests/e2e/spec-coverage/application-creation-wizard.spec.ts
 - **WHEN** the admin starts on step 3 (one default row `Production`)
 - **AND** clicks `+ Add version` to append a second row, types `Staging` as the name
 - **AND** clicks `+ Add version` again to append a third row, types `Development` as the name
@@ -121,6 +126,7 @@ row.
 
 #### Scenario: Composer cannot have zero rows
 
+@e2e tests/e2e/spec-coverage/application-creation-wizard.spec.ts
 
 - **WHEN** the admin starts on step 3 with the default `Production` row
 - **AND** clicks `×` on the `Production` row
@@ -150,12 +156,14 @@ above, not a gap in it, and nothing depends on it.
 
 #### Scenario: Slug auto-derives from app name
 
+@e2e tests/e2e/spec-coverage/application-creation-wizard.spec.ts
 
 - **WHEN** the admin types `My Cool App` in step 1's name field
 - **THEN** the slug chip displays `my-cool-app`
 
 #### Scenario: Leading-underscore slug is rejected
 
+@e2e tests/e2e/spec-coverage/application-creation-wizard.spec.ts
 - **WHEN** the admin opens the Advanced toggle and types `_internal` as a version slug
 - **THEN** an inline error appears: "Version slugs cannot start with `_` (reserved for
   buildiq system use)"
@@ -165,6 +173,7 @@ above, not a gap in it, and nothing depends on it.
 
 #### Scenario: Slug with invalid characters is rejected
 
+@e2e tests/e2e/spec-coverage/application-creation-wizard.spec.ts
 
 - **WHEN** the admin types `My App!` as a version name and opens the Advanced toggle
 - **AND** types `my app!` (with space and `!`) in the slug input
@@ -184,6 +193,7 @@ rows).
 
 #### Scenario: Client-side duplicate-slug error
 
+@e2e tests/e2e/spec-coverage/application-creation-wizard.spec.ts
 
 - **WHEN** the admin's chain in step 3 contains two rows both named `Staging` (auto-derived
   slug `staging`)

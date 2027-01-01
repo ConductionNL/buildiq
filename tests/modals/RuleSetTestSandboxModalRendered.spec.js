@@ -134,7 +134,11 @@ describe('RuleSetTestSandboxModal rendered', () => {
 		axios.get.mockResolvedValue({
 			data: {
 				results: [
-					{ name: 'adult', description: 'Over 18', ruleSetId: 'eligibility' },
+					{
+						name: 'adult',
+						description: 'Over 18',
+						ruleSetId: 'eligibility',
+					},
 				],
 			},
 		})

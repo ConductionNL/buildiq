@@ -16,12 +16,14 @@ target latitude and longitude fields for location with an optional map pick.
 
 #### Scenario: A maker adds a signature to an inspection form
 
+@e2e tests/e2e/form-device-fields.spec.ts
 - **GIVEN** a maker editing the form page `Opleveringsrapport` bound to schema `oplevering`
 - **WHEN** they add a field of type signature named `handtekening`, allow drawing only, and save
 - **THEN** the form config holds `handtekening` with type `signature` and typed signing off
 
 #### Scenario: A user records a spoken note in a form
 
+@e2e tests/e2e/form-device-fields.spec.ts
 - **GIVEN** a form with an audio field `spraaknotitie` with a maximum length of 2 minutes
 - **WHEN** a user starts recording on that field, speaks for 40 seconds, stops and submits the form
 - **THEN** the record holds the 40-second recording in `spraaknotitie` and the user can play it back on the record
@@ -72,6 +74,7 @@ others. Audio and location fields SHALL be refused on forms in `public` mode.
 
 #### Scenario: An app without audio does not get the microphone
 
+@e2e tests/e2e/form-device-fields.spec.ts
 
 
 - **GIVEN** an app whose forms use a location field and no audio field

@@ -179,6 +179,7 @@ number of rows of at most 25.
 
 #### Scenario: A resident requests two products at once
 
+@e2e tests/e2e/journey-multi-product.spec.ts
 - **GIVEN** a published journey with a bundle write and a repeating write, and a resident who picks a parking permit and a waste container
 - **WHEN** the resident submits
 - **THEN** one bundle record and two request records exist, each request points at the bundle, and each request is on its own case type

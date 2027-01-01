@@ -104,6 +104,7 @@ somebody is told and the answer says so, not that a user meets an error page.
 
 #### Scenario: The stored patch survives the drift
 
+@e2e tests/e2e/screen-override-drift.spec.ts
 
 - **GIVEN** an override in `needs-review`
 - **WHEN** the maintainer opens it
@@ -135,6 +136,7 @@ current reach.
 
 #### Scenario: Three screens for one case type
 
+@e2e tests/e2e/screen-override-editor.spec.ts
 - **WHEN** an admin publishes a handler override bound to a team, a front-office override bound to a group and a portal override for one case type
 - **THEN** all three exist side by side on the same base
 - e2e: `tests/e2e/screen-override-editor.spec.ts`

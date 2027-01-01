@@ -205,8 +205,14 @@ export function missingFor(action) {
  * @type {Object<string, {fields: Array<string>, message: string}>}
  */
 const TYPE_NEEDS = {
-	'run-node': { fields: ['flowId', 'nodeId'], message: 'Pick the flow and the node to start.' },
-	'open-form': { fields: ['schema'], message: 'Pick the schema the form creates.' },
+	'run-node': {
+		fields: ['flowId', 'nodeId'],
+		message: 'Pick the flow and the node to start.',
+	},
+	'open-form': {
+		fields: ['schema'],
+		message: 'Pick the schema the form creates.',
+	},
 	'open-page': { fields: ['target'], message: 'Pick where the button goes.' },
 	navigate: { fields: ['target'], message: 'Pick where the button goes.' },
 }

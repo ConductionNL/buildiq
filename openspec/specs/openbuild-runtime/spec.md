@@ -146,6 +146,7 @@ resolves.
 
 #### Scenario: A published app renders in its own shell, not inside Buildiq's
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world`
 - **THEN** the index page declared in the `hello-world` manifest renders
@@ -183,6 +184,7 @@ remain in the Buildiq SPA and are NOT part of the virtual app's router.
 
 #### Scenario: A detail page inside a virtual app resolves
 
+@e2e tests/e2e/virtual-app-detail-page.spec.ts
 - **WHEN** an authenticated user opens a row from the app's index page
 - **THEN** the app's `detail` page for that schema renders
 
@@ -214,6 +216,7 @@ hello-world` exists in the system organisation scope.
 
 #### Scenario: Fresh install renders the seeded virtual app
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** the Buildiq app is installed on a fresh Nextcloud
 - **AND** an administrator navigates to
   `/index.php/apps/buildiq/builder/hello-world`
@@ -224,6 +227,7 @@ hello-world` exists in the system organisation scope.
 
 #### Scenario: Re-running the repair step is idempotent
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 
 - **WHEN** the repair step runs a second time on an already-seeded
   install
@@ -261,6 +265,7 @@ tab change.
 
 #### Scenario: Invalid edit is blocked before save
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an integrator pastes a manifest blob missing the required
   `pages` array into the Raw JSON tab and clicks Save
 - **THEN** the shared error surface cites the missing `pages` field
@@ -270,6 +275,7 @@ tab change.
 
 #### Scenario: Valid edit persists and reloads
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an integrator pastes a valid manifest blob in the Raw JSON
   tab and clicks Save
 - **THEN** the editor sends a PUT to OR's Application endpoint
@@ -277,6 +283,7 @@ tab change.
 
 #### Scenario: Default tab is Design
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** the user opens the Application editor view for an existing
   Application
 - **THEN** the Design tab is selected by default
@@ -284,6 +291,7 @@ tab change.
 
 #### Scenario: Unsaved edits survive a tab switch
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** the user edits a page title in the Design tab and switches
   to the Raw JSON tab without saving
 - **THEN** the textarea's JSON content reflects the unsaved page title
@@ -322,6 +330,7 @@ from `buildiq-rbac`) per ADR-037._
 
 #### Scenario: Schema list route renders the designer, not the virtual app
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world/schemas`
 - **THEN** the Buildiq outer shell renders `SchemaDesigner.vue`
@@ -330,6 +339,7 @@ from `buildiq-rbac`) per ADR-037._
 
 #### Scenario: Virtual-app preview route still mounts the nested CnAppRoot
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world`
 - **THEN** the nested `CnAppRoot` for `hello-world` mounts per
@@ -358,6 +368,7 @@ to disambiguate from `REQ-OBR-007b` (Draft-vs-published indicator, from
 
 #### Scenario: Schemas entry appears in the builder context
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an authenticated user opens
   `/index.php/apps/buildiq/builder/hello-world`
 - **THEN** the outer shell's secondary navigation includes a
@@ -390,6 +401,7 @@ to disambiguate from `REQ-OBR-006a` (Schema designer routes) and
 
 #### Scenario: Successful publish creates a snapshot
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an integrator opens the editor for a draft Application,
   edits the manifest validly, and clicks Publish
 - **THEN** the manifest is saved to OR
@@ -399,6 +411,7 @@ to disambiguate from `REQ-OBR-006a` (Schema designer routes) and
 
 #### Scenario: Validation blocks publish
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an integrator clicks Publish while the manifest is
   invalid
 - **THEN** no save or lifecycle call is sent
@@ -428,6 +441,7 @@ to disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
 
 #### Scenario: Newly published Application shows published badge
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an Application has been published and its draft has not
   yet been modified
 - **THEN** both the list row and the editor header show a
@@ -437,6 +451,7 @@ to disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
 
 #### Scenario: Edited draft shows modified indicator
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an integrator has edited an Application's manifest after
   the most recent publish but before publishing again
 - **THEN** the editor header shows the `draft` badge with a
@@ -540,6 +555,7 @@ the diff view is opened.
 
 #### Scenario: Default diff shows current draft vs latest published
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an integrator opens the diff view from the editor of an
   Application that has been published at least once
 - **THEN** the component fetches the diff endpoint with
@@ -588,6 +604,7 @@ disambiguate from `REQ-OBR-006a` (Schema designer routes) and
 
 #### Scenario: Caller without a role gets 403 (not 200, not 404)
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** an authenticated user requests
   `/index.php/apps/buildiq/api/applications/hello-world/manifest`
 - **AND** the Application exists in the user's organisation but no
@@ -634,6 +651,7 @@ disambiguate from `REQ-OBR-007a` (Schemas menu entry) and
 
 #### Scenario: User sees only authorised applications
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** user `bob` (in groups `team-alpha`, `qa-shared`) opens
   the Buildiq shell
 - **AND** the organisation contains Applications A (`permissions.owners
@@ -683,6 +701,7 @@ disambiguate from `REQ-OBR-008a` (VersionHistory panel, from
 
 #### Scenario: Editor sees Save but not Publish
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** a user with only the `editor` role opens an Application
 - **THEN** the manifest textarea is editable
 - **AND** the Save button is enabled
@@ -691,6 +710,7 @@ disambiguate from `REQ-OBR-008a` (VersionHistory panel, from
 
 #### Scenario: Owner sees all controls
 
+@e2e tests/e2e/spec-coverage/buildiq-runtime.spec.ts
 - **WHEN** a user with the `owner` role opens an Application
 - **THEN** every control listed in REQ-OBRBAC-004 is visible and
   enabled
@@ -1138,6 +1158,7 @@ The link SHALL be rendered by the runtime host. It SHALL NOT be added to the man
 
 #### Scenario: The link never lands in the manifest
 
+@e2e tests/e2e/runtime-back-to-virtual-apps.spec.ts
 - **WHEN** a version preview shows the link
 - **THEN** the manifest the server returns for that version contains no entry for the link
 - **AND** an in-app save, which stores that manifest, cannot store the link

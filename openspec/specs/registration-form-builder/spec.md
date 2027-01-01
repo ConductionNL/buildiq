@@ -39,6 +39,7 @@ schema and warn on an unknown field.
 
 #### Scenario: An admin builds a two-phase registration form
 
+@e2e tests/e2e/registration-form-builder.spec.ts
 
 - **WHEN** an admin binds a form to `dossiq/case` `caseType = bouwvergunning`, adds steps "Aanvrager" and "Bouwwerk", a rule and publishes
 - **THEN** one published `registrationForm` exists with two steps carrying those phase labels
@@ -107,6 +108,7 @@ buildiq SHALL NOT write the target object.
 
 #### Scenario: The citizen never sees the channel field
 
+@e2e tests/e2e/registration-form-leaf.spec.ts
 
 - **WHEN** `client-intake` presets `intakeChannel = portal` as hidden and dossiq's journey asks the leaf for the `client` default
 - **THEN** the served `fields[]` has no `intakeChannel` and `presets[]` carries it, so the journey writes `portal` on submit
@@ -130,6 +132,7 @@ first; with `name` that form. Every entry SHALL carry `name`, `audience`,
 
 #### Scenario: dossiq asks for the desk default
 
+@e2e tests/e2e/registration-form-leaf.spec.ts
 - **WHEN** dossiq's create dialog asks the leaf for `audience = internal` on the `bouwvergunning` type
 - **THEN** `desk-intake` is returned first with `isDefault = true`, and `CnFormDialog` renders its steps
 - e2e: `tests/e2e/registration-form-leaf.spec.ts`
@@ -204,6 +207,7 @@ section SHALL be refused on save.
 
 #### Scenario: The citizen's form asks four fields in the order the admin set
 
+@e2e tests/e2e/registration-form-leaf.spec.ts
 - **WHEN** an admin puts four fields in a section called `uw gegevens`, orders them, and dossiq's portal journey asks the leaf for the `client` default
 - **THEN** the served form lists the four fields in that order inside that section
 - e2e: `tests/e2e/registration-form-leaf.spec.ts`
@@ -227,6 +231,7 @@ the write.
 
 #### Scenario: dossiq writes the channel the form declared
 
+@e2e tests/e2e/registration-form-leaf.spec.ts
 - **WHEN** dossiq's portal journey asks the leaf for `audience = client`, `channel = portal` and submits the form
 - **THEN** the served entry carries `channel = portal` and dossiq writes `case.intakeChannel = portal` with the case rather than afterwards
 - e2e: `tests/e2e/registration-form-leaf.spec.ts`
@@ -251,6 +256,7 @@ A registration form SHALL accept an optional `fee` with `amount` (greater than z
 
 #### Scenario: A permit with a fee
 
+@e2e tests/e2e/forms-fee-on-submit.spec.ts
 - **GIVEN** a registration form "Evenementenvergunning" with sign-in level `substantial`
 - **WHEN** the maker sets a fee of 25 EUR with the line "Leges evenementenvergunning" and saves
 - **THEN** the form is saved with the fee
