@@ -27,7 +27,9 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\DocumentGenerateClient;
 use OCA\Buildiq\Service\DocumentGenerationService;
+use OCA\Buildiq\Service\DocumentOutputWriter;
 use OCA\Buildiq\Service\JobOwnerImpersonator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -77,24 +79,17 @@ class DocumentGenerationRouteTest extends TestCase {
 			}
 		);
 
-		$service = new DocumentGenerationService(
-			objectService: $this->createMock(type: ObjectServiceInterface::class),
-			registerMapper: $this->createMock(type: RegisterMapper::class),
-			schemaMapper: $this->createMock(type: SchemaMapper::class),
-			ownerImpersonator: $this->createMock(type: JobOwnerImpersonator::class),
-			ruleActionDispatcher: $this->createMock(type: RuleActionDispatcher::class),
+		$client = new DocumentGenerateClient(
 			userSession: $this->createMock(type: IUserSession::class),
 			urlGenerator: $urls,
 			httpClientService: $this->createMock(type: IClientService::class),
-			rootFolder: $this->createMock(type: IRootFolder::class),
-			appDataFactory: $this->createMock(type: IAppDataFactory::class),
 			container: $this->createMock(type: ContainerInterface::class),
-			logger: new NullLogger()
+			logger: new NullLogger(),
 		);
 
-		$method = new ReflectionMethod(DocumentGenerationService::class, 'generateRoute');
+		$method = new ReflectionMethod(DocumentGenerateClient::class, 'generateRoute');
 
-		return $method->invoke($service);
+		return $method->invoke($client);
 	}//end resolve()
 
 	/**

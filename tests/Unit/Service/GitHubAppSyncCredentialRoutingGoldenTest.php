@@ -58,6 +58,8 @@ use OCA\Buildiq\Tests\Support\LegacyObjectArgs;
  * piece of one. Set GOLDEN_RECORD=1 to write a missing fixture.
  */
 #[CoversClass(\OCA\Buildiq\Service\GitHubAppSyncService::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
 #[UsesClass(\OCA\Buildiq\Kernel\Values\AppPushRequest::class)]
 #[UsesClass(\OCA\Buildiq\Kernel\Values\BrokerAccess::class)]
 #[UsesClass(\OCA\Buildiq\Kernel\Values\BrokeredRepo::class)]

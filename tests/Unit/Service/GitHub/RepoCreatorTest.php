@@ -33,6 +33,7 @@ use Psr\Log\NullLogger;
 #[CoversClass(RepoCreator::class)]
 #[UsesClass(BrokeredGitApi::class)]
 #[UsesClass(CredentialBrokerClient::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
 #[UsesClass(BrokeredRepo::class)]
 #[UsesClass(PushTarget::class)]
 #[UsesClass(BrokerAccess::class)]

@@ -34,6 +34,7 @@ use RuntimeException;
  */
 #[CoversClass(BrokeredGitApi::class)]
 #[UsesClass(CredentialBrokerClient::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
 #[UsesClass(FileCommit::class)]
 #[UsesClass(BrokeredRepo::class)]
 #[UsesClass(PushTarget::class)]
