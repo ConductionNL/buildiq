@@ -27,3 +27,11 @@ The Agents list SHALL be a manifest `type: "index"` page over the `buildAgent` s
 - **WHEN** the detail page loads
 - **THEN** the shared not-found state renders
 - @e2e exclude rendered by the shared detail page
+
+#### Scenario: Agent chat plans and executes scoped to that agent
+
+@e2e exclude covered by tests/components/CopilotPanel.spec.js > 'sending a message with an agentId includes it in the plan request' and 'approving a proposal with an agentId includes it in the execute request' (vitest)
+
+- **WHEN** a developer opens an agent's chat panel and asks it to add a page
+- **THEN** the plan request carries that agent's `agentId`
+- **AND** approving the resulting proposal executes with the same `agentId`
