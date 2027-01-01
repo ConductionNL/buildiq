@@ -27,17 +27,28 @@ export default {
 				return
 			}
 			try {
-				const url = generateUrl(
-					'/apps/buildiq/api/applications/from-template/{templateSlug}',
-					{ templateSlug },
-				)
-				const { data } = await axios.post(url, payload)
+				const data = await this.postFromTemplate(templateSlug, payload)
 				this.cloneOpen = false
 				this.showInstallWarnings(data)
 				this.redirectAfterClone(data)
 			} catch (e) {
 				this.$refs.cloneDialog?.setError(this.cloneErrorMessage(e))
 			}
+		},
+		/**
+		 * Post the create-from-template request.
+		 *
+		 * @param {string} templateSlug The built-in template's slug.
+		 * @param {object} payload The dialog input.
+		 * @return {Promise<object>} The created application.
+		 */
+		async postFromTemplate(templateSlug, payload) {
+			const url = generateUrl(
+				'/apps/buildiq/api/applications/from-template/{templateSlug}',
+				{ templateSlug },
+			)
+			const { data } = await axios.post(url, payload)
+			return data
 		},
 		/**
 		 * A sentence for a failed create-from-template request. The endpoint
@@ -50,23 +61,43 @@ export default {
 		 */
 		cloneErrorMessage(e) {
 			const data = e?.response?.data || {}
+			return (
+				this.knownCloneError(data, e?.response?.status)
+				|| data.detail
+				|| data.error
+				|| t('buildiq', 'The app could not be created.')
+			)
+		},
+		/**
+		 * The text for an error code the create endpoint is known to answer.
+		 *
+		 * @param {{error?: string, detail?: string}} data The response body.
+		 * @param {number|undefined} status The HTTP status.
+		 * @return {string} The text, or '' for an unknown error.
+		 */
+		knownCloneError(data, status) {
 			if (data.error === 'slug_collision') {
-				return t(
-					'buildiq',
-					'An app with the slug {slug} already exists. Choose another slug.',
-					{ slug: data.detail || '' },
-				)
+				return this.slugCollisionText(data.detail)
 			}
-			if (data.error === 'forbidden' || e?.response?.status === 403) {
+			if (data.error === 'forbidden' || status === 403) {
 				return t(
 					'buildiq',
 					'Only administrators can create an app from a template.',
 				)
 			}
-			return (
-				data.detail
-				|| data.error
-				|| t('buildiq', 'The app could not be created.')
+			return ''
+		},
+		/**
+		 * The text for a slug that is already taken.
+		 *
+		 * @param {string|undefined} slug The slug the endpoint named.
+		 * @return {string} The sentence for the dialog.
+		 */
+		slugCollisionText(slug) {
+			return t(
+				'buildiq',
+				'An app with the slug {slug} already exists. Choose another slug.',
+				{ slug: slug || '' },
 			)
 		},
 		/**

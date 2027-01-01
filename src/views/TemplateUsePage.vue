@@ -57,10 +57,8 @@ const SOURCES = ['builtin', 'catalogue', 'github']
  * @return {string} The first value, or ''.
  */
 function queryValue(value) {
-	if (Array.isArray(value)) {
-		return value.length > 0 ? String(value[0] ?? '') : ''
-	}
-	return value === undefined || value === null ? '' : String(value)
+	const first = Array.isArray(value) ? value[0] : value
+	return first === undefined || first === null ? '' : String(first)
 }
 
 export default {
@@ -143,16 +141,23 @@ export default {
 				return
 			}
 			try {
-				const { data } = await axios.get(generateUrl(OR_TEMPLATES), {
-					params: { slug, _limit: 1 },
-				})
-				const record = (data?.results || []).find(
-					(item) => item?.slug === slug,
-				)
-				this.templateRecord = record || null
+				this.templateRecord = await this.fetchTemplateRecord(slug)
 			} catch {
 				this.templateRecord = null
 			}
+		},
+
+		/**
+		 * Read the application-template record with this slug.
+		 *
+		 * @param {string} slug The template slug.
+		 * @return {Promise<object|null>} The record, or null when there is none.
+		 */
+		async fetchTemplateRecord(slug) {
+			const { data } = await axios.get(generateUrl(OR_TEMPLATES), {
+				params: { slug, _limit: 1 },
+			})
+			return (data?.results || []).find((item) => item?.slug === slug) || null
 		},
 
 		/**

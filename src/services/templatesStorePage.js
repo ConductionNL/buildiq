@@ -25,23 +25,24 @@ export function withCatalogueSetupNote(manifest, isAdmin) {
 	if (isAdmin !== true || !Array.isArray(manifest?.pages)) {
 		return manifest
 	}
-	return {
-		...manifest,
-		pages: manifest.pages.map((page) => {
-			if (page?.id !== 'Templates' || !Array.isArray(page.config?.sections)) {
-				return page
-			}
-			return {
-				...page,
-				config: {
-					...page.config,
-					sections: page.config.sections.map((section) =>
-						section?.id === 'catalogue'
-							? { ...section, setupNote: { ...SETUP_NOTE } }
-							: section,
-					),
-				},
-			}
-		}),
+	return { ...manifest, pages: manifest.pages.map(withSetupNoteOnTemplates) }
+}
+
+/**
+ * The Templates page with the setup note on its catalogue section; any other
+ * page unchanged.
+ *
+ * @param {object} page A manifest page.
+ * @return {object} The page to render.
+ */
+function withSetupNoteOnTemplates(page) {
+	if (page?.id !== 'Templates' || !Array.isArray(page.config?.sections)) {
+		return page
 	}
+	const sections = page.config.sections.map((section) =>
+		section?.id === 'catalogue'
+			? { ...section, setupNote: { ...SETUP_NOTE } }
+			: section,
+	)
+	return { ...page, config: { ...page.config, sections } }
 }
