@@ -16,9 +16,9 @@ const entry = vi.hoisted(() => ({ loaded: null }))
 
 vi.mock('@nextcloud/l10n', async (importOriginal) => ({
 	...(await importOriginal()),
-	loadTranslations: vi.fn((app, callback) => {
-		entry.loaded = { app, callback }
-	}),
+	loadTranslations: vi.fn((app) => new Promise((resolve) => {
+		entry.loaded = { app, resolve }
+	})),
 }))
 
 vi.mock('../../src/views/settings/AdminRoot.vue', () => ({
@@ -57,7 +57,8 @@ describe('settings entry', () => {
 			expect(entry.loaded?.app).toBe('buildiq')
 			expect(document.querySelector('.spec-admin-root')).toBeNull()
 
-			entry.loaded.callback()
+			entry.loaded.resolve()
+			await Promise.resolve()
 
 			const root = document.querySelector('#buildiq-settings .spec-admin-root')
 			expect(root).not.toBeNull()
