@@ -81,7 +81,7 @@ try {
  */
 function tryLoadTranslations() {
 	try {
-		const result = loadTranslations('buildiq', () => {})
+		const result = loadTranslations('buildiq')
 		if (result && typeof result.then === 'function') {
 			result.then(
 				() => {},

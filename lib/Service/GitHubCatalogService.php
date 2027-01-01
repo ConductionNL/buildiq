@@ -471,14 +471,27 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		);
 
 		if ($descriptor === null) {
-			return $card + [
-				'installable' => false,
-				'unparseable' => true,
-			];
+			return $card + $this->unparseableFields(repo: $repo);
 		}
 
 		return $card + $this->descriptorFields(descriptor: $descriptor, repo: $repo);
 	}//end buildCard()
+
+	/**
+	 * The card fields of a hit without a parseable descriptor. The repository
+	 * name stands in for the descriptor's, so the card still has a title.
+	 *
+	 * @param string $repo The repository name.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function unparseableFields(string $repo): array {
+		return [
+			'name' => $repo,
+			'installable' => false,
+			'unparseable' => true,
+		];
+	}//end unparseableFields()
 
 	/**
 	 * The owner and repository a search hit names, read from its `owner` and
