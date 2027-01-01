@@ -61,7 +61,7 @@
     "@vueuse/core": "^15.1.0",
     "dexie": "^4.4.7",
     "diff": "^9.0.0",
-    "dompurify": "^3.5.1",
+    "dompurify": "^3.5.2",
     "floating-vue": "^5.4.0",
     "gridstack": "^14.1.1",
     "marked": "^18.1.3",

@@ -117,4 +117,22 @@ class GitHubRepoReaderTest extends TestCase {
 		self::assertSame(['openbuild-app.json' => '{"slug":"x"}', 'schemas/a.json' => '{}'], $files);
 		self::assertSame([], $reader->fetchRepoFiles(source: new RepoSource(owner: 'o/x', repo: 'r', ref: null, credentialId: null), actingUserId: null));
 	}//end testFetchRepoFilesReadsDescriptorAndSchemas()
+
+	/**
+	 * The root descriptor is read and decoded; a missing file or a non-object is null.
+	 *
+	 * @return void
+	 */
+	public function testReadDescriptorDecodesTheRootDescriptor(): void {
+		$b64    = static fn (string $text): string => (string)json_encode(['content' => base64_encode($text), 'encoding' => 'base64']);
+		$source = new RepoSource(owner: 'o', repo: 'r', ref: null, credentialId: null);
+
+		$reader = $this->reader(bodies: ['/repos/o/r/contents/openbuild-app.json' => $b64('{"slug":"x"}')]);
+		self::assertSame(['slug' => 'x'], $reader->readDescriptor(source: $source, actingUserId: null));
+
+		$list = $this->reader(bodies: ['/repos/o/r/contents/openbuild-app.json' => $b64('[1,2]')]);
+		self::assertNull($list->readDescriptor(source: $source, actingUserId: null));
+
+		self::assertNull($this->reader(bodies: [])->readDescriptor(source: $source, actingUserId: null));
+	}//end testReadDescriptorDecodesTheRootDescriptor()
 }//end class

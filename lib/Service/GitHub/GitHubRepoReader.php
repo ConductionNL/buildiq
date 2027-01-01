@@ -258,6 +258,28 @@ class GitHubRepoReader {
 		return $content;
 	}//end fetchFileContents()
 	/**
+	 * Fetch and decode a repo's root descriptor, uncached.
+	 *
+	 * @param RepoSource  $source       Owner, repo, ref and credential.
+	 * @param string|null $actingUserId The session UID (broker identity), or null.
+	 *
+	 * @return array<string,mixed>|null The parsed descriptor, or null when missing/unparseable.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-github-shop-catalogue/specs/github-shop-catalogue/spec.md
+	 */
+	public function readDescriptor(RepoSource $source, ?string $actingUserId): ?array {
+		$contents = $this->fetchFileContents(
+			file: new RepoFile(source: $source, path: AppRepoParser::DESCRIPTOR_FILE),
+			actingUserId: $actingUserId
+		);
+		if ($contents === null) {
+			return null;
+		}
+
+		return $this->decodeObject(json: $contents);
+	}//end readDescriptor()
+
+	/**
 	 * Decode base64 file contents as the contents API sends them, line-wrapped.
 	 *
 	 * @param string $content The encoded contents.

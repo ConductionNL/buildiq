@@ -434,7 +434,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			return $cached;
 		}
 
-		$decoded = $this->readDescriptor(source: $source, actingUserId: $actingUserId);
+		$decoded = $this->reader->readDescriptor(source: $source, actingUserId: $actingUserId);
 		if ($decoded === null) {
 			return null;
 		}
@@ -443,24 +443,6 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 
 		return $decoded;
 	}//end fetchDescriptor()
-
-	/**
-	 * Fetch and decode a repo's root descriptor, uncached.
-	 *
-	 * @param RepoSource  $source       Owner, repo, ref and credential.
-	 * @param string|null $actingUserId The session UID (broker identity), or null.
-	 *
-	 * @return array<string,mixed>|null The parsed descriptor, or null when missing/unparseable.
-	 */
-	private function readDescriptor(RepoSource $source, ?string $actingUserId): ?array {
-		$descriptorFile = new RepoFile(source: $source, path: AppRepoParser::DESCRIPTOR_FILE);
-		$contents       = $this->reader->fetchFileContents(file: $descriptorFile, actingUserId: $actingUserId);
-		if ($contents === null) {
-			return null;
-		}
-
-		return $this->reader->decodeObject(json: $contents);
-	}//end readDescriptor()
 
 	/**
 	 * Build a card from a search hit's descriptor (non-installable when the
