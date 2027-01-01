@@ -31,18 +31,17 @@ import { api, deleteApp, idOf } from '../support/templateApp.ts'
 
 const LIVE = process.env.BUILDIQ_E2E_LIVE === '1'
 
-// The view this spec drives, named after the component file it renders
-// (src/views/TemplateGallery.vue, the manifest's `Templates` page). The name
-// was only in a comment further down, so nothing reading executable code
-// could tell this view was covered.
-const TemplateGallery = `${BASE}/apps/buildiq/templates`
+// The page this spec drives: the manifest's `Templates` page, a `store` page
+// over three sections (CnStorePage sections). A card's action leads to
+// TemplateUsePage (src/views/TemplateUsePage.vue), which opens the clone dialog.
+const TemplatesPage = `${BASE}/apps/buildiq/templates`
 
 // @e2e buildiq-template-catalogue::filtering-by-category-narrows-the-gallery
 test('REQ-OBTC-003 — template gallery route renders at /apps/buildiq/templates', async ({
 	page,
 }) => {
 	// @e2e buildiq-template-catalogue::filtering-by-category-narrows-the-gallery
-	await page.goto(TemplateGallery)
+	await page.goto(TemplatesPage)
 
 	// The templates route must render without white-screening
 	// (If the route is not yet registered the app shell still renders main)
@@ -52,7 +51,7 @@ test('REQ-OBTC-003 — template gallery route renders at /apps/buildiq/templates
 	).toBeVisible({ timeout: 15_000 })
 	await expect(page).toHaveTitle(/buildiq/i)
 
-	// The gallery's own cards and category filter are NOT asserted here. They
+	// The store page's cards are NOT asserted here. They
 	// used to be chained onto the expect() above, which threw
 	// "expect(...).toHaveTitle(...).locator is not a function": toHaveTitle()
 	// resolves a Promise, not a locator. Both locators were also built and then
@@ -107,30 +106,31 @@ test('REQ-OBTC-006 — cloning permit-tracker from the gallery creates the app a
 		'Requires live dev env with template catalogue seeded — set BUILDIQ_E2E_LIVE=1',
 	)
 
-	// The scenario clones `permit-tracker` from the gallery. The App store lists
-	// the built-in templates again (seeded `application-template` records, above
-	// the shared catalogue and GitHub), each with "Use this template", so the
-	// clone runs on the seeded template itself. Waiting for a GitHub search
-	// state instead hung: GitHub is only searched once the user types a query,
-	// so none of the three GitHub states ever appeared.
-	await page.goto(TemplateGallery)
+	// The scenario clones `permit-tracker` from the Templates page. Its
+	// built-in section lists the seeded `application-template` records, above
+	// the shared catalogue and GitHub, each with "Use this template", so the
+	// clone runs on the seeded template itself.
+	await page.goto(TemplatesPage)
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
 	const card = page
-		.locator('[data-testid="builtin-templates"] li')
+		.locator('[data-testid="store-section-builtin"] [data-testid="store-section-card"]')
 		.filter({ hasText: 'Permit Tracker' })
 		.first()
-	const useTemplate = card.getByRole('button', { name: 'Use this template' })
+	const useTemplate = card.locator('[data-testid="store-section-action"]')
 	await expect(
 		useTemplate,
 		'the seeded permit-tracker card must expose the clone action',
 	).toBeVisible({ timeout: 20_000 })
+	await expect(useTemplate).toHaveText(/Use this template/)
 	await useTemplate.click()
 
+	// The action leads to the template's use page, which opens the dialog.
+	await page.waitForURL(/\/templates\/permit-tracker\/use/, { timeout: 15_000 })
 	const dialog = page.locator('.clone-dialog')
 	await expect(
 		dialog,
-		'the clone action must open CloneTemplateDialog',
+		'the use page must open CloneTemplateDialog',
 	).toBeVisible({ timeout: 10_000 })
 
 	const stamp = Date.now().toString(36)
@@ -157,11 +157,11 @@ test('REQ-OBTC-006 — cloning permit-tracker from the gallery creates the app a
 			slug,
 		)
 
-		// THEN the browser leaves the gallery for the new app. No page editor
-		// route is registered in this build, so the app falls back to the Apps
-		// manager (TemplateGallery.redirectAfterClone), as the requirement's
-		// fallback clause allows.
-		await page.waitForURL((url) => !url.pathname.endsWith('/templates'), {
+		// THEN the browser leaves the Templates pages for the new app. No page
+		// editor route is registered in this build, so the app falls back to
+		// the Apps manager (cloneTemplateFlow.redirectAfterClone), as the
+		// requirement's fallback clause allows.
+		await page.waitForURL((url) => !url.pathname.includes('/templates'), {
 			timeout: 20_000,
 		})
 
@@ -191,7 +191,7 @@ test('REQ-OBTC-008 — seeded template cards do not show Edit or Delete controls
 		'Requires live dev env with template catalogue seeded — set BUILDIQ_E2E_LIVE=1',
 	)
 
-	await page.goto(TemplateGallery)
+	await page.goto(TemplatesPage)
 	await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
 	// The gallery must NOT show "Edit template" or "Delete template" controls on seeded cards
