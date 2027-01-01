@@ -23,6 +23,7 @@ import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
 import { registerDirectives } from './registerDirectives.js'
 import registry from './registry.js'
+import { withCatalogueSetupNote } from './services/templatesStorePage.js'
 import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 // Library CSS — must be an explicit import (webpack tree-shakes side-effect imports from aliased packages).
@@ -118,7 +119,10 @@ const manifestFragments = manifestFragmentContext
 	.keys()
 	.sort()
 	.map((key) => manifestFragmentContext(key))
-const mergedManifest = buildManifest(bundledManifest, manifestFragments, menuLayout)
+const mergedManifest = withCatalogueSetupNote(
+	buildManifest(bundledManifest, manifestFragments, menuLayout),
+	typeof window.OC?.isUserAdmin === 'function' && window.OC.isUserAdmin() === true,
+)
 
 /**
  * Build the vue-router config from the manifest. Each manifest page becomes
