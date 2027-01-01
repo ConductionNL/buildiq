@@ -37,6 +37,7 @@ use Throwable;
 #[CoversClass(\OCA\Buildiq\Service\ExpressionEvaluator::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelLexer::class)]
+#[UsesClass(\OCA\Buildiq\Service\FeelTokenStream::class)]
 final class ExpressionEvaluatorBinaryGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/expression-evaluator-binary-golden.json';

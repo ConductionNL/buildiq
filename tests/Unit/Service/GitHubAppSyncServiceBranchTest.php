@@ -54,6 +54,8 @@ use Psr\Log\NullLogger;
  * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-each-version-pushes-to-its-own-branch-req-bqgb-002
  */
 #[CoversClass(\OCA\Buildiq\Service\GitHubAppSyncService::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
 #[UsesClass(\OCA\Buildiq\Service\GitHub\CredentialBrokerClient::class)]
 #[UsesClass(\OCA\Buildiq\Service\GitHub\FileCommit::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
@@ -64,6 +66,12 @@ use Psr\Log\NullLogger;
 #[UsesClass(\OCA\Buildiq\Kernel\Values\BrokeredRepo::class)]
 #[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
 #[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppSyncRecords::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\BrokeredGitApi::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\DraftRegisterProvisioner::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\RepoCreator::class)]
 final class GitHubAppSyncServiceBranchTest extends TestCase {
 
 	/**

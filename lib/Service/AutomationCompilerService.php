@@ -1250,6 +1250,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * @param array<string,mixed> $plan The plan being built (by reference).
 	 *
 	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) The approval declarations are pure readers of the action array with no collaborators.
 	 */
 	private function compileDialectBackend(CompileInput $input, array &$plan): void {
 		$notifIndex    = 0;
@@ -2150,7 +2152,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				$id = (string)($existingRuleSet['id'] ?? $existingRuleSet['uuid'] ?? '');
 			}
 
-			$this->saveRow(row: $ruleSet, at: ['schema' => RuleEngineService::RULE_SET_SCHEMA, 'uuid' => $id]);
+			$this->saveRow(row: $ruleSet, location: ['schema' => RuleEngineService::RULE_SET_SCHEMA, 'uuid' => $id]);
 		} catch (Throwable $e) {
 			$this->logger->error('Buildiq: AutomationCompilerService failed to save RuleSet "' . $ruleSet['slug'] . '": ' . $e->getMessage());
 		}
@@ -2160,15 +2162,15 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * Save one row of the compiler's register, updating the object with the given uuid or creating it when there is none.
 	 *
 	 * @param array<string,mixed>                       $row The row to save.
-	 * @param array{schema: string, uuid: string|null} $at  The schema slug the row belongs to and the uuid of the row to update,
-	 *                                                      or null to create a new one.
+	 * @param array{schema: string, uuid: string|null} $location The schema slug the row belongs to and the uuid of the row to update,
+	 *                                                          or null to create a new one.
 	 *
 	 * @return void
 	 */
-	private function saveRow(array $row, array $at): void {
-		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $at['schema']);
-		if ($at['uuid'] !== null) {
-			$this->objectService->saveObject(object: $row, options: new ObjectSaveOptions(target: $target, uuid: $at['uuid']));
+	private function saveRow(array $row, array $location): void {
+		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $location['schema']);
+		if ($location['uuid'] !== null) {
+			$this->objectService->saveObject(object: $row, options: new ObjectSaveOptions(target: $target, uuid: $location['uuid']));
 			return;
 		}
 
@@ -2193,7 +2195,7 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 				$id = (string)($existingRule['id'] ?? $existingRule['uuid'] ?? '');
 			}
 
-			$this->saveRow(row: $conditionActionRule, at: ['schema' => RuleEngineService::CONDITION_RULE_SCHEMA, 'uuid' => $id]);
+			$this->saveRow(row: $conditionActionRule, location: ['schema' => RuleEngineService::CONDITION_RULE_SCHEMA, 'uuid' => $id]);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'Buildiq: AutomationCompilerService failed to save ConditionActionRule for "' . $ruleSetSlug . '": ' . $e->getMessage()
@@ -2704,6 +2706,8 @@ class AutomationCompilerService implements AutomationCompilerServiceInterface {
 	 * @return array<string,mixed>|null The form, or null when the position has none.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/specs/automation-approval-action/spec.md#requirement-the-form-is-compiled-into-the-approval-chain-or-refused-req-bqtf-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ApprovalFormDeclaration is a pure reader of the action array with no collaborators.
 	 */
 	private static function liveApprovalForm(array $spec): ?array {
 		$first = ($spec['approvers'][0] ?? null);

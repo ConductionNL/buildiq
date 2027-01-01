@@ -42,6 +42,8 @@ use RuntimeException;
  */
 final class ExportsControllerServiceShapeCoverageTest extends TestCase {
 
+	use BuildsExportsController;
+
 	/**
 	 * Export job service double.
 	 *
@@ -82,7 +84,7 @@ final class ExportsControllerServiceShapeCoverageTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParams')->willReturn(['target' => 'zip', 'applicationVersion' => '1.0.0']);
 
-		return new ExportsController($request, $this->jobs, $session, $container, new NullLogger(), $groups);
+		return $this->exportsController($request, $this->jobs, $session, $container, $groups);
 	}//end controller()
 
 

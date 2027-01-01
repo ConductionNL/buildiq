@@ -33,6 +33,9 @@ use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ConditionActionExecutorInterface;
 use OCA\Buildiq\Service\Automation\ManualAutomationRun;
+use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
+use OCA\Buildiq\Service\Automation\AutomationDryRun;
+use OCA\Buildiq\Service\Automation\AutomationRecompiler;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCP\AppFramework\Http;
@@ -52,6 +55,12 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(\OCA\Buildiq\Controller\AutomationsController::class)]
 #[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 #[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
+#[UsesClass(\OCA\Buildiq\Service\AgentPlanStore::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationAccess::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationAccessGuard::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationDryRun::class)]
+#[UsesClass(\OCA\Buildiq\Service\Automation\AutomationRecompiler::class)]
+#[UsesClass(\OCA\Buildiq\Support\ErrorEnvelope::class)]
 final class AutomationsControllerUnavailableCoverageTest extends TestCase {
 
 	private const APPLICATION = [
@@ -120,13 +129,14 @@ final class AutomationsControllerUnavailableCoverageTest extends TestCase {
 		$groups->method('isAdmin')->willReturn(false);
 		$resolver = new PermissionResolver($groups, $this->createMock(LoggerInterface::class));
 
+		$writeService = $this->writes;
 		return new AutomationsController(
 			request: $this->request,
-			logger: $this->createMock(LoggerInterface::class),
 			compiler: $this->createMock(AutomationCompilerServiceInterface::class),
-			conditionExecutor: $this->createMock(ConditionActionExecutorInterface::class),
-			caller: new CallerContext(userSession: $this->session, groupManager: $groups, permissionResolver: $resolver),
-			writeService: $this->writes,
+			writeService: $writeService,
+			guard: new AutomationAccessGuard(caller: new CallerContext(userSession: $this->session, groupManager: $groups, permissionResolver: $resolver), writeService: $writeService, logger: $this->createMock(LoggerInterface::class)),
+			dryRunner: new AutomationDryRun(compiler: $this->createMock(AutomationCompilerServiceInterface::class), executor: $this->createMock(ConditionActionExecutorInterface::class), logger: $this->createMock(LoggerInterface::class)),
+			recompiler: new AutomationRecompiler(compiler: $this->createMock(AutomationCompilerServiceInterface::class), writeService: $writeService),
 			runs: null,
 			manualRuns: $manualRuns
 		);

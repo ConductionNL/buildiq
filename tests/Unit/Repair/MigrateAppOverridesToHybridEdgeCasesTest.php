@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Repair;
 
+use OCA\Buildiq\Kernel\Values\OverrideWriteContext;
 use OCA\Buildiq\Repair\MigrateAppOverridesToHybrid;
 use OCA\Buildiq\Service\AppOverrideService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -258,7 +259,7 @@ class MigrateAppOverridesToHybridEdgeCasesTest extends TestCase {
 			]
 		);
 		$this->appOverrideService->expects($this->once())->method('upsert')
-			->with(['appId' => 'docudesk', 'delta' => [], 'baseRef' => null], '', true)
+			->with(['appId' => 'docudesk', 'delta' => [], 'baseRef' => null], '', OverrideWriteContext::System)
 			->willReturn([]);
 		$this->objectService->expects($this->once())->method('deleteObject')
 			->with(...LegacyObjectArgs::with(method: 'deleteObject', expected: [

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Buildiq SettingsService register-config decode coverage tests.
+ * Buildiq RegisterConfigLoader decode coverage tests (the loader moved out of SettingsService).
  *
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
@@ -23,13 +23,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Exception\RegisterConfigUnavailableException;
-use OCA\Buildiq\Service\CallerContext;
-use OCA\Buildiq\Service\PermissionResolver;
-use OCA\Buildiq\Service\SettingsService;
-use OCP\App\IAppManager;
-use OCP\IAppConfig;
-use OCP\IGroupManager;
-use OCP\IUserSession;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -40,10 +34,9 @@ use ReflectionMethod;
 /**
  * The malformed-JSON branches of the register configuration readers.
  */
-#[CoversClass(SettingsService::class)]
-#[UsesClass(CallerContext::class)]
+#[CoversClass(RegisterConfigLoader::class)]
 #[UsesClass(RegisterConfigUnavailableException::class)]
-final class SettingsServiceRegisterConfigDecodeCoverageTest extends TestCase {
+final class RegisterConfigLoaderDecodeCoverageTest extends TestCase {
 
 	/**
 	 * Captured log records.
@@ -73,11 +66,11 @@ final class SettingsServiceRegisterConfigDecodeCoverageTest extends TestCase {
 	}//end tearDown()
 
 	/**
-	 * Build the service with a capturing logger.
+	 * Build the register config loader with a capturing logger.
 	 *
-	 * @return SettingsService
+	 * @return RegisterConfigLoader
 	 */
-	private function sut(): SettingsService {
+	private function sut(): RegisterConfigLoader {
 		$logs = &$this->logs;
 		$logger = new class($logs) extends AbstractLogger {
 			/**
@@ -102,15 +95,8 @@ final class SettingsServiceRegisterConfigDecodeCoverageTest extends TestCase {
 			}//end log()
 		};
 
-		return new SettingsService(
-			appConfig: $this->createMock(IAppConfig::class),
-			appManager: $this->createMock(IAppManager::class),
+		return new RegisterConfigLoader(
 			container: $this->createMock(ContainerInterface::class),
-			caller: new CallerContext(
-				userSession: $this->createMock(IUserSession::class),
-				groupManager: $this->createMock(IGroupManager::class),
-				permissionResolver: $this->createMock(PermissionResolver::class)
-			),
 			logger: $logger,
 		);
 	}//end sut()
@@ -121,7 +107,7 @@ final class SettingsServiceRegisterConfigDecodeCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testMalformedBaseConfigThrowsTypedExceptionAndLogs(): void {
-		$method = new ReflectionMethod(SettingsService::class, 'decodeBaseRegisterConfig');
+		$method = new ReflectionMethod(RegisterConfigLoader::class, 'decodeBaseRegisterConfig');
 
 		try {
 			$method->invoke($this->sut(), '{"info": ');
@@ -142,7 +128,7 @@ final class SettingsServiceRegisterConfigDecodeCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testWellFormedBaseConfigDecodes(): void {
-		$method = new ReflectionMethod(SettingsService::class, 'decodeBaseRegisterConfig');
+		$method = new ReflectionMethod(RegisterConfigLoader::class, 'decodeBaseRegisterConfig');
 
 		self::assertSame(['info' => ['version' => '1.2.3']], $method->invoke($this->sut(), '{"info":{"version":"1.2.3"}}'));
 		self::assertSame([], $this->logs);
@@ -155,7 +141,7 @@ final class SettingsServiceRegisterConfigDecodeCoverageTest extends TestCase {
 	 */
 	public function testMalformedFragmentIsSkippedWithAWarning(): void {
 		$file = $this->tempFile('not json at all');
-		$method = new ReflectionMethod(SettingsService::class, 'readRegisterFragment');
+		$method = new ReflectionMethod(RegisterConfigLoader::class, 'readRegisterFragment');
 
 		self::assertNull($method->invoke($this->sut(), $file));
 		self::assertCount(1, $this->logs);
@@ -170,7 +156,7 @@ final class SettingsServiceRegisterConfigDecodeCoverageTest extends TestCase {
 	 */
 	public function testUnreadableFragmentIsSkippedSilently(): void {
 		$missing = sys_get_temp_dir() . '/buildiq-missing-fragment-' . bin2hex(random_bytes(4)) . '.json';
-		$method = new ReflectionMethod(SettingsService::class, 'readRegisterFragment');
+		$method = new ReflectionMethod(RegisterConfigLoader::class, 'readRegisterFragment');
 		$sut = $this->sut();
 
 		// file_get_contents() warns on the missing file; the read must still answer null.
@@ -199,7 +185,7 @@ final class SettingsServiceRegisterConfigDecodeCoverageTest extends TestCase {
 	 */
 	public function testWellFormedFragmentIsReturned(): void {
 		$file = $this->tempFile('{"paths":{"/x":{}}}');
-		$method = new ReflectionMethod(SettingsService::class, 'readRegisterFragment');
+		$method = new ReflectionMethod(RegisterConfigLoader::class, 'readRegisterFragment');
 
 		self::assertSame(
 			['name' => basename($file), 'content' => '{"paths":{"/x":{}}}', 'data' => ['paths' => ['/x' => []]]],

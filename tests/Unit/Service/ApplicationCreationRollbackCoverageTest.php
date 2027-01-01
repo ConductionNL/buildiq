@@ -26,6 +26,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\Creation\VersionManifestContext;
 use OCA\Buildiq\Exception\WizardCreationException;
 use OCA\Buildiq\Support\ApplicationStories;
 use OCA\Buildiq\Support\ObjectRecord;
@@ -829,10 +830,10 @@ class ApplicationCreationRollbackCoverageTest extends TestCase {
 	 */
 	public function testSubstituteVersionContextSkipsWhatIsNotAPage(): void {
 		$service = $this->service();
-		self::assertSame(['menu' => []], $service->substituteVersionContext(manifest: ['menu' => []], registerSlug: 'r', schemaSlugPrefix: 'p-'));
-		self::assertSame(['pages' => 'x'], $service->substituteVersionContext(manifest: ['pages' => 'x'], registerSlug: 'r', schemaSlugPrefix: 'p-'));
+		self::assertSame(['menu' => []], (new VersionManifestContext())->substituteVersionContext(manifest: ['menu' => []], registerSlug: 'r', schemaSlugPrefix: 'p-'));
+		self::assertSame(['pages' => 'x'], (new VersionManifestContext())->substituteVersionContext(manifest: ['pages' => 'x'], registerSlug: 'r', schemaSlugPrefix: 'p-'));
 
-		$result = $service->substituteVersionContext(
+		$result = (new VersionManifestContext())->substituteVersionContext(
 			manifest: ['pages' => ['loose', ['id' => 'NoConfig'], ['id' => 'P', 'config' => ['register' => '{registerSlug}', 'schema' => 's']]]],
 			registerSlug: 'r',
 			schemaSlugPrefix: 'p-'

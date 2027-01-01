@@ -76,31 +76,26 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Controller;
 
-use OCA\Buildiq\Exception\UnsupportedAutomationShapeException;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AutomationCompilerServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
-use OCA\Buildiq\Kernel\Contracts\ConditionActionExecutorInterface;
-use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Service\Automation\ManualAutomationRun;
 use OCA\Buildiq\Service\AutomationRunHistory;
-use OCA\Buildiq\Service\Automation\ScriptSteps;
-use OCA\Buildiq\Service\CallerContext;
-use OCA\OpenRegister\Service\Flow\FlowLifecycleRefusedInterface;
+use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
+use OCA\Buildiq\Service\Automation\AutomationDryRun;
+use OCA\Buildiq\Service\Automation\AutomationRecompiler;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
-use OCP\IUserSession;
-use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Controller serving the automation compile/enable/disable/dry-run/status API.
  *
  * @SuppressWarnings(PHPMD.TooManyPublicMethods) One public method per route of the automation API, the run log's two included.
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The guard, dry run and recompiler are their own classes, so the controller names each.
  *
  * @spec openspec/changes/archive/2026-07-11-automation-designer/tasks.md#3.1
  */
@@ -138,28 +133,14 @@ class AutomationsController extends Controller {
 	private const RUNS_MAX_LIMIT = 100;
 
 	/**
-	 * Current user session.
-	 *
-	 * @var IUserSession
-	 */
-	private readonly IUserSession $userSession;
-
-	/**
-	 * Shared permission-grammar resolver.
-	 *
-	 * @var PermissionResolverInterface
-	 */
-	private readonly PermissionResolverInterface $permissionResolver;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The current HTTP request.
-	 * @param LoggerInterface $logger PSR logger.
 	 * @param AutomationCompilerServiceInterface $compiler Compiler/apply/remove/status service.
-	 * @param ConditionActionExecutorInterface $conditionExecutor Rules engine executor (dry-run panel).
-	 * @param CallerContext $caller The caller's session, group memberships and the shared permission matcher.
 	 * @param AutomationWriteServiceInterface $writeService Create/update/delete write path.
+	 * @param AutomationAccessGuard $guard Loads the automation and checks the caller's role on its app.
+	 * @param AutomationDryRun $dryRunner Evaluates an automation through the rules engine, no side effect.
+	 * @param AutomationRecompiler $recompiler Compiles, applies and saves an automation.
 	 * @param AutomationRunHistory|null $runs The run log, with what OpenRegister recorded (logic-automation-run-log).
 	 * @param ManualAutomationRun|null $manualRuns Lists and starts manual automations on a record (logic-automation-actions-that-run D8).
 	 *
@@ -169,16 +150,14 @@ class AutomationsController extends Controller {
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly LoggerInterface $logger,
 		private readonly AutomationCompilerServiceInterface $compiler,
-		private readonly ConditionActionExecutorInterface $conditionExecutor,
-		CallerContext $caller,
 		private readonly AutomationWriteServiceInterface $writeService,
+		private readonly AutomationAccessGuard $guard,
+		private readonly AutomationDryRun $dryRunner,
+		private readonly AutomationRecompiler $recompiler,
 		private readonly ?AutomationRunHistory $runs = null,
 		private readonly ?ManualAutomationRun $manualRuns = null,
 	) {
-		$this->userSession = $caller->userSession;
-		$this->permissionResolver = $caller->permissionResolver;
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 
 	}//end __construct()
@@ -367,47 +346,10 @@ class AutomationsController extends Controller {
 			uuid: $uuid,
 			roles: self::WRITE_ROLES,
 			productionRoles: null,
-			// `use ($uuid)`: the closure logs $uuid on failure, but never captured it —
-			// so the one line that tells you WHICH automation blew up was reading an
-			// undefined variable. Pre-existing; caught by Psalm.
-			action: function (array $automation) use ($uuid): JSONResponse {
-				$params = $this->request->getParams();
-				$payload = ($params['payload'] ?? []);
-				if (is_array($payload) === false) {
-					return $this->error(code: 'invalid_payload', detail: 'payload must be an object', status: Http::STATUS_UNPROCESSABLE_ENTITY);
-				}
-
-				$rule = $this->compiler->compileDryRunRule(automation: $automation);
-				$startedAt = microtime(true);
-
-				try {
-					$outcome = $this->conditionExecutor->preview([$rule], $payload);
-				} catch (Throwable $e) {
-					$this->logger->error('Buildiq: automation dry-run failed for ' . $uuid . ': ' . $e->getMessage());
-					return $this->error(code: 'dry_run_failed', detail: 'Dry-run evaluation failed', status: Http::STATUS_UNPROCESSABLE_ENTITY);
-				}
-
-				$durationMs = (int)round((microtime(true) - $startedAt) * 1000.0);
-
-				// Automation-approval-steps REQ-AUTD-007: an automation
-				// carrying an `approval` action reports its live aggregate
-				// approval state alongside the dry-run result (never a real
-				// ApprovalStep — compileDryRunRule()/the executor above never
-				// touch OR's approval tables, only ConditionActionExecutor's
-				// in-memory dry-run marking).
-				$provenance = $this->orArray(value: $automation['provenance'] ?? null);
-
-				return new JSONResponse(
-					data: [
-						'conditionMatched' => (count($outcome['triggeredRules']) > 0),
-						'actions' => ($outcome['triggeredRules'][0]['actions_executed'] ?? []),
-						'errors' => $outcome['errors'],
-						'durationMs' => $durationMs,
-						'approvalState' => $this->compiler->approvalState(automation: $automation, provenance: $provenance),
-					],
-					statusCode: Http::STATUS_OK
-				);
-			}
+			action: fn (array $automation): JSONResponse => $this->dryRunner->evaluate(
+				automation: $automation,
+				payload: ($this->request->getParams()['payload'] ?? [])
+			)
 		);
 
 	}//end dryRun()
@@ -503,7 +445,7 @@ class AutomationsController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function runsSummary(): JSONResponse {
-		if ($this->userSession->getUser() === null) {
+		if ($this->guard->isSignedIn() === false) {
 			return $this->error(code: 'unauthenticated', detail: null, status: Http::STATUS_UNAUTHORIZED);
 		}
 
@@ -549,8 +491,7 @@ class AutomationsController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function manual(): JSONResponse {
-		$user = $this->userSession->getUser();
-		if ($user === null) {
+		if ($this->guard->isSignedIn() === false) {
 			return $this->error(code: 'unauthenticated', detail: null, status: Http::STATUS_UNAUTHORIZED);
 		}
 
@@ -564,13 +505,7 @@ class AutomationsController extends Controller {
 			return $this->error(code: 'not_found', detail: 'Application ' . $slug . ' not found', status: Http::STATUS_NOT_FOUND);
 		}
 
-		$allowed = $this->permissionResolver->matchesCaller(
-			permissions: $this->orArray(value: $application['permissions'] ?? null),
-			caller: $user,
-			userGroups: $this->permissionResolver->resolveUserGroups(user: $user),
-			allowAdminBypass: false,
-			roles: self::USE_ROLES
-		);
+		$allowed = $this->guard->allows(application: $application, roles: self::USE_ROLES);
 		if ($allowed === false) {
 			return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);
 		}
@@ -621,7 +556,7 @@ class AutomationsController extends Controller {
 				$started = $this->manualRuns->start(
 					automation: $automation,
 					subject: $subject,
-					actor: (string)($this->userSession->getUser()?->getUID() ?? '')
+					actor: $this->guard->actorId()
 				);
 				if ($started === null) {
 					return $this->error(
@@ -653,57 +588,10 @@ class AutomationsController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function withAutomation(string $uuid, array $roles, ?array $productionRoles, callable $action): JSONResponse {
-		$user = $this->userSession->getUser();
-		if ($user === null) {
-			return $this->error(code: 'unauthenticated', detail: null, status: Http::STATUS_UNAUTHORIZED);
-		}
-
-		try {
-			$automation = $this->writeService->loadAutomation(uuid: $uuid);
-			if ($automation === null) {
-				return $this->error(code: 'not_found', detail: 'Automation ' . $uuid . ' not found', status: Http::STATUS_NOT_FOUND);
-			}
-
-			$applicationSlug = (string)($automation['applicationSlug'] ?? '');
-			$application = $this->writeService->loadApplication(slug: $applicationSlug);
-			if ($application === null) {
-				return $this->error(code: 'not_found', detail: 'Application ' . $applicationSlug . ' not found', status: Http::STATUS_NOT_FOUND);
-			}
-
-			$effectiveRoles = $roles;
-			$onProductionVersion = $this->isProductionVersion(
-				application: $application,
-				versionUuid: (string)($automation['versionUuid'] ?? '')
-			);
-			if ($productionRoles !== null && $onProductionVersion === true) {
-				$effectiveRoles = $productionRoles;
-			}
-
-			$permissions = $this->orArray(value: $application['permissions'] ?? null);
-			$userGroups = $this->permissionResolver->resolveUserGroups(user: $user);
-			$allowed = $this->permissionResolver->matchesCaller(
-				permissions: $permissions,
-				caller: $user,
-				userGroups: $userGroups,
-				allowAdminBypass: false,
-				roles: $effectiveRoles
-			);
-
-			if ($allowed === false) {
-				return $this->error(code: 'insufficient_permission', detail: null, status: Http::STATUS_FORBIDDEN);
-			}
-
-			return $action($automation);
-		} catch (FlowLifecycleRefusedInterface $e) {
-			// OpenRegister refused a change to the automation's flow, for example
-			// a delete while one of its runs has not finished: a conflict the
-			// caller can resolve by waiting, not a server failure.
-			return $this->error(code: 'flow_busy', detail: $e->getMessage(), status: Http::STATUS_CONFLICT);
-		} catch (Throwable $e) {
-			$this->logger->error('Buildiq: AutomationsController failed for ' . $uuid . ': ' . $e->getMessage(), ['exception' => $e]);
-			return $this->error(code: 'internal_error', detail: $e->getMessage(), status: Http::STATUS_INTERNAL_SERVER_ERROR);
-		}//end try
-
+		return $this->guard->guardedFor(
+			access: ['uuid' => $uuid, 'roles' => $roles, 'productionRoles' => $productionRoles],
+			action: $action
+		);
 	}//end withAutomation()
 
 	/**
@@ -717,58 +605,8 @@ class AutomationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
 	 */
 	private function recompileAndRespond(array $automation): JSONResponse {
-		$priorProvenance = $this->orArray(value: $automation['provenance'] ?? null);
-		// Apply refuses too, as a 422 rather than a 500: an AI step without
-		// Hermiq's node in the engine (ai-llm-steps-and-computed-fields
-		// REQ-BQLS-005), or an email or webhook trigger integriq cannot take,
-		// which fails closed before anything is written (logic-email-and-webhook-triggers D6).
-		try {
-			$plan = $this->compiler->compile(automation: $automation);
-			$provenance = $this->compiler->apply(automation: $automation, plan: $plan, priorProvenance: $priorProvenance);
-		} catch (UnsupportedAutomationShapeException $e) {
-			return $this->error(code: $e->getErrorCode(), detail: $e->getMessage(), status: Http::STATUS_UNPROCESSABLE_ENTITY);
-		}
-
-		// Logic-script-step D6: the author of the last code change outlives a recompile.
-		$automation['provenance'] = $provenance + array_intersect_key($priorProvenance, [ScriptSteps::AUTHOR_KEY => true]);
-		$uuid = (string)($automation['id'] ?? $automation['uuid'] ?? '');
-
-		// SYSTEM CONTEXT (`_rbac: false`). Every caller of this method has
-		// already passed `withAutomation()`, which resolved the parent
-		// Application and matched the caller against its `permissions` block
-		// with `allowAdminBypass: false` — that is the authorization decision
-		// for this write. The full rationale, including the live measurement
-		// that forced it, lives with the write itself on
-		// AutomationWriteService::saveAuthorised().
-		$saved = $this->writeService->saveCompiled(automation: $automation, uuid: $uuid);
-
-		return new JSONResponse(data: $saved, statusCode: Http::STATUS_OK);
+		return $this->recompiler->recompile(automation: $automation);
 	}//end recompileAndRespond()
-
-	/**
-	 * Whether an ApplicationVersion uuid is the Application's current
-	 * production version.
-	 *
-	 * @param array<string,mixed> $application The Application object.
-	 * @param string $versionUuid The ApplicationVersion uuid to test.
-	 *
-	 * @return bool
-	 */
-	private function isProductionVersion(array $application, string $versionUuid): bool {
-		if ($versionUuid === '') {
-			return false;
-		}
-
-		$productionVersion = ($application['productionVersion'] ?? null);
-		if (is_array($productionVersion) === true) {
-			$productionVersion = ($productionVersion['id'] ?? $productionVersion['uuid'] ?? '');
-		}
-
-		$productionUuid = (string)($productionVersion ?? '');
-
-		// $versionUuid is non-empty here, so an equal $productionUuid is too.
-		return $productionUuid === $versionUuid;
-	}//end isProductionVersion()
 
 	/**
 	 * Return `$value` when it is an array, otherwise an empty array.

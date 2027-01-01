@@ -20,7 +20,9 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\DocumentGenerateClient;
 use OCA\Buildiq\Service\DocumentGenerationService;
+use OCA\Buildiq\Service\DocumentOutputWriter;
 use OCA\Buildiq\Service\DocumentRun;
 use OCA\Buildiq\Service\JobOwnerImpersonator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
@@ -175,12 +177,21 @@ final class DocumentGenerationServiceEdgesCoverageTest extends TestCase {
 			ownerImpersonator: $this->impersonator,
 			ruleActionDispatcher: $this->dispatcher,
 			userSession: $this->session,
-			urlGenerator: $urls,
-			httpClientService: $this->http,
-			rootFolder: $this->root,
-			appDataFactory: $this->appData,
-			container: $this->container,
 			logger: $this->logger,
+			generateClient: new DocumentGenerateClient(
+				userSession: $this->session,
+				urlGenerator: $urls,
+				httpClientService: $this->http,
+				container: $this->container,
+				logger: $this->logger,
+			),
+			outputWriter: new DocumentOutputWriter(
+				userSession: $this->session,
+				urlGenerator: $urls,
+				rootFolder: $this->root,
+				appDataFactory: $this->appData,
+				logger: $this->logger,
+			),
 		);
 	}//end service()
 
@@ -397,10 +408,11 @@ final class DocumentGenerationServiceEdgesCoverageTest extends TestCase {
 	public function testUniqueNameWithoutExtension(): void {
 		$folder = $this->createMock(Folder::class);
 		$folder->method('nodeExists')->willReturnCallback(static fn (string $name): bool => $name === 'report');
-		$method = new \ReflectionMethod(DocumentGenerationService::class, 'uniqueChildName');
+		$method = new \ReflectionMethod(DocumentOutputWriter::class, 'uniqueChildName');
+		$writer = (new \ReflectionProperty(DocumentGenerationService::class, 'outputWriter'))->getValue($this->service());
 
-		$this->assertSame('report-2', $method->invoke($this->service(), $folder, 'report'));
-		$this->assertSame('fresh.pdf', $method->invoke($this->service(), $folder, 'fresh.pdf'));
+		$this->assertSame('report-2', $method->invoke($writer, $folder, 'report'));
+		$this->assertSame('fresh.pdf', $method->invoke($writer, $folder, 'fresh.pdf'));
 	}//end testUniqueNameWithoutExtension()
 
 	/**

@@ -53,7 +53,8 @@ class AppOrganisationGuardCoverageTest extends TestCase {
 		'lib/Mcp/Handler/ListAppsHandler.php' => 'requireAnyRoleOnApp(',
 		'lib/Mcp/Handler/GetAppManifestHandler.php' => 'requireAnyRoleOnApp(',
 		'lib/Controller/AgentsController.php' => 'seesApplication(',
-		'lib/Controller/ExportsController.php' => 'visibleToOrganisation(',
+		// The export routes reach the Application through ExportAccess, which hides an app outside the caller's organisation.
+		'lib/Service/ExportAccess.php' => 'visibleToOrganisation(',
 		'lib/Service/AgentPlanService.php' => 'visibleToOrganisation(',
 		'lib/Service/ApplicationInsightsService.php' => 'seesApplication(',
 		'lib/Service/AutomationWriteService.php' => 'seesApplication(',
@@ -85,8 +86,9 @@ class AppOrganisationGuardCoverageTest extends TestCase {
 	 * resolves the app of an automation that is already running and runs as the
 	 * app's owner; the export job service only names the schema in a comment;
 	 * the flow channel provisioner writes bindings into the app an install just
-	 * created; the GitHub sync service loads an app for GitHubSyncController,
-	 * whose requireRole() is the door and consults the guard; and the published
+	 * created; the GitHub sync records (AppSyncRecords, behind GitHubAppSyncService)
+	 * load an app for GitHubSyncController, whose requireRole() is the door and
+	 * consults the guard; and the published
 	 * application provider is the shared read behind the navigation (guarded)
 	 * and the dashboard, which reads only a served app's device features; and the
 	 * agent run reader loads an app for AgentsController, whose refuseRunsRead()
@@ -105,7 +107,7 @@ class AppOrganisationGuardCoverageTest extends TestCase {
 		'lib/Service/DocumentGenerationService.php',
 		'lib/Service/ExportJobService.php',
 		'lib/Service/FlowChannelProvisioner.php',
-		'lib/Service/GitHubAppSyncService.php',
+		'lib/Service/GitHub/AppSyncRecords.php',
 		'lib/Service/PublishedApplicationProvider.php',
 	];
 
