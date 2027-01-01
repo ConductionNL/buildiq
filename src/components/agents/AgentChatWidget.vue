@@ -28,32 +28,17 @@ import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import CopilotPanel from '../copilot/CopilotPanel.vue'
+import agentRouteMixin from '../../mixins/agentRouteMixin.js'
 
 export default {
 	name: 'AgentChatWidget',
 
 	components: { NcLoadingIcon, NcNoteCard, CopilotPanel },
 
-	props: {
-		/** The agent's object id, bound by the detail page from the route. */
-		objectId: { type: String, default: '' },
-	},
+	mixins: [agentRouteMixin],
 
 	data() {
 		return { loading: true, agent: null, errorMessage: '' }
-	},
-
-	computed: {
-		/**
-		 * The agent id: the bound prop, else the route param.
-		 *
-		 * @return {string}
-		 * @spec openspec/changes/declarative-pages-g13-agents-index/specs/agent-workspace/spec.md
-		 */
-		agentId() {
-			const params = (this.$route && this.$route.params) || {}
-			return String(this.objectId || params.objectId || '')
-		},
 	},
 
 	watch: {

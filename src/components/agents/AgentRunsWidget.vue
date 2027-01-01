@@ -16,28 +16,13 @@
 
 <script>
 import AgentRunHistory from './AgentRunHistory.vue'
+import agentRouteMixin from '../../mixins/agentRouteMixin.js'
 
 export default {
 	name: 'AgentRunsWidget',
 
 	components: { AgentRunHistory },
 
-	props: {
-		/** The agent's object id, bound by the detail page from the route. */
-		objectId: { type: String, default: '' },
-	},
-
-	computed: {
-		/**
-		 * The agent id: the bound prop, else the route param.
-		 *
-		 * @return {string}
-		 * @spec openspec/changes/declarative-pages-g13-agents-index/specs/agent-workspace/spec.md
-		 */
-		agentId() {
-			const params = (this.$route && this.$route.params) || {}
-			return String(this.objectId || params.objectId || '')
-		},
-	},
+	mixins: [agentRouteMixin],
 }
 </script>
