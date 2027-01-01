@@ -9,6 +9,7 @@ The system SHALL provide `SaveAsTemplateDialog.vue` (standalone dialog in `src/d
 
 #### Scenario: Saving captures the app as an org-local template
 
+@e2e tests/e2e/save-as-template.spec.ts
 
 - **GIVEN** a virtual app "My permits" (slug `my-permits`) with two schemas and a valid manifest
 - **WHEN** the owner opens "Save as template", accepts the suggested metadata, picks category `government-services`, and saves
@@ -26,6 +27,7 @@ The system SHALL provide `SaveAsTemplateDialog.vue` (standalone dialog in `src/d
 
 #### Scenario: Viewer cannot save a template
 
+@e2e tests/e2e/save-as-template.spec.ts
 
 - **GIVEN** a user with only viewer rights on the Application
 - **WHEN** they open the application-detail surface
@@ -143,6 +145,7 @@ The template gallery SHALL render `isSeeded: false` templates with an "Organisat
 
 #### Scenario: Seeded cards remain read-only
 
+@e2e tests/e2e/save-as-template.spec.ts
 - **WHEN** any user views the `permit-tracker` seeded card after this change
 - **THEN** no Edit or Delete control is rendered (REQ-OBTC-008 unchanged)
 

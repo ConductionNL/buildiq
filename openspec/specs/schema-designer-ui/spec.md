@@ -227,6 +227,7 @@ designer SHALL show the refusal on the field it names and open that field.
 
 #### Scenario: The table shows the source
 
+@e2e tests/e2e/schema-designer-registry-field.spec.ts
 - **GIVEN** the field `kvkNummer` reads `kvk` live
 - **WHEN** a maker opens the schema
 - **THEN** its "Format" cell reads "KvK organisation, live"

@@ -168,6 +168,7 @@ goes through OR's existing files-attached-to-object endpoint (ADR-001).
 
 #### Scenario: User uploads a light icon
 
+@e2e tests/e2e/iconUpload.spec.ts
 - **WHEN** a user with editor or owner role selects an SVG file in the light-icon picker
 - **THEN** the frontend POSTs the file to OR's attachment endpoint for the Application record
 - **AND** patches the Application so the top-level `icon.ref` equals the uploaded filename
@@ -175,6 +176,7 @@ goes through OR's existing files-attached-to-object endpoint (ADR-001).
 
 #### Scenario: User removes the dark icon
 
+@e2e tests/e2e/spec-coverage/app-icon-management.spec.ts
 - **WHEN** a user clicks the remove button in the dark-icon slot
 - **THEN** the frontend calls OR's delete-attachment endpoint for the `iconDark` file
 - **AND** clears the top-level `iconDark.ref` from the Application
@@ -182,6 +184,7 @@ goes through OR's existing files-attached-to-object endpoint (ADR-001).
 
 #### Scenario: Non-SVG file is rejected client-side
 
+@e2e tests/e2e/iconUpload.spec.ts
 
 - **WHEN** a user attempts to upload a file with a non-`.svg` extension in either icon slot
 - **THEN** the uploader displays an inline error message and does not submit the file to OR

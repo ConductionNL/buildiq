@@ -17,6 +17,7 @@ puts it back in draft.
 Saving a form page, a registration form, an external form or a journey SHALL call OpenRegister's form destination validator with the form's fields, presets and fixed values, and the designer SHALL show each finding on its field. Publishing a registration form, publishing the app that carries a form page, and provisioning an external form SHALL each require zero findings, with no report-only mode (decision 181). A check that did not run SHALL count as a finding.
 
 #### Scenario: A registration form missing a required property cannot be published
+@e2e tests/e2e/form-destination.spec.ts
 - **GIVEN** a registration form into dossiq `case` that sets no `caseType`
 - **WHEN** its author publishes it
 - **THEN** the publish is refused and the designer marks the missing `caseType` with `required-unmapped`
@@ -35,6 +36,7 @@ Saving a form page, a registration form, an external form or a journey SHALL cal
 - @e2e exclude covered by tests/Unit/Service/FormDestinationCheckTest.php::testAFormWithoutADestinationIsRefused, ::testAnUnreadableSchemaRefuses, ::testAnOpenRegisterWithoutTheValidatorRefuses and tests/Unit/Service/RegistrationFormAuthoringServiceTest.php::testASchemaThatCannotBeReadRefusesPublishing (phpunit)
 
 #### Scenario: Every finding is shown when the publish is refused
+@e2e tests/e2e/form-destination.spec.ts
 - **GIVEN** a form with two findings on different fields
 - **WHEN** the author publishes
 - **THEN** the publish is refused and both findings are shown, each on its own field
@@ -50,11 +52,13 @@ Saving a form page, a registration form, an external form or a journey SHALL cal
 A form in draft SHALL save while it has findings, and the save SHALL return every finding so the designer marks each on its field (decision 189). A registration form is a draft while its own `status` is `draft`; form pages are a draft while the app's concept version is unpublished. Buildiq SHALL NOT use OpenRegister's `@self.status` draft (openregister#4566) for its forms (see the proposal).
 
 #### Scenario: A half-built registration form is saved as a draft
+@e2e tests/e2e/form-destination.spec.ts
 - **GIVEN** a registration form in status `draft` into dossiq `case` that sets no `caseType`
 - **WHEN** its author saves it
 - **THEN** the form is stored, and the answer carries the `required-unmapped` finding on `caseType`
 
 #### Scenario: A page designer save keeps its findings visible
+@e2e tests/e2e/form-destination.spec.ts
 - **GIVEN** a form page whose field writes into a property the schema does not have
 - **WHEN** the author saves the pages
 - **THEN** the pages are saved and the field shows its `property-unknown` finding

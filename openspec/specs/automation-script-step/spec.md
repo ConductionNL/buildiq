@@ -17,6 +17,7 @@ Otherwise the kind SHALL be disabled with the reason.
 
 #### Scenario: An owner adds a script step
 
+@e2e tests/e2e/automation-script-step.spec.ts
 
 - **GIVEN** an app owner composing an automation, with script steps allowed and the code runner installed
 - **WHEN** they add "Run a script", write code that joins `voornaam` and `achternaam` into `naam`, and save
@@ -24,6 +25,7 @@ Otherwise the kind SHALL be disabled with the reason.
 
 #### Scenario: No runner, no script step
 
+@e2e tests/e2e/automation-script-step.spec.ts
 
 - **GIVEN** an instance without OpenRegister's code runner
 - **WHEN** a maker opens the action kind list
@@ -38,6 +40,7 @@ change with "Only app owners can change a script step."
 
 #### Scenario: An editor cannot change the code
 
+@e2e tests/e2e/automation-script-step.spec.ts
 
 
 - **GIVEN** a colleague with the `editors` role on app `permits`
@@ -76,6 +79,7 @@ or the error. The test SHALL NOT write any record.
 
 #### Scenario: A test shows the result
 
+@e2e tests/e2e/automation-script-step.spec.ts
 - **GIVEN** an owner with a script that uppercases `postcode`
 - **WHEN** they enter a sample item with `postcode` `1234ab` and click "Test script"
 - **THEN** the composer shows the returned item with `postcode` `1234AB`, and no record changed

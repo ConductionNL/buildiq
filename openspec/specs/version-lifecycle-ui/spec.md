@@ -74,6 +74,7 @@ that version via `buildVersionedRoute(<designerRouteName>, { slug }, versionSlug
 
 #### Scenario: Edit a version opens the designer with the version param
 
+@e2e tests/e2e/spec-coverage/version-lifecycle-ui.spec.ts
 - **GIVEN** a version row whose slug is `draft-2` and a caller with editor role
 - **WHEN** the user activates Edit on that row
 - **THEN** the app navigates to the designer route with
@@ -116,6 +117,7 @@ mint a per-version register — see `application-versions` delta and design.md D
 
 #### Scenario: New draft clones production manifest and shares its register
 
+@e2e tests/e2e/spec-coverage/version-lifecycle-ui.spec.ts
 - **GIVEN** an Application `<slug>` whose production version has manifest M and register
   `buildiq-<slug>-production`
 - **WHEN** an owner activates New draft
@@ -186,11 +188,13 @@ NOT list archived versions (a provisional default; see design.md Open Questions)
 
 #### Scenario: Primary Open app opens production
 
+@e2e tests/e2e/version-open-app.spec.ts
 - **WHEN** the user clicks the primary Open app button
 - **THEN** the runtime opens at `/apps/buildiq/builder/<slug>` with no `?_version=` param
 
 #### Scenario: Chevron lists versions with View and Edit
 
+@e2e tests/e2e/version-open-app.spec.ts
 - **GIVEN** an Application with versions `production` and `draft-2`
 - **WHEN** an editor opens the Open-app chevron
 - **THEN** the dropdown lists both versions with the production version marked
@@ -199,6 +203,7 @@ NOT list archived versions (a provisional default; see design.md Open Questions)
 
 #### Scenario: Chevron View opens the version in the builder
 
+@e2e tests/e2e/version-open-app.spec.ts
 - **GIVEN** the chevron lists version `draft-2`
 - **WHEN** the user activates its View/Use entry
 - **THEN** the builder opens at `/apps/buildiq/builder/<slug>?_version=draft-2`

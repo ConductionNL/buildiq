@@ -18,6 +18,7 @@ the property named.
 
 #### Scenario: A maker shares a subsidy application form
 
+@e2e tests/e2e/form-library.spec.ts
 - **GIVEN** a maker editing the registration form `Aanvraag energiesubsidie`
 - **WHEN** they choose "Save to form library", pick category "Citizen engagement" and save
 - **THEN** a `form-template` exists with the form and the definitions of its six bound properties, and no records
@@ -30,6 +31,7 @@ GitHub under the topic `buildiq-form`.
 
 #### Scenario: A maker finds a form by name
 
+@e2e tests/e2e/form-library.spec.ts
 
 - **GIVEN** three library forms, one named `Aanvraag energiesubsidie`
 - **WHEN** a maker opens "Forms" and searches "subsidie"
@@ -44,6 +46,7 @@ from the stored definitions. Nothing SHALL be written before the maker confirms.
 
 #### Scenario: A second app reuses the form
 
+@e2e tests/e2e/form-library.spec.ts
 - **GIVEN** app `subsidies` whose schema `aanvraag` lacks `verbruikKwh`
 - **WHEN** a maker uses the form `Aanvraag energiesubsidie` as a registration form on `aanvraag`, and confirms "Add these properties"
 - **THEN** `aanvraag` gains `verbruikKwh`, and the app has a registration form with the library form's fields
@@ -58,12 +61,14 @@ and installing one SHALL create a local library form.
 
 #### Scenario: Another municipality imports the form
 
+@e2e tests/e2e/form-library.spec.ts
 - **GIVEN** a maker in another organisation with the exported file of `Aanvraag energiesubsidie`
 - **WHEN** they import it in the "Forms" view
 - **THEN** the form appears in their library with its category and publisher
 
 #### Scenario: A broken file is refused
 
+@e2e tests/e2e/form-library.spec.ts
 - **GIVEN** a JSON file whose `kind` is `component-block`
 - **WHEN** a maker imports it as a form
 - **THEN** the import is refused with "This file is not a form export." and nothing is created

@@ -44,6 +44,7 @@ The system SHALL declare a `DecisionTable` schema in the same register carrying 
 
 #### Scenario: Grid editor creates a DecisionTable with three input columns
 
+@e2e tests/e2e/business-rules-engine.spec.ts
 - **GIVEN** an analyst opens the DecisionTableEditor for a new RuleSet (New rule set) and names it
 - **WHEN** the analyst adds three input columns (age, income, creditScore) next to the decision output column
 - **THEN** the editor accepts the definition and displays a grid with three input columns + one output column
@@ -52,6 +53,7 @@ The system SHALL declare a `DecisionTable` schema in the same register carrying 
 
 #### Scenario: FEEL expression validation on cell edit
 
+@e2e tests/e2e/business-rules-engine.spec.ts
 - **GIVEN** the DecisionTableEditor shows an input cell for the `age` column
 - **WHEN** the analyst types an invalid expression (`age = 18` instead of `age == 18`)
 - **THEN** the cell is outlined red and the editor shows the error: `Syntax error: unknown operator "=", expected "=="`
@@ -106,6 +108,7 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 
 #### Scenario: TestCase passes
 
+@e2e tests/e2e/business-rules-engine.spec.ts
 - **GIVEN** a TestCase with:
   - `inputPayload: { applicant: { age: 25, income: 3000, creditScore: 650 } }`
   - `verwachtResultaat: { decision: "approve" }`
@@ -123,6 +126,7 @@ The system SHALL declare a `TestCase` schema carrying properties: `uuid` (UUID),
 
 #### Scenario: TestCase fails and diff is shown
 
+@e2e tests/e2e/business-rules-engine.spec.ts
 - **GIVEN** the same TestCase but the DecisionTable was modified such that output is now `{ decision: "review" }`
 - **WHEN** the analyst runs the tests
 - **THEN** the test case reads "Failed" with a red diff under it:
@@ -327,6 +331,7 @@ The DecisionTableEditor SHALL display warnings when: (a) two rules overlap (thei
 
 #### Scenario: Unreachable rule detection
 
+@e2e tests/e2e/business-rules-engine.spec.ts
 - **GIVEN** two rules with `hitPolicy: "first"`:
   - Rule 1: no condition (matches everything)
   - Rule 2: `age >= 18` (can never be reached, shadowed by Rule 1)
@@ -621,6 +626,7 @@ The rule sets page SHALL offer an Export action on each rule set. Export SHALL d
 
 #### Scenario: A maker exports a rule set
 
+@e2e tests/e2e/business-rules-engine.spec.ts
 - **GIVEN** a rule set with one decision table and two test cases
 - **WHEN** a maker chooses Export on that rule set
 - **THEN** the browser downloads a JSON file named after the rule set's slug

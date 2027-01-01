@@ -38,6 +38,7 @@ half of the `buildiq-template-catalogue` backend capability.
 
 #### Scenario: Open clone
 
+@e2e tests/e2e/spec-coverage/template-catalogue-ui.spec.ts
 - **WHEN** the user clicks "Use this template"
 - **THEN** the gallery opens the clone dialog seeded with that template
 
@@ -93,6 +94,7 @@ In local mode (neither `remote` nor `github`) the dialog SHALL also show an opti
 
 #### Scenario: Redirect after clone
 
+@e2e tests/e2e/spec-coverage/template-catalogue-ui.spec.ts
 - **WHEN** the clone succeeds
 - **THEN** the dialog closes and the gallery redirects to the new application
 
@@ -132,6 +134,7 @@ tests.
 
 #### Scenario: Successful remote install redirects
 
+@e2e tests/e2e/spec-coverage/template-catalogue-ui-github.spec.ts
 - **WHEN** the user submits a valid name + slug for a remote template install
 - **THEN** the dialog calls the store install endpoint
 - **AND** on success the dialog closes and the gallery redirects to the new
@@ -301,6 +304,7 @@ indistinguishable from "no repositories matched".
 
 #### Scenario: Rate-limited GitHub search shows a hint, the Blocks tab unaffected
 
+@e2e tests/e2e/spec-coverage/template-catalogue-ui-github.spec.ts
 - **WHEN** the GitHub search returns a rate-limited outcome
 - **THEN** the "Templates" tab shows a clear rate-limit hint
 - **AND** the "Blocks" tab continues to work normally

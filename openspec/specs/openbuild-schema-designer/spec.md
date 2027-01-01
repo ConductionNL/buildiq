@@ -40,6 +40,7 @@ with direct DB reads.
 
 #### Scenario: Designer lists the schemas of the current virtual app
 
+@e2e tests/e2e/openbuild-schema-designer-list.spec.ts
 
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world/schemas`
@@ -50,6 +51,7 @@ with direct DB reads.
 
 #### Scenario: Schemas from other virtual apps are not listed
 
+@e2e tests/e2e/openbuild-schema-designer-list.spec.ts
 
 - **WHEN** an authenticated user navigates to
   `/index.php/apps/buildiq/builder/hello-world/schemas`
@@ -359,6 +361,7 @@ state unchanged.
 
 #### Scenario: Delete-field requires a confirmation click
 
+@e2e tests/e2e/openbuild-schema-designer-field-removal-and-numbers.spec.ts
 - **WHEN** the user clicks the remove action on a `FieldRow.vue`
 - **THEN** a confirmation dialog renders
 - **AND** the property is NOT removed from the staged store until the
@@ -366,6 +369,7 @@ state unchanged.
 
 #### Scenario: Delete-schema requires typing the slug
 
+@e2e tests/e2e/openbuild-schema-designer-delete-schema.spec.ts
 - **WHEN** the user clicks the delete action on a schema row
 - **AND** the confirmation dialog renders with a typed-slug
   confirmation field
@@ -380,12 +384,14 @@ The schema designer SHALL let the maker turn a string field into an automatic nu
 **ID:** REQ-OBSD-009
 
 #### Scenario: Invoice numbers
+@e2e tests/e2e/openbuild-schema-designer-field-removal-and-numbers.spec.ts
 - **GIVEN** a schema Factuur with a text field `nummer`
 - **WHEN** the maker switches on Automatic number with format `INV-{year}-{seq:4}` and restart each year
 - **THEN** the property carries `x-openregister-generated: { sequence: "factuur", format: "INV-{year}-{seq:4}", resetOn: "year" }`
 - **AND** the designer shows the example `INV-2026-0001`
 
 #### Scenario: A format without a counter
+@e2e tests/e2e/openbuild-schema-designer-field-removal-and-numbers.spec.ts
 - **WHEN** the maker enters the format `INV-{year}`
 - **THEN** the designer says the format needs a counter such as `{seq:4}` and does not save it
 
@@ -395,12 +401,14 @@ Every `NcButton` in the schema designer's sub-editors (`LifecycleEditor.vue`, `W
 
 #### Scenario: Remove-state button exposes its action to assistive technology
 
+@e2e tests/e2e/openbuild-schema-designer-a11y-labels.spec.ts
 - **GIVEN** the Lifecycle sub-editor rendering a list of states
 - **WHEN** a screen reader user tabs to the remove-state icon button
 - **THEN** the accessible name SHALL announce "Remove state" (or the localized equivalent), not a bare "button"
 
 #### Scenario: Remove-transition, remove-action, remove-widget, remove-relation buttons are equally labelled
 
+@e2e tests/e2e/openbuild-schema-designer-a11y-labels.spec.ts
 - **GIVEN** the Lifecycle, Widget, and Relation sub-editors
 - **WHEN** a screen reader user reaches any icon-only remove button in these editors
 - **THEN** each SHALL announce a distinct, action-specific accessible name ("Remove transition", "Remove action", "Remove widget", "Remove relation")
@@ -420,6 +428,7 @@ The schema designer SHALL let a maker give a field the relation type, pick the t
 
 #### Scenario: A many relation keeps a list
 
+@e2e tests/e2e/openbuild-schema-designer-relations.spec.ts
 - **GIVEN** the schema project
 - **WHEN** a maker adds the field members as a relation to person with cardinality many and saves
 - **THEN** the saved schema stores members as a list of person references
@@ -430,6 +439,7 @@ The field editor in the schema designer SHALL let a maker mark a field as requir
 
 #### Scenario: A maker sets a length and a pattern on a text field
 
+@e2e tests/e2e/openbuild-schema-designer-field-validation.spec.ts
 - **GIVEN** a maker editing the field `postcode` in the schema designer
 - **WHEN** they mark it required, set the maximum length to 7 and the pattern to `^[1-9][0-9]{3} ?[A-Z]{2}$`, and save
 - **THEN** the schema property `postcode` is required and carries `maxLength: 7` and that `pattern`
@@ -437,6 +447,7 @@ The field editor in the schema designer SHALL let a maker mark a field as requir
 
 #### Scenario: A maker sets a range on a number field
 
+@e2e tests/e2e/openbuild-schema-designer-field-validation.spec.ts
 - **GIVEN** a number field `age`
 - **WHEN** the maker sets the minimum to 0 and the maximum to 120 and saves
 - **THEN** a record with `age` 130 is refused and a record with `age` 40 is saved
