@@ -23,9 +23,11 @@ import AgentChatWidget from '../../src/components/agents/AgentChatWidget.vue'
 import AgentFormDialogSlot from '../../src/components/agents/AgentFormDialogSlot.vue'
 import AgentRunsWidget from '../../src/components/agents/AgentRunsWidget.vue'
 
-const route = (params = {}, query = {}) => ({
+function route (params = {}, query = {}) {
+  return {
 	global: { mocks: { $route: { params, query } } },
-})
+}
+}
 
 describe('AgentChatWidget', () => {
 	beforeEach(() => {
