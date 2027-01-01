@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -58,7 +58,7 @@ class ApplicationSchemaContractTest extends TestCase {
 
 		$root   = __DIR__ . '/../../../lib/Settings/';
 		$config = json_decode((string)file_get_contents($root . 'openbuild_register.json'), true);
-		$merge  = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge  = new ReflectionMethod(RegisterConfigLoader::class, 'deepMergeConfig');
 		$merge->setAccessible(true);
 		$fragments = glob($root . 'register.d/*.json');
 		sort($fragments);

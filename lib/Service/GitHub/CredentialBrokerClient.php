@@ -60,6 +60,17 @@ final class CredentialBrokerClient {
 	}//end __construct()
 
 	/**
+	 * Whether OpenRegister's credential broker is installed on this instance.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/github-app-sync/specs/github-app-sync/spec.md
+	 */
+	public function isAvailable(): bool {
+		return class_exists(self::BROKER_CLASS) === true;
+	}//end isAvailable()
+
+	/**
 	 * Send a JSON call under the given credential and return the broker's answer.
 	 *
 	 * Whatever the container or the broker throws is left to the caller, which

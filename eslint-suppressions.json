@@ -225,11 +225,6 @@
       "count": 6
     }
   },
-  "src/views/DashboardIndex.vue": {
-    "no-console": {
-      "count": 1
-    }
-  },
   "src/views/ExportJobsList.vue": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1

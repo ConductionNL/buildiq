@@ -1461,6 +1461,7 @@ export default {
 }
 
 .widget-placement-panel__notice {
+	position: relative;
 	margin: 0;
 	padding: 8px;
 	border-radius: var(--border-radius);
@@ -1468,8 +1469,14 @@ export default {
 	color: var(--color-main-text);
 }
 
-.widget-placement-panel__notice--warning {
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.widget-placement-panel__notice--warning::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
 	border-inline-start: 4px solid var(--color-warning);
+	pointer-events: none;
 }
 
 .widget-placement-panel__notice p {

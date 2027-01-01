@@ -32,6 +32,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\Creation\VersionManifestContext;
 use OCA\Buildiq\Exception\WizardCreationException;
 use OCA\Buildiq\Service\ApplicationCreationService;
 use OCA\Buildiq\Service\AppStartSources;
@@ -153,7 +154,7 @@ class ApplicationCreationServiceTest extends TestCase {
 			],
 		];
 
-		$result = $this->service->substituteRegisterSlug(manifest: $manifest, registerSlug: 'openbuild-my-app-production');
+		$result = (new VersionManifestContext())->substituteRegisterSlug(manifest: $manifest, registerSlug: 'openbuild-my-app-production');
 
 		self::assertSame('openbuild-my-app-production', $result['pages'][1]['config']['register']);
 	}//end substituteRegisterSlugReplacesTokenInPagesConfig()
@@ -170,7 +171,7 @@ class ApplicationCreationServiceTest extends TestCase {
 			],
 		];
 
-		$result = $this->service->substituteRegisterSlug(manifest: $manifest, registerSlug: 'openbuild-my-app-production');
+		$result = (new VersionManifestContext())->substituteRegisterSlug(manifest: $manifest, registerSlug: 'openbuild-my-app-production');
 
 		// Field without the placeholder token must remain unchanged.
 		self::assertSame('some-other-register', $result['pages'][0]['config']['register']);
@@ -196,7 +197,7 @@ class ApplicationCreationServiceTest extends TestCase {
 			],
 		];
 
-		$result = $this->service->substituteVersionContext(
+		$result = (new VersionManifestContext())->substituteVersionContext(
 			manifest: $manifest,
 			registerSlug: 'openbuild-permit-flow-development',
 			schemaSlugPrefix: 'permit-flow-development-'
@@ -226,7 +227,7 @@ class ApplicationCreationServiceTest extends TestCase {
 			],
 		];
 
-		$result = $this->service->substituteVersionContext(
+		$result = (new VersionManifestContext())->substituteVersionContext(
 			manifest: $manifest,
 			registerSlug: 'openbuild-pw-incidents',
 			schemaSlugPrefix: 'pw-incidents-'
@@ -258,7 +259,7 @@ class ApplicationCreationServiceTest extends TestCase {
 			],
 		];
 
-		$result = $this->service->substituteVersionContext(
+		$result = (new VersionManifestContext())->substituteVersionContext(
 			manifest: $manifest,
 			registerSlug: 'openbuild-permit-flow-development',
 			schemaSlugPrefix: 'permit-flow-development-',
@@ -292,7 +293,7 @@ class ApplicationCreationServiceTest extends TestCase {
 			],
 		];
 
-		$result = $this->service->substituteVersionContext(
+		$result = (new VersionManifestContext())->substituteVersionContext(
 			manifest: $manifest,
 			registerSlug: 'openbuild-permit-flow-development',
 			schemaSlugPrefix: 'permit-flow-development-'
@@ -317,7 +318,7 @@ class ApplicationCreationServiceTest extends TestCase {
 			],
 		];
 
-		$result = $this->service->substituteVersionContext(
+		$result = (new VersionManifestContext())->substituteVersionContext(
 			manifest: $manifest,
 			registerSlug: 'openbuild-my-app-production',
 			schemaSlugPrefix: ''
@@ -336,7 +337,7 @@ class ApplicationCreationServiceTest extends TestCase {
 	 */
 	#[Test]
 	public function resolveVersionChainReturnsSinglePreset(): void {
-		$chain = $this->service->resolveVersionChain(['preset' => 'single']);
+		$chain = (new \ReflectionProperty($this->service, 'validator'))->getValue($this->service)->resolveVersionChain(['preset' => 'single']);
 		self::assertCount(1, $chain);
 		self::assertSame('production', $chain[0]['slug']);
 	}//end resolveVersionChainReturnsSinglePreset()
@@ -347,7 +348,7 @@ class ApplicationCreationServiceTest extends TestCase {
 	 */
 	#[Test]
 	public function resolveVersionChainReturnsDevProdPreset(): void {
-		$chain = $this->service->resolveVersionChain(['preset' => 'dev-prod']);
+		$chain = (new \ReflectionProperty($this->service, 'validator'))->getValue($this->service)->resolveVersionChain(['preset' => 'dev-prod']);
 		self::assertCount(2, $chain);
 		self::assertSame('development', $chain[0]['slug']);
 		self::assertSame('production', $chain[1]['slug']);
@@ -359,7 +360,7 @@ class ApplicationCreationServiceTest extends TestCase {
 	 */
 	#[Test]
 	public function resolveVersionChainReturnsDevStagingProdPreset(): void {
-		$chain = $this->service->resolveVersionChain(['preset' => 'dev-staging-prod']);
+		$chain = (new \ReflectionProperty($this->service, 'validator'))->getValue($this->service)->resolveVersionChain(['preset' => 'dev-staging-prod']);
 		self::assertCount(3, $chain);
 		self::assertSame('development', $chain[0]['slug']);
 		self::assertSame('staging', $chain[1]['slug']);
@@ -380,7 +381,7 @@ class ApplicationCreationServiceTest extends TestCase {
 				['name' => 'Main',  'slug' => 'main'],
 			],
 		];
-		$chain = $this->service->resolveVersionChain($payload);
+		$chain = (new \ReflectionProperty($this->service, 'validator'))->getValue($this->service)->resolveVersionChain($payload);
 		self::assertCount(3, $chain);
 		self::assertSame('alpha', $chain[0]['slug']);
 		self::assertSame('main', $chain[2]['slug']);
