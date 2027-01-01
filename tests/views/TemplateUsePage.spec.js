@@ -149,6 +149,16 @@ describe('TemplateUsePage', () => {
 		expect(dialog.props('open')).toBe(false)
 	})
 
+	it('stays on the new app when the dialog closes right after an install', async () => {
+		const { wrapper, push } = factory({ key: 'x' }, { source: 'catalogue' })
+		const dialog = wrapper.findComponent({ name: 'CloneTemplateDialog' })
+		dialog.vm.$emit('installed', { slug: 'new-app' })
+		dialog.vm.$emit('close')
+		await flushPromises()
+		expect(push).toHaveBeenCalledTimes(1)
+		expect(push).not.toHaveBeenCalledWith({ name: 'Templates' })
+	})
+
 	it('names a slug collision in the dialog', async () => {
 		axiosMock.post.mockRejectedValue({
 			response: {

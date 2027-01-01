@@ -52,7 +52,7 @@ export default {
 		 */
 		category() {
 			const value = this.$route?.query?.category
-			return typeof value === 'string' && value in CATEGORY_LABELS
+			return typeof value === 'string' && Object.hasOwn(CATEGORY_LABELS, value)
 				? value
 				: null
 		},

@@ -22,9 +22,9 @@
 			:githubRepo="githubRepo"
 			:remote="source === 'catalogue'"
 			:remoteSlug="source === 'catalogue' ? cloneTarget.slug : ''"
-			@close="backToTemplates"
+			@close="onDialogClose"
 			@submit="onCloneSubmit"
-			@installed="onInstalled"
+			@installed="onInstalledHere"
 			@stale="backToTemplates">
 			<template #extraActions>
 				<TemplateCardManage
@@ -71,6 +71,7 @@ export default {
 	data() {
 		return {
 			cloneOpen: true,
+			installedDone: false,
 			templateRecord: null,
 			categoryOptions: templateCategoryOptions(),
 		}
@@ -150,6 +151,7 @@ export default {
 		/**
 		 * Read the application-template record with this slug.
 		 *
+		 * @spec openspec/specs/save-as-template/spec.md#management-actions-are-rights-gated
 		 * @param {string} slug The template slug.
 		 * @return {Promise<object|null>} The record, or null when there is none.
 		 */
@@ -158,6 +160,32 @@ export default {
 				params: { slug, _limit: 1 },
 			})
 			return (data?.results || []).find((item) => item?.slug === slug) || null
+		},
+
+		/**
+		 * Remember that an install succeeded, then open the new app. The dialog
+		 * emits `close` right after `installed`; that must not send the maker back.
+		 *
+		 * @spec openspec/changes/declarative-pages-own-gap/specs/template-catalogue-ui/spec.md
+		 * @param {object} created The created application payload.
+		 * @return {void}
+		 */
+		onInstalledHere(created) {
+			this.installedDone = true
+			this.onInstalled(created)
+		},
+
+		/**
+		 * The dialog closed: go back to Templates unless an install just opened the new app.
+		 *
+		 * @spec openspec/changes/declarative-pages-own-gap/specs/template-catalogue-ui/spec.md
+		 * @return {void}
+		 */
+		onDialogClose() {
+			if (this.installedDone === true) {
+				return
+			}
+			this.backToTemplates()
 		},
 
 		/**

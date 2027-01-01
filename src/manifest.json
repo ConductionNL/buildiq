@@ -714,8 +714,8 @@
 						"fields": { "key": "slug", "meta": ["publisher", "version"] },
 						"hideWhenEmpty": true,
 						"notes": [
-							{ "when": "outcome", "equals": "store_unreachable", "text": "The shared catalogue could not be reached. Try again later." },
-							{ "when": "outcome", "equals": "store_invalid_response", "text": "The shared catalogue could not be reached. Try again later." }
+							{ "when": "outcome", "equals": "store_unreachable", "type": "warning", "text": "The shared catalogue could not be reached. Try again later." },
+							{ "when": "outcome", "equals": "store_invalid_response", "type": "warning", "text": "The shared catalogue could not be reached. Try again later." }
 						],
 						"actionLabel": "Install",
 						"actionRoute": "/templates/{key}/use?source=catalogue&title={title}&description={description}"
