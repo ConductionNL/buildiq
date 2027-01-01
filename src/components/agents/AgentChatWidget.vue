@@ -34,17 +34,25 @@ export default {
 
 	components: { NcLoadingIcon, NcNoteCard, CopilotPanel },
 
+	props: {
+		/** The agent's object id, bound by the detail page from the route. */
+		objectId: { type: String, default: '' },
+	},
+
 	data() {
 		return { loading: true, agent: null, errorMessage: '' }
 	},
 
 	computed: {
-		/** The agent id the detail route names. */
+		/**
+		 * The agent id: the bound prop, else the route param.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/declarative-pages-g13-agents-index/specs/agent-workspace/spec.md
+		 */
 		agentId() {
-			return String(
-				(this.$route && this.$route.params && this.$route.params.objectId)
-					|| '',
-			)
+			const params = (this.$route && this.$route.params) || {}
+			return String(this.objectId || params.objectId || '')
 		},
 	},
 
@@ -61,25 +69,33 @@ export default {
 		 * Read the agent through OpenRegister, which applies the reader's rights.
 		 *
 		 * @return {Promise<void>}
+		 * @spec openspec/changes/declarative-pages-g13-agents-index/specs/agent-workspace/spec.md
 		 */
 		async load() {
 			this.loading = true
 			this.errorMessage = ''
 			this.agent = null
 			try {
-				const url = generateUrl(
-					`/apps/openregister/api/objects/buildiq/buildAgent/${this.agentId}`,
-				)
-				const { data } = await axios.get(url)
-				this.agent = {
-					...data,
-					id: data.id || data['@self']?.id || this.agentId,
-				}
+				this.agent = await this.readAgent()
 			} catch {
 				this.errorMessage = t('buildiq', 'The agent could not be loaded.')
 			} finally {
 				this.loading = false
 			}
+		},
+
+		/**
+		 * Fetch the agent object and give it an id.
+		 *
+		 * @return {Promise<object>} The agent.
+		 * @spec openspec/changes/declarative-pages-g13-agents-index/specs/agent-workspace/spec.md
+		 */
+		async readAgent() {
+			const url = generateUrl(
+				`/apps/openregister/api/objects/buildiq/buildAgent/${this.agentId}`,
+			)
+			const { data } = await axios.get(url)
+			return { ...data, id: data.id || data['@self']?.id || this.agentId }
 		},
 	},
 }

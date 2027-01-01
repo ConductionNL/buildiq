@@ -22,13 +22,21 @@ export default {
 
 	components: { AgentRunHistory },
 
+	props: {
+		/** The agent's object id, bound by the detail page from the route. */
+		objectId: { type: String, default: '' },
+	},
+
 	computed: {
-		/** The agent id the detail route names. */
+		/**
+		 * The agent id: the bound prop, else the route param.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/declarative-pages-g13-agents-index/specs/agent-workspace/spec.md
+		 */
 		agentId() {
-			return String(
-				(this.$route && this.$route.params && this.$route.params.objectId)
-					|| '',
-			)
+			const params = (this.$route && this.$route.params) || {}
+			return String(this.objectId || params.objectId || '')
 		},
 	},
 }

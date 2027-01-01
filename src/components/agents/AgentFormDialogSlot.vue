@@ -36,7 +36,12 @@ export default {
 	},
 
 	computed: {
-		/** The application the agent belongs to: the edited agent's, else the list's filter. */
+		/**
+		 * The application the agent belongs to: the edited agent's, else the list's filter.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/declarative-pages-g13-agents-index/specs/agent-workspace/spec.md
+		 */
 		applicationSlug() {
 			if (this.item && this.item.applicationSlug) {
 				return String(this.item.applicationSlug)
@@ -47,6 +52,12 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * Close the index dialog at once when a new agent has no application.
+		 *
+		 * @param {boolean} open Whether the index wants the dialog open.
+		 * @spec openspec/changes/declarative-pages-g13-agents-index/specs/agent-workspace/spec.md
+		 */
 		show(open) {
 			if (open && this.applicationSlug === '') {
 				this.close()
@@ -60,6 +71,7 @@ export default {
 		 *
 		 * @param {boolean} open The dialog's new open state.
 		 * @return {void}
+		 * @spec openspec/changes/declarative-pages-g13-agents-index/specs/agent-workspace/spec.md
 		 */
 		onOpenChange(open) {
 			if (!open) {
@@ -71,6 +83,7 @@ export default {
 		 * Re-read the list after a save, then close.
 		 *
 		 * @return {void}
+		 * @spec openspec/changes/declarative-pages-g13-agents-index/specs/agent-workspace/spec.md
 		 */
 		onSaved() {
 			this.refresh()

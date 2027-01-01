@@ -7,24 +7,38 @@
 			"route": "/agents",
 			"type": "index",
 			"title": "Agents",
-			"slots": { "form-dialog": "AgentFormDialogSlot" },
+			"slots": {
+				"form-dialog": "AgentFormDialogSlot"
+			},
 			"config": {
 				"register": "buildiq",
 				"schema": "buildAgent",
 				"columns": [
-					{ "key": "name", "label": "Name" },
-					{ "key": "applicationSlug", "label": "Application" },
+					{
+						"key": "name",
+						"label": "Name"
+					},
+					{
+						"key": "applicationSlug",
+						"label": "Application"
+					},
 					{
 						"key": "enabledTools",
 						"label": "Enabled tools",
 						"sortable": false
 					},
-					{ "key": "maxActionsPerRun", "label": "Max actions per run" }
+					{
+						"key": "maxActionsPerRun",
+						"label": "Max actions per run"
+					}
 				],
-				"defaultSort": { "field": "name", "direction": "asc" },
+				"defaultSort": {
+					"field": "name",
+					"direction": "asc"
+				},
 				"createQueryFields": ["applicationSlug"],
 				"editOpensDetail": false,
-				"emptyText": "No agents yet. Create an agent to give it instructions and a scoped subset of the builder tools.",
+				"emptyText": "No agents yet",
 				"documentationUrl": "https://buildiq.conduction.nl"
 			}
 		},
@@ -37,30 +51,48 @@
 				"register": "buildiq",
 				"schema": "buildAgent",
 				"titleField": "name",
-				"sidebar": { "enabled": false },
-				"showRelatedObjects": false,
-				"documentationUrl": "https://buildiq.conduction.nl"
-			},
-			"widgets": [
-				{
-					"id": "agent-chat",
-					"widgetKey": "AgentChatWidget",
-					"slot": "body",
-					"gridX": 0,
-					"gridY": 0,
-					"gridWidth": 7,
-					"gridHeight": 6
+				"sidebar": {
+					"enabled": false
 				},
-				{
-					"id": "agent-runs",
-					"widgetKey": "AgentRunsWidget",
-					"slot": "body",
-					"gridX": 7,
-					"gridY": 0,
-					"gridWidth": 5,
-					"gridHeight": 6
-				}
-			]
+				"showRelatedObjects": false,
+				"documentationUrl": "https://buildiq.conduction.nl",
+				"widgets": [
+					{
+						"id": "agent-chat",
+						"title": "Chat",
+						"type": "custom"
+					},
+					{
+						"id": "agent-runs",
+						"title": "Run history",
+						"type": "custom"
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "agent-chat",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 7,
+						"gridHeight": 6,
+						"showTitle": true
+					},
+					{
+						"id": "2",
+						"widgetId": "agent-runs",
+						"gridX": 7,
+						"gridY": 0,
+						"gridWidth": 5,
+						"gridHeight": 6,
+						"showTitle": true
+					}
+				]
+			},
+			"slots": {
+				"widget-agent-chat": "AgentChatWidget",
+				"widget-agent-runs": "AgentRunsWidget"
+			}
 		}
 	]
 }

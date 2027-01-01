@@ -36,14 +36,19 @@ describe('the Agents pages', () => {
 		const detail = page('AgentDetail')
 		expect(detail.type).toBe('detail')
 		expect(detail.route).toBe('/agents/:objectId')
-		const keys = detail.widgets.map((w) => w.widgetKey).sort()
-		expect(keys).toEqual(['AgentChatWidget', 'AgentRunsWidget'])
-		for (const key of keys) {
+		expect(detail.widgets).toBeUndefined()
+		expect(detail.config.widgets.map((w) => w.id).sort()).toEqual(['agent-chat', 'agent-runs'])
+		expect(detail.slots).toEqual({
+			'widget-agent-chat': 'AgentChatWidget',
+			'widget-agent-runs': 'AgentRunsWidget',
+		})
+		for (const key of Object.values(detail.slots)) {
 			expect(registry).toContain(`${key}: widget(${key})`)
 		}
-		for (const w of detail.widgets) {
-			expect(w.gridX + w.gridWidth).toBeLessThanOrEqual(12)
+		for (const item of detail.config.layout) {
+			expect(item.gridX + item.gridWidth).toBeLessThanOrEqual(12)
 		}
+		expect(detail.config.layout.map((l) => l.widgetId).sort()).toEqual(['agent-chat', 'agent-runs'])
 	})
 
 	it('has no menu entry and no routed AgentsPageView', () => {
