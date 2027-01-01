@@ -39,6 +39,7 @@ use RuntimeException;
  * Pins the body and the connection report of a failed and of an answered shop search.
  */
 #[CoversClass(GitHubShopSearch::class)]
+#[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
 #[UsesClass(GitHubCatalogService::class)]
 class GitHubShopSearchTest extends TestCase
 {
