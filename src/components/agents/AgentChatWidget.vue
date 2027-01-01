@@ -41,7 +41,10 @@ export default {
 	computed: {
 		/** The agent id the detail route names. */
 		agentId() {
-			return String((this.$route && this.$route.params && this.$route.params.objectId) || '')
+			return String(
+				(this.$route && this.$route.params && this.$route.params.objectId)
+					|| '',
+			)
 		},
 	},
 
@@ -68,7 +71,10 @@ export default {
 					`/apps/openregister/api/objects/buildiq/buildAgent/${this.agentId}`,
 				)
 				const { data } = await axios.get(url)
-				this.agent = { ...data, id: data.id || data['@self']?.id || this.agentId }
+				this.agent = {
+					...data,
+					id: data.id || data['@self']?.id || this.agentId,
+				}
 			} catch {
 				this.errorMessage = t('buildiq', 'The agent could not be loaded.')
 			} finally {

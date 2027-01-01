@@ -25,7 +25,10 @@ export default {
 	computed: {
 		/** The agent id the detail route names. */
 		agentId() {
-			return String((this.$route && this.$route.params && this.$route.params.objectId) || '')
+			return String(
+				(this.$route && this.$route.params && this.$route.params.objectId)
+					|| '',
+			)
 		},
 	},
 }
