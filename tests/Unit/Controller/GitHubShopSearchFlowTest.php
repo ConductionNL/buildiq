@@ -25,11 +25,13 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 use OCA\Buildiq\Controller\GitHubShopSearchFlow;
 use OCA\Buildiq\Kernel\Contracts\GitHubCatalogServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\GitHubShopSearchInterface;
+use OCA\Buildiq\Service\GitHub\CredentialBrokerClient;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
@@ -135,4 +137,79 @@ class GitHubShopSearchFlowTest extends TestCase {
 		$this->assertSame(['outcome' => 'unreachable'], $response->getData());
 
 	}//end testAFailingSearchAnswersWithTheFailureOutcome()
+
+	/**
+	 * A request without a credential searches with the caller's own github credential.
+	 *
+	 * @return void
+	 */
+	public function testWithoutACredentialTheCallersOwnIsUsed(): void {
+		$flow = $this->flowWithoutCredential(named: 'cred-own');
+		$this->catalog->expects($this->once())->method('search')->with('todo', 'alice', 'cred-own')->willReturn([]);
+		$this->shopSearch->method('answered')->willReturn(['outcome' => 'ok']);
+
+		$this->assertSame(Http::STATUS_OK, $flow->search(user: $this->user())->getStatus());
+
+	}//end testWithoutACredentialTheCallersOwnIsUsed()
+
+	/**
+	 * Without a credential in the request or with the broker, the search runs anonymously.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAnyCredentialTheSearchIsAnonymous(): void {
+		$flow = $this->flowWithoutCredential(named: null);
+		$this->catalog->expects($this->once())->method('search')->with('todo', 'alice', null)->willReturn([]);
+		$this->shopSearch->method('answered')->willReturn(['outcome' => 'ok']);
+
+		$flow->search(user: $this->user());
+
+	}//end testWithoutAnyCredentialTheSearchIsAnonymous()
+
+	/**
+	 * A credential in the request wins: the broker is not asked.
+	 *
+	 * @return void
+	 */
+	public function testARequestCredentialIsNotReplaced(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->willReturnCallback(
+			static fn (string $name, $default = null): mixed => (['q' => 'todo', 'credentialId' => 'cred-1'][$name] ?? $default)
+		);
+		$flow = new GitHubShopSearchFlow(request: $request, catalogService: $this->catalog, shopSearch: $this->shopSearch, brokerClient: new CredentialBrokerClient(container: $container));
+		$this->catalog->expects($this->once())->method('search')->with('todo', 'alice', 'cred-1')->willReturn([]);
+		$this->shopSearch->method('answered')->willReturn(['outcome' => 'ok']);
+
+		$flow->search(user: $this->user());
+
+	}//end testARequestCredentialIsNotReplaced()
+
+	/**
+	 * A flow whose request names no credential, over a broker that names the given one.
+	 *
+	 * @param string|null $named The credential the broker names for alice.
+	 *
+	 * @return GitHubShopSearchFlow
+	 */
+	private function flowWithoutCredential(?string $named): GitHubShopSearchFlow {
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->willReturnCallback(
+			static fn (string $name, $default = null): mixed => (['q' => 'todo'][$name] ?? $default)
+		);
+		$broker = new class ($named) {
+			public function __construct(private readonly ?string $named) {
+			}
+
+			public function personalCredentialFor(string $uid, string $provider): ?string {
+				return ($uid === 'alice' && $provider === 'github') ? $this->named : null;
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($broker);
+
+		return new GitHubShopSearchFlow(request: $request, catalogService: $this->catalog, shopSearch: $this->shopSearch, brokerClient: new CredentialBrokerClient(container: $container));
+
+	}//end flowWithoutCredential()
 }//end class

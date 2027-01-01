@@ -35,6 +35,7 @@ SHALL NEVER contain object data (record rows) — only structure, matching the
 
 #### Scenario: Saving a widget captures its config, not its data
 
+@e2e tests/e2e/component-blocks.spec.ts
 
 - **GIVEN** a page with a `status-badge` widget bound to a schema holding 200
   records
@@ -52,6 +53,7 @@ create the `ComponentBlock` via standard OR REST.
 
 #### Scenario: Save a single widget as a block
 
+@e2e tests/e2e/component-blocks.spec.ts
 - **WHEN** an editor selects a configured widget and saves it via
   `SaveBlockDialog` with name "Status badge"
 - **THEN** a `ComponentBlock` is created whose `fragment` is exactly that
@@ -59,6 +61,7 @@ create the `ComponentBlock` via standard OR REST.
 
 #### Scenario: Save a page section as a block
 
+@e2e tests/e2e/component-blocks.spec.ts
 - **WHEN** an editor selects a multi-widget page section and saves it via
   `SaveBlockDialog`
 - **THEN** a `ComponentBlock` is created whose `fragment` contains every
@@ -73,6 +76,7 @@ insert.
 
 #### Scenario: Library lists org-wide blocks
 
+@e2e tests/e2e/component-blocks.spec.ts
 - **GIVEN** editor A saved a block from app `permits` and editor B is
   building app `subsidies` in the same organisation
 - **WHEN** editor B opens the block library panel
@@ -90,6 +94,7 @@ and editing an inserted copy SHALL NOT write back to the source block.
 
 #### Scenario: Inserting the same block twice does not collide
 
+@e2e tests/e2e/component-blocks.spec.ts
 
 - **WHEN** an editor inserts the same `ComponentBlock` into the same page
   twice
@@ -98,6 +103,7 @@ and editing an inserted copy SHALL NOT write back to the source block.
 
 #### Scenario: Editing the source block does not affect an inserted copy
 
+@e2e tests/e2e/component-blocks.spec.ts
 
 - **WHEN** an editor edits and re-saves the source `ComponentBlock`
 - **THEN** a copy of that block inserted before the edit remains unchanged
@@ -122,6 +128,7 @@ placeholder rather than being silently dropped.
 
 #### Scenario: Cross-app insert with no matching schema requires remap
 
+@e2e tests/e2e/component-blocks.spec.ts
 
 - **GIVEN** a block whose `schemaDependencies` is `["permit-application"]`
 - **WHEN** it is inserted into an app with no schema slug
@@ -131,6 +138,7 @@ placeholder rather than being silently dropped.
 
 #### Scenario: Unresolved remap inserts a visible placeholder, not a silent drop
 
+@e2e tests/e2e/component-blocks.spec.ts
 
 - **WHEN** a developer dismisses `BlockRemapDialog` without resolving a
   dependency
@@ -165,6 +173,7 @@ designer's block library, not the gallery's clone flow).
 
 #### Scenario: Blocks filter shows only blocks
 
+@e2e tests/e2e/component-blocks.spec.ts
 - **WHEN** a user opens `/templates` and selects the "Blocks" filter
 - **THEN** only `ComponentBlock` entries render
 - **AND** no `ApplicationTemplate` entry renders

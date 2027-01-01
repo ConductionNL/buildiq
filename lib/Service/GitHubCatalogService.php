@@ -434,7 +434,7 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 			return $cached;
 		}
 
-		$decoded = $this->readDescriptor(source: $source, actingUserId: $actingUserId);
+		$decoded = $this->reader->readDescriptor(source: $source, actingUserId: $actingUserId);
 		if ($decoded === null) {
 			return null;
 		}
@@ -443,24 +443,6 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 
 		return $decoded;
 	}//end fetchDescriptor()
-
-	/**
-	 * Fetch and decode a repo's root descriptor, uncached.
-	 *
-	 * @param RepoSource  $source       Owner, repo, ref and credential.
-	 * @param string|null $actingUserId The session UID (broker identity), or null.
-	 *
-	 * @return array<string,mixed>|null The parsed descriptor, or null when missing/unparseable.
-	 */
-	private function readDescriptor(RepoSource $source, ?string $actingUserId): ?array {
-		$descriptorFile = new RepoFile(source: $source, path: AppRepoParser::DESCRIPTOR_FILE);
-		$contents       = $this->reader->fetchFileContents(file: $descriptorFile, actingUserId: $actingUserId);
-		if ($contents === null) {
-			return null;
-		}
-
-		return $this->reader->decodeObject(json: $contents);
-	}//end readDescriptor()
 
 	/**
 	 * Build a card from a search hit's descriptor (non-installable when the
@@ -489,14 +471,27 @@ class GitHubCatalogService implements GitHubCatalogServiceInterface {
 		);
 
 		if ($descriptor === null) {
-			return $card + [
-				'installable' => false,
-				'unparseable' => true,
-			];
+			return $card + $this->unparseableFields(repo: $repo);
 		}
 
 		return $card + $this->descriptorFields(descriptor: $descriptor, repo: $repo);
 	}//end buildCard()
+
+	/**
+	 * The card fields of a hit without a parseable descriptor. The repository
+	 * name stands in for the descriptor's, so the card still has a title.
+	 *
+	 * @param string $repo The repository name.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function unparseableFields(string $repo): array {
+		return [
+			'name' => $repo,
+			'installable' => false,
+			'unparseable' => true,
+		];
+	}//end unparseableFields()
 
 	/**
 	 * The owner and repository a search hit names, read from its `owner` and

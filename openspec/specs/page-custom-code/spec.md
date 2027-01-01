@@ -18,6 +18,7 @@ checklist of inputs (`object`, `rows`, `route`, `user`). Saving SHALL write
 
 #### Scenario: An owner builds a floor plan widget
 
+@e2e tests/e2e/page-custom-code.spec.ts
 - **GIVEN** an app owner editing the detail page of `gebouw`, with code on pages allowed
 - **WHEN** they add a widget, pick "Write your own", write HTML and JavaScript that draws the rooms from `object.ruimtes`, tick input `object`, and save
 - **THEN** the page config holds the widget with `code` and inputs `object`, and the preview draws the rooms for a sample record
@@ -32,6 +33,7 @@ SHALL write `columns[].expression`, `expressionDefault` or
 
 #### Scenario: A column shows a computed total
 
+@e2e tests/e2e/page-custom-code.spec.ts
 - **GIVEN** an app owner editing the index page of `bestelling`
 - **WHEN** they add a column, switch on "fx" and enter `row.aantal * row.prijs`
 - **THEN** the preview shows that column with the product of the two fields for each row
@@ -46,6 +48,7 @@ or on the server.
 
 #### Scenario: Code cannot call the API as the user
 
+@e2e tests/e2e/page-custom-code.spec.ts
 - **GIVEN** a code component whose script requests `/ocs/v2.php/cloud/user`
 - **WHEN** an app user opens the page
 - **THEN** the request is blocked by the frame's policy and carries no session, and the page keeps working

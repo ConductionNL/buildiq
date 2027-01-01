@@ -132,7 +132,10 @@ describe('SharedCatalogueSection', () => {
 		expect(cards[0].text()).toContain('Volg aanvragen.')
 		expect(cards[0].text()).toContain('v1.2.0')
 
-		expect(cards.map((c) => c.find('.install').text())).toEqual(['Install', 'Install'])
+		expect(cards.map((c) => c.find('.install').text())).toEqual([
+			'Install',
+			'Install',
+		])
 
 		await cards[1].find('.install').trigger('click')
 		expect(wrapper.emitted('install')[0][0]).toEqual(CARDS[1])
@@ -188,7 +191,9 @@ describe('SharedCatalogueSection', () => {
 			data: { outcome: 'ok', source: 'store.example.nl', cards: [CARDS[0]] },
 		})
 
-		wrapper.findComponent({ name: 'NcTextField' }).vm.$emit('update:modelValue', 'vergunning')
+		wrapper
+			.findComponent({ name: 'NcTextField' })
+			.vm.$emit('update:modelValue', 'vergunning')
 		vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS)
 		await flushPromises()
 

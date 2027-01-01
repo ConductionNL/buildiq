@@ -51,6 +51,7 @@ skipped with that reason, never as passed.
 
 #### Scenario: A permit without an applicant is refused
 
+@e2e tests/e2e/release-test-gate.spec.ts
 - **GIVEN** a record test "Permit needs an applicant" on schema `permit` with a record that has no `applicant` and expects a refusal on `applicant`
 - **WHEN** a maker runs the tests
 - **THEN** the report shows the test as passed, and no permit record was created
@@ -71,6 +72,7 @@ owner SHALL be able to release anyway by giving a reason; an editor SHALL NOT.
 
 #### Scenario: An owner releases a hotfix anyway
 
+@e2e tests/e2e/release-test-gate.spec.ts
 - **GIVEN** the same failing check, judged harmless by the owner
 - **WHEN** the owner chooses "Release anyway" and writes "Column removed on purpose, page fixed in next release"
 - **THEN** the version is released, and the test run records the failure, the owner and the reason

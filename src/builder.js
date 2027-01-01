@@ -118,7 +118,7 @@ const embedded = loadState('buildiq', 'builderEmbed', false) === true
 
 // Best-effort l10n load — boot must not depend on it (see main.js).
 try {
-	const r = loadTranslations('buildiq', () => {})
+	const r = loadTranslations('buildiq')
 	if (r && typeof r.then === 'function') {
 		r.then(
 			() => {},
@@ -315,7 +315,9 @@ function mountSignInNotice() {
 				},
 			),
 	})
-	whenLibraryTranslated(libraryTranslationsReady, () => noticeApp.mount('#content'))
+	whenLibraryTranslated(libraryTranslationsReady, () =>
+		noticeApp.mount('#content'),
+	)
 }
 
 /**

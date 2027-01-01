@@ -86,6 +86,7 @@ disabled while any widget is still loading.
 
 #### Scenario: Downloading the Applications report
 
+@e2e tests/e2e/reports-download.spec.ts
 - **GIVEN** five published apps, two draft apps and one archived app
 - **WHEN** an administrator opens the Applications report and clicks "Download"
 - **THEN** a file `buildiq-applications-2026-10-08.csv` is saved on 8 October 2026
@@ -93,6 +94,7 @@ disabled while any widget is still loading.
 
 #### Scenario: The button waits for the figures
 
+@e2e tests/e2e/reports-download.spec.ts
 - **GIVEN** the Versions and exports report whose export counts are still loading
 - **WHEN** an administrator looks at the header
 - **THEN** "Download" is disabled

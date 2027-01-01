@@ -25,6 +25,7 @@ so an editor can inspect a non-production version's automations.
 
 #### Scenario: Existing automations render for the selected version
 
+@e2e tests/e2e/automations.spec.ts
 - **WHEN** the Automations page opens for an application version that has
   automations
 - **THEN** each automation renders as a row with its name, trigger summary,
@@ -32,12 +33,14 @@ so an editor can inspect a non-production version's automations.
 
 #### Scenario: Empty state renders without error
 
+@e2e tests/e2e/automations.spec.ts
 - **WHEN** the Automations page opens for a version with no automations
 - **THEN** an empty state with a "New automation" affordance renders and no
   error is shown
 
 #### Scenario: Switching versions switches the list
 
+@e2e tests/e2e/automations.spec.ts
 - **WHEN** the editor selects a different ApplicationVersion in the version
   selector
 - **THEN** the list shows only automations whose `versionUuid` matches the
@@ -69,6 +72,7 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
 
 #### Scenario: Compose an event-triggered notification
 
+@e2e tests/e2e/automations.spec.ts
 
 - **WHEN** the editor creates an automation with trigger "object created" on
   schema `permit` and a `send-notification` action with a subject and
@@ -79,6 +83,7 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
 
 #### Scenario: Compose a scheduled flow run
 
+@e2e tests/e2e/automations.spec.ts
 - **WHEN** the editor creates an automation with trigger "schedule", cadence
   preset Daily, and a `run-flow` action with a picked flow (or a typed flow
   id when no flow list loads), and saves
@@ -91,6 +96,7 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
 
 #### Scenario: Compose a manual automation with a condition
 
+@e2e tests/e2e/automations.spec.ts
 
 - **WHEN** the editor creates an automation with trigger "manual", condition
   `payload.amount > 1000` (FEEL subset), and an `object-op` create action on a
@@ -100,6 +106,7 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
 
 #### Scenario: Compose an approval action with on-approve and on-reject follow-ups
 
+@e2e tests/e2e/automations.spec.ts
 
 - **WHEN** the editor creates an automation with trigger "object created" on
   schema `permit-application`, an `approval` action assigned to NC group
@@ -110,6 +117,7 @@ when `useAppStatus('docudesk')` reports Docudesk absent, mirroring
 
 #### Scenario: Compose a document-generation action
 
+@e2e tests/e2e/automations.spec.ts
 
 - **WHEN** the editor creates an automation with trigger "lifecycle
   transition" on schema `permit-application` transition `approve`, a
@@ -146,6 +154,7 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Unsupported action for an event trigger is blocked in the editor
 
+@e2e tests/e2e/automations.spec.ts
 
 - **WHEN** the editor selects trigger "object created" and then attempts to
   add a `run-flow` action (a `webhook` action on an object event runs as an
@@ -157,6 +166,7 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Condition on a schedule trigger is blocked
 
+@e2e tests/e2e/automations.spec.ts
 
 - **WHEN** the editor selects trigger "schedule" and enters a FEEL condition
 - **THEN** validation reports that conditions are only supported on manual
@@ -164,6 +174,7 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Approval action on a schedule trigger is blocked
 
+@e2e tests/e2e/automations.spec.ts
 
 - **WHEN** the editor selects trigger "schedule" and attempts to add an
   `approval` action
@@ -173,6 +184,7 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: Approval action on an event trigger is accepted
 
+@e2e tests/e2e/automations.spec.ts
 
 - **WHEN** the editor selects trigger "object created" and adds an `approval`
   action with an assignee group
@@ -180,6 +192,7 @@ or partially compile an unsupported automation. `approval` and
 
 #### Scenario: generateDocument action on a schedule trigger is blocked
 
+@e2e tests/e2e/automations.spec.ts
 
 - **WHEN** the editor selects trigger "schedule" and attempts to add a
   `generateDocument` action
@@ -204,6 +217,7 @@ mismatch), the list SHALL show a drift warning and offer a
 
 #### Scenario: Delete removes exactly the compiled artifacts
 
+@e2e tests/e2e/automations.spec.ts
 - **WHEN** the editor deletes an automation whose provenance lists a
   notification key and a schedules entry
 - **THEN** that notification entry and that schedules entry are removed
@@ -212,6 +226,7 @@ mismatch), the list SHALL show a drift warning and offer a
 
 #### Scenario: Drift is surfaced and recompile restores the definition
 
+@e2e tests/e2e/automations.spec.ts
 - **WHEN** a compiled schedules entry is hand-edited in the page designer and
   the Automations page is opened
 - **THEN** the automation's row shows a drift warning
@@ -231,12 +246,14 @@ disabled so re-enabling never loses configuration.
 
 #### Scenario: Disable makes every compiled artifact inert
 
+@e2e tests/e2e/automations.spec.ts
 - **WHEN** the editor disables an enabled scheduled automation
 - **THEN** its `manifest.schedules[]` entry has `enabled: false`
 - **AND** the automation row shows the disabled state
 
 #### Scenario: Re-enable restores the compiled state
 
+@e2e tests/e2e/automations.spec.ts
 - **WHEN** the editor re-enables that automation
 - **THEN** the schedules entry has `enabled: true` again with its other
   fields unchanged
@@ -261,6 +278,7 @@ step, and SHALL NOT modify any compiled artifact.
 
 #### Scenario: Dry-run shows would-be actions without executing them
 
+@e2e tests/e2e/automations.spec.ts
 - **WHEN** the editor opens the test panel of a manual automation whose
   condition matches the entered sample payload and runs the test
 - **THEN** the panel lists each action as would-be executed (dry-run,
@@ -270,6 +288,7 @@ step, and SHALL NOT modify any compiled artifact.
 
 #### Scenario: Non-matching condition reports no actions
 
+@e2e tests/e2e/automations.spec.ts
 - **WHEN** the editor runs the test with a payload that does not satisfy the
   automation's condition
 - **THEN** the panel reports the condition did not match and lists no
@@ -277,6 +296,7 @@ step, and SHALL NOT modify any compiled artifact.
 
 #### Scenario: Dry-run of an approval automation reports would-be approval, not a real step
 
+@e2e tests/e2e/automations.spec.ts
 - **WHEN** the editor runs a dry-run test of an automation with an `approval`
   action against a matching sample payload
 - **THEN** the panel lists the `approval` action as would-be executed
@@ -543,6 +563,7 @@ it SHALL be refused at compile.
 
 #### Scenario: A new permit creates an inspection record
 
+@e2e tests/e2e/automations-flow-backend.spec.ts
 
 - **GIVEN** a maker's automation on `vergunning` with trigger "Object created" and a record step that creates an `inspectie` with `vergunning` set to the new record's id
 - **WHEN** an app user creates a `vergunning`
@@ -550,6 +571,7 @@ it SHALL be refused at compile.
 
 #### Scenario: A target schema from another app is refused
 
+@e2e tests/e2e/automations.spec.ts
 - **GIVEN** a record step whose target schema slug belongs to a different app
 - **WHEN** the maker saves the automation
 - **THEN** the save fails and names the schema as outside this app
@@ -596,6 +618,7 @@ of a referenced rule set SHALL recompile the automations that copy it.
 
 #### Scenario: The fee category is decided on creation
 
+@e2e tests/e2e/automations-flow-backend.spec.ts
 - **GIVEN** an active decision table `leges-categorie` with inputs `oppervlakte` and `type`
 - **WHEN** a maker adds "Decide with a rule set" on `aanvraag` created, mapping both fields and writing to `categorie`, and an app user creates an `aanvraag`
 - **THEN** the record's `categorie` holds the table's decision
@@ -618,6 +641,7 @@ and enabled.
 
 #### Scenario: A clerk runs an automation on one record
 
+@e2e tests/e2e/automations-flow-backend.spec.ts
 - **GIVEN** an app user with the use role on app `permits` viewing `vergunning` 42
 - **WHEN** they open the actions menu and choose "Send to inspection"
 - **THEN** the automation's flow starts for record 42 and the menu confirms it started
@@ -625,6 +649,7 @@ and enabled.
 
 #### Scenario: A user of another app cannot run it
 
+@e2e tests/e2e/automations-flow-backend.spec.ts
 - **GIVEN** a signed-in colleague without a role on app `permits`
 - **WHEN** they call `POST /api/automations/{uuid}/run` for that app's automation
 - **THEN** the route answers 403 and no flow run starts
@@ -676,6 +701,7 @@ NOT abort the automation.
 
 #### Scenario: A manual run with a failing action is recorded with the failure
 
+@e2e tests/e2e/automation-runs.spec.ts
 - **GIVEN** an automation "Nieuw ticket melden" with the `manual` trigger and two actions
 - **WHEN** a maker runs it on ticket T-1 and the second action fails with "Webhook answered 500"
 - **THEN** one `automation-run` record exists for that automation and subject T-1
@@ -684,6 +710,7 @@ NOT abort the automation.
 
 #### Scenario: A false condition is a skipped run with its reason
 
+@e2e tests/e2e/automation-runs.spec.ts
 - **GIVEN** an automation with the condition `prioriteit = "hoog"`
 - **WHEN** it is triggered on a ticket whose `prioriteit` is "laag"
 - **THEN** the run is recorded with outcome `skipped`
@@ -722,6 +749,7 @@ non-admins through OpenRegister's object API.
 
 #### Scenario: An editor reads the runs
 
+@e2e tests/e2e/automation-runs.spec.ts
 - **GIVEN** a user who is an editor of the application Pipelinq
 - **WHEN** they request the runs of an automation in that application
 - **THEN** they receive its runs, newest first, with the summary
@@ -737,6 +765,7 @@ non-admins through OpenRegister's object API.
 
 #### Scenario: Filtering on failures
 
+@e2e tests/e2e/automation-runs.spec.ts
 - **WHEN** an editor requests the runs with `outcome=failed`
 - **THEN** only runs with outcome `failed` are returned
 
@@ -754,12 +783,14 @@ object cell SHALL link to the object.
 
 #### Scenario: A failed last run is visible on the list
 
+@e2e tests/e2e/automation-runs.spec.ts
 - **GIVEN** the last run of "Nieuw ticket melden" failed with "Webhook answered 500"
 - **WHEN** a maker opens the Automations page
 - **THEN** that row shows "Last run failed: Webhook answered 500"
 
 #### Scenario: The run detail reads like a test result
 
+@e2e tests/e2e/automation-runs.spec.ts
 
 - **WHEN** a maker opens "Runs" on an automation and expands a run
 - **THEN** a table with the columns "Action" and "Outcome" lists each action of that run
@@ -767,6 +798,7 @@ object cell SHALL link to the object.
 
 #### Scenario: An automation that never ran says so
 
+@e2e tests/e2e/automation-runs.spec.ts
 
 - **GIVEN** an automation with no run record
 - **WHEN** a maker opens its runs dialog
@@ -797,6 +829,7 @@ in integriq.
 
 #### Scenario: A notification's runs come from OpenRegister's record
 
+@e2e tests/e2e/automation-runs.spec.ts
 - **GIVEN** an automation on object creation whose only action is "Send notification"
 - **AND** OpenRegister recorded that notification as sent to 2 people for object `T-7`
 - **WHEN** a maker opens its runs dialog
@@ -806,6 +839,7 @@ in integriq.
 
 #### Scenario: An automation with no record anywhere does not fake a log
 
+@e2e tests/e2e/automation-runs.spec.ts
 
 - **GIVEN** an automation on object creation whose only action is a webhook
 - **WHEN** a maker opens its runs dialog
@@ -894,6 +928,7 @@ When an automation compiles to an OpenRegister flow, each `send-notification` ac
 
 #### Scenario: A manual automation tells a group
 
+@e2e tests/e2e/automations.spec.ts
 - **GIVEN** a manual automation with a notification to group `beheerders` and subject `{nl: "Vergunning binnen", en: "Permit received"}`
 - **WHEN** it compiles
 - **THEN** the flow step config is `{recipients: ["beheerders"], title: "Permit received", message: "Permit received"}`
@@ -901,6 +936,7 @@ When an automation compiles to an OpenRegister flow, each `send-notification` ac
 
 #### Scenario: The access list cannot be reached from a flow
 
+@e2e tests/e2e/automations.spec.ts
 - **GIVEN** a manual automation whose notification goes to `{kind: object-acl, permission: manage}` only
 - **WHEN** it compiles
 - **THEN** compiling is refused with a reason that names users or groups
@@ -912,6 +948,7 @@ A `object-op` action compiled into an OpenRegister flow MUST map at least one va
 
 #### Scenario: A create step without a mapping
 
+@e2e tests/e2e/automations.spec.ts
 - **GIVEN** a manual automation with a create step on schema `inspectie` and an empty `fieldMapping`
 - **WHEN** it compiles
 - **THEN** compiling is refused with a reason that asks for a field to write
@@ -922,6 +959,7 @@ The automation composer MUST offer, for each `send-notification` step, one recip
 
 #### Scenario: A maker picks a group and a user for a manual automation
 
+@e2e tests/e2e/automations.spec.ts
 - **GIVEN** a manual automation with a notification step that still holds the default access list
 - **WHEN** the maker opens the composer
 - **THEN** saving is refused with a reason that asks for users or groups
@@ -931,6 +969,7 @@ The automation composer MUST offer, for each `send-notification` step, one recip
 
 #### Scenario: A record trigger keeps the access list
 
+@e2e tests/e2e/automations.spec.ts
 - **GIVEN** an automation on `object-created` whose only step is a notification to the access list
 - **WHEN** the maker opens the composer
 - **THEN** saving is allowed, because the schema dialect resolves the access list

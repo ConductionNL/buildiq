@@ -12,6 +12,7 @@ The widget list of the dashboard page editor SHALL show nextcloud-vue's chart fo
 
 #### Scenario: A maker configures a bar chart by category
 
+@e2e tests/e2e/page-chart.spec.ts
 - **GIVEN** a maker editing the `Overview` dashboard page of an app with a `requests` schema that has a `status` field
 - **WHEN** they add a chart, pick chart type "Bar", breakdown "By category", schema `requests` and field `status`
 - **THEN** the widget row shows those choices
@@ -23,6 +24,7 @@ The editor SHALL save a chart's type as `props.chartKind` and its data binding a
 
 #### Scenario: The saved chart validates and draws after publishing
 
+@e2e tests/e2e/page-chart.spec.ts
 - **GIVEN** the chart from the previous scenario
 - **WHEN** the maker saves and publishes the app
 - **THEN** the saved widget validates against the manifest's `widgetDef`
@@ -42,6 +44,7 @@ The editor SHALL save a chart's type as `props.chartKind` and its data binding a
 
 #### Scenario: A new chart appears without a separate layout step
 
+@e2e tests/e2e/page-chart.spec.ts
 - **GIVEN** a dashboard page with two widgets placed in its layout
 - **WHEN** a maker chooses "Add chart" and configures it
 - **THEN** the layout holds a third item for the new chart

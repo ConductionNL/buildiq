@@ -336,6 +336,7 @@ the wizard. Cancel/discard at any stage SHALL apply nothing.
 
 #### Scenario: Generate with AI creates the described app after confirmation
 
+@e2e tests/e2e/copilot-wizard-generate.spec.ts
 - **WHEN** a user opens the wizard, activates "Generate with AI", enters a
   brief, and the plan review shows a `createApp` step plus schemas and pages
 - **AND** the user activates "Confirm & create"
@@ -344,12 +345,14 @@ the wizard. Cancel/discard at any stage SHALL apply nothing.
 
 #### Scenario: Cancelling the review applies nothing
 
+@e2e tests/e2e/copilot-wizard-generate.spec.ts
 - **WHEN** a user generates a plan in the dialog and then cancels instead of
   confirming
 - **THEN** no execute request is sent and no application is created
 
 #### Scenario: The button is absent without a provider
 
+@e2e tests/e2e/copilot-wizard-generate.spec.ts
 - **WHEN** `GET /api/copilot/health` returns 503
 - **THEN** Step 1 renders the manual wizard exactly as today, with no
   "Generate with AI" button
@@ -370,6 +373,7 @@ Discarded proposal SHALL leave no trace in the app.
 
 #### Scenario: Approving a proposal applies it to the open app
 
+@e2e tests/e2e/copilot-panel.spec.ts
 - **WHEN** the user asks the panel to "add a suppliers page with a table
   widget" and approves the proposed operations
 - **THEN** an execute request runs those steps and the designer's manifest
@@ -377,11 +381,13 @@ Discarded proposal SHALL leave no trace in the app.
 
 #### Scenario: Discarding a proposal changes nothing
 
+@e2e tests/e2e/copilot-panel.spec.ts
 - **WHEN** the user discards a rendered proposal
 - **THEN** no execute request is sent and the app's manifest is unchanged
 
 #### Scenario: No write happens before approval
 
+@e2e tests/e2e/copilot-panel.spec.ts
 - **WHEN** a proposal is rendered in the panel and the user has not yet
   acted on it
 - **THEN** no request to `/api/copilot/execute` (nor any manifest PUT) has

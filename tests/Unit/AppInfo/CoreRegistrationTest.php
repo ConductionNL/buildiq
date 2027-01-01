@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
  * CoreRegistration registers each part of the core surface where register() expects it.
  */
 #[CoversClass(CoreRegistration::class)]
+#[UsesClass(\OCA\Buildiq\Service\AppNavigationBinding::class)]
 #[UsesClass(\OCA\Buildiq\Controller\ControllerRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Integration\IntegrationRegistrar::class)]
 #[UsesClass(\OCA\Buildiq\Mcp\McpRegistrar::class)]

@@ -25,6 +25,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use InvalidArgumentException;
 use OCA\Buildiq\Service\VersionMergeService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -36,6 +37,7 @@ use PHPUnit\Framework\TestCase;
  * @spec openspec/changes/archive/2026-11-24-lifecycle-git-branches/specs/app-version-branches/spec.md#requirement-a-maker-merges-a-branch-and-picks-a-side-per-conflict-req-bqgb-003
  */
 #[CoversClass(\OCA\Buildiq\Service\VersionMergeService::class)]
+#[UsesClass(\OCA\Buildiq\Service\Branch\MergeUnitForms::class)]
 final class VersionMergeServiceTest extends TestCase {
 
 	/**

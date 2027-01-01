@@ -60,6 +60,7 @@ The system SHALL provide `DocumentTemplateAttachmentDialog.vue` (standalone dial
 
 #### Scenario: Attaching a template writes the manifest entry
 
+@e2e tests/e2e/spec-coverage/docudesk-document-templates.spec.ts
 
 - **GIVEN** Docudesk is installed with a template "Bevestigingsbrief"
 - **WHEN** the builder opens the Documents section, clicks Add, picks "Bevestigingsbrief", picks schema `kapaanvraag`, enters label "Generate confirmation letter", and saves
@@ -68,6 +69,7 @@ The system SHALL provide `DocumentTemplateAttachmentDialog.vue` (standalone dial
 
 #### Scenario: Preview renders before committing
 
+@e2e tests/e2e/spec-coverage/docudesk-document-templates.spec.ts
 - **GIVEN** the dialog with "Bevestigingsbrief" selected
 - **WHEN** the builder clicks Preview
 - **THEN** Docudesk's preview endpoint is called for that template
@@ -75,6 +77,7 @@ The system SHALL provide `DocumentTemplateAttachmentDialog.vue` (standalone dial
 
 #### Scenario: Edit warns about a deleted template
 
+@e2e tests/e2e/spec-coverage/docudesk-document-templates.spec.ts
 - **GIVEN** an attachment whose template was deleted in Docudesk
 - **WHEN** the builder opens the attachment for editing
 - **THEN** the dialog shows `buildiq.document.warning.template-missing`
@@ -133,6 +136,7 @@ The system SHALL provide `DocumentActions.vue`, registered as `docudesk-document
 
 #### Scenario: No attachments renders nothing
 
+@e2e tests/e2e/spec-coverage/docudesk-document-templates.spec.ts
 - **GIVEN** a schema with zero document attachments
 - **WHEN** its detail page renders
 - **THEN** no document-actions block, heading, or placeholder appears
@@ -143,12 +147,14 @@ When a manifest contains at least one `documents[]` attachment, the save flow SH
 
 #### Scenario: Dependency auto-added on save
 
+@e2e tests/e2e/spec-coverage/docudesk-document-templates.spec.ts
 - **WHEN** the builder saves a manifest containing its first document attachment
 - **THEN** the persisted manifest's `dependencies` array contains `"docudesk"` exactly once
 - **AND** re-saving does not duplicate the entry
 
 #### Scenario: Designer degrades when Docudesk is missing
 
+@e2e tests/e2e/spec-coverage/docudesk-document-templates.spec.ts
 
 - **GIVEN** Docudesk is not installed
 - **WHEN** the builder opens the Documents section
@@ -157,6 +163,7 @@ When a manifest contains at least one `documents[]` attachment, the save flow SH
 
 #### Scenario: Runtime surface degrades without requests
 
+@e2e tests/e2e/spec-coverage/docudesk-document-templates.spec.ts
 - **GIVEN** a published app with attachments, on an instance where Docudesk was disabled after publication, with the dependency gate bypassed (e.g. admin preview)
 - **WHEN** a user opens an object's detail page
 - **THEN** the document-actions surface shows the unavailable state

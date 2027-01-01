@@ -15,6 +15,7 @@ What buildiq and the apps it builds are, independent of any page: where they run
 Every page of a built app SHALL render through the shared nextcloud-vue renderer (`CnAppRoot`, `CnPageRenderer` and the `Cn*` page components), which adapts its layout to the viewport width. buildiq SHALL NOT ask the maker for a separate phone or tablet design, and the page designer SHALL NOT write fixed pixel widths for page containers into the manifest.
 
 #### Scenario: An index page on a phone
+@e2e tests/e2e/platform-phone.spec.ts
 - GIVEN a built app with an index page of cases
 - WHEN a user opens the page in a 390 pixel wide viewport
 - THEN the page shows without horizontal scrolling of the page itself, and the navigation collapses into the Nextcloud app menu
@@ -73,6 +74,7 @@ buildiq SHALL keep the Nextcloud CSRF check on every state-changing route: `#[No
 - THEN Nextcloud rejects it and the manifest is unchanged
 
 #### Scenario: A label with markup
+@e2e tests/e2e/label-markup.spec.ts
 - GIVEN a maker sets a page title to `<img src=x onerror=alert(1)>`
 - WHEN a user opens the page
 - THEN the title shows the text literally and no script runs

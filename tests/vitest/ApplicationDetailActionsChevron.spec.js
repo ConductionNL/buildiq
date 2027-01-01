@@ -111,13 +111,18 @@ describe('the Open-app chevron', () => {
 		expect(children[0].label).toBe('Production — Production')
 		expect(children[2].label).toBe('Draft two')
 		expect(children[0].href).toBe('/apps/buildiq/builder/my-permits')
-		expect(children[2].href).toBe('/apps/buildiq/builder/my-permits?_version=draft-2')
+		expect(children[2].href).toBe(
+			'/apps/buildiq/builder/my-permits?_version=draft-2',
+		)
 	})
 
 	it('offers a viewer View entries only', () => {
 		const children = mountWithVersions('viewer').vm.openAppDescriptor().children
 
-		expect(children.map((c) => c.id)).toEqual(['open-production', 'open-draft-2'])
+		expect(children.map((c) => c.id)).toEqual([
+			'open-production',
+			'open-draft-2',
+		])
 	})
 
 	it('opens a version in the builder with its _version param', () => {
@@ -126,11 +131,15 @@ describe('the Open-app chevron', () => {
 		expect(wrapper.vm.versionUrl(VERSIONS[0])).toBe(
 			'/apps/buildiq/builder/my-permits?_version=draft-2',
 		)
-		expect(wrapper.vm.versionUrl(VERSIONS[2])).toBe('/apps/buildiq/builder/my-permits')
+		expect(wrapper.vm.versionUrl(VERSIONS[2])).toBe(
+			'/apps/buildiq/builder/my-permits',
+		)
 	})
 
 	it('does not list an archived version', () => {
-		const ids = mountWithVersions().vm.openAppDescriptor().children.map((c) => c.id)
+		const ids = mountWithVersions()
+			.vm.openAppDescriptor()
+			.children.map((c) => c.id)
 
 		expect(ids).not.toContain('open-v1')
 		expect(ids).not.toContain('edit-v1')

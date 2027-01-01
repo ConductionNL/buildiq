@@ -59,7 +59,7 @@ jobs:
       actions: write
       issues: write
       pull-requests: write
-    uses: ConductionNL/.github/.github/workflows/quality.yml@c6b21f7aeec01771a25e7064637a48944216d382
+    uses: ConductionNL/.github/.github/workflows/quality.yml@43b56daaf0ea847eaea6bc907c9ccb0122cbcc6d
     with:
       app-name: buildiq
       php-version: '8.4'
@@ -106,7 +106,7 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: ConductionNL/.github/.github/workflows/issue-keywords.yml@c6b21f7aeec01771a25e7064637a48944216d382
+    uses: ConductionNL/.github/.github/workflows/issue-keywords.yml@43b56daaf0ea847eaea6bc907c9ccb0122cbcc6d
 
   checks:
     # A draft pull request runs no CI (ADR-144).
@@ -126,7 +126,7 @@ jobs:
     permissions:
       issues: write
       contents: read
-    uses: ConductionNL/.github/.github/workflows/issue-triage.yml@c6b21f7aeec01771a25e7064637a48944216d382
+    uses: ConductionNL/.github/.github/workflows/issue-triage.yml@43b56daaf0ea847eaea6bc907c9ccb0122cbcc6d
     with:
       app-name: buildiq
       backlog-existing: ${{ github.event_name == 'workflow_dispatch' && inputs.backlog-existing || false }}

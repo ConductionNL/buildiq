@@ -604,11 +604,22 @@ function smartPasteErrors(config, ctx) {
 	return [
 		...shapeErrors,
 		...smartPasteEnabledErrors(config, { keys, path }),
-		...keys.flatMap((key, index) => smartPasteFieldErrors(key, {
-			path: `${path}/fields/${index}`,
-			fieldList: ctx.fieldList,
-		})),
+		...smartPasteFieldListErrors(keys, { path, fieldList: ctx.fieldList }),
 	]
+}
+
+/**
+ * The errors of every key in a smart-paste field list.
+ *
+ * @param {Array} keys - the configured field keys.
+ * @param {{path: string, fieldList: Array}} ctx - the smart-paste pointer and the form's fields.
+ * @return {string[]}
+ * @spec openspec/specs/form-smart-paste/spec.md#requirement-smart-paste-is-validated-req-bqsp-002
+ */
+function smartPasteFieldListErrors(keys, { path, fieldList }) {
+	return keys.flatMap((key, index) =>
+		smartPasteFieldErrors(key, { path: `${path}/fields/${index}`, fieldList }),
+	)
 }
 
 /**
