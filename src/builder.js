@@ -315,7 +315,9 @@ function mountSignInNotice() {
 				},
 			),
 	})
-	whenLibraryTranslated(libraryTranslationsReady, () => noticeApp.mount('#content'))
+	whenLibraryTranslated(libraryTranslationsReady, () =>
+		noticeApp.mount('#content'),
+	)
 }
 
 /**

@@ -316,6 +316,7 @@ flow.
 
 #### Scenario: Clone redirects into the page editor
 
+@e2e tests/e2e/spec-coverage/buildiq-template-catalogue.spec.ts
 - **WHEN** a user successfully clones `permit-tracker` from the
   gallery
 - **THEN** the browser navigates to the page editor route for the new
@@ -366,6 +367,7 @@ flow lives in a separate change.
 
 #### Scenario: Gallery hides edit controls on a seeded template
 
+@e2e tests/e2e/spec-coverage/buildiq-template-catalogue.spec.ts
 
 - **WHEN** a user views a card in the gallery
 - **THEN** no "Edit template" or "Delete template" control is

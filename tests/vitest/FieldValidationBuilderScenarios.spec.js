@@ -58,11 +58,23 @@ describe('FieldValidationBuilder: authoring validation writes the structured obj
 	it('writes required, min, max, pattern and message together', async () => {
 		const wrapper = mountBuilder()
 
-		await applyEdit(wrapper, () => wrapper.find('input[type="checkbox"]').setValue(true))
-		await applyEdit(wrapper, () => wrapper.find('input[aria-label="Minimum"]').setValue('5'))
-		await applyEdit(wrapper, () => wrapper.find('input[aria-label="Maximum"]').setValue('254'))
-		await applyEdit(wrapper, () => wrapper.find('input[aria-label="Pattern"]').setValue('^[^@]+@[^@]+$'))
-		await applyEdit(wrapper, () => wrapper.find('input[aria-label="Message"]').setValue('i18n.email-invalid'))
+		await applyEdit(wrapper, () =>
+			wrapper.find('input[type="checkbox"]').setValue(true),
+		)
+		await applyEdit(wrapper, () =>
+			wrapper.find('input[aria-label="Minimum"]').setValue('5'),
+		)
+		await applyEdit(wrapper, () =>
+			wrapper.find('input[aria-label="Maximum"]').setValue('254'),
+		)
+		await applyEdit(wrapper, () =>
+			wrapper.find('input[aria-label="Pattern"]').setValue('^[^@]+@[^@]+$'),
+		)
+		await applyEdit(wrapper, () =>
+			wrapper
+				.find('input[aria-label="Message"]')
+				.setValue('i18n.email-invalid'),
+		)
 
 		expect(lastEmit(wrapper)).toStrictEqual({
 			required: true,
@@ -83,17 +95,29 @@ describe('FieldValidationBuilder: authoring validation writes the structured obj
 
 describe('FieldValidationBuilder: legacy flat keys prefill and normalise on first edit', () => {
 	it('opens with required on and the legacy pattern shown', () => {
-		const wrapper = mountBuilder({ legacyRequired: true, legacyPattern: '^\\d+$' })
+		const wrapper = mountBuilder({
+			legacyRequired: true,
+			legacyPattern: '^\\d+$',
+		})
 
 		expect(wrapper.find('input[type="checkbox"]').element.checked).toBe(true)
-		expect(wrapper.find('input[aria-label="Pattern"]').element.value).toBe('^\\d+$')
+		expect(wrapper.find('input[aria-label="Pattern"]').element.value).toBe(
+			'^\\d+$',
+		)
 	})
 
 	it('carries the legacy values inside the written validation object on the first edit', async () => {
-		const wrapper = mountBuilder({ legacyRequired: true, legacyPattern: '^\\d+$' })
+		const wrapper = mountBuilder({
+			legacyRequired: true,
+			legacyPattern: '^\\d+$',
+		})
 		await wrapper.find('input[aria-label="Maximum"]').setValue('9')
 
-		expect(lastEmit(wrapper)).toStrictEqual({ required: true, max: 9, pattern: '^\\d+$' })
+		expect(lastEmit(wrapper)).toStrictEqual({
+			required: true,
+			max: 9,
+			pattern: '^\\d+$',
+		})
 	})
 })
 
@@ -102,10 +126,14 @@ describe('FieldValidationBuilder: a non-compiling pattern is rejected inline', (
 		const wrapper = mountBuilder()
 		await wrapper.find('input[aria-label="Pattern"]').setValue('[a-')
 
-		expect(wrapper.find('input[aria-label="Pattern"]').attributes('aria-invalid')).toBe('true')
+		expect(
+			wrapper.find('input[aria-label="Pattern"]').attributes('aria-invalid'),
+		).toBe('true')
 		expect(wrapper.find('[role="alert"]').exists()).toBe(true)
 		const written = wrapper.emitted('update:modelValue') || []
-		expect(written.some(([value]) => value && value.pattern === '[a-')).toBe(false)
+		expect(written.some(([value]) => value && value.pattern === '[a-')).toBe(
+			false,
+		)
 	})
 
 	it('shows no alert for a pattern that compiles', async () => {

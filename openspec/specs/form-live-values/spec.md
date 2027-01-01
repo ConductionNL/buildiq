@@ -18,6 +18,7 @@ the person SHALL be able to change it.
 
 #### Scenario: The applicant's e-mail is filled in
 
+@e2e tests/e2e/form-live-values.spec.ts
 - **GIVEN** a maker set the default of `applicantEmail` to "Your e-mail" (`@me.email`) on the permit form
 - **WHEN** a signed-in colleague opens the form in the published app
 - **THEN** `applicantEmail` shows the colleague's e-mail address and can be edited
@@ -30,6 +31,7 @@ show the output read-only.
 
 #### Scenario: The fee follows the size of the event
 
+@e2e tests/e2e/form-live-values.spec.ts
 - **GIVEN** a rule set `event-fee` with a decision table from `attendees` to `fee`, and a form field `fee` calculated from it
 - **WHEN** an app user enters 250 attendees
 - **THEN** `fee` shows the amount the table gives for 250 attendees without the user leaving the field, and changes when they enter 40
@@ -44,6 +46,7 @@ explanation.
 
 #### Scenario: The applicant learns why they do not qualify
 
+@e2e tests/e2e/form-live-values.spec.ts
 - **GIVEN** a loan form with an eligibility check on `loan-eligibility`, passing when `decision` is `approved` and explaining with `reason`, and submit blocked while unmet
 - **WHEN** an applicant enters a monthly income below the table's threshold
 - **THEN** the form shows "Eligibility criteria not met" beside the form and the submit button stays disabled

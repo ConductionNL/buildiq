@@ -41,6 +41,7 @@ capability.
 
 #### Scenario: List versions from the working endpoint
 
+@e2e tests/e2e/version-rollback.spec.ts
 - **GIVEN** an Application `<slug>` with one or more `ApplicationVersion` rows
 - **WHEN** the version-history view loads with that slug
 - **THEN** it calls `GET /apps/buildiq/api/applications/<slug>/versions`
@@ -57,6 +58,7 @@ capability.
 
 #### Scenario: Rollback through confirm
 
+@e2e tests/e2e/version-rollback.spec.ts
 - **WHEN** the user requests a rollback
 - **THEN** a confirm flow gates the revert until confirmed
 
@@ -84,6 +86,7 @@ confirm/cancel (`confirm`, `cancel`).
 
 #### Scenario: Confirm a rollback
 
+@e2e tests/e2e/version-rollback.spec.ts
 - **WHEN** the user confirms in the rollback modal
 - **THEN** the modal emits the confirm event with the target snapshot
 

@@ -42,12 +42,14 @@ clean up timers on `beforeDestroy`/`mounted`.
 
 #### Scenario: Select a version pill
 
+@e2e tests/e2e/application-detail-ui.spec.ts
 - **WHEN** the user activates a non-production version pill
 - **THEN** the header switches the active version and re-derives the manifest
   counts and insights window
 
 #### Scenario: Refresh insights window
 
+@e2e tests/e2e/application-detail-ui.spec.ts
 - **WHEN** the user changes the time window
 - **THEN** the header debounces and re-fetches the version-scoped insights
 
@@ -64,11 +66,13 @@ navigate to the corresponding editor.
 
 #### Scenario: Open the register
 
+@e2e tests/e2e/application-detail-ui.spec.ts
 - **WHEN** the user clicks the register deep-link
 - **THEN** the widget navigates to the register in OpenRegister
 
 #### Scenario: Add a schema inline
 
+@e2e tests/e2e/application-detail-ui.spec.ts
 - **WHEN** the user clicks "+ Add schema"
 - **THEN** the schemas widget opens the schema creation flow
 
@@ -159,6 +163,7 @@ application-detail-overview Playwright tests.
 
 #### Scenario: Owner sees the GitHub section with actions
 
+@e2e tests/e2e/spec-coverage/application-detail-ui-github.spec.ts
 
 - **WHEN** an owner opens the detail cockpit of an app
 - **THEN** the GitHub section renders the credential picker, a link-repo
@@ -186,6 +191,7 @@ in the UI — the authoritative gate is the server-side broker.
 
 #### Scenario: Publish disabled with a hint when unavailable
 
+@e2e tests/e2e/spec-coverage/application-detail-ui-github.spec.ts
 
 - **WHEN** the status reports `publishAvailable: false`
 - **THEN** the Publish control is disabled
@@ -193,6 +199,7 @@ in the UI — the authoritative gate is the server-side broker.
 
 #### Scenario: Publish enabled when a credential and rules are present
 
+@e2e tests/e2e/spec-coverage/application-detail-ui-github.spec.ts
 
 - **WHEN** the status reports `publishAvailable: true` and
   `brokerCredentialAvailable: true`
@@ -216,11 +223,13 @@ Playwright tests.
 
 #### Scenario: Publish reflects the resulting commit sha
 
+@e2e tests/e2e/spec-coverage/application-detail-ui-github.spec.ts
 - **WHEN** an owner triggers Publish with a valid credential and the push succeeds
 - **THEN** the status readout shows the new commit sha
 
 #### Scenario: Pull surfaces the new draft version
 
+@e2e tests/e2e/spec-coverage/application-detail-ui-github.spec.ts
 
 - **WHEN** an owner triggers Pull with a ref and the pull succeeds
 - **THEN** the section surfaces the newly-created draft version
@@ -228,6 +237,7 @@ Playwright tests.
 
 #### Scenario: Pull parse failure is surfaced as an actionable error
 
+@e2e tests/e2e/spec-coverage/application-detail-ui-github.spec.ts
 
 - **WHEN** the pull endpoint returns a strict-parse failure
 - **THEN** the section shows an actionable error naming the offending file

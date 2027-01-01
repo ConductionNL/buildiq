@@ -49,6 +49,8 @@ use RuntimeException;
 use stdClass;
 
 #[CoversClass(\OCA\Buildiq\Service\Copilot\CopilotAssistService::class)]
+#[UsesClass(\OCA\Buildiq\Service\Copilot\CopilotAnswerChecker::class)]
+#[UsesClass(\OCA\Buildiq\Service\Copilot\CopilotAskValidator::class)]
 #[UsesClass(\OCA\Buildiq\Exception\CopilotException::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelCellCondition::class)]
 #[UsesClass(\OCA\Buildiq\Service\FeelParser::class)]

@@ -637,6 +637,7 @@ The `githubPat` request field, `ExportJobService::fetchPat()`, `clearPat()`,
 
 #### Scenario: The export dialog offers credentials, never a token field
 
+@e2e tests/e2e/export-github-credential.spec.ts
 - **WHEN** a user selects the GitHub target in the export dialog
 - **THEN** the dialog offers a picker over the user's `github` broker credentials
 - **AND** no password/token input is rendered

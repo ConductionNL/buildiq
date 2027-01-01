@@ -34,6 +34,7 @@ received time, text body and attachment names as input.
 
 #### Scenario: A report by mail becomes a record
 
+@e2e tests/e2e/automation-inbound-triggers.spec.ts
 - **GIVEN** an automation "Email received" on `meldingen@gemeente.nl` with a record step creating a `melding` from the subject and body
 - **WHEN** a resident sends a mail with subject "Losse stoeptegel"
 - **THEN** a `melding` record exists with that subject as its title, and the flow's run log shows the mail as input
@@ -48,12 +49,14 @@ A run SHALL receive the request body as input.
 
 #### Scenario: The planning system reports a finished job
 
+@e2e tests/e2e/automation-inbound-triggers.spec.ts
 - **GIVEN** an applied "Webhook called" automation with API key authorization and a record step that sets `status` to `gereed`
 - **WHEN** the planning system posts `{"opdracht": "42"}` to the shown address with its key
 - **THEN** record 42 has `status` `gereed`
 
 #### Scenario: A call without the key does nothing
 
+@e2e tests/e2e/automation-inbound-triggers.spec.ts
 - **GIVEN** the same automation
 - **WHEN** a caller posts to the address without a key
 - **THEN** integriq refuses the call and no flow run starts

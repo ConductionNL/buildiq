@@ -39,6 +39,7 @@ disabled-with-tooltip state on those fields.
 
 #### Scenario: Drag-reorder updates the manifest in order
 
+@e2e tests/e2e/openbuild-page-designer-menu-order.spec.ts
 
 - **WHEN** the editor lists three menu entries and the user drags the
   third entry to the first position
@@ -48,6 +49,7 @@ disabled-with-tooltip state on those fields.
 
 #### Scenario: Child nesting blocks third-level adds
 
+@e2e tests/e2e/openbuild-page-designer-menu-order.spec.ts
 - **WHEN** the user attempts to add a child entry inside a
   `menu[].children[].children[]` slot
 - **THEN** the editor refuses the action with the i18n message
@@ -151,6 +153,7 @@ the canonical schema. It SHALL expose:
 
 #### Scenario: Column picker offers @self.* metadata fields
 
+@e2e tests/e2e/openbuild-page-designer-columns.spec.ts
 - **WHEN** the user opens the column-selector dropdown for an index
   page bound to `register: buildiq, schema: hello-message`
 - **THEN** the dropdown lists each `hello-message` property AND the
@@ -180,6 +183,7 @@ SHALL expose:
 
 #### Scenario: Tab list overrides the built-in sidebar tabs
 
+@e2e tests/e2e/openbuild-page-designer-sidebar-tabs.spec.ts
 - **WHEN** the user adds three tabs (`overview`, `audit`, `relations`)
   via `SidebarTabBuilder.vue`
 - **THEN** the manifest's `config.sidebarProps.tabs` contains exactly
@@ -211,6 +215,7 @@ SHALL expose:
 
 #### Scenario: Setting submitHandler clears submitEndpoint
 
+@e2e tests/e2e/page-designer-page-list.spec.ts
 - **WHEN** the user enters a `submitEndpoint` and then types a value
   into `submitHandler`
 - **THEN** the editor clears `submitEndpoint` from the manifest
@@ -353,6 +358,7 @@ manifest writes (ADR-022).
 
 #### Scenario: Save is blocked when validator reports errors
 
+@e2e tests/e2e/openbuild-page-designer-save-blocked.spec.ts
 
 - **WHEN** the validator has at least one open error in the
   side-panel error list
@@ -407,6 +413,7 @@ responsive and the validator output catches up asynchronously.
 
 #### Scenario: Error path maps to inline field mark
 
+@e2e tests/e2e/openbuild-page-designer-inline-mark.spec.ts
 - **WHEN** the validator reports an error at JSON path
   `pages[1].config.columns[0]`
 - **THEN** the page-list editor highlights the second page row
@@ -417,6 +424,7 @@ responsive and the validator output catches up asynchronously.
 
 #### Scenario: Validator debounce coalesces rapid edits
 
+@e2e tests/e2e/openbuild-page-designer-validator-debounce.spec.ts
 - **WHEN** the user types eight characters into a field within 200ms
 - **THEN** the validator runs at most once during that window
 - **AND** the editor remains responsive (no input lag attributable to
@@ -553,6 +561,7 @@ leaving the author to meet the rule as a rejected save.
 
 #### Scenario: A widened slot allows a wider placement
 
+@e2e tests/e2e/openbuild-page-designer-slot-columns.spec.ts
 
 - **WHEN** a page declares a larger `slotColumns` value for a slot
 - **THEN** the editor allows a placement in that slot to span up to the declared count
@@ -730,6 +739,7 @@ When a maker opens a published app in Edit with Buildiq mode, the widget grid of
 
 #### Scenario: A maker moves and widens a widget
 
+@e2e tests/e2e/page-grid-drag.spec.ts
 - **GIVEN** a published app with a dashboard page holding three widgets
 - **WHEN** the maker switches to Edit with Buildiq, drags the first widget one column to the right, widens it by one column and saves
 - **THEN** the manifest stores the widget's new `x` and `w`
@@ -737,16 +747,19 @@ When a maker opens a published app in Edit with Buildiq mode, the widget grid of
 
 #### Scenario: A keyboard user moves a widget
 
+@e2e tests/e2e/page-grid-drag.spec.ts
 - **GIVEN** the same dashboard in edit mode
 - **WHEN** the maker focuses the second widget's handle, presses the right arrow key and saves
 - **THEN** the widget moves one column to the right and the manifest stores the new position
 
 #### Scenario: A detail page body
+@e2e tests/e2e/page-grid-drag.spec.ts
 - **GIVEN** a detail page whose body is a widget grid
 - **WHEN** the maker resizes a widget in edit mode and saves
 - **THEN** the detail page layout in the manifest carries the new size
 
 #### Scenario: A user who is not editing
+@e2e tests/e2e/page-grid-drag.spec.ts
 - **GIVEN** a user opens the dashboard without Edit with Buildiq
 - **WHEN** the user drags a widget
 - **THEN** nothing moves and the layout is unchanged

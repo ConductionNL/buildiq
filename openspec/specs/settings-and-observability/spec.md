@@ -72,6 +72,7 @@ rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: Unknown key ignored
 
+@e2e tests/e2e/spec-coverage/settings-and-observability.spec.ts
 
 - **WHEN** the payload contains a key not in `CONFIG_KEYS`
 - **THEN** that key is not written to app config
@@ -95,6 +96,7 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: First import succeeds
 
+@e2e tests/e2e/spec-coverage/settings-and-observability.spec.ts
 
 - **WHEN** `loadConfiguration()` runs with OpenRegister installed and a
   valid config file
@@ -103,6 +105,7 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: OpenRegister absent
 
+@e2e tests/e2e/spec-coverage/settings-and-observability.spec.ts
 
 - **WHEN** the import runs and OpenRegister is not installed
 - **THEN** the result is `{success:false}` with an explanatory message
@@ -110,6 +113,7 @@ return its result, rejecting unauthenticated callers with HTTP 401.
 
 #### Scenario: Forced reload
 
+@e2e tests/e2e/spec-coverage/settings-and-observability.spec.ts
 
 - **WHEN** an admin triggers the reload endpoint
 - **THEN** `importFromApp` is called with `force:true`
@@ -158,11 +162,13 @@ adds the implicit `buildiq_info` and `buildiq_up` series.
 
 #### Scenario: Health probe
 
+@e2e tests/e2e/spec-coverage/settings-and-observability.spec.ts
 - **WHEN** an authenticated caller hits the health endpoint
 - **THEN** the response is JSON with `status: "ok"` and HTTP 200
 
 #### Scenario: Metrics probe
 
+@e2e tests/e2e/spec-coverage/settings-and-observability.spec.ts
 - **WHEN** an authenticated caller hits the metrics endpoint
 - **THEN** the response is a `text/plain` Prometheus exposition with HTTP
   200, containing `# HELP` / `# TYPE` lines for `buildiq_export_jobs_total`,
@@ -319,11 +325,13 @@ fragment (`#<id>`), so a link opens it, a reload keeps it and a change of the fr
 - AND the Install starter templates action MUST NOT be mounted
 
 #### Scenario: A link opens the Starter templates tab
+@e2e tests/e2e/admin-settings-tabs.spec.ts
 - GIVEN a Nextcloud admin opens the admin page with `#templates` in the address
 - THEN the Starter templates tab MUST be open and show the Install starter templates action
 - AND the General tab's cards MUST NOT be mounted
 
 #### Scenario: An anchor that names no tab opens General
+@e2e tests/e2e/admin-settings-tabs.spec.ts
 - GIVEN a link to the admin page with `#section-store` (the Template store row of the Integrations page)
 - THEN the General tab MUST be open and the Template registry heading MUST be on the page
 
@@ -335,6 +343,7 @@ offline, Allow script steps in automations and Allow code on pages. Health and L
 
 #### Scenario: A card saves only its own settings
 
+@e2e tests/e2e/admin-general-cards.spec.ts
 - GIVEN an administrator on the General tab
 - WHEN they switch on Let apps work offline and press Save on the Features card
 - THEN the update MUST carry the three switches and no register or registry key
@@ -342,17 +351,20 @@ offline, Allow script steps in automations and Allow code on pages. Health and L
 
 #### Scenario: Health shows what buildiq needs
 
+@e2e tests/e2e/admin-general-cards.spec.ts
 - GIVEN an administrator on the General tab, OpenRegister enabled and the background jobs run two minutes ago
 - THEN the Health card MUST show OpenRegister as OK and Background jobs as OK, with when they last ran
 - AND when the background jobs last ran more than an hour ago, that row MUST show Late
 
 #### Scenario: Language model says whether a text model answers
 
+@e2e tests/e2e/admin-general-cards.spec.ts
 - GIVEN an administrator on the General tab of an instance whose Task Processing has no text provider
 - THEN the Language model card MUST say that no text model is set up and the AI features stay off
 
 #### Scenario: Only an administrator learns when the background jobs ran
 
+@e2e tests/e2e/admin-general-cards.spec.ts
 - GIVEN a signed-in user who is not an administrator
 - WHEN they read the builder settings
 - THEN `last_cron` MUST be 0

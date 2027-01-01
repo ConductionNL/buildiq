@@ -38,6 +38,7 @@ path and forgotten in the other.
 - **AND** the returned result carries a `channels` report describing each one
 
 #### Scenario: Installing from the shop applies its channels
+@e2e tests/e2e/github-install.spec.ts
 - **WHEN** `ShopController::githubInstall()` installs the same repo
 - **THEN** the same channels are applied through the same applier
 - **AND** the response carries the same `channels` report structure

@@ -64,6 +64,7 @@ SHALL apply to the new types unchanged.
 
 #### Scenario: Add page lists the four new types
 
+@e2e tests/e2e/spec-coverage/page-editor-coverage.spec.ts
 
 - **WHEN** the user clicks "Add page" in the Page Designer's page list
 - **THEN** the page-type select offers `map`, `roadmap`, `search` and
@@ -71,6 +72,7 @@ SHALL apply to the new types unchanged.
 
 #### Scenario: Adding a map page seeds the map-shaped default config
 
+@e2e tests/e2e/spec-coverage/page-editor-coverage.spec.ts
 
 - **WHEN** the user adds a page and picks type `map`
 - **THEN** the new page's `config` equals
@@ -102,6 +104,7 @@ SHALL carry `InlineFieldMark` validation marks and register through
 
 #### Scenario: Create, configure, save and render a map page
 
+@e2e tests/e2e/spec-coverage/page-editor-coverage.spec.ts
 - **WHEN** the user adds a `map` page in the Page Designer, sets a
   centre and zoom, adds a `tile` layer with a URL, and sets a marker
   source URL
@@ -132,6 +135,7 @@ survive form edits untouched (lossless round-trip).
 
 #### Scenario: Create, configure, save and render a roadmap page
 
+@e2e tests/e2e/spec-coverage/page-editor-coverage.spec.ts
 - **WHEN** the user adds a `roadmap` page in the Page Designer, sets
   `repo` to an `owner/repo` value and picks a forge type
 - **AND** saves the manifest
@@ -161,6 +165,7 @@ SHALL carry `InlineFieldMark` marks and register through
 
 #### Scenario: Create, configure, save and render a search page
 
+@e2e tests/e2e/spec-coverage/page-editor-coverage.spec.ts
 - **WHEN** the user adds a `search` page in the Page Designer, sets a
   placeholder text and adds one facet with two options
 - **AND** saves the manifest
@@ -192,6 +197,7 @@ emits no key (lossless minimal config).
 
 #### Scenario: Create, configure, save and render a wiki page
 
+@e2e tests/e2e/spec-coverage/page-editor-coverage.spec.ts
 - **WHEN** the user adds a `wiki` page in the Page Designer, binds a
   register and schema, and sets `contentField` and `titleField`
 - **AND** saves the manifest
@@ -274,6 +280,7 @@ The index page editor SHALL let the maker choose the view modes the page offers 
 **ID:** REQ-PEC-008
 
 #### Scenario: Inspections on a calendar
+@e2e tests/e2e/index-views.spec.ts
 - **GIVEN** an index page on schema Inspectie with a date property `inspectiedatum`
 - **WHEN** the maker ticks Calendar and picks `inspectiedatum` as the date field
 - **THEN** the page carries `viewModes: ["table", "calendar"]` and `calendar.dateField: "inspectiedatum"`
@@ -281,6 +288,7 @@ The index page editor SHALL let the maker choose the view modes the page offers 
 
 #### Scenario: Calendar without a date field
 
+@e2e tests/e2e/index-views.spec.ts
 - **WHEN** the maker ticks Calendar and picks no date field
 - **THEN** the designer lists a finding that the calendar needs a date field
 
@@ -291,6 +299,7 @@ The index page editor SHALL have a switch that writes `manualOrder: true` on the
 **ID:** REQ-PEC-009
 
 #### Scenario: A personal order
+@e2e tests/e2e/index-views.spec.ts
 - **GIVEN** the maker switches on drag ordering for the Taken page
 - **WHEN** a user of the built app drags a task to the top and reloads
 - **THEN** that user still sees the task at the top, and another user sees the default order
@@ -302,6 +311,7 @@ The index page editor SHALL offer `board` and `dateAxis` next to the other view 
 **ID:** REQ-PEC-010
 
 #### Scenario: Cases on a board by status
+@e2e tests/e2e/index-views.spec.ts
 - **GIVEN** an index page on schema Zaak with a `status` field that lists its states
 - **WHEN** the maker ticks Board and picks `status` as the status field
 - **THEN** the page carries `viewModes: ["table", "board"]` and `board.statusField: "status"`

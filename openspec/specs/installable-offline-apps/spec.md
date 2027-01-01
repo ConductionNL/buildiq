@@ -29,12 +29,14 @@ open full screen with its own name and icon.
 
 #### Scenario: An inspector puts the inspection app on the home screen
 
+@e2e tests/e2e/offline-app.spec.ts
 - **GIVEN** the installable app `toezicht` and an inspector who may use it, on an Android phone
 - **WHEN** the inspector opens the app in Chrome and chooses "Install"
 - **THEN** a "Toezicht" icon is on the home screen, and tapping it opens the app full screen at its start page
 
 #### Scenario: The manifest is not served to strangers
 
+@e2e tests/e2e/offline-app.spec.ts
 - **GIVEN** a signed-in user who may not open `toezicht`
 - **WHEN** they request its web app manifest
 - **THEN** the server answers 404
@@ -47,6 +49,7 @@ maker's offline settings SHALL be hidden.
 
 #### Scenario: A default instance keeps nothing on devices
 
+@e2e tests/e2e/offline-app.spec.ts
 - **GIVEN** an instance where "Let apps work offline" was never turned on, and an app with an offline declaration
 - **WHEN** an app user opens the app
 - **THEN** no service worker is registered and no records are stored in the browser
@@ -61,6 +64,7 @@ the worker's cache.
 
 #### Scenario: Today's inspections go along
 
+@e2e tests/e2e/offline-app.spec.ts
 - **GIVEN** the app `toezicht` with a take-along of schema `inspection`, filter "assigned to me, planned today", 50 records, 12 hours
 - **WHEN** an inspector opens the app with a connection in the morning
 - **THEN** their inspections for today are stored on the device with the download time and a 12-hour expiry
@@ -76,6 +80,7 @@ app's records on the device SHALL be removed.
 
 #### Scenario: An inspection report made in a basement arrives
 
+@e2e tests/e2e/offline-app.spec.ts
 - **GIVEN** an inspector with today's inspections on the device, in a building without signal
 - **WHEN** they open inspection "Kerkstraat 12", fill in the offline report form and submit, and later walk outside
 - **THEN** the form says it is waiting to sync, and once the connection returns the report is saved on the server and leaves the queue
@@ -88,6 +93,7 @@ the conflicts to settle.
 
 #### Scenario: A stuck submission is visible
 
+@e2e tests/e2e/offline-app.spec.ts
 - **GIVEN** a submission refused three times by the server
 - **WHEN** the inspector opens "Waiting to sync"
 - **THEN** the page shows "0 waiting, 1 stuck" and offers "Try again" on the stuck one
@@ -102,6 +108,7 @@ store apps.
 
 #### Scenario: An organisation takes the project to the stores
 
+@e2e tests/e2e/offline-app.spec.ts
 - **GIVEN** a maker exporting `toezicht` with "Mobile app project" on
 - **WHEN** the export finishes
 - **THEN** the archive holds `mobile/` with the project, the icons and a README on building and signing, and the project's allowed origin is this instance only

@@ -75,6 +75,7 @@ The wizard SHALL stamp `completionConfigKey` with the manifest `setup.version` w
 
 #### Scenario: Tour waits for setup
 
+@e2e tests/e2e/first-time-setup.spec.ts
 - **GIVEN** a fresh instance where setup has not been completed
 - **WHEN** an admin first visits Buildiq
 - **THEN** the setup wizard SHALL take precedence over the `first-visit` walkthrough trigger
@@ -93,6 +94,7 @@ The builder SHALL declare its own walkthrough in its manifest and SHALL start it
 
 #### Scenario: A finished walkthrough stays closed
 
+@e2e tests/e2e/first-time-setup.spec.ts
 - **GIVEN** a maker who finished the walkthrough of the current version
 - **WHEN** they open the builder again
 - **THEN** the walkthrough does not start

@@ -32,6 +32,7 @@ the entry or the binding is removed. The bound flow SHALL NOT be modified.
 
 #### Scenario: A record change runs the attached flow
 
+@e2e tests/e2e/app-flow-bindings.spec.ts
 - **GIVEN** the binding from REQ-BQSF-001
 - **WHEN** an app user updates a `vergunning`
 - **THEN** the wrapper flow runs and starts `Archiveer dossier` with that record, and `Archiveer dossier` itself is unchanged

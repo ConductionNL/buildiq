@@ -79,7 +79,9 @@ describe('FormStepsManager: adding a step groups fields by reference', () => {
 
 	it('does not change or duplicate the field definitions', async () => {
 		const before = JSON.stringify(FIELDS)
-		const wrapper = mountManager([{ id: 'contact', title: 'Contact', fields: [] }])
+		const wrapper = mountManager([
+			{ id: 'contact', title: 'Contact', fields: [] },
+		])
 		await wrapper.find('.form-steps-manager__select').setValue('email')
 		await wrapper.find('.form-steps-manager__assign button').trigger('click')
 
@@ -96,7 +98,9 @@ describe('FormStepsManager: reordering steps reorders the wizard', () => {
 			{ id: 'three', title: 'Three', fields: ['wantsContact'] },
 		]
 		const wrapper = mountManager(steps)
-		const up = wrapper.findAll('.form-steps-manager__step')[1].findAll('.form-steps-manager__icon-button')[0]
+		const up = wrapper
+			.findAll('.form-steps-manager__step')[1]
+			.findAll('.form-steps-manager__icon-button')[0]
 		await up.trigger('click')
 
 		expect(lastEmit(wrapper)).toEqual([steps[1], steps[0], steps[2]])
@@ -121,18 +125,27 @@ describe('FormStepsManager: deleting a step returns its fields to the unassigned
 			{ id: 'one', title: 'One', fields: ['name'] },
 			{ id: 'two', title: 'Two', fields: ['email'] },
 		])
-		expect(wrapper.findAll('.form-steps-manager__pool-key').map((n) => n.text())).toEqual(['wantsContact'])
+		expect(
+			wrapper.findAll('.form-steps-manager__pool-key').map((n) => n.text()),
+		).toEqual(['wantsContact'])
 
 		await wrapper.findAll('.form-steps-manager__remove')[1].trigger('click')
 		const remaining = lastEmit(wrapper)
 		expect(remaining).toEqual([{ id: 'one', title: 'One', fields: ['name'] }])
 
 		await wrapper.setProps({ steps: remaining })
-		expect(wrapper.findAll('.form-steps-manager__pool-key').map((n) => n.text()).sort()).toEqual(['email', 'wantsContact'])
+		expect(
+			wrapper
+				.findAll('.form-steps-manager__pool-key')
+				.map((n) => n.text())
+				.sort(),
+		).toEqual(['email', 'wantsContact'])
 	})
 
 	it('emits null after the last step is deleted, so the steps key is removed', async () => {
-		const wrapper = mountManager([{ id: 'only', title: 'Only', fields: ['email'] }])
+		const wrapper = mountManager([
+			{ id: 'only', title: 'Only', fields: ['email'] },
+		])
 		await wrapper.find('.form-steps-manager__remove').trigger('click')
 
 		expect(lastEmit(wrapper)).toBeNull()

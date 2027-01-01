@@ -164,6 +164,7 @@ At design time, when `useAppStatus('nldesign')` reports the app missing or disab
 
 #### Scenario: Designer degrades when nldesign is missing
 
+@e2e tests/e2e/spec-coverage/nldesign-theme-selection.spec.ts
 
 - **GIVEN** nldesign is not installed
 - **WHEN** the builder opens the Theme section
@@ -172,6 +173,7 @@ At design time, when `useAppStatus('nldesign')` reports the app missing or disab
 
 #### Scenario: Themed app still renders without nldesign
 
+@e2e tests/e2e/spec-coverage/nldesign-theme-selection.spec.ts
 - **GIVEN** a published app themed `amsterdam`, on an instance where nldesign was uninstalled after publication
 - **WHEN** an end user opens the app
 - **THEN** the app renders fully functional in default styling
