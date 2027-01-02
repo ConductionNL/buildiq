@@ -29,12 +29,16 @@ SHALL NOT rely on `applicationUuid` alone to populate the version list.
 
 #### Scenario: Slug is passed to the version list
 
+@e2e exclude partly covered by tests/vitest/views/VersionHistory.spec.js > 'loads rows from the slug endpoint only and never filters on applicationUuid' (vitest); that ManifestLayersDetail.vue hands the slug to the list is not tested here
+
 - **WHEN** `ManifestLayersDetail.vue` has loaded its `Application` object with
   `slug: "<slug>"`
 - **THEN** it renders `VersionHistory` with that slug available
 - **AND** the version list calls `GET /apps/buildiq/api/applications/<slug>/versions`
 
 #### Scenario: Versions render for an app with at least one version
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.spec.js > 'lists versions newest-first and renders one row per ApplicationVersion' (vitest)
 
 - **GIVEN** an Application `<slug>` with one or more `ApplicationVersion` rows
 - **WHEN** the Manifest detail page loads
@@ -51,12 +55,16 @@ param (canonical production URL).
 
 #### Scenario: Click a non-production version opens it scoped
 
+@e2e exclude covered by tests/vitest/views/VersionHistoryLinks.spec.js > 'opens production at the canonical URL and any other version through ?_version=' (vitest)
+
 
 - **GIVEN** a version list with a non-production version whose slug is `draft-2`
 - **WHEN** the user activates that row
 - **THEN** the builder opens at `/apps/buildiq/builder/<slug>?_version=draft-2`
 
 #### Scenario: Click the production version opens the canonical URL
+
+@e2e exclude covered by tests/vitest/views/VersionHistoryLinks.spec.js > 'opens production at the canonical URL and any other version through ?_version=' (vitest)
 
 
 - **GIVEN** the production version row
@@ -97,6 +105,8 @@ that version via `buildVersionedRoute(<designerRouteName>, { slug }, versionSlug
 **ID:** REQ-OBV-VLU-004
 
 #### Scenario: Production version is marked
+
+@e2e exclude covered by tests/vitest/views/VersionHistory.markersScenarios.spec.js > 'marks only the production row as Production' (vitest)
 
 - **GIVEN** an Application whose `productionVersion` points at the version with slug
   `production`
