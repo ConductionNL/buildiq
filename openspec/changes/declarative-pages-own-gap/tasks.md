@@ -14,4 +14,4 @@
 - [x] Spec delta: `openbuild-template-catalogue` (gallery view, read-only seeded cards) and `save-as-template` REQ-SAT-005
 - [x] Place the "Organisation template" badge on built-in cards: the section's `badges` (nextcloud-vue#3854)
 - [ ] Delete `TemplateGallery`, `SharedCatalogueSection` and their tests; drop the gallery case from `tests/components/blockCatalogue.golden.spec.js`
-- [ ] Rewrite the e2e spec-coverage tests for the store page after nextcloud-vue#3846, #3849, #3852 and #3854 are released
+- [x] Rewrite the e2e spec-coverage tests for the store page after nextcloud-vue#3846, #3849, #3852 and #3854 are released
