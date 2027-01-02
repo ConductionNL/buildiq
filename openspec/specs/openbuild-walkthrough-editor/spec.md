@@ -62,6 +62,8 @@ before persisting — an invalid block SHALL NOT be saved.
 
 #### Scenario: Invalid tour is blocked
 
+@e2e exclude covered by tests/components/WalkthroughDesigner.invalidTour.spec.js > 'an unknown advanceOn type is listed as an error and Save & preview stays disabled' (vitest; the designer validates with the library's real v2 schema validator, so the save that would persist the tour is never emitted)
+
 - **GIVEN** an authored step with an unknown `advanceOn.type`
 - **WHEN** the owner saves
 - **THEN** the save SHALL be rejected with a validation error and nothing persisted
