@@ -15,6 +15,8 @@ The Dashboard page at `/` SHALL be declared as a `type: "dashboard"` manifest pa
 - **WHEN** it loads
 - **THEN** the manifest declares a quick-start panel of action tiles, each opening a page of the app, and a fourth stat widget counting draft apps next to the other three
 
+@e2e exclude covered by tests/manifest/dashboardPage.spec.js::counts draft apps as a fourth stat next to the three and ::offers a quick-start panel whose tiles open pages the manifest declares (vitest: the manifest declares the draft stat and an action-tiles panel whose tiles open declared pages)
+
 #### Scenario: Create app stays reachable from the Dashboard
 - **GIVEN** the Dashboard page
 - **WHEN** a user presses "Create app"
