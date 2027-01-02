@@ -716,9 +716,9 @@ class ApplicationCreationServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/external-database-sources/spec.md#the-development-version-still-reads-the-database
+	 * @spec openspec/specs/external-database-sources/spec.md#scenario-the-development-version-still-reads-the-database
 	 *
-	 * @spec openspec/specs/external-database-sources/spec.md#a-maker-makes-a-permit-app-from-two-tables
+	 * @spec openspec/specs/external-database-sources/spec.md#scenario-a-maker-makes-a-permit-app-from-two-tables
 	 */
 	#[Test]
 	public function createApplicationFromADatabaseBindsItAndMakesItsPages(): void {
@@ -761,7 +761,7 @@ class ApplicationCreationServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/external-database-sources/spec.md#a-register-that-is-not-a-database-is-refused
+	 * @spec openspec/specs/external-database-sources/spec.md#scenario-a-register-that-is-not-a-database-is-refused
 	 */
 	#[Test]
 	public function createApplicationFromAnUnknownRegisterCreatesNothing(): void {

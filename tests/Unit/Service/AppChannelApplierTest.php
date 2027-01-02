@@ -282,7 +282,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-v1-repo-installs-unchanged
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-v1-repo-installs-unchanged
 	 */
 	public function testV1TemplateAppliesNothingAndBalances(): void {
 		$this->objectService->expects(self::never())->method('saveObject');
@@ -303,7 +303,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-connector-lands-at-its-published-uuid
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-connector-lands-at-its-published-uuid
 	 */
 	public function testConnectorIsWrittenAtItsPublishedUuidAndNeverOverwrites(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);
@@ -352,7 +352,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-colliding-connector-uuid-is-left-alone
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-colliding-connector-uuid-is-left-alone
 	 */
 	public function testCollidingConnectorIsSkippedNotOverwritten(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);
@@ -402,7 +402,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#one-failing-connector-does-not-abort-the-rest
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-one-failing-connector-does-not-abort-the-rest
 	 */
 	public function testOneFailingConnectorDoesNotAbortTheRest(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);
@@ -448,7 +448,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#connectors-are-skipped-when-openconnector-is-absent
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-connectors-are-skipped-when-openconnector-is-absent
 	 */
 	public function testConnectorsDegradeWhenOpenConnectorIsAbsent(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(false);
@@ -623,7 +623,7 @@ class AppChannelApplierTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/surface-hermiq-credential-scope-requirement/specs/app-channel-application/spec.md#requirement-skills-are-delegated-to-hermiq-by-repository-coordinates
-	 * @spec openspec/specs/app-channel-application/spec.md#a-credential-missing-hermiqs-scope-is-detected-before-the-call-not-after
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-credential-missing-hermiqs-scope-is-detected-before-the-call-not-after
 	 */
 	public function testSkillsAreSkippedWithASpecificReasonWhenTheCredentialLacksHermiqScope(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);
@@ -716,7 +716,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#the-skills-channel-is-delegated-not-reimplemented
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-the-skills-channel-is-delegated-not-reimplemented
 	 */
 	public function testSkillsAreDelegatedToHermiqWithTheRepositoryCoordinates(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);
@@ -777,7 +777,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#an-inconclusive-credential-scope-lookup-does-not-block-the-delegation
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-an-inconclusive-credential-scope-lookup-does-not-block-the-delegation
 	 */
 	public function testInconclusiveScopeLookupFallsThroughToTheDelegate(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);
@@ -826,7 +826,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#skills-are-skipped-when-hermiq-is-absent
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-skills-are-skipped-when-hermiq-is-absent
 	 */
 	public function testSkillsDegradeWhenHermiqIsAbsent(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(false);
@@ -856,7 +856,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-missing-credential-is-surfaced-not-swallowed
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-missing-credential-is-surfaced-not-swallowed
 	 */
 	public function testUnresolvableCredentialIsReported(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);
@@ -926,8 +926,8 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#flows-degrade-without-a-local-application-context
-	 * @spec openspec/specs/app-channel-application/spec.md#agents-degrade-without-a-local-application-context
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-flows-degrade-without-a-local-application-context
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-agents-degrade-without-a-local-application-context
 	 */
 	public function testFlowsAndAgentsDegradeWithoutLocalApplicationContext(): void {
 		$this->flowService->expects(self::never())->method('save');
@@ -961,7 +961,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-published-flow-is-created-and-bound-locally
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-published-flow-is-created-and-bound-locally
 	 */
 	public function testAFlowIsCreatedAndReboundOntoTheLocalApplication(): void {
 		$applicationUuid = '33333333-3333-4333-8333-333333333333';
@@ -1020,7 +1020,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-repeat-apply-of-the-same-flow-is-skipped-not-duplicated
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-repeat-apply-of-the-same-flow-is-skipped-not-duplicated
 	 */
 	public function testARepeatApplyOfTheSamePublishedFlowIsSkipped(): void {
 		$applicationUuid = '33333333-3333-4333-8333-333333333333';
@@ -1057,7 +1057,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-published-agent-is-created-and-tagged-locally
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-published-agent-is-created-and-tagged-locally
 	 */
 	public function testAgentIsTaggedWithTheLocalApplicationSlugNotTheSourceSlug(): void {
 		$uuid = self::NIL_UUID;
@@ -1098,7 +1098,7 @@ class AppChannelApplierTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-colliding-agent-uuid-is-skipped-never-overwritten
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-colliding-agent-uuid-is-skipped-never-overwritten
 	 */
 	public function testCollidingAgentIsSkippedNotOverwritten(): void {
 		$this->objectService->method('saveObject')->willThrowException(new ObjectExistsException('taken'));

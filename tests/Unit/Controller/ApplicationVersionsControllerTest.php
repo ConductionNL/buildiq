@@ -183,7 +183,7 @@ class ApplicationVersionsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#owner-releases-a-draft-to-production
+	 * @spec openspec/specs/application-versions/spec.md#scenario-owner-releases-a-draft-to-production
 	 */
 	public function testReleaseOwnerReturns200(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('admin'));
@@ -215,7 +215,7 @@ class ApplicationVersionsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#history-panel-renders-snapshots
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-history-panel-renders-snapshots
 	 */
 	public function testReleaseStampsTheCallerAndTheNotes(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('admin'));

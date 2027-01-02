@@ -52,7 +52,7 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/form-device-fields/spec.md#an-app-without-audio-does-not-get-the-microphone
+	 * @spec openspec/specs/form-device-fields/spec.md#scenario-an-app-without-audio-does-not-get-the-microphone
 	 */
 	public function testAnAppWithoutAudioDoesNotGetTheMicrophone(): void {
 		$apps = [
@@ -105,7 +105,7 @@ class DashboardControllerFeaturePolicyTest extends TestCase {
 	/**
 	 * An app that uses no device, an unknown slug and an unreadable app list keep Nextcloud's default policy.
 	 *
-	 * @spec openspec/specs/page-codes/spec.md#an-app-without-scanning-keeps-the-camera-closed
+	 * @spec openspec/specs/page-codes/spec.md#scenario-an-app-without-scanning-keeps-the-camera-closed
 	 *
 	 * @return void
 	 */

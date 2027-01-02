@@ -139,7 +139,7 @@ class AppRepoFlowAgentChannelTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-repo-format-flow-agent-export/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-bound-flows-and-agents
-	 * @spec openspec/specs/github-app-repo-format/spec.md#a-bound-flow-is-exported-at-its-channel-path
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-a-bound-flow-is-exported-at-its-channel-path
 	 */
 	public function testABoundFlowIsEmittedAtItsChannelPath(): void {
 		$uuid = '6b14a1fd-0cab-40c0-a3e7-7fea3be29bdc';
@@ -175,7 +175,7 @@ class AppRepoFlowAgentChannelTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-repo-format-flow-agent-export/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-bound-flows-and-agents
-	 * @spec openspec/specs/github-app-repo-format/spec.md#an-agent-pointing-at-the-application-is-exported-at-its-channel-path
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-an-agent-pointing-at-the-application-is-exported-at-its-channel-path
 	 */
 	public function testAnAgentIsEmittedAtItsChannelPathWithoutTheOrEnvelope(): void {
 		$flowMapper = $this->createMock(FlowMapper::class);
@@ -207,7 +207,7 @@ class AppRepoFlowAgentChannelTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-repo-format-flow-agent-export/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-bound-flows-and-agents
-	 * @spec openspec/specs/github-app-repo-format/spec.md#a-dangling-flow-binding-is-reported-not-silently-dropped
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-a-dangling-flow-binding-is-reported-not-silently-dropped
 	 */
 	public function testADanglingFlowBindingIsCountedAsSkippedInTheDescriptor(): void {
 		$flowMapper = $this->createMock(FlowMapper::class);
@@ -234,7 +234,7 @@ class AppRepoFlowAgentChannelTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#the-flows-and-agents-channels-degrade-to-empty-without-a-collector
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-the-flows-and-agents-channels-degrade-to-empty-without-a-collector
 	 */
 	public function testChannelsDegradeToEmptyWithoutABundlerInjected(): void {
 		$registerMapper = $this->createMock(RegisterMapper::class);
@@ -272,8 +272,8 @@ class AppRepoFlowAgentChannelTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-repo-format-flow-agent-export/specs/github-app-repo-format/spec.md#requirement-flow-and-agent-channel-entries-are-uuid-keyed-never-slug-keyed
-	 * @spec openspec/specs/github-app-repo-format/spec.md#a-non-uuid-flow-filename-is-ignored-on-parse
-	 * @spec openspec/specs/github-app-repo-format/spec.md#a-traversal-attempt-in-the-agents-channel-is-ignored-on-parse
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-a-non-uuid-flow-filename-is-ignored-on-parse
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-a-traversal-attempt-in-the-agents-channel-is-ignored-on-parse
 	 */
 	public function testFlowsAndAgentsChannelsRoundTripThroughTheParser(): void {
 		$flowUuid = '6b14a1fd-0cab-40c0-a3e7-7fea3be29bdc';

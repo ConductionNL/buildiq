@@ -218,7 +218,7 @@ final class FlowSeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-export-completeness/spec.md#seeding-twice-yields-one-flow
+	 * @spec openspec/specs/app-export-completeness/spec.md#scenario-seeding-twice-yields-one-flow
 	 */
 	public function testSeedingTwiceDoesNotDuplicate(): void {
 		$uuid = '22222222-2222-4222-8222-222222222222';
@@ -248,7 +248,7 @@ final class FlowSeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-export-completeness/spec.md#a-locally-edited-flow-is-not-silently-overwritten
+	 * @spec openspec/specs/app-export-completeness/spec.md#scenario-a-locally-edited-flow-is-not-silently-overwritten
 	 */
 	public function testALocallyEditedFlowIsNotOverwritten(): void {
 		$uuid = '33333333-3333-4333-8333-333333333333';
@@ -288,7 +288,7 @@ final class FlowSeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-export-completeness/spec.md#an-agentic-flow-seeded-where-the-node-type-is-absent
+	 * @spec openspec/specs/app-export-completeness/spec.md#scenario-an-agentic-flow-seeded-where-the-node-type-is-absent
 	 */
 	public function testAnUnregisteredNodeTypeIsSurfaced(): void {
 		$this->ship('44444444-4444-4444-8444-444444444444', [['id' => 'r', 'type' => 'hermiq.workload-step']]);

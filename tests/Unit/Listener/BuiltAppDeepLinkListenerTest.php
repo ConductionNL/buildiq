@@ -96,9 +96,9 @@ final class BuiltAppDeepLinkListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/deep-link-registration/spec.md#url-template-carries-the-uuid-placeholder
+	 * @spec openspec/specs/deep-link-registration/spec.md#scenario-url-template-carries-the-uuid-placeholder
 	 *
-	 * @spec openspec/specs/deep-link-registration/spec.md#a-case-found-in-search-opens-in-the-built-app
+	 * @spec openspec/specs/deep-link-registration/spec.md#scenario-a-case-found-in-search-opens-in-the-built-app
 	 */
 	public function testDetailPageOfTheProductionVersionLinksIntoTheBuiltApp(): void {
 		$this->applications->method('getPublishedApplications')->willReturn([
@@ -160,7 +160,7 @@ final class BuiltAppDeepLinkListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/deep-link-registration/spec.md#a-detail-page-without-a-route-parameter
+	 * @spec openspec/specs/deep-link-registration/spec.md#scenario-a-detail-page-without-a-route-parameter
 	 */
 	public function testDetailPageWithoutExactlyOneParameterIsSkipped(): void {
 		$this->applications->method('getPublishedApplications')->willReturn([
@@ -180,11 +180,11 @@ final class BuiltAppDeepLinkListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/deep-link-registration/spec.md#at-least-one-deep-link-entry-is-registered
+	 * @spec openspec/specs/deep-link-registration/spec.md#scenario-at-least-one-deep-link-entry-is-registered
 	 *
-	 * @spec openspec/specs/deep-link-registration/spec.md#url-template-carries-the-uuid-placeholder
+	 * @spec openspec/specs/deep-link-registration/spec.md#scenario-url-template-carries-the-uuid-placeholder
 	 *
-	 * @spec openspec/specs/deep-link-registration/spec.md#an-app-found-in-search-opens-in-buildiq
+	 * @spec openspec/specs/deep-link-registration/spec.md#scenario-an-app-found-in-search-opens-in-buildiq
 	 */
 	public function testNoPublishedAppsYieldsOnlyTheManifestEntry(): void {
 		$this->applications->method('getPublishedApplications')->willReturn([]);
@@ -197,7 +197,7 @@ final class BuiltAppDeepLinkListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/deep-link-registration/spec.md#an-app-without-a-production-version
+	 * @spec openspec/specs/deep-link-registration/spec.md#scenario-an-app-without-a-production-version
 	 */
 	public function testAppWithoutProductionVersionYieldsNothing(): void {
 		$detail = ['route' => '/zaken/:id', 'type' => 'detail', 'config' => ['register' => 'r', 'schema' => 's']];
@@ -252,7 +252,7 @@ final class BuiltAppDeepLinkListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/deep-link-registration/spec.md#handler-short-circuits-on-non-matching-events
+	 * @spec openspec/specs/deep-link-registration/spec.md#scenario-handler-short-circuits-on-non-matching-events
 	 */
 	public function testNonMatchingEventIsIgnored(): void {
 		$this->applications->expects($this->never())->method('getPublishedApplications');

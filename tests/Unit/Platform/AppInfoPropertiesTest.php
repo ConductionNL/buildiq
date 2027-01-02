@@ -73,7 +73,7 @@ final class AppInfoPropertiesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/platform-properties/spec.md#the-licence-is-declared-consistently
+	 * @spec openspec/specs/platform-properties/spec.md#scenario-the-licence-is-declared-consistently
 	 */
 	public function testTheAppIsLicensedUnderTheEupl(): void {
 		$info = simplexml_load_string((string)file_get_contents(self::ROOT . '/appinfo/info.xml'));
@@ -89,7 +89,7 @@ final class AppInfoPropertiesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/platform-properties/spec.md#more-users
+	 * @spec openspec/specs/platform-properties/spec.md#scenario-more-users
 	 */
 	public function testNoSeatOrLicenceKeyCheck(): void {
 		$sources = self::sources('lib');

@@ -107,7 +107,7 @@ final class GitHubCatalogServiceSearchCoverageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#rate-limiting-yields-a-generic-outcome-not-the-raw-body
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-rate-limiting-yields-a-generic-outcome-not-the-raw-body
 	 */
 	public function testARateLimitedRoundIsReportedAndNotCached(): void {
 		$service = $this->service();
@@ -149,11 +149,11 @@ final class GitHubCatalogServiceSearchCoverageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#search-targets-the-buildiq-app-topic-on-the-fixed-host
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-search-targets-the-buildiq-app-topic-on-the-fixed-host
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#a-user-term-is-appended-to-the-topic-query
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-a-user-term-is-appended-to-the-topic-query
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#a-cached-search-is-served-without-an-outbound-request
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-a-cached-search-is-served-without-an-outbound-request
 	 */
 	public function testCardsAreBuiltAndCached(): void {
 		$service = $this->service();

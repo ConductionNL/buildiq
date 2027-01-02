@@ -25,7 +25,7 @@ final class ServerBundleWriterTest extends TestCase {
 	 *
 	 * @return void
 
-	 * @spec openspec/specs/standalone-server-bundle/spec.md#the-dialog-says-what-the-server-needs
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#scenario-the-dialog-says-what-the-server-needs
 	 */
 	public function testRequirementsReadTheTemplateAndTheInstalledOpenRegister(): void {
 		$appManager = $this->createMock(IAppManager::class);

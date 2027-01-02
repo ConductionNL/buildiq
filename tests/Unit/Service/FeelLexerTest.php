@@ -100,7 +100,7 @@ class FeelLexerTest extends TestCase {
 	/**
 	 * The spec's three example expressions parse to evaluable condition nodes, double quotes included.
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#valid-feel-expressions-parsed
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-valid-feel-expressions-parsed
 	 *
 	 * @return void
 	 */

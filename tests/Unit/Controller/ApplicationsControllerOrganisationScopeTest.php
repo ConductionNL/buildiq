@@ -136,7 +136,7 @@ class ApplicationsControllerOrganisationScopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#an-app-outside-the-callers-organisation-is-not-found
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-an-app-outside-the-callers-organisation-is-not-found
 	 */
 	public function testTheManifestOfAnotherOrganisationsAppIsNotFound(): void {
 		$guard = $this->createMock(AppOrganisationGuard::class);

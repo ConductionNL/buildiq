@@ -178,7 +178,7 @@ final class SettingsServiceConfigurationImportTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#first-import-succeeds
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-first-import-succeeds
 	 */
 	public function testSuccessfulImportPassesMergedRegisterAndSignedVersion(): void {
 		$result = $this->sut(importResult: ['imported' => 3])->loadConfiguration();

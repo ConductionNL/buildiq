@@ -71,7 +71,7 @@ class DatabaseManifestBuilderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/external-database-sources/spec.md#a-maker-makes-a-permit-app-from-two-tables
+	 * @spec openspec/specs/external-database-sources/spec.md#scenario-a-maker-makes-a-permit-app-from-two-tables
 	 */
 	public function testTwoTablesGiveTwoMenuEntriesWithTheirPages(): void {
 		$manifest = (new DatabaseManifestBuilder())->build(register: 'permits-db', schemas: [self::PERMITS, self::APPLICANTS], writable: true);

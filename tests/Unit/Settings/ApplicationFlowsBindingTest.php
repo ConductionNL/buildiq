@@ -78,7 +78,7 @@ class ApplicationFlowsBindingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-composition-bindings/spec.md#an-application-declares-the-flows-it-is-made-of
+	 * @spec openspec/specs/app-composition-bindings/spec.md#scenario-an-application-declares-the-flows-it-is-made-of
 	 */
 	public function testAnApplicationDeclaresItsFlows(): void {
 		$flows = [['label' => 'Hydra sequencer', 'flow' => '00000000-0000-0000-0000-000000000000']];
@@ -113,7 +113,7 @@ class ApplicationFlowsBindingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-composition-bindings/spec.md#a-flow-is-addressed-by-uuid-so-it-can-travel
+	 * @spec openspec/specs/app-composition-bindings/spec.md#scenario-a-flow-is-addressed-by-uuid-so-it-can-travel
 	 */
 	public function testAFlowIsBoundByUuidOnly(): void {
 		$app = static fn (mixed $flow): array => ['slug' => 'a-app', 'name' => 'A', 'flows' => [['flow' => $flow]]];
@@ -130,9 +130,9 @@ class ApplicationFlowsBindingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-composition-bindings/spec.md#the-schema-does-not-grow-a-second-flow-vocabulary
-	 * @spec openspec/specs/app-composition-bindings/spec.md#an-agentic-flow-binds-through-the-same-property-as-any-other
-	 * @spec openspec/specs/app-composition-bindings/spec.md#an-apps-agents-are-found-without-a-binding
+	 * @spec openspec/specs/app-composition-bindings/spec.md#scenario-the-schema-does-not-grow-a-second-flow-vocabulary
+	 * @spec openspec/specs/app-composition-bindings/spec.md#scenario-an-agentic-flow-binds-through-the-same-property-as-any-other
+	 * @spec openspec/specs/app-composition-bindings/spec.md#scenario-an-apps-agents-are-found-without-a-binding
 	 */
 	public function testOneFlowVocabularyAndNoAgentsProperty(): void {
 		$properties = self::application()['properties'];
@@ -151,7 +151,7 @@ class ApplicationFlowsBindingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-composition-bindings/spec.md#a-bound-flow-that-no-longer-exists-does-not-make-the-app-invalid
+	 * @spec openspec/specs/app-composition-bindings/spec.md#scenario-a-bound-flow-that-no-longer-exists-does-not-make-the-app-invalid
 	 */
 	public function testADanglingFlowUuidStillValidates(): void {
 		$flow = self::application()['properties']['flows'];
@@ -186,7 +186,7 @@ class ApplicationFlowsBindingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-composition-bindings/spec.md#the-new-binding-is-shaped-like-dataregisters
+	 * @spec openspec/specs/app-composition-bindings/spec.md#scenario-the-new-binding-is-shaped-like-dataregisters
 	 */
 	public function testFlowsIsShapedLikeDataRegisters(): void {
 		$properties = self::application()['properties'];

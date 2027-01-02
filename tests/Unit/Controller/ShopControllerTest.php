@@ -134,7 +134,7 @@ class ShopControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#unauthenticated-search-is-rejected
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-unauthenticated-search-is-rejected
 	 */
 	public function testGithubSearchRejectsAnonymous(): void {
 		$this->userSession->method('getUser')->willReturn(null);
@@ -152,7 +152,7 @@ class ShopControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#authenticated-search-returns-normalised-cards
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-authenticated-search-returns-normalised-cards
 	 */
 	public function testGithubSearchReturnsCards(): void {
 		$this->authenticate();
@@ -190,7 +190,7 @@ class ShopControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#unauthenticated-install-is-rejected
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-unauthenticated-install-is-rejected
 	 */
 	public function testGithubInstallRejectsAnonymous(): void {
 		$this->userSession->method('getUser')->willReturn(null);
@@ -350,7 +350,7 @@ class ShopControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#installing-a-malformed-repo-creates-nothing-and-reports-the-file
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-installing-a-malformed-repo-creates-nothing-and-reports-the-file
 	 */
 	public function testGithubInstallParseFailureIsUnprocessable(): void {
 		$this->authenticate();
@@ -386,7 +386,7 @@ class ShopControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#both-install-paths-surface-the-same-top-level-warning
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-both-install-paths-surface-the-same-top-level-warning
 	 */
 	public function testGithubInstallSurfacesTheSkippedSkillsWarningAtTheTopLevel(): void {
 		$warning = ['code' => 'credential-missing-hermiq-scope', 'channel' => 'skills', 'message' => 'This repository declares 3 skill(s) but the credential lacks hermiq scope.'];

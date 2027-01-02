@@ -106,7 +106,7 @@ final class RegistrationFormSeedTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/registration-form-builder/spec.md#the-citizen-never-sees-the-channel-field
+	 * @spec openspec/specs/registration-form-builder/spec.md#scenario-the-citizen-never-sees-the-channel-field
 	 */
 	public function testTheCitizenNeverSeesTheChannelField(): void {
 		$served = (new RegistrationFormPresenter())->serve(form: $this->seededForms()['client-intake']);

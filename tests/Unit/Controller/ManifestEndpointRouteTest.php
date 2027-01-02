@@ -38,7 +38,7 @@ class ManifestEndpointRouteTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#the-endpoint-is-routed-for-any-signed-in-user
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-the-endpoint-is-routed-for-any-signed-in-user
 	 */
 	public function testTheManifestEndpointIsRoutedForAnySignedInUser(): void {
 		$routes = require __DIR__ . '/../../../appinfo/routes.php';

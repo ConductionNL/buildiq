@@ -222,7 +222,7 @@ class WriteHandlerValidationTest extends TestCase {
 	/**
 	 * createApp is allowed for any signed-in caller, admin or not.
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */

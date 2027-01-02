@@ -725,7 +725,7 @@ final class RuleEngineServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#self-referential-rule-set-is-refused
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-self-referential-rule-set-is-refused
 	 */
 	public function testCallRuleSetSelfReferenceIsRefused(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
@@ -901,7 +901,7 @@ final class RuleEngineServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#mutually-referential-rule-sets-are-refused-past-the-cap
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-mutually-referential-rule-sets-are-refused-past-the-cap
 	 */
 	public function testMutuallyReferentialRuleSetsAreRefused(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
@@ -939,7 +939,7 @@ final class RuleEngineServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#legitimate-distinct-slug-nesting-within-the-cap-succeeds
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-legitimate-distinct-slug-nesting-within-the-cap-succeeds
 	 */
 	public function testDistinctSlugNestingWithinTheCapSucceeds(): void {
 		$conditionExecutor = $this->createMock(ConditionActionExecutor::class);
@@ -977,7 +977,7 @@ final class RuleEngineServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/business-rules-engine/spec.md#requirement-req-bre-007-per-tenant-isolation-and-multitenancy
-	 * @spec openspec/specs/business-rules-engine/spec.md#an-authorized-caller-resolves-their-own-rule-set-normally
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-an-authorized-caller-resolves-their-own-rule-set-normally
 	 */
 	public function testResolutionUsesAuthorizationScopedSearch(): void {
 		$this->objectService->expects($this->never())->method('findAll');
@@ -1007,7 +1007,7 @@ final class RuleEngineServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#a-caller-cannot-evaluate-a-rule-set-outside-their-authorization-scope
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-a-caller-cannot-evaluate-a-rule-set-outside-their-authorization-scope
 	 */
 	public function testOutOfScopeRuleSetResolvesNotFound(): void {
 		$this->stubScopedRows(static fn (): array => []);

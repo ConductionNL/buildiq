@@ -230,7 +230,7 @@ final class AutomationsControllerRunsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/automation-designer/spec.md#a-user-who-may-not-edit-the-application-reads-nothing
+	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-user-who-may-not-edit-the-application-reads-nothing
 	 */
 	public function testAUserWithoutARoleReadsNothing(): void {
 		$this->signIn(uid: 'eve');

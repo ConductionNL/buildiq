@@ -232,7 +232,7 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#a-keyed-delta-has-the-contracts-ids-and-markers
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-a-keyed-delta-has-the-contracts-ids-and-markers
 	 */
 	#[DataProvider('deltaWrites')]
 	public function testShapeViolationIsUnprocessable(string $endpoint, string $persist): void {
@@ -274,7 +274,7 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#user-delta-write-rejected-when-overrides-disabled
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-user-delta-write-rejected-when-overrides-disabled
 	 */
 	public function testUserOverridesNotAllowedIsForbidden(): void {
 		$this->signIn(enabled: true);

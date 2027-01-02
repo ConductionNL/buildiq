@@ -223,7 +223,7 @@ class ApplicationsControllerSaveManifestTest extends TestCase {
 	 * This is the case a coarse "has any role" check would wrongly allow, so
 	 * it is the one worth pinning.
 	 *
-	 * @spec openspec/specs/openbuild-rbac/spec.md#viewer-cannot-save-manifest-edits
+	 * @spec openspec/specs/openbuild-rbac/spec.md#scenario-viewer-cannot-save-manifest-edits
 	 *
 	 * @return void
 	 */
