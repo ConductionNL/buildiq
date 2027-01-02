@@ -96,7 +96,7 @@ export default {
 		/**
 		 * Confirm the delete; the gallery removes the record.
 		 *
-		 * @spec openspec/specs/save-as-template/spec.md#delete-leaves-clones-and-the-source-app-intact
+		 * @spec openspec/specs/save-as-template/spec.md#scenario-delete-leaves-clones-and-the-source-app-intact
 		 * @return {void}
 		 */
 		onConfirm() {

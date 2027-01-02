@@ -99,7 +99,7 @@ export default {
 		/**
 		 * Whether the current user gets Edit and Delete on this card.
 		 *
-		 * @spec openspec/specs/save-as-template/spec.md#management-actions-are-rights-gated
+		 * @spec openspec/specs/save-as-template/spec.md#scenario-management-actions-are-rights-gated
 		 * @return {boolean}
 		 */
 		canManage() {
@@ -151,7 +151,7 @@ export default {
 		/**
 		 * Delete the template record only; apps made from it stay.
 		 *
-		 * @spec openspec/specs/save-as-template/spec.md#delete-leaves-clones-and-the-source-app-intact
+		 * @spec openspec/specs/save-as-template/spec.md#scenario-delete-leaves-clones-and-the-source-app-intact
 		 * @return {Promise<void>}
 		 */
 		async onDeleteConfirm() {

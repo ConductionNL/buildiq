@@ -36,7 +36,7 @@ import { expect, test } from '@playwright/test'
  * OpenRegister's autoloader in (e.g. `doriath`, which carries the same prelude)
  * registers the PSR-4 prefix process-wide and masks the load order entirely.
  */
-// @e2e openspec/specs/settings-and-observability/spec.md#the-apphost-bound-observability-routes-actually-dispatch
+// @e2e openspec/specs/settings-and-observability/spec.md#scenario-the-apphost-bound-observability-routes-actually-dispatch
 test.describe('ADR-040 AppHost adoption', () => {
 	test('serves /api/health from the AppHost generic controller', async ({
 		request,

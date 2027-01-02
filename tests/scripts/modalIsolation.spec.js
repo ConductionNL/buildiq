@@ -6,7 +6,7 @@
  * or src/dialogs/. A component anywhere else renders one by importing that
  * file, never with inline NcModal, NcDialog or CnDialog markup.
  *
- * @spec openspec/specs/application-delta-layers-ui/spec.md#modals-are-isolated-files
+ * @spec openspec/specs/application-delta-layers-ui/spec.md#scenario-modals-are-isolated-files
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
