@@ -114,6 +114,37 @@ final class AppInfoPropertiesTest extends TestCase {
 	}//end testOpenRegisterIsTheOnlyRequiredApp()
 
 	/**
+	 * Only the optional integrations the customer configures make outbound
+	 * HTTP calls, and none of them has a Conduction endpoint as its target, so
+	 * a server with no route to any Conduction service still creates,
+	 * publishes and opens an app (REQ-PLAT-007).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md#scenario-an-installation-without-access-to-vendor-services
+	 */
+	public function testOnlyConfiguredIntegrationsCallOutAndNoneToConduction(): void {
+		$sources = self::sources('lib');
+		$callers = self::matching($sources, '/IClientService|newClient\(|curl_init|file_get_contents\(\s*[\'"]https?:/');
+		$callers = array_values(array_filter($callers, static fn (string $path): bool => str_starts_with($path, 'lib/Resources/') === false));
+		self::assertSame(
+			[
+				'lib/Service/DocumentGenerateClient.php',
+				'lib/Service/DocumentGenerationService.php',
+				'lib/Service/GitHub/GitHubTransport.php',
+				'lib/Service/GitHubCatalogService.php',
+				'lib/Service/RuleActionDispatcher.php',
+			],
+			$callers
+		);
+
+		foreach ($callers as $path) {
+			$code = (string)preg_replace('#^\s*(\*|/\*|//).*$#m', '', $sources[$path]);
+			self::assertDoesNotMatchRegularExpression('#https?://[a-z0-9.-]*conduction\.nl#i', $code, $path . ' names a Conduction endpoint');
+		}
+	}//end testOnlyConfiguredIntegrationsCallOutAndNoneToConduction()
+
+	/**
 	 * No service names a model vendor's client or a model API key, and the
 	 * copilot reaches its model through Task Processing (REQ-PLAT-002).
 	 *
