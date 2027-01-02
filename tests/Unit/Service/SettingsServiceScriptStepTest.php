@@ -95,7 +95,7 @@ final class SettingsServiceScriptStepTest extends TestCase {
 	/**
 	 * Turning the setting off disables the automations; the read shows it off.
 	 *
-	 * @spec openspec/specs/automation-script-step/spec.md#an-administrator-turns-scripts-off
+	 * @spec openspec/specs/automation-script-step/spec.md#scenario-an-administrator-turns-scripts-off
 	 *
 	 * @return void
 	 */

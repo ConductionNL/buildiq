@@ -133,7 +133,7 @@ class BuildiqToolProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#an-outside-agent-lists-the-builder-tools
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#scenario-an-outside-agent-lists-the-builder-tools
 	 */
 	public function testGetToolsCatalogue(): void {
 		$tools = $this->provider->getTools();
@@ -214,7 +214,7 @@ class BuildiqToolProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#listapps-rejects-an-out-of-range-limit
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-listapps-rejects-an-out-of-range-limit
 	 */
 	public function testListAppsNamesTheOutOfRangeLimitItRefuses(): void {
 		$this->container->expects($this->never())->method('get');
@@ -320,7 +320,7 @@ class BuildiqToolProviderTest extends TestCase {
 	/**
 	 * createApp is allowed for any signed-in caller, admin or not.
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */
@@ -538,7 +538,7 @@ class BuildiqToolProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-viewers-agent-cannot-change-the-app
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#scenario-a-viewers-agent-cannot-change-the-app
 	 */
 	public function testAViewersAgentCannotChangeTheApp(): void {
 		$user = $this->createMock(IUser::class);

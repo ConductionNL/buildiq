@@ -52,7 +52,7 @@ class OpenApiControllerTest extends TestCase {
 	/**
 	 * The shipped document is served with the installed version, readable from any origin.
 	 *
-	 * @spec openspec/specs/api-contract/spec.md#anyone-can-read-the-api-description
+	 * @spec openspec/specs/api-contract/spec.md#scenario-anyone-can-read-the-api-description
 	 *
 	 * @return void
 	 */

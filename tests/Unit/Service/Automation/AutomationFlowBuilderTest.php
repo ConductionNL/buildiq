@@ -108,7 +108,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/automation-designer/spec.md#a-new-permit-creates-an-inspection-record
+	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-new-permit-creates-an-inspection-record
 	 */
 	public function testANewPermitCreatesAnInspectionRecord(): void {
 		$flow = $this->builder()->build(self::input(['type' => 'object-created', 'schema' => 'permit'], [self::createStep()]), 'buildiq-permits-v1', ['permit', 'inspectie']);
@@ -218,7 +218,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 	/**
 	 * A webhook posts through a source; a bare URL is refused.
 	 *
-	 * @spec openspec/specs/automation-designer/spec.md#a-maker-posts-new-requests-to-the-planning-system
+	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-maker-posts-new-requests-to-the-planning-system
 	 *
 	 * @return void
 	 */
@@ -245,7 +245,7 @@ final class AutomationFlowBuilderTest extends TestCase {
 	 * Only large claims start the step: the FEEL condition becomes a filter
 	 * between the trigger and the step; an untranslatable one is refused.
 	 *
-	 * @spec openspec/specs/automation-designer/spec.md#only-large-claims-start-the-step
+	 * @spec openspec/specs/automation-designer/spec.md#scenario-only-large-claims-start-the-step
 	 *
 	 * @return void
 	 */

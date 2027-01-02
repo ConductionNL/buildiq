@@ -69,7 +69,7 @@ final class JourneyRepeatingWritesCheckTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/journey-designer/spec.md#a-field-missing-on-one-target-is-named
+	 * @spec openspec/specs/journey-designer/spec.md#scenario-a-field-missing-on-one-target-is-named
 	 */
 	public function testAFieldMissingOnOneTargetIsNamedWithItsProduct(): void {
 		$findings = $this->check()->findings(journey: $this->journey(fields: ['toelichting' => 'omschrijving', 'kenteken' => 'kenteken']));

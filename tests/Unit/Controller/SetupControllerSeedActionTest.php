@@ -142,7 +142,7 @@ class SetupControllerSeedActionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#non-admin-is-rejected
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#scenario-non-admin-is-rejected
 	 */
 	public function testNonAdminsAre403(): void {
 		$this->seedService->expects($this->never())->method('seed');
@@ -178,7 +178,7 @@ class SetupControllerSeedActionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#first-run-seeds-second-run-skips
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#scenario-first-run-seeds-second-run-skips
 	 */
 	public function testACleanSeedReportsItsCounts(): void {
 		$result = ['seeded' => 2, 'updated' => 1, 'skipped' => 4, 'errors' => []];

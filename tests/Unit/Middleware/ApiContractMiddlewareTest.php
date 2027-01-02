@@ -59,7 +59,7 @@ class ApiContractMiddlewareTest extends TestCase {
 	/**
 	 * A successful API response carries the installed version and keeps its body.
 	 *
-	 * @spec openspec/specs/api-contract/spec.md#a-successful-api-call-names-its-version
+	 * @spec openspec/specs/api-contract/spec.md#scenario-a-successful-api-call-names-its-version
 	 *
 	 * @return void
 	 */
@@ -89,7 +89,7 @@ class ApiContractMiddlewareTest extends TestCase {
 	/**
 	 * A JSON error becomes problem details and keeps the members it had.
 	 *
-	 * @spec openspec/specs/api-contract/spec.md#a-not-found-error-becomes-problem-details
+	 * @spec openspec/specs/api-contract/spec.md#scenario-a-not-found-error-becomes-problem-details
 	 *
 	 * @return void
 	 */
@@ -174,7 +174,7 @@ class ApiContractMiddlewareTest extends TestCase {
 	/**
 	 * An unversioned API path keeps answering and names its `/api/v1/` successor.
 	 *
-	 * @spec openspec/specs/api-contract/spec.md#an-unversioned-path-names-its-successor
+	 * @spec openspec/specs/api-contract/spec.md#scenario-an-unversioned-path-names-its-successor
 	 *
 	 * @return void
 	 */
@@ -190,7 +190,7 @@ class ApiContractMiddlewareTest extends TestCase {
 	/**
 	 * A versioned API path is not deprecated, and still carries the version.
 	 *
-	 * @spec openspec/specs/api-contract/spec.md#the-versioned-path-answers-the-same-request
+	 * @spec openspec/specs/api-contract/spec.md#scenario-the-versioned-path-answers-the-same-request
 	 *
 	 * @return void
 	 */
@@ -205,7 +205,7 @@ class ApiContractMiddlewareTest extends TestCase {
 	/**
 	 * An error of an unversioned path keeps its body and content type; only headers are added.
 	 *
-	 * @spec openspec/specs/api-contract/spec.md#an-unversioned-path-keeps-its-error-as-it-was
+	 * @spec openspec/specs/api-contract/spec.md#scenario-an-unversioned-path-keeps-its-error-as-it-was
 	 *
 	 * @return void
 	 */
@@ -223,7 +223,7 @@ class ApiContractMiddlewareTest extends TestCase {
 	/**
 	 * A path that speaks a protocol defined elsewhere keeps that protocol's formats.
 	 *
-	 * @spec openspec/specs/api-contract/spec.md#a-protocol-path-is-left-alone
+	 * @spec openspec/specs/api-contract/spec.md#scenario-a-protocol-path-is-left-alone
 	 *
 	 * @return void
 	 */

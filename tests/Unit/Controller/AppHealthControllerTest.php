@@ -28,7 +28,7 @@ final class AppHealthControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/built-app-health-monitoring/spec.md#a-user-without-access-cannot-post
+	 * @spec openspec/specs/built-app-health-monitoring/spec.md#scenario-a-user-without-access-cannot-post
 	 */
 	public function testACallerWhoMayNotOpenTheVersionStoresNothing(): void {
 		$resolver = $this->createMock(ManifestResolverService::class);

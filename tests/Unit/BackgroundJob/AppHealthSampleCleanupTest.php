@@ -28,7 +28,7 @@ final class AppHealthSampleCleanupTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/built-app-health-monitoring/spec.md#old-samples-are-removed
+	 * @spec openspec/specs/built-app-health-monitoring/spec.md#scenario-old-samples-are-removed
 	 */
 	public function testOldSamplesAreRemoved(): void {
 		$deleted = [];

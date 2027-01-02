@@ -211,7 +211,7 @@ class IconControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#unauthenticated-request-is-rejected
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-unauthenticated-request-is-rejected
 	 */
 	public function testIconLightReturns401WhenNoSession(): void {
 		// Build a fresh controller with a session that returns null user.

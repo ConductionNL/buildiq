@@ -81,7 +81,7 @@ class ApplicationVersionsRowsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#list-endpoint-returns-versions-for-one-app
+	 * @spec openspec/specs/application-versions/spec.md#scenario-list-endpoint-returns-versions-for-one-app
 	 */
 	public function testIndexListsOnlyThisApplicationsVersions(): void {
 		$this->schemas(missing: '');

@@ -67,9 +67,9 @@ class SettingsControllerCsrfTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#settings-write-without-a-valid-token-is-rejected
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-settings-write-without-a-valid-token-is-rejected
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#preference-write-without-a-valid-token-is-rejected
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-preference-write-without-a-valid-token-is-rejected
 	 */
 	#[DataProvider('writeRoutes')]
 	public function testWriteRouteDoesNotSkipCsrf(string $class, string $method): void {

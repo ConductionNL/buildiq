@@ -415,7 +415,7 @@ final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
      *
      * @return void
      *
-     * @spec openspec/specs/openbuild-runtime/spec.md#unknown-slug-returns-404
+     * @spec openspec/specs/openbuild-runtime/spec.md#scenario-unknown-slug-returns-404
      */
     public function testAnUnknownSlugIsNotFound(): void
     {
@@ -455,7 +455,7 @@ final class ApplicationsControllerManifestLookupCoverageTest extends TestCase
      *
      * @return void
      *
-     * @spec openspec/specs/openbuild-runtime/spec.md#the-permissions-gate-answers-before-any-manifest-is-emitted
+     * @spec openspec/specs/openbuild-runtime/spec.md#scenario-the-permissions-gate-answers-before-any-manifest-is-emitted
      */
     public function testAUserTheApplicationDoesNotAdmitGetsNoManifest(): void
     {

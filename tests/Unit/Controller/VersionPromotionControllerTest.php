@@ -282,7 +282,7 @@ class VersionPromotionControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#409-returned-on-lock-contention
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-409-returned-on-lock-contention
 	 */
 	public function testReturns409OnVersionLocked(): void {
 		$this->wirePromoteCall(uid: 'alice');
@@ -309,8 +309,8 @@ class VersionPromotionControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#failure-during-data-copy-archives-the-target
-	 * @spec openspec/specs/version-promotion/spec.md#ors-schema-import-failure-triggers-on-failure-flow
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-failure-during-data-copy-archives-the-target
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-ors-schema-import-failure-triggers-on-failure-flow
 	 */
 	public function testReturns500OnPromotionFailed(): void {
 		$this->wirePromoteCall(uid: 'alice');
@@ -360,7 +360,7 @@ class VersionPromotionControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#editor-succeeds
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-editor-succeeds
 	 */
 	public function testReturns200ForEditor(): void {
 		$this->wireUser(uid: 'editor-eve');

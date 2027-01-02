@@ -107,7 +107,7 @@ final class SettingsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#authenticated-read
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-authenticated-read
 	 */
 	public function testGetSettingsReturnsConfigKeysAndMetadata(): void {
 		$this->appConfig->method('getValueString')->willReturn('my-register');
@@ -186,7 +186,7 @@ final class SettingsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#persist-a-known-key
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-persist-a-known-key
 	 */
 	public function testUpdateSettingsPersistsOnlyWhitelistedKeys(): void {
 		$this->appConfig->expects(self::once())
@@ -207,7 +207,7 @@ final class SettingsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-remote-template-store/spec.md#saving-a-registry-url-persists-it-as-an-app-config-value
+	 * @spec openspec/specs/openbuild-remote-template-store/spec.md#scenario-saving-a-registry-url-persists-it-as-an-app-config-value
 	 */
 	public function testASavedRegistryUrlIsStoredAndReadBack(): void {
 		$stored = [];
@@ -238,7 +238,7 @@ final class SettingsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#unknown-key-ignored
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-unknown-key-ignored
 	 */
 	public function testUpdateSettingsIgnoresUnknownKeys(): void {
 		$this->appConfig->expects(self::never())->method('setValueString');
@@ -255,7 +255,7 @@ final class SettingsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#openregister-absent
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-openregister-absent
 	 */
 	public function testLoadConfigurationFailsWhenOpenRegisterAbsent(): void {
 		$this->appManager->method('isInstalled')->willReturn(false);
@@ -272,7 +272,7 @@ final class SettingsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#forced-reload
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-forced-reload
 	 */
 	public function testReloadConfigurationCallsImportWithForceTrue(): void {
 		$this->appManager->method('isInstalled')->willReturn(true);

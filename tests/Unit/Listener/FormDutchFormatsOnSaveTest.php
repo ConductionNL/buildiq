@@ -134,7 +134,7 @@ final class FormDutchFormatsOnSaveTest extends TestCase {
 	 *
 	 * @return ObjectCreatingEvent The handled event.
 	 *
-	 * @spec openspec/specs/form-dutch-field-formats/spec.md#a-wrong-iban-is-refused
+	 * @spec openspec/specs/form-dutch-field-formats/spec.md#scenario-a-wrong-iban-is-refused
 	 */
 	private function save(array $data): ObjectCreatingEvent {
 		$event = new ObjectCreatingEvent($this->entity('openbuild-grants-production', 'grant', $data));

@@ -68,9 +68,9 @@ final class McpReadDialectTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#the-derived-catalog-answers-the-questions-humans-ask
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#scenario-the-derived-catalog-answers-the-questions-humans-ask
 	 *
-	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#declared-filters-survive-the-registerd-union-merge
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#scenario-declared-filters-survive-the-registerd-union-merge
 	 */
 	public function testFiveSchemasDeclareAReadOnlyDialect(): void {
 		$schemas = $this->merged()['components']['schemas'];
@@ -105,7 +105,7 @@ final class McpReadDialectTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#declared-filters-survive-the-registerd-union-merge
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#scenario-declared-filters-survive-the-registerd-union-merge
 	 */
 	public function testTheOverlaysKeepTheDialect(): void {
 		$schemas = $this->merged()['components']['schemas'];
@@ -134,7 +134,7 @@ final class McpReadDialectTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#the-derived-catalog-answers-the-questions-humans-ask
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#scenario-the-derived-catalog-answers-the-questions-humans-ask
 	 */
 	public function testTheDerivedCatalogueHasTenReadTools(): void {
 		$ids = [];

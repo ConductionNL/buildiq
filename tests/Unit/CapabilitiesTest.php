@@ -82,7 +82,7 @@ class CapabilitiesTest extends TestCase {
 	/**
 	 * The document carries buildiq.enabled === true and a boolean canEdit.
 	 *
-	 * @spec openspec/specs/openbuild-capability/spec.md#capability-is-present-when-buildiq-is-enabled
+	 * @spec openspec/specs/openbuild-capability/spec.md#scenario-capability-is-present-when-buildiq-is-enabled
 	 *
 	 * @return void
 	 */
@@ -103,7 +103,7 @@ class CapabilitiesTest extends TestCase {
 	/**
 	 * An in-scope user sees canEdit === true.
 	 *
-	 * @spec openspec/specs/openbuild-capability/spec.md#in-scope-user-sees-canedit-true
+	 * @spec openspec/specs/openbuild-capability/spec.md#scenario-in-scope-user-sees-canedit-true
 	 *
 	 * @return void
 	 */
@@ -122,7 +122,7 @@ class CapabilitiesTest extends TestCase {
 	/**
 	 * An out-of-scope user sees canEdit === false.
 	 *
-	 * @spec openspec/specs/openbuild-capability/spec.md#out-of-scope-user-sees-canedit-false
+	 * @spec openspec/specs/openbuild-capability/spec.md#scenario-out-of-scope-user-sees-canedit-false
 	 *
 	 * @return void
 	 */

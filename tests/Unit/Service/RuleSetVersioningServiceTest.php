@@ -147,7 +147,7 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#minor-version-increment-on-column-addition
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-minor-version-increment-on-column-addition
 	 */
 	public function testPromotionAfterAColumnAdditionBumpsTheMinorVersion(): void {
 		$this->ruleEngine->method('evaluate')->willReturn(
@@ -172,7 +172,7 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#testcase-passes
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-testcase-passes
 	 */
 	public function testATestCaseThatMatchesItsExpectedResultPasses(): void {
 		$this->ruleEngine->method('evaluate')->willReturn(
@@ -196,7 +196,7 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#promotion-to-active-blocked-if-tests-fail
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-promotion-to-active-blocked-if-tests-fail
 	 */
 	public function testPromoteBlockedByFailingTest(): void {
 		$this->ruleEngine->method('evaluate')->willReturn(
@@ -296,7 +296,7 @@ final class RuleSetVersioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/automation-designer/spec.md#a-new-rule-version-reaches-the-flow
+	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-new-rule-version-reaches-the-flow
 	 */
 	public function testPromotionRecompilesTheAutomationsThatUseTheRuleSet(): void {
 		$this->ruleEngine->method('evaluate')->willReturn(

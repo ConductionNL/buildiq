@@ -75,7 +75,7 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-write-without-an-approved-plan-is-refused
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#scenario-a-write-without-an-approved-plan-is-refused
 	 */
 	#[DataProvider('writeCalls')]
 	public function testWithoutAPlanStoreEveryWriteIsRefused(string $tool, array $arguments, string ...$app): void {
@@ -98,7 +98,7 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-write-without-an-approved-plan-is-refused
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#scenario-a-write-without-an-approved-plan-is-refused
 	 */
 	#[DataProvider('writeCalls')]
 	public function testAWriteWithoutPlanIdBecomesAPendingPlan(string $tool, array $arguments, string $appSlug): void {
@@ -145,7 +145,7 @@ class BuildiqToolProviderPlanGateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#an-agents-write-runs-the-copilots-handler
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#scenario-an-agents-write-runs-the-copilots-handler
 	 */
 	public function testAnAuthorisedStepRunsTheSameHandler(): void {
 		$arguments = ['appSlug' => 'my-app', 'pageId' => 'p', 'title' => 'P', 'type' => 'dashboard', 'route' => 'javascript:alert(1)'];

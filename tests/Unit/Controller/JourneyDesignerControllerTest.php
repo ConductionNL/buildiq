@@ -163,7 +163,7 @@ final class JourneyDesignerControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/journey-designer/spec.md#a-page-designer-user-cannot-author-writes
+	 * @spec openspec/specs/journey-designer/spec.md#scenario-a-page-designer-user-cannot-author-writes
 	 */
 	public function testSavingIsRefusedToAPageDesignerUserWhoIsNoAdmin(): void {
 		$controller = $this->controller(uid: 'editor', admin: false, journey: ['title' => 'J', 'steps' => []]);

@@ -104,7 +104,7 @@ class AppCommandsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-management-cli/spec.md#an-administrator-lists-the-apps-on-an-instance
+	 * @spec openspec/specs/app-management-cli/spec.md#scenario-an-administrator-lists-the-apps-on-an-instance
 	 */
 	public function testTheListShowsEveryAppWithItsVersions(): void {
 		$tester = self::tester(new AppList($this->catalogue));
@@ -127,7 +127,7 @@ class AppCommandsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-management-cli/spec.md#an-administrator-imports-an-archive-for-a-colleague
+	 * @spec openspec/specs/app-management-cli/spec.md#scenario-an-administrator-imports-an-archive-for-a-colleague
 	 */
 	public function testTheImportRunsAsAnExistingOwner(): void {
 		$file = (string)tempnam(sys_get_temp_dir(), 'bqcli');
@@ -215,7 +215,7 @@ class AppCommandsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-management-cli/spec.md#an-administrator-deletes-an-app-and-keeps-its-data
+	 * @spec openspec/specs/app-management-cli/spec.md#scenario-an-administrator-deletes-an-app-and-keeps-its-data
 	 */
 	public function testDeleteAsksAndKeepsTheDataByDefault(): void {
 		$deletion = $this->createMock(ApplicationDeletionServiceInterface::class);
@@ -316,7 +316,7 @@ class AppCommandsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-management-cli/spec.md#an-administrator-exports-the-production-version
+	 * @spec openspec/specs/app-management-cli/spec.md#scenario-an-administrator-exports-the-production-version
 	 */
 	public function testTheExportedFileHoldsTheManifestWithTheSlug(): void {
 		$archive = sys_get_temp_dir() . '/bq-src-' . uniqid() . '.zip';
@@ -350,7 +350,7 @@ class AppCommandsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-management-cli/spec.md#an-unknown-owner-is-refused
+	 * @spec openspec/specs/app-management-cli/spec.md#scenario-an-unknown-owner-is-refused
 	 */
 	public function testAnUnknownOwnerCreatesNothing(): void {
 		$file = (string)tempnam(sys_get_temp_dir(), 'bqcli');

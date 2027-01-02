@@ -137,7 +137,7 @@ final class FeelParserTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#invalid-syntax-rejected
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-invalid-syntax-rejected
 	 */
 	public function testRejectsSingleEquals(): void {
 		$this->expectException(InvalidArgumentException::class);
@@ -188,7 +188,7 @@ final class FeelParserTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#over-length-expression-is-rejected-before-parsing
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-over-length-expression-is-rejected-before-parsing
 	 */
 	public function testRejectsOverLengthExpression(): void {
 		$this->expectException(InvalidArgumentException::class);
@@ -203,7 +203,7 @@ final class FeelParserTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#over-deep-expression-is-rejected-during-parsing
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-over-deep-expression-is-rejected-during-parsing
 	 */
 	public function testRejectsOverDeepNesting(): void {
 		$deep = str_repeat('(', 200) . '1' . str_repeat(')', 200);

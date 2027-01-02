@@ -395,7 +395,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-503-without-a-provider
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-health-reports-503-without-a-provider
 	 */
 	public function testHealthReportsUnsupportedServerWhenManagerUnresolvable(): void {
 		$this->container->method('get')->willThrowException(new \RuntimeException('no such service'));
@@ -412,7 +412,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-503-without-a-provider
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-health-reports-503-without-a-provider
 	 */
 	public function testHealthReportsNoProviderWhenTextToTextMissing(): void {
 		$this->wireTaskProcessingManager();
@@ -428,7 +428,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-200-with-a-configured-provider
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-health-reports-200-with-a-configured-provider
 	 */
 	public function testHealthReportsAvailableWhenProviderConfigured(): void {
 		$this->wireTaskProcessingManager();
@@ -447,7 +447,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#a-brief-yields-an-allow-listed-schema-valid-plan
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-brief-yields-an-allow-listed-schema-valid-plan
 	 */
 	public function testPlanHappyPathPerformsZeroWrites(): void {
 		$this->wireTaskProcessingManager();
@@ -477,7 +477,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#unparsable-output-gets-exactly-one-repair-retry
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-unparsable-output-gets-exactly-one-repair-retry
 	 */
 	public function testPlanRetriesExactlyOnceThenFails(): void {
 		$this->wireTaskProcessingManager();
@@ -745,7 +745,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#a-step-outside-the-allow-list-is-rejected
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-step-outside-the-allow-list-is-rejected
 	 */
 	public function testPlanRejectsStepOutsideAllowList(): void {
 		$this->wireTaskProcessingManager();
@@ -773,7 +773,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#a-hybrid-app-is-not-a-valid-target
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-hybrid-app-is-not-a-valid-target
 	 */
 	public function testPlanRejectsHybridTargetBeforeLlmCall(): void {
 		$this->wireTaskProcessingManager();
@@ -867,7 +867,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/platform-properties/spec.md#no-provider-is-installed
+	 * @spec openspec/specs/platform-properties/spec.md#scenario-no-provider-is-installed
 	 */
 	public function testPlanWithoutAProviderRefusesAndSchedulesNothing(): void {
 		$this->wireTaskProcessingManager();
@@ -897,7 +897,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#an-agent-scoped-plan-step-outside-that-agents-narrower-list-is-rejected
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-an-agent-scoped-plan-step-outside-that-agents-narrower-list-is-rejected
 	 */
 	public function testPlanRejectsStepOutsideAgentsNarrowerAllowList(): void {
 		$this->wireTaskProcessingManager();
@@ -942,7 +942,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#an-agent-scoped-plan-exceeding-maxactionsperrun-is-rejected
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-an-agent-scoped-plan-exceeding-maxactionsperrun-is-rejected
 	 */
 	public function testPlanRejectsWhenMaxActionsPerRunExceeded(): void {
 		$this->wireTaskProcessingManager();
@@ -1066,7 +1066,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#an-agent-scoped-execute-persists-a-transparent-run-record
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-an-agent-scoped-execute-persists-a-transparent-run-record
 	 */
 	public function testExecuteLogsAppliedOutcomeForAgentScopedRun(): void {
 		$this->wireAgent(agentId: 'agent-1', agent: ['enabledTools' => ['buildiq.upsertPage']]);
@@ -1111,7 +1111,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#an-agent-scoped-execute-persists-a-transparent-run-record
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-an-agent-scoped-execute-persists-a-transparent-run-record
 	 */
 	public function testExecuteLogsRolledBackOutcomeForAgentScopedRun(): void {
 		$this->wireAgent(agentId: 'agent-1', agent: ['enabledTools' => ['buildiq.upsertPage']]);
@@ -1405,7 +1405,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#a-cap-busting-plan-is-rejected-server-side
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-cap-busting-plan-is-rejected-server-side
 	 */
 	public function testPredictManifestsThrowsOnCapViolation(): void {
 		$existingPages = [];
@@ -1450,7 +1450,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#a-successful-plan-applies-every-step-and-reports-per-step-results
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-successful-plan-applies-every-step-and-reports-per-step-results
 	 */
 	public function testExecuteDispatchesInOrderAndReturnsResults(): void {
 		$plan = [
@@ -1484,7 +1484,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#a-mid-plan-failure-rolls-everything-back
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-mid-plan-failure-rolls-everything-back
 	 */
 	public function testExecuteRollsBackOnMidPlanFailure(): void {
 		$plan = [
@@ -1536,7 +1536,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#a-mid-plan-failure-rolls-everything-back
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-mid-plan-failure-rolls-everything-back
 	 */
 	public function testRollbackReportsWhatItRemovedAndWhatItCouldNot(): void {
 		$plan = [
@@ -1902,7 +1902,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#a-viewer-cannot-execute-against-someone-elses-app
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-viewer-cannot-execute-against-someone-elses-app
 	 */
 	public function testExecuteDeniesViewerOnlyCaller(): void {
 		$this->objectService->method('searchObjectsBySlug')->willReturn(
@@ -2297,7 +2297,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 
-	 * @spec openspec/specs/ai-copilot/spec.md#someone-elses-file-is-not-read
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-someone-elses-file-is-not-read
 	 */
 	public function testPlanAnswers404ForAnUnreadableDocument(): void {
 		$this->wireTaskProcessingManager();
@@ -2319,7 +2319,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 
-	 * @spec openspec/specs/ai-copilot/spec.md#a-pdf-is-refused-naming-the-types-that-work
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-pdf-is-refused-naming-the-types-that-work
 	 */
 	public function testPlanRefusesAnUnsupportedDocumentType(): void {
 		$this->wireTaskProcessingManager();
@@ -2342,7 +2342,7 @@ class CopilotServiceTest extends TestCase {
 	 *
 	 * @return void
 
-	 * @spec openspec/specs/ai-copilot/spec.md#a-long-document-is-refused-not-cut
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-long-document-is-refused-not-cut
 	 */
 	public function testPlanRefusesAnOversizedDocument(): void {
 		$this->wireTaskProcessingManager();
