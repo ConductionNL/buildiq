@@ -6,7 +6,7 @@
  * for the window, a non-object body as no health, and the error state.
  *
  * @spec openspec/changes/archive/2026-11-24-operate-debug-log-and-monitoring/specs/built-app-health-monitoring/spec.md#requirement-the-app-detail-page-shows-the-app-s-health-req-bqdm-006
- * @spec openspec/specs/built-app-health-monitoring/spec.md#a-user-without-insight-access-does-not-see-the-section
+ * @spec openspec/specs/built-app-health-monitoring/spec.md#scenario-a-user-without-insight-access-does-not-see-the-section
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'

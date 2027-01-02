@@ -6,9 +6,9 @@
  *
  * Spec: procest-workflow-attachments (REQ-PWA-001).
  *
- * @spec openspec/specs/procest-workflow-attachments/spec.md#valid-attachment-passes-validation
- * @spec openspec/specs/procest-workflow-attachments/spec.md#second-attachment-on-the-same-schema-is-rejected
- * @spec openspec/specs/procest-workflow-attachments/spec.md#missing-linkproperty-is-rejected
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#scenario-valid-attachment-passes-validation
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#scenario-second-attachment-on-the-same-schema-is-rejected
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#scenario-missing-linkproperty-is-rejected
  */
 
 import { describe, expect, it } from 'vitest'

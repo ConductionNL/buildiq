@@ -4,7 +4,7 @@
  *
  * Vitest spec for FileFieldSettings.vue (REQ-BQFK-001, REQ-BQFK-002).
  *
- * @spec openspec/specs/form-field-kinds/spec.md#a-photo-of-the-damage
+ * @spec openspec/specs/form-field-kinds/spec.md#scenario-a-photo-of-the-damage
  */
 
 import { mount } from '@vue/test-utils'

@@ -38,7 +38,7 @@ describe('VersionHistory publication stamp', () => {
 		globalThis.t = setupT
 	})
 
-	// @spec openspec/specs/openbuild-runtime/spec.md#history-panel-renders-snapshots
+	// @spec openspec/specs/openbuild-runtime/spec.md#scenario-history-panel-renders-snapshots
 	it('shows when, by whom and with which notes each row was published', async () => {
 		const iso = '2026-12-20T10:30:00Z'
 		const wrapper = await mountWithRows([

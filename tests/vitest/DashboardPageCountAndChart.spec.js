@@ -12,7 +12,7 @@
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-maker-adds-a-dashboard-page-req-bqcv-007
  *
- * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-dashboard-page
+ * @spec openspec/specs/openbuild-page-designer/spec.md#scenario-a-maker-adds-a-dashboard-page
  */
 
 import { mount } from '@vue/test-utils'

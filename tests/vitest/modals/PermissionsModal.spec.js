@@ -19,7 +19,7 @@
  * mounted markup includes the slot content (otherwise the `:open` state
  * gates rendering and we can't probe the inner DOM).
  *
- * @spec openspec/specs/frontend-foundation/spec.md#save-permissions
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-save-permissions
  */
 
 import { mount } from '@vue/test-utils'

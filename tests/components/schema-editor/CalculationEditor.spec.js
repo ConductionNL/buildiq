@@ -5,10 +5,10 @@
  * Vitest unit tests for CalculationEditor.vue and ExpressionNodeEditor.vue
  * (change data-calculated-field-authoring, REQ-BQCF-001 to REQ-BQCF-004).
  *
- * @spec openspec/specs/data-calculated-fields/spec.md#trying-a-total
- * @spec openspec/specs/openbuild-schema-designer/spec.md#calculation-editor-rejects-free-text-php
- * @spec openspec/specs/data-calculated-fields/spec.md#only-catalogue-operators-are-offered
- * @spec openspec/specs/data-calculated-fields/spec.md#a-calculation-from-the-register-file-is-not-editable
+ * @spec openspec/specs/data-calculated-fields/spec.md#scenario-trying-a-total
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#scenario-calculation-editor-rejects-free-text-php
+ * @spec openspec/specs/data-calculated-fields/spec.md#scenario-only-catalogue-operators-are-offered
+ * @spec openspec/specs/data-calculated-fields/spec.md#scenario-a-calculation-from-the-register-file-is-not-editable
  */
 
 import { mount } from '@vue/test-utils'

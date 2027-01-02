@@ -6,7 +6,7 @@
  * RegistrationFormEditor.vue: the applies-to panel, steps with a phase label,
  * save for later and a visibleWhen rule per question (REQ-OBRF-002).
  *
- * @spec openspec/specs/registration-form-builder/spec.md#an-admin-builds-a-two-phase-registration-form
+ * @spec openspec/specs/registration-form-builder/spec.md#scenario-an-admin-builds-a-two-phase-registration-form
  */
 
 import { mount } from '@vue/test-utils'

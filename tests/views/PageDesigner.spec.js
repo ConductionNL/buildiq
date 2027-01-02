@@ -19,17 +19,17 @@
  *  - Tabs / pane structure: aside.page-designer__left + section
  *    page-designer__centre + aside.page-designer__right all present.
  *
- * @spec openspec/specs/openbuild-page-designer/spec.md#page-type-pick-mounts-the-matching-sub-editor
- * @spec openspec/specs/openbuild-page-designer/spec.md#save-is-blocked-when-validator-reports-errors
+ * @spec openspec/specs/openbuild-page-designer/spec.md#scenario-page-type-pick-mounts-the-matching-sub-editor
+ * @spec openspec/specs/openbuild-page-designer/spec.md#scenario-save-is-blocked-when-validator-reports-errors
  *
- * @spec openspec/specs/page-editor-coverage/spec.md#selecting-a-wiki-page-mounts-the-wiki-sub-editor-not-the-stub
- * @spec openspec/specs/page-editor-coverage/spec.md#unknown-page-type-still-falls-back-to-the-stub-with-its-props-bound
+ * @spec openspec/specs/page-editor-coverage/spec.md#scenario-selecting-a-wiki-page-mounts-the-wiki-sub-editor-not-the-stub
+ * @spec openspec/specs/page-editor-coverage/spec.md#scenario-unknown-page-type-still-falls-back-to-the-stub-with-its-props-bound
  *
- * @spec openspec/specs/page-designer-ui/spec.md#edit-a-pages-config
- * @spec openspec/specs/page-designer-ui/spec.md#inline-validation-mark
- * @spec openspec/specs/page-designer-ui/spec.md#depth-limit-guard
+ * @spec openspec/specs/page-designer-ui/spec.md#scenario-edit-a-pages-config
+ * @spec openspec/specs/page-designer-ui/spec.md#scenario-inline-validation-mark
+ * @spec openspec/specs/page-designer-ui/spec.md#scenario-depth-limit-guard
  *
- * @spec openspec/specs/openbuild-page-designer/spec.md#switching-page-type-swaps-the-sub-editor
+ * @spec openspec/specs/openbuild-page-designer/spec.md#scenario-switching-page-type-swaps-the-sub-editor
  */
 
 import { mount } from '@vue/test-utils'

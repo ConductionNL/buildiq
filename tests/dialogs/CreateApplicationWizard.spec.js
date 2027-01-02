@@ -15,11 +15,11 @@
  *   - onSubmit posts, emits created + closes on success, calls setError on failure
  *   - onClose emits update:show and resets state
  *
- * @spec openspec/specs/creation-wizard-ui/spec.md#block-invalid-step
- * @spec openspec/specs/creation-wizard-ui/spec.md#submit-the-chain
+ * @spec openspec/specs/creation-wizard-ui/spec.md#scenario-block-invalid-step
+ * @spec openspec/specs/creation-wizard-ui/spec.md#scenario-submit-the-chain
  *
- * @spec openspec/specs/application-creation-wizard/spec.md#selecting-a-canned-preset-skips-the-custom-step
- * @spec openspec/specs/application-creation-wizard/spec.md#selecting-custom-shows-the-custom-chain-composer
+ * @spec openspec/specs/application-creation-wizard/spec.md#scenario-selecting-a-canned-preset-skips-the-custom-step
+ * @spec openspec/specs/application-creation-wizard/spec.md#scenario-selecting-custom-shows-the-custom-chain-composer
  */
 
 import axios from '@nextcloud/axios'

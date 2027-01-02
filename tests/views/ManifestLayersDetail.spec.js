@@ -15,7 +15,7 @@ import { mount } from '@vue/test-utils'
  *  - createDraft(): clone prod manifest, auto-name draft-N, POST, refresh.
  *  - Navigation: openInOpenRegister / goBack; formatDate / rowUuid helpers.
  *
- * @spec openspec/specs/version-lifecycle-ui/spec.md#new-draft-is-offered-to-editors-and-owners-only
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#scenario-new-draft-is-offered-to-editors-and-owners-only
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

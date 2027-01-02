@@ -11,7 +11,7 @@
  *    designer with its id, with and without a version; a page without an id
  *    does nothing.
  *
- * @spec openspec/specs/application-detail-overview/spec.md#row-click-deep-links-to-the-page-designer-focused-on-the-page
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-row-click-deep-links-to-the-page-designer-focused-on-the-page
  */
 
 import { mount } from '@vue/test-utils'

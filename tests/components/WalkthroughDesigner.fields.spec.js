@@ -12,7 +12,7 @@ import WalkthroughDesigner from '../../src/components/walkthrough-editor/Walkthr
  * validation card lists the errors of the active editor only. The library
  * controls are stubbed so each one can be driven by its label.
  *
- * @spec openspec/specs/openbuild-walkthrough-editor/spec.md#editing-a-setup-choice-step
+ * @spec openspec/specs/openbuild-walkthrough-editor/spec.md#scenario-editing-a-setup-choice-step
  */
 
 // The suite-wide library stub always validates; this spec sets the errors.
