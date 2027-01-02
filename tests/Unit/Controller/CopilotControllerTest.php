@@ -139,7 +139,7 @@ class CopilotControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-200-with-a-configured-provider
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-health-reports-200-with-a-configured-provider
 	 */
 	public function testHealthReturns200WhenAvailable(): void {
 		$this->copilotService->method('health')->willReturn(['available' => true]);
@@ -153,7 +153,7 @@ class CopilotControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-503-without-a-provider
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-health-reports-503-without-a-provider
 	 */
 	public function testHealthReturns503WithReason(): void {
 		$this->copilotService->method('health')->willReturn(['available' => false, 'reason' => 'no_provider']);
@@ -219,7 +219,7 @@ class CopilotControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#health-reports-503-without-a-provider
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-health-reports-503-without-a-provider
 	 */
 	public function testPlanReturns503WhenUnavailable(): void {
 		$this->wireUser(uid: 'alice');
@@ -338,7 +338,7 @@ class CopilotControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#a-viewer-cannot-execute-against-someone-elses-app
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-viewer-cannot-execute-against-someone-elses-app
 	 */
 	public function testExecuteReturns403ForViewerRole(): void {
 		$this->wireUser(uid: 'bob');

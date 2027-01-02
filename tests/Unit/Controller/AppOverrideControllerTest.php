@@ -139,7 +139,7 @@ class AppOverrideControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#anonymous-write-is-rejected
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-anonymous-write-is-rejected
 	 */
 	public function testAnonymousSaveIsRejected(): void {
 		$this->userSession->method('getUser')->willReturn(null);
@@ -156,7 +156,7 @@ class AppOverrideControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#logged-in-user-outside-buildiq-scope-is-forbidden
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-logged-in-user-outside-buildiq-scope-is-forbidden
 	 */
 	public function testOutOfScopeSaveIsForbidden(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('carol'));
@@ -174,9 +174,9 @@ class AppOverrideControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#authenticated-save-creates-or-updates-the-hybrid-application
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-authenticated-save-creates-or-updates-the-hybrid-application
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#user-with-buildiq-access-may-write
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-user-with-buildiq-access-may-write
 	 */
 	public function testInScopeSaveIsAllowed(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
@@ -234,7 +234,7 @@ class AppOverrideControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#malformed-body-is-rejected-with-422
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-malformed-body-is-rejected-with-422
 	 */
 	public function testMalformedBodyIsUnprocessable(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
@@ -255,7 +255,7 @@ class AppOverrideControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#app-blanking-delta-is-rejected
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-app-blanking-delta-is-rejected
 	 */
 	public function testAppBlankingDeltaIsUnprocessable(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
@@ -277,7 +277,7 @@ class AppOverrideControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#no-override-returns-an-empty-delta
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-no-override-returns-an-empty-delta
 	 */
 	public function testGetReturnsEmptyObjectWhenNoOverride(): void {
 		$this->service->method('findByAppId')->willReturn(null);
@@ -294,7 +294,7 @@ class AppOverrideControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#existing-override-returns-the-stored-delta-from-the-hybrid-application
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-existing-override-returns-the-stored-delta-from-the-hybrid-application
 	 */
 	public function testGetReturnsStoredDelta(): void {
 		// The default GET now returns the LAYERED resolution (admin ⊕ the
@@ -331,7 +331,7 @@ class AppOverrideControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#delete-clears-the-hybrid-application-override
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-delete-clears-the-hybrid-application-override
 	 */
 	public function testInScopeClearSucceeds(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
@@ -466,7 +466,7 @@ class AppOverrideControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#owner-writes-their-own-user-delta-when-enabled
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-owner-writes-their-own-user-delta-when-enabled
 	 */
 	public function testInScopeSaveUserIsAllowedAndOwnerScoped(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
@@ -493,7 +493,7 @@ class AppOverrideControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#cannot-write-a-delta-owned-by-another-user
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-cannot-write-a-delta-owned-by-another-user
 	 */
 	public function testSaveUserIgnoresAnOwnerInTheBody(): void {
 		$this->userSession->method('getUser')->willReturn($this->mockUser('alice'));
@@ -520,7 +520,7 @@ class AppOverrideControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#the-routes-need-a-login-not-an-admin-role
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-the-routes-need-a-login-not-an-admin-role
 	 */
 	public function testWriteRoutesNeedALoginNotAnAdminRole(): void {
 		foreach (['save', 'clear', 'saveUser', 'clearUser'] as $method) {

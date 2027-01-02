@@ -300,7 +300,7 @@ final class FlowSeedServiceBranchesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-export-completeness/spec.md#seeding-happens-on-update-not-only-on-first-install
+	 * @spec openspec/specs/app-export-completeness/spec.md#scenario-seeding-happens-on-update-not-only-on-first-install
 	 */
 	public function testUnchangedExistingFlowIsUpdated(): void {
 		$existing = new Flow();

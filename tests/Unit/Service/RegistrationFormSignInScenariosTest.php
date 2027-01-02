@@ -98,7 +98,7 @@ final class RegistrationFormSignInScenariosTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/external-form-provisioning/spec.md#requirement-a-form-can-require-sign-in-at-a-trust-level-req-bqcv-019
-	 * @spec openspec/specs/external-form-provisioning/spec.md#a-public-form-cannot-carry-a-level
+	 * @spec openspec/specs/external-form-provisioning/spec.md#scenario-a-public-form-cannot-carry-a-level
 	 */
 	public function testAPublicFormCannotCarryALevel(): void {
 		$this->expectException(exception: InvalidArgumentException::class);

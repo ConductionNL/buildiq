@@ -220,7 +220,7 @@ class AgentPlanServiceTest extends TestCase {
 	/**
 	 * A plan that creates its app is decided by any signed-in user, admin or not.
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */
@@ -271,7 +271,7 @@ class AgentPlanServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#a-step-that-differs-from-the-plan-is-refused
+	 * @spec openspec/specs/openbuild-mcp-surface/spec.md#scenario-a-step-that-differs-from-the-plan-is-refused
 	 */
 	public function testACallThatDiffersFromTheStepIsRefused(): void {
 		$this->stored = $this->approvedPlan();

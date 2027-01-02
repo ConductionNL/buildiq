@@ -551,11 +551,11 @@ class GitHubAppSyncCredentialRoutingGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-sync/spec.md#owner-pushes-a-version-through-the-broker
-	 * @spec openspec/specs/github-app-sync/spec.md#push-of-an-unlinked-app-creates-the-repo-and-sets-the-topic
-	 * @spec openspec/specs/github-app-sync/spec.md#owner-overrides-created-repo-visibility-to-private
-	 * @spec openspec/specs/github-app-sync/spec.md#push-is-non-destructive
-	 * @spec openspec/specs/github-app-sync/spec.md#no-token-appears-in-buildiq-during-a-push
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-owner-pushes-a-version-through-the-broker
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-push-of-an-unlinked-app-creates-the-repo-and-sets-the-topic
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-owner-overrides-created-repo-visibility-to-private
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-push-is-non-destructive
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-no-token-appears-in-buildiq-during-a-push
 	 */
 	public function testCredentialRoutingMatchesGolden(): void {
 		$actual = [];

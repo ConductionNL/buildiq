@@ -145,7 +145,7 @@ class AppNavigationServiceTest extends TestCase {
 	 * Only published Applications produce nav entries; draft/archived excluded
 	 * by the status == published filter in the OR query.
 	 *
-	 * @spec openspec/specs/app-nav-entries/spec.md#published-app-appears-in-the-nextcloud-top-bar
+	 * @spec openspec/specs/app-nav-entries/spec.md#scenario-published-app-appears-in-the-nextcloud-top-bar
 	 *
 	 * @return void
 	 */
@@ -607,7 +607,7 @@ class AppNavigationServiceTest extends TestCase {
 	 * front-controller segment on instances that require it (no URL rewriting),
 	 * so the top-bar menu link does not 404 there.
 	 *
-	 * @spec openspec/specs/app-nav-entries/spec.md#nav-entry-href-resolves-on-a-front-controller-required-instance
+	 * @spec openspec/specs/app-nav-entries/spec.md#scenario-nav-entry-href-resolves-on-a-front-controller-required-instance
 	 *
 	 * @return void
 	 */

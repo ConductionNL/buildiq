@@ -186,21 +186,21 @@ class ApplicationSchemaContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#application-with-valid-top-level-icon-fields-is-accepted
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-application-with-valid-top-level-icon-fields-is-accepted
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#application-without-icon-fields-is-still-accepted
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-application-without-icon-fields-is-still-accepted
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#icon-inside-the-manifest-object-is-ignored
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-icon-inside-the-manifest-object-is-ignored
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#application-without-dataregisters-is-still-accepted
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-application-without-dataregisters-is-still-accepted
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#object-with-baseref-and-manifestdelta-is-accepted
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-object-with-baseref-and-manifestdelta-is-accepted
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#object-without-delta-fields-is-still-accepted
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-object-without-delta-fields-is-still-accepted
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#application-with-top-level-icon-fields-validates-successfully
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-application-with-top-level-icon-fields-validates-successfully
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#application-without-icon-fields-validates-successfully
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-application-without-icon-fields-validates-successfully
 	 */
 	#[DataProvider('accepted')]
 	public function testTheSchemaAcceptsTheObject(string $name, array $object): void {
@@ -231,15 +231,15 @@ class ApplicationSchemaContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#top-level-icon-field-with-wrong-shape-is-rejected
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-top-level-icon-field-with-wrong-shape-is-rejected
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#binding-missing-the-required-register-slug-is-rejected
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-binding-missing-the-required-register-slug-is-rejected
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#binding-with-an-unrecognised-sub-property-is-rejected
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-binding-with-an-unrecognised-sub-property-is-rejected
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#register-slug-pattern-is-enforced
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-register-slug-pattern-is-enforced
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#icon-field-with-missing-ref-key-is-rejected
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-icon-field-with-missing-ref-key-is-rejected
 	 */
 	#[DataProvider('refused')]
 	public function testTheSchemaRefusesTheObject(string $name, array $object, string $path): void {
@@ -256,13 +256,13 @@ class ApplicationSchemaContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#schema-declares-the-permissions-property-after-install
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-schema-declares-the-permissions-property-after-install
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#schema-declares-dataregisters-after-install
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-schema-declares-dataregisters-after-install
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#schema-declares-the-github-linkage-fields-after-install
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-schema-declares-the-github-linkage-fields-after-install
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#legacy-application-without-linkage-fields-stays-valid
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-legacy-application-without-linkage-fields-stays-valid
 	 */
 	public function testTheOptionalApplicationPropertiesAreDeclared(): void {
 		$schema = self::schema('Application');
@@ -286,7 +286,7 @@ class ApplicationSchemaContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#schema-is-available-after-install
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-schema-is-available-after-install
 	 */
 	public function testTheApplicationSchemaIsListedWithTheVersionedModel(): void {
 		$schema = self::schema('Application');
@@ -307,7 +307,7 @@ class ApplicationSchemaContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#apptype-defaults-to-virtual-when-omitted
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-apptype-defaults-to-virtual-when-omitted
 	 */
 	public function testAppTypeDefaultsToVirtual(): void {
 		$appType = self::schema('Application')['properties']['appType'];
@@ -323,7 +323,7 @@ class ApplicationSchemaContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#application-status-is-a-plain-enum-without-a-state-machine
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-application-status-is-a-plain-enum-without-a-state-machine
 	 */
 	public function testStatusIsAPlainEnumWithoutAStateMachine(): void {
 		$schema = self::schema('Application');
@@ -341,7 +341,7 @@ class ApplicationSchemaContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#schema-declares-productionversion-as-an-optional-relation
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-schema-declares-productionversion-as-an-optional-relation
 	 */
 	public function testProductionVersionIsAnOptionalRelation(): void {
 		$schema   = self::schema('Application');
@@ -359,7 +359,7 @@ class ApplicationSchemaContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#appoverride-schema-is-absent-after-migration
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-appoverride-schema-is-absent-after-migration
 	 */
 	public function testTheRegisterHasNoAppOverrideSchema(): void {
 		$config = self::config();
@@ -378,7 +378,7 @@ class ApplicationSchemaContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#saving-with-extra-properties-is-rejected
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-saving-with-extra-properties-is-rejected
 	 */
 	public function testAPermissionsBlockWithAnUnknownKeyIsRefused(): void {
 		$errors = self::errors(name: 'Application', object: self::application(['permissions' => ['owners' => ['x'], 'admins' => ['y']]]));
@@ -394,7 +394,7 @@ class ApplicationSchemaContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#the-two-properties-carry-the-delta-contracts-shape
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-the-two-properties-carry-the-delta-contracts-shape
 	 */
 	public function testTheDeltaPropertiesCarryTheContractShape(): void {
 		$properties = self::schema('ApplicationVersion')['properties'];

@@ -101,7 +101,7 @@ final class ApplicationConnectionsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-connections/spec.md#a-user-who-may-not-edit-the-app-is-refused
+	 * @spec openspec/specs/app-connections/spec.md#scenario-a-user-who-may-not-edit-the-app-is-refused
 	 */
 	public function testAUserWhoMayNotEditTheAppIsRefusedBeforeAnyRead(): void {
 		$controller = $this->controller(uid: 'carol');

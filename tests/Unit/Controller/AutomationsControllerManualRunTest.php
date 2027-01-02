@@ -179,7 +179,7 @@ final class AutomationsControllerManualRunTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/automation-designer/spec.md#a-user-of-another-app-cannot-run-it
+	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-user-of-another-app-cannot-run-it
 	 */
 	public function testACallerWithoutARoleIsForbidden(): void {
 		$this->signIn(uid: 'colleague');
@@ -251,7 +251,7 @@ final class AutomationsControllerManualRunTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/automation-designer/spec.md#a-clerk-runs-an-automation-on-one-record
+	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-clerk-runs-an-automation-on-one-record
 	 */
 	public function testAUserOfTheAppStartsTheFlowOnTheRecord(): void {
 		$this->signIn(uid: 'clerk');

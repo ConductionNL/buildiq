@@ -160,8 +160,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#fresh-applicationversion-defaults-to-010
-	 * @spec openspec/specs/application-versions/spec.md#create-returns-201-with-auto-defaulted-semver
+	 * @spec openspec/specs/application-versions/spec.md#scenario-fresh-applicationversion-defaults-to-010
+	 * @spec openspec/specs/application-versions/spec.md#scenario-create-returns-201-with-auto-defaulted-semver
 	 */
 	public function testOnSaveCreateDefaultsSemverAndStampsHash(): void {
 		$next = ['manifest' => ['version' => '1.0.0', 'menu' => [], 'pages' => []]];
@@ -178,7 +178,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#explicit-semver-at-creation-is-honoured
+	 * @spec openspec/specs/application-versions/spec.md#scenario-explicit-semver-at-creation-is-honoured
 	 */
 	public function testOnSaveCreateKeepsAnExplicitSemver(): void {
 		$next = ['semver' => '2.5.0', 'manifest' => ['version' => '1.0.0', 'menu' => [], 'pages' => []]];
@@ -193,7 +193,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#metadata-only-change-does-not-bump
+	 * @spec openspec/specs/application-versions/spec.md#scenario-metadata-only-change-does-not-bump
 	 */
 	public function testOnSaveMetadataOnlyEditDoesNotBump(): void {
 		$manifest = ['version' => '1.0.0', 'menu' => [], 'pages' => []];
@@ -214,7 +214,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#saving-provenance-fields-round-trips-without-bumping-semver
+	 * @spec openspec/specs/application-versions/spec.md#scenario-saving-provenance-fields-round-trips-without-bumping-semver
 	 */
 	public function testOnSaveProvenanceOnlyEditKeepsSemver(): void {
 		$manifest = ['version' => '1.0.0', 'menu' => [], 'pages' => [['id' => 'Home', 'type' => 'index']]];
@@ -241,7 +241,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#manifest-content-change-bumps-patch
+	 * @spec openspec/specs/application-versions/spec.md#scenario-manifest-content-change-bumps-patch
 	 */
 	public function testOnSaveManifestChangeBumpsPatch(): void {
 		$oldManifest = ['version' => '1.0.0', 'menu' => [], 'pages' => []];
@@ -264,7 +264,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#whitespace-only-manifest-change-does-not-bump
+	 * @spec openspec/specs/application-versions/spec.md#scenario-whitespace-only-manifest-change-does-not-bump
 	 */
 	public function testOnSaveReorderedManifestDoesNotBump(): void {
 		$stored = ['version' => '1.0.0', 'menu' => [['id' => 'm', 'label' => 'Home']], 'pages' => [['id' => 'Home', 'type' => 'index']]];
@@ -282,7 +282,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#self-loop-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-self-loop-is-rejected
 	 */
 	public function testGuardNoCycleRejectsSelfLoop(): void {
 		$this->expectException(RuntimeException::class);
@@ -339,7 +339,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#indirect-cycle-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-indirect-cycle-is-rejected
 	 */
 	public function testGuardNoCycleDetectsIndirectCycle(): void {
 		// C.promotesTo = A. Walk: A → A.promotesTo (B), B → B.promotesTo (C).
@@ -367,7 +367,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#valid-linear-extension-succeeds
+	 * @spec openspec/specs/application-versions/spec.md#scenario-valid-linear-extension-succeeds
 	 */
 	public function testGuardNoCycleAcceptsLinearExtension(): void {
 		$cEntity = $this->mockVersion(promotesTo: null);
@@ -401,7 +401,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#setting-productionversion-to-a-valid-version-succeeds
+	 * @spec openspec/specs/application-versions/spec.md#scenario-setting-productionversion-to-a-valid-version-succeeds
 	 */
 	public function testGuardProductionVersionOwnershipAcceptsValidVersion(): void {
 		$validVersion = $this->mockVersion(application: 'uuid-this-app');
@@ -430,7 +430,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#deleting-the-production-version-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-deleting-the-production-version-is-rejected
 	 */
 	public function testDeleteVersionRefusesProductionVersion(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-v');
@@ -462,8 +462,8 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#delete-now-drops-the-register-and-the-version-row
-	 * @spec openspec/specs/application-versions/spec.md#delete-now-on-a-version-with-its-own-register-still-drops-it
+	 * @spec openspec/specs/application-versions/spec.md#scenario-delete-now-drops-the-register-and-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#scenario-delete-now-on-a-version-with-its-own-register-still-drops-it
 	 */
 	public function testDeleteVersionDeleteNowDropsRegister(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-staging', uuid: 'uuid-v');
@@ -499,7 +499,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#keep-register-drops-only-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#scenario-keep-register-drops-only-the-version-row
 	 */
 	public function testDeleteVersionKeepRegisterDoesNotDropRegister(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-staging', uuid: 'uuid-v');
@@ -530,7 +530,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#orphan-grace-flags-the-register-and-drops-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#scenario-orphan-grace-flags-the-register-and-drops-the-version-row
 	 */
 	public function testDeleteVersionOrphanGraceStampsRegisterConfiguration(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-staging', uuid: 'uuid-v');
@@ -570,7 +570,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#owner-releases-a-draft-to-production
+	 * @spec openspec/specs/application-versions/spec.md#scenario-owner-releases-a-draft-to-production
 	 */
 	public function testReleaseVersionPublishesPointsAndArchivesPrevious(): void {
 		$newVersion = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-new');
@@ -606,7 +606,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#history-panel-renders-snapshots
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-history-panel-renders-snapshots
 	 */
 	public function testReleaseVersionStampsThePublication(): void {
 		$newVersion = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-new');
@@ -649,7 +649,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#history-panel-renders-snapshots
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-history-panel-renders-snapshots
 	 */
 	public function testReleaseVersionLeavesEmptyStampFieldsOutAndCapsNotes(): void {
 		$newVersion = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-new');
@@ -692,7 +692,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#release-of-a-foreign-version-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-release-of-a-foreign-version-is-rejected
 	 */
 	public function testReleaseVersionRejectsForeignVersion(): void {
 		$foreign = $this->mockVersion(application: 'uuid-other-app', uuid: 'uuid-v');
@@ -786,7 +786,7 @@ class ApplicationVersionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#delete-now-on-a-production-shared-draft-does-not-drop-the-register
+	 * @spec openspec/specs/application-versions/spec.md#scenario-delete-now-on-a-production-shared-draft-does-not-drop-the-register
 	 */
 	public function testDeleteNowOnProductionSharedRegisterDoesNotDrop(): void {
 		$version = $this->mockVersion(application: 'uuid-app', register: 'openbuild-foo-prod', uuid: 'uuid-v');

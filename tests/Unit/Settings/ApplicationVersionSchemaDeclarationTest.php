@@ -57,7 +57,7 @@ class ApplicationVersionSchemaDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#schema-is-available-after-install
+	 * @spec openspec/specs/application-versions/spec.md#scenario-schema-is-available-after-install
 	 */
 	public function testTheSchemaIsListedInTheBuildiqRegisterWithItsProperties(): void {
 		$schema = self::versionSchema();
@@ -80,9 +80,9 @@ class ApplicationVersionSchemaDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#schema-declares-the-provenance-fields-after-install
+	 * @spec openspec/specs/application-versions/spec.md#scenario-schema-declares-the-provenance-fields-after-install
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#legacy-applicationversion-without-provenance-stays-valid
+	 * @spec openspec/specs/application-versions/spec.md#scenario-legacy-applicationversion-without-provenance-stays-valid
 	 */
 	public function testTheProvenanceFieldsAreOptionalStrings(): void {
 		$schema = self::versionSchema();

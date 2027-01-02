@@ -162,7 +162,7 @@ final class AgentRunLoggerTraceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/agent-workspace/spec.md#a-lost-trace-is-recorded-as-lost
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-a-lost-trace-is-recorded-as-lost
 	 */
 	public function testAnExpiredTraceIsRecordedAsLost(): void {
 		$logger  = $this->logger();

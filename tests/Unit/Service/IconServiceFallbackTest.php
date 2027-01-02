@@ -115,7 +115,7 @@ class IconServiceFallbackTest extends TestCase {
 	/**
 	 * An Application without an icon is served the bundled light icon.
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#endpoint-falls-back-to-filesystem-icon-when-ref-absent
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-endpoint-falls-back-to-filesystem-icon-when-ref-absent
 	 *
 	 * @return void
 	 */
@@ -129,7 +129,7 @@ class IconServiceFallbackTest extends TestCase {
 	/**
 	 * With no icon refs the dark request is served the bundled dark icon.
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#falls-back-to-filesystem-dark-icon-when-no-icon-refs-present
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-falls-back-to-filesystem-dark-icon-when-no-icon-refs-present
 	 *
 	 * @return void
 	 */
@@ -144,7 +144,7 @@ class IconServiceFallbackTest extends TestCase {
 	/**
 	 * Without a bundled dark icon the dark request ends on the bundled light icon.
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#falls-back-to-filesystem-dark-icon-when-no-icon-refs-present
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-falls-back-to-filesystem-dark-icon-when-no-icon-refs-present
 	 *
 	 * @return void
 	 */

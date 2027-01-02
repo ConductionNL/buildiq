@@ -143,7 +143,7 @@ final class GitHubCatalogServiceCardsTest extends TestCase {
 	 * A conforming repo's card carries the descriptor's slug, name,
 	 * description, category, appType and version, and is installable.
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#a-conforming-repo-yields-an-installable-card
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-a-conforming-repo-yields-an-installable-card
 	 *
 	 * @return void
 	 */
@@ -177,7 +177,7 @@ final class GitHubCatalogServiceCardsTest extends TestCase {
 	 * A repo without a readable descriptor stays in the result as a
 	 * non-installable, unparseable card.
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#a-repo-without-a-parseable-descriptor-is-surfaced-not-dropped
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-a-repo-without-a-parseable-descriptor-is-surfaced-not-dropped
 	 *
 	 * @return void
 	 */
@@ -199,7 +199,7 @@ final class GitHubCatalogServiceCardsTest extends TestCase {
 	 * With an allowed credential every request goes through the broker, the
 	 * anonymous client is never used, and no token reaches the answer.
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#an-allowed-github-credential-upgrades-the-request
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-an-allowed-github-credential-upgrades-the-request
 	 *
 	 * @return void
 	 */
@@ -233,7 +233,7 @@ final class GitHubCatalogServiceCardsTest extends TestCase {
 	 * A broker that refuses the call leaves the search anonymous, and it
 	 * still answers its cards.
 	 *
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#missing-broker-or-rules-falls-back-to-anonymous
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-missing-broker-or-rules-falls-back-to-anonymous
 	 *
 	 * @return void
 	 */
