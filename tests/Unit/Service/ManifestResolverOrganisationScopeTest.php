@@ -24,6 +24,9 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCA\Buildiq\Service\AppVisibilityResolver;
+use OCA\Buildiq\Service\ManifestVersionLookup;
+use OCA\Buildiq\Service\ManifestApplicationLookup;
+use OCA\Buildiq\Service\ManifestCallerAccess;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\ManifestWidgetRoleFilter;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -244,13 +247,10 @@ class ManifestResolverOrganisationScopeTest extends TestCase {
 		$groupManager->method('getUserGroups')->willReturn([]);
 
 		return new ManifestResolverService(
-			objectService: $objectService,
-			registerMapper: $registerMapper,
-			schemaMapper: $schemaMapper,
+			versions: new ManifestVersionLookup(objectService: $objectService, registerMapper: $registerMapper, schemaMapper: $schemaMapper, logger: $this->createMock(LoggerInterface::class)),
+			applications: new ManifestApplicationLookup(objectService: $objectService, registerMapper: $registerMapper, schemaMapper: $schemaMapper, logger: $this->createMock(LoggerInterface::class), organisationGuard: $guard),
+			callerAccess: new ManifestCallerAccess(permissionResolver: new PermissionResolver($groupManager, $this->createMock(LoggerInterface::class)), widgetRoleFilter: new ManifestWidgetRoleFilter(visibility: new AppVisibilityResolver(), groupManager: $groupManager)),
 			logger: $this->createMock(LoggerInterface::class),
-			permissionResolver: new PermissionResolver($groupManager, $this->createMock(LoggerInterface::class)),
-			widgetRoleFilter: new ManifestWidgetRoleFilter(visibility: new AppVisibilityResolver(), groupManager: $groupManager),
-			organisationGuard: $guard,
 		);
 	}//end service()
 }//end class

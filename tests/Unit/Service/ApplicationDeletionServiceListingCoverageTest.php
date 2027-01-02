@@ -29,6 +29,7 @@ use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\Buildiq\Service\RegisterStore;
 use OCA\Buildiq\Service\SchemaReferenceResolver;
 use OCA\Buildiq\Service\VersionRegister;
+use OCA\Buildiq\Service\VersionRegisterTeardown;
 use OCA\Buildiq\Service\VersionSchemaLocator;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -271,8 +272,13 @@ class ApplicationDeletionServiceListingCoverageTest extends TestCase {
 
 		return new ApplicationDeletionService(
 			store: new RegisterStore(objectService: $this->objects, registerMapper: $this->registerMapper, schemaMapper: $schemaMapper),
-			registerService: $this->createMock(RegisterService::class),
-			schemaReferences: new SchemaReferenceResolver(registerMapper: $this->registerMapper, schemaMapper: $schemaMapper),
+			teardown: new VersionRegisterTeardown(
+				registerMapper: $this->registerMapper,
+				schemaMapper: $schemaMapper,
+				registerService: $this->createMock(RegisterService::class),
+				schemaReferences: new SchemaReferenceResolver(registerMapper: $this->registerMapper, schemaMapper: $schemaMapper),
+				logger: $this->logger,
+			),
 			schemaLocator: new VersionSchemaLocator(registerMapper: $this->registerMapper, schemaMapper: $schemaMapper, logger: $this->logger),
 			logger: $this->logger,
 		);

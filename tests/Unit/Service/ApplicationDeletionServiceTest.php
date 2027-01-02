@@ -39,6 +39,7 @@ use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\Buildiq\Service\RegisterObjectPurger;
 use OCA\Buildiq\Service\RegisterStore;
 use OCA\Buildiq\Service\SchemaReferenceResolver;
+use OCA\Buildiq\Service\VersionRegisterTeardown;
 use OCA\Buildiq\Service\VersionSchemaLocator;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\Register;
@@ -125,13 +126,18 @@ class ApplicationDeletionServiceTest extends TestCase {
 				registerMapper: $this->registerMapper,
 				schemaMapper: $this->schemaMapper
 			),
-			registerService: $this->registerService,
-			// Real, not mocked: it is a thin resolver over the same two mapper
-			// mocks, so every existing findAll()/findIdsBySlugs() stub below
-			// still exercises the reference-matching logic it holds.
-			schemaReferences: new SchemaReferenceResolver(
+			// The schema resolver is real, not mocked: it is a thin resolver over the
+			// same two mapper mocks, so every existing findAll()/findIdsBySlugs() stub
+			// below still exercises the reference-matching logic it holds.
+			teardown: new VersionRegisterTeardown(
 				registerMapper: $this->registerMapper,
 				schemaMapper: $this->schemaMapper,
+				registerService: $this->registerService,
+				schemaReferences: new SchemaReferenceResolver(
+					registerMapper: $this->registerMapper,
+					schemaMapper: $this->schemaMapper,
+				),
+				logger: $this->logger,
 			),
 			schemaLocator: new VersionSchemaLocator(
 				registerMapper: $this->registerMapper,

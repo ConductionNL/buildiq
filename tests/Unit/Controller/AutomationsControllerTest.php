@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\AutomationsController;
+use OCA\Buildiq\Service\Automation\AutomationRecordStore;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\Buildiq\Service\AutomationWriteService;
 use OCA\Buildiq\Service\Automation\AutomationAccessGuard;
@@ -114,7 +115,7 @@ final class AutomationsControllerTest extends TestCase {
 		// delegation happened and nothing about what it does.
 		$writeService = new AutomationWriteService(
 			logger: $this->createMock(LoggerInterface::class),
-			objectService: $this->objectService,
+			records: new AutomationRecordStore(objectService: $this->objectService),
 			compiler: $this->compiler,
 			permissionResolver: $permissionResolver,
 			userSession: $this->userSession

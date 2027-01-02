@@ -30,6 +30,9 @@ use OCA\Buildiq\Exception\InvalidServedManifestException;
 use OCA\Buildiq\Service\AppVisibilityResolver;
 use OCA\Buildiq\Service\ManifestBaseResolver;
 use OCA\Buildiq\Service\RegisterRecordLookup;
+use OCA\Buildiq\Service\ManifestVersionLookup;
+use OCA\Buildiq\Service\ManifestApplicationLookup;
+use OCA\Buildiq\Service\ManifestCallerAccess;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\ManifestWidgetRoleFilter;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -126,12 +129,10 @@ final class ManifestResolverDeltaTest extends TestCase {
 		$logger = $this->createMock(type: LoggerInterface::class);
 
 		return new ManifestResolverService(
-			objectService: $objects,
-			registerMapper: $registerMapper,
-			schemaMapper: $schemaMapper,
+			versions: new ManifestVersionLookup(objectService: $objects, registerMapper: $registerMapper, schemaMapper: $schemaMapper, logger: $logger),
+			applications: new ManifestApplicationLookup(objectService: $objects, registerMapper: $registerMapper, schemaMapper: $schemaMapper, logger: $logger),
+			callerAccess: new ManifestCallerAccess(permissionResolver: new PermissionResolver(groupManager: $groupManager, logger: $logger), widgetRoleFilter: new ManifestWidgetRoleFilter(visibility: new AppVisibilityResolver(), groupManager: $groupManager)),
 			logger: $logger,
-			permissionResolver: new PermissionResolver(groupManager: $groupManager, logger: $logger),
-			widgetRoleFilter: new ManifestWidgetRoleFilter(visibility: new AppVisibilityResolver(), groupManager: $groupManager),
 			baseResolver: new ManifestBaseResolver(records: new RegisterRecordLookup(objectService: $objects, logger: $logger), logger: $logger),
 		);
 	}//end service()
