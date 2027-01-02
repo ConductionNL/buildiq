@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Settings;
 
-use OCA\Buildiq\Service\SettingsService;
+use OCA\Buildiq\Service\RegisterConfigLoader;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -31,7 +31,7 @@ use ReflectionMethod;
 /**
  * Validates `ApplicationVersion.baseRef`, `manifestDelta` and `manifest` against the merged register.
  */
-#[CoversClass(\OCA\Buildiq\Service\SettingsService::class)]
+#[CoversClass(\OCA\Buildiq\Service\RegisterConfigLoader::class)]
 final class ApplicationVersionBaseRefSchemaTest extends TestCase {
 
 	/**
@@ -44,7 +44,7 @@ final class ApplicationVersionBaseRefSchemaTest extends TestCase {
 		$merged = json_decode(json: (string)file_get_contents(filename: $settings . '/openbuild_register.json'), associative: true);
 		$files = glob(pattern: $settings . '/register.d/*.json');
 		sort(array: $files);
-		$merge = new ReflectionMethod(objectOrMethod: SettingsService::class, method: 'deepMergeConfig');
+		$merge = new ReflectionMethod(objectOrMethod: RegisterConfigLoader::class, method: 'deepMergeConfig');
 		foreach ($files as $file) {
 			$merged = $merge->invoke(null, $merged, json_decode(json: (string)file_get_contents(filename: $file), associative: true));
 		}
