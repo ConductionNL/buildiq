@@ -53,13 +53,14 @@ namespace OCA\Buildiq\Service;
 use OCA\Buildiq\Exception\WizardCreationException;
 use OCA\Buildiq\Kernel\Contracts\ApplicationCreationServiceInterface;
 use OCA\Buildiq\Service\Creation\CreationPayloadValidator;
+use OCA\Buildiq\Service\Creation\CreationPublication;
+use OCA\Buildiq\Service\Creation\CreationRollback;
 use OCA\Buildiq\Service\Creation\VersionManifestContext;
 use OCA\Buildiq\Service\Creation\VersionRegisterProvisioner;
 use OCA\Buildiq\Service\Creation\WizardFixtures;
 use OCA\Buildiq\Support\ApplicationStories;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
@@ -81,16 +82,6 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	 * Default semver for every wizard-provisioned ApplicationVersion.
 	 */
 	private const INITIAL_SEMVER = '0.1.0';
-
-	/**
-	 * Schema slug for the BuiltAppRoute index object.
-	 *
-	 * The `getManifest`/`resolveApplicationBySlug` lookup path resolves a
-	 * virtual-app slug to its Application UUID through a BuiltAppRoute object
-	 * (one per published app). Without it the manifest endpoint returns 404
-	 * `not_found` for every wizard-built app, so the wizard MUST create it.
-	 */
-	private const BUILT_APP_ROUTE_SCHEMA = 'built-app-route';
 
 	/**
 	 * The refusal of a taken slug. It names neither the slug's app nor its
@@ -130,6 +121,20 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 	private readonly VersionRegisterProvisioner $registers;
 
 	/**
+	 * Tears a failed creation down.
+	 *
+	 * @var CreationRollback
+	 */
+	private readonly CreationRollback $rollback;
+
+	/**
+	 * Chains the versions and publishes the route.
+	 *
+	 * @var CreationPublication
+	 */
+	private readonly CreationPublication $publication;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param LoggerInterface $logger PSR logger for diagnostics
@@ -155,6 +160,8 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 		$this->validator = new CreationPayloadValidator(store: $store, slugValidator: $slugValidator, fixtures: $this->fixtures, sources: $sources);
 		$this->manifestContext = new VersionManifestContext();
 		$this->registers = new VersionRegisterProvisioner(store: $store, registerService: $registerService, logger: $logger);
+		$this->rollback = new CreationRollback(logger: $logger, store: $store, registers: $this->registers, sources: $sources);
+		$this->publication = new CreationPublication(logger: $logger, store: $store, rollback: $this->rollback);
 	}//end __construct()
 
 	/**
@@ -274,7 +281,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 		// ---- Step 2: Create Application -------------------------------------
 		$state['applicationUuid'] = $this->createApplicationRecord(plan: $plan);
 		if ($state['applicationUuid'] === '') {
-			$this->rollbackAndThrow(
+			$this->rollback->rollbackAndThrow(
 				state: $state,
 				failedAtStep: 'create-application',
 				cause: 'Application record was not assigned a UUID by OR.'
@@ -283,9 +290,9 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 
 		$this->createVersions(plan: $plan, state: $state);
 		$this->importFile(plan: $plan, state: $state);
-		$this->wirePromotionChain(plan: $plan, state: $state);
-		$this->setProductionVersion(plan: $plan, state: $state);
-		$this->publishRoute(plan: $plan, state: $state);
+		$this->publication->wirePromotionChain(plan: $plan, state: $state);
+		$this->publication->setProductionVersion(applicationPayload: $this->applicationPayload(plan: $plan), plan: $plan, state: $state);
+		$this->publication->publishRoute(plan: $plan, state: $state);
 
 		$versionCount = count($plan['versions']);
 		$this->logger->info(
@@ -541,7 +548,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 				writable: $plan['database']['writable']
 			);
 		} catch (Throwable $e) {
-			$this->rollbackAndThrow(state: $state, failedAtStep: 'build-database-manifest', cause: $e);
+			$this->rollback->rollbackAndThrow(state: $state, failedAtStep: 'build-database-manifest', cause: $e);
 		}
 	}//end versionManifest()
 
@@ -563,7 +570,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 		try {
 			return $builder->build(register: '{registerSlug}', schemas: [$plan['file']['schema']], writable: true);
 		} catch (Throwable $e) {
-			$this->rollbackAndThrow(state: $state, failedAtStep: 'build-file-manifest', cause: $e);
+			$this->rollback->rollbackAndThrow(state: $state, failedAtStep: 'build-file-manifest', cause: $e);
 		}
 	}//end fileManifest()
 
@@ -597,13 +604,13 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 				user: $this->userSession->getUser()
 			);
 		} catch (Throwable $e) {
-			$this->rollbackAndThrow(state: $state, failedAtStep: 'import-file', cause: 'The file could not be imported: ' . $e->getMessage());
+			$this->rollback->rollbackAndThrow(state: $state, failedAtStep: 'import-file', cause: 'The file could not be imported: ' . $e->getMessage());
 		}
 
 		$state['importJobId'] = $summary['importJobId'];
 		if ($summary['errors'] !== []) {
 			$cause = sprintf('The file could not be imported: %d row(s) were refused.', count($summary['errors']));
-			$this->rollbackAndThrow(
+			$this->rollback->rollbackAndThrow(
 				state: $state,
 				failedAtStep: 'import-file',
 				cause: trim($cause . ' ' . self::firstError(errors: $summary['errors']))
@@ -679,7 +686,7 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 				'Buildiq: wizard create-version failed for ' . $versionSlug . ': ' . $e->getMessage(),
 				['exception' => $e]
 			);
-			$this->rollbackAndThrow(state: $state, failedAtStep: 'create-version-' . $versionSlug, cause: $e);
+			$this->rollback->rollbackAndThrow(state: $state, failedAtStep: 'create-version-' . $versionSlug, cause: $e);
 		}//end try
 	}//end createVersionRecord()
 
@@ -702,328 +709,17 @@ class ApplicationCreationService implements ApplicationCreationServiceInterface 
 				'Buildiq: wizard register-provision failed for ' . $registerSlug . ': ' . $e->getMessage(),
 				['exception' => $e]
 			);
-			$this->rollbackAndThrow(state: $state, failedAtStep: 'register-provision-' . $version['slug'], cause: $e);
+			$this->rollback->rollbackAndThrow(state: $state, failedAtStep: 'register-provision-' . $version['slug'], cause: $e);
 		}//end try
 	}//end provisionVersionRegister()
 
-	/**
-	 * Step 4: wire `promotesTo` on every non-terminal version.
-	 *
-	 * @param array<string,mixed> $plan The validated slug, name, description and versions
-	 * @param array<string,mixed> $state Creation state tracker
-	 *
-	 * @return void
-	 *
-	 * @throws WizardCreationException On failure (with rollback)
-	 */
-	private function wirePromotionChain(array $plan, array $state): void {
-		$versionSlugs = array_column($plan['versions'], 'slug');
-		$lastIdx = count($versionSlugs) - 1;
 
-		for ($i = 0; $i < $lastIdx; $i++) {
-			$this->wirePromotion(link: ['from' => $versionSlugs[$i], 'to' => $versionSlugs[$i + 1]], state: $state);
-		}
-	}//end wirePromotionChain()
 
-	/**
-	 * Point one version's `promotesTo` at the next version.
-	 *
-	 * @param array{from:string,to:string} $link The version slug and its successor's slug
-	 * @param array<string,mixed> $state Creation state tracker
-	 *
-	 * @return void
-	 *
-	 * @throws WizardCreationException On failure (with rollback)
-	 */
-	private function wirePromotion(array $link, array $state): void {
-		$currentSlug = $link['from'];
-		$nextSlug = $link['to'];
 
-		$currentUuid = (string)($state['versionUuids'][$currentSlug] ?? '');
-		$nextUuid = (string)($state['versionUuids'][$nextSlug] ?? '');
 
-		if ($currentUuid === '' || $nextUuid === '') {
-			return;
-		}
 
-		try {
-			// OR's saveObject runs full-schema validation against `required[]`
-			// even when a UUID is passed (no separate PATCH semantics for an
-			// ApplicationVersion in this OR floor). Merge `promotesTo` into
-			// the full payload we kept from the create step so the validator
-			// sees all required fields.
-			$fullPayload = ($state['versionPayloads'][$currentSlug] ?? []);
-			$fullPayload['promotesTo'] = $nextUuid;
 
-			$this->store->objectService->saveObject(
-				object: $fullPayload,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: ApplicationVersionService::REGISTER_SLUG,
-							schema: ApplicationVersionService::APPLICATION_VERSION_SCHEMA
-						),
-					uuid: $currentUuid
-				)
-			);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: wizard chain-wiring failed for ' . $currentSlug . ' → ' . $nextSlug . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-			$this->rollbackAndThrow(state: $state, failedAtStep: 'wire-chain-' . $currentSlug . '-to-' . $nextSlug, cause: $e);
-		}//end try
-	}//end wirePromotion()
 
-	/**
-	 * Step 5: set Application.productionVersion to the terminal version.
-	 *
-	 * @param array<string,mixed> $plan The validated slug, name, description and versions
-	 * @param array<string,mixed> $state Creation state tracker
-	 *
-	 * @return void
-	 *
-	 * @throws WizardCreationException On failure (with rollback)
-	 */
-	private function setProductionVersion(array $plan, array $state): void {
-		$versionSlugs = array_column($plan['versions'], 'slug');
-		$terminalSlug = $versionSlugs[count($versionSlugs) - 1];
-		$terminalUuid = (string)($state['versionUuids'][$terminalSlug] ?? '');
-
-		try {
-			// OR runs full-schema validation on saveObject even with UUID set;
-			// build a full Application payload with the productionVersion field
-			// patched, mirroring the chain-wiring fix above (issue #71).
-			$fullPayload = $this->applicationPayload(plan: $plan);
-			$fullPayload['productionVersion'] = $terminalUuid;
-
-			$this->store->objectService->saveObject(
-				object: $fullPayload,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: ApplicationVersionService::REGISTER_SLUG,
-							schema: ApplicationVersionService::APPLICATION_SCHEMA
-						),
-					uuid: $state['applicationUuid']
-				)
-			);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: wizard set-productionVersion failed: ' . $e->getMessage(),
-				['exception' => $e]
-			);
-			$this->rollbackAndThrow(state: $state, failedAtStep: 'set-production-version', cause: $e);
-		}//end try
-	}//end setProductionVersion()
-
-	/**
-	 * Step 6: publish the BuiltAppRoute index.
-	 *
-	 * The manifest endpoint (ApplicationsController::getManifest →
-	 * resolveApplicationBySlug) resolves a virtual-app slug to its
-	 * Application UUID through a BuiltAppRoute object. Without this step
-	 * the wizard-built app is unreachable by slug and the manifest
-	 * endpoint returns 404 `not_found` even though the app, its versions
-	 * and its productionVersion pointer all exist (buildiq publish gap).
-	 *
-	 * @param array<string,mixed> $plan The validated slug, name, description and versions
-	 * @param array<string,mixed> $state Creation state tracker (by ref)
-	 *
-	 * @return void
-	 *
-	 * @throws WizardCreationException On failure (with rollback)
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function publishRoute(array $plan, array &$state): void {
-		try {
-			$createdRoute = $this->store->objectService->saveObject(
-				object: ['slug' => $plan['slug'], 'applicationUuid' => $state['applicationUuid']],
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
-						register: ApplicationVersionService::REGISTER_SLUG,
-						schema: self::BUILT_APP_ROUTE_SCHEMA
-					))
-			);
-			$routeData = ObjectRecord::toArray(object: $createdRoute);
-			$routeUuid = (string)($routeData['id'] ?? $routeData['uuid'] ?? '');
-			if ($routeUuid !== '') {
-				$state['routeUuids'][] = $routeUuid;
-			}
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: wizard built-app-route publish failed for slug ' . $plan['slug'] . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-			$this->rollbackAndThrow(state: $state, failedAtStep: 'publish-route', cause: $e);
-		}//end try
-	}//end publishRoute()
-
-	/**
-	 * Roll back everything created so far, in reverse creation order.
-	 *
-	 * Reverse order: registers (last created first), then ApplicationVersion
-	 * rows, then the Application row.
-	 *
-	 * Each rollback step is wrapped in try/catch; failures are logged and
-	 * appended to `$orphaned` (passed by reference) rather than aborting
-	 * the remaining rollback.
-	 *
-	 * @param array<string,mixed> $state Creation state tracker
-	 * @param array<int,string> $orphaned Accumulates resources that could not be cleaned (by ref)
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-12
-	 */
-	private function rollback(array $state, array &$orphaned): void {
-		// 0. BuiltAppRoute objects first (last created, first torn down).
-		$this->rollbackObjects(
-			uuids: (array)($state['routeUuids'] ?? []),
-			label: 'BuiltAppRoute',
-			prefix: 'route:',
-			orphaned: $orphaned
-		);
-
-		// 0b. Records an import wrote, then the schemas a spreadsheet made.
-		$this->rollbackFile(state: $state, orphaned: $orphaned);
-
-		// 1. Delete registers (reverse order of creation).
-		$registerSlugs = array_reverse(array_values((array)($state['registerSlugs'] ?? [])));
-		foreach ($registerSlugs as $registerSlug) {
-			if ($this->registers->deleteRegister(registerSlug: (string)$registerSlug) === false) {
-				$orphaned[] = (string)$registerSlug;
-			}
-		}
-
-		// 2. Delete ApplicationVersion rows (reverse order of creation).
-		$this->rollbackObjects(
-			uuids: (array)($state['versionUuids'] ?? []),
-			label: 'ApplicationVersion',
-			prefix: 'version:',
-			orphaned: $orphaned
-		);
-
-		// 3. Delete Application row.
-		$this->rollbackObjects(
-			uuids: [(string)($state['applicationUuid'] ?? '')],
-			label: 'Application',
-			prefix: 'application:',
-			orphaned: $orphaned
-		);
-	}//end rollback()
-
-	/**
-	 * Undo a spreadsheet import and delete the schemas its header row made.
-	 *
-	 * A schema that was never created is skipped; one that cannot be deleted is orphaned.
-	 *
-	 * @param array<string,mixed> $state    Creation state tracker
-	 * @param array<int,string>   $orphaned Accumulates resources that could not be cleaned (by ref)
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/data-import-wizard/spec.md#requirement-a-maker-creates-a-new-app-from-an-uploaded-spreadsheet-req-bqcv-001
-	 */
-	private function rollbackFile(array $state, array &$orphaned): void {
-		$jobId = ($state['importJobId'] ?? null);
-		$spreadsheets = $this->sources?->spreadsheets;
-		if (is_string($jobId) === true && $jobId !== '' && $spreadsheets !== null
-			&& $spreadsheets->undo(importJobId: $jobId) === false
-		) {
-			$orphaned[] = 'import:' . $jobId;
-		}
-
-		foreach (array_reverse((array)($state['fileSchemas'] ?? [])) as $slug) {
-			try {
-				$schema = $this->store->schemaMapper->find((string)$slug, _multitenancy: false);
-			} catch (Throwable $e) {
-				continue;
-			}
-
-			try {
-				$this->store->schemaMapper->delete($schema);
-			} catch (Throwable $e) {
-				$this->logger->error('Buildiq: wizard rollback failed to delete schema ' . $slug . ': ' . $e->getMessage());
-				$orphaned[] = 'schema:' . $slug;
-			}
-		}
-	}//end rollbackFile()
-
-	/**
-	 * Roll back all created state, then throw a wizard_rollback exception.
-	 *
-	 * Collapses the repeated "best-effort rollback → derive partial/complete
-	 * status → throw WizardCreationException" boilerplate shared by every
-	 * mid-flight creation failure in {@see createApplication()}.
-	 *
-	 * @param array<string,mixed> $state Creation state tracker
-	 * @param string $failedAtStep The step identifier for the exception
-	 * @param string|Throwable $cause The underlying failure, or a literal message string
-	 *
-	 * @return never
-	 *
-	 * @throws WizardCreationException Always — with the rollback status derived from orphaned resources
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-12
-	 */
-	private function rollbackAndThrow(array $state, string $failedAtStep, string|Throwable $cause): never {
-		$orphaned = [];
-		$this->rollback(state: $state, orphaned: $orphaned);
-		$status = 'complete';
-		if ($orphaned !== []) {
-			$status = 'partial';
-		}
-
-		$message = $cause;
-		$previous = null;
-		if (is_string($cause) === false) {
-			$message = $cause->getMessage();
-			$previous = $cause;
-		}
-
-		throw new WizardCreationException(
-			errorCode: 'wizard_rollback',
-			failedAtStep: $failedAtStep,
-			message: $message,
-			rollbackStatus: $status,
-			orphanedResources: $orphaned,
-			previous: $previous
-		);
-	}//end rollbackAndThrow()
-
-	/**
-	 * Best-effort delete a list of OR objects by UUID as part of rollback.
-	 *
-	 * Iterates in reverse creation order, skipping empty UUIDs. Each failure is
-	 * logged and the UUID (prefixed) appended to $orphaned rather than aborting
-	 * the remaining deletes.
-	 *
-	 * @param array<int|string,mixed> $uuids UUIDs to delete (creation order; reversed here)
-	 * @param string $label Human label for log lines (e.g. "BuiltAppRoute")
-	 * @param string $prefix Orphan-list prefix (e.g. "route:")
-	 * @param array<int,string> $orphaned Accumulates un-deletable UUIDs (by ref)
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-12
-	 */
-	private function rollbackObjects(array $uuids, string $label, string $prefix, array &$orphaned): void {
-		$ordered = array_reverse(array_values($uuids));
-		foreach ($ordered as $candidate) {
-			$uuid = (string)$candidate;
-			if ($uuid === '') {
-				continue;
-			}
-
-			try {
-				$this->store->objectService->deleteObject(new ObjectDeletion(uuid: $uuid));
-			} catch (Throwable $e) {
-				$this->logger->error(
-					'Buildiq: wizard rollback failed to delete ' . $label . ' ' . $uuid . ': ' . $e->getMessage(),
-					['exception' => $e]
-				);
-				$orphaned[] = $prefix . $uuid;
-			}
-		}
-	}//end rollbackObjects()
 
 	/**
 	 * Get the UID of the currently authenticated user.
