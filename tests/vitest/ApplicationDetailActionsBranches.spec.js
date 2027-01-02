@@ -8,8 +8,8 @@
  * delete and the save-as-template capture. Each pins both the allowed and the
  * refused outcome of the owner/editor guards it passes through.
  *
- * @spec openspec/specs/app-flow-bindings/spec.md#a-second-app-attaches-a-shared-automation
- * @spec openspec/specs/application-detail-ui/spec.md#publish-a-draft
+ * @spec openspec/specs/app-flow-bindings/spec.md#scenario-a-second-app-attaches-a-shared-automation
+ * @spec openspec/specs/application-detail-ui/spec.md#scenario-publish-a-draft
  */
 
 import { shallowMount } from '@vue/test-utils'

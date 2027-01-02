@@ -41,8 +41,8 @@ const route = {
  * banner — the rows that used to live in ApplicationDetailHeader above the
  * action line.
  *
- * @spec openspec/specs/application-detail-overview/spec.md#kpi-grid-renders-four-cards-with-values-from-the-insights-response
- * @spec openspec/specs/application-detail-overview/spec.md#empty-activity-renders-an-empty-state-message
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-kpi-grid-renders-four-cards-with-values-from-the-insights-response
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-empty-activity-renders-an-empty-state-message
  */
 describe('ApplicationDetailDashboard', () => {
 	const application = {

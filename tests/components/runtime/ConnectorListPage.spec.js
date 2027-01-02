@@ -6,7 +6,7 @@
  * REQ-BQCB-002): title, search over the mapped fields, and the fetch states of
  * the ConnectorDataView it wraps, with the resolver mocked.
  *
- * @spec openspec/specs/openconnector-api-sources/spec.md#index-page-renders-external-rows
+ * @spec openspec/specs/openconnector-api-sources/spec.md#scenario-index-page-renders-external-rows
  */
 
 import { mount } from '@vue/test-utils'

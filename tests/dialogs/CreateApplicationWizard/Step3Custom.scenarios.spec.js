@@ -6,8 +6,8 @@
  * step 3: composing a three-version chain with the add and move buttons, and
  * typing a reserved slug.
  *
- * @spec openspec/specs/application-creation-wizard/spec.md#admin-composes-a-3-version-chain-by-adding-rows
- * @spec openspec/specs/application-creation-wizard/spec.md#leading-underscore-slug-is-rejected
+ * @spec openspec/specs/application-creation-wizard/spec.md#scenario-admin-composes-a-3-version-chain-by-adding-rows
+ * @spec openspec/specs/application-creation-wizard/spec.md#scenario-leading-underscore-slug-is-rejected
  */
 
 import { mount } from '@vue/test-utils'

@@ -7,7 +7,7 @@
  * missing count, the missing-only filter, schema labels and undo through the
  * designer's history.
  *
- * @spec openspec/specs/app-interface-languages/spec.md#a-maker-finds-what-is-left-to-translate
+ * @spec openspec/specs/app-interface-languages/spec.md#scenario-a-maker-finds-what-is-left-to-translate
  */
 
 import { mount } from '@vue/test-utils'

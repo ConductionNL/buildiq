@@ -12,7 +12,7 @@
  * Watched failing: with the field restored, the first case reports
  * `expected 3 to be 2`.
  *
- * @spec openspec/specs/github-app-sync/spec.md#owner-links-an-app-to-a-repo
+ * @spec openspec/specs/github-app-sync/spec.md#scenario-owner-links-an-app-to-a-repo
  */
 
 import { mount } from '@vue/test-utils'

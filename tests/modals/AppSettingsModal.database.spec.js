@@ -7,7 +7,7 @@
  *
  * @spec openspec/changes/archive/2026-11-20-data-external-database-sources/specs/external-database-sources/spec.md#requirement-an-app-binds-a-connected-database-req-bqdb-001
  *
- * @spec openspec/specs/external-database-sources/spec.md#a-maker-binds-the-permit-database-to-an-app
+ * @spec openspec/specs/external-database-sources/spec.md#scenario-a-maker-binds-the-permit-database-to-an-app
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

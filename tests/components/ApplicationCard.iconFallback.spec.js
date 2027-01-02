@@ -4,7 +4,7 @@
 /**
  * ApplicationCard icon fallback: a failing icon request swaps in the bundled icon.
  *
- * @spec openspec/specs/openbuild-runtime/spec.md#card-icon-falls-back-gracefully-when-endpoint-returns-an-error
+ * @spec openspec/specs/openbuild-runtime/spec.md#scenario-card-icon-falls-back-gracefully-when-endpoint-returns-an-error
  */
 
 import { shallowMount } from '@vue/test-utils'

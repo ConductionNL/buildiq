@@ -8,7 +8,7 @@
  * the next array on `update:relations`. Edits are driven through the
  * stubbed child fields so the template's own handlers are exercised.
  *
- * @spec openspec/specs/schema-designer-ui/spec.md#author-a-relation
+ * @spec openspec/specs/schema-designer-ui/spec.md#scenario-author-a-relation
  */
 
 import { mount } from '@vue/test-utils'

@@ -13,7 +13,7 @@
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-page-designer/spec.md#requirement-a-list-page-shows-records-in-a-table-with-sorting-filtering-and-paging-req-bqcv-006
  *
- * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-list-of-permits
+ * @spec openspec/specs/openbuild-page-designer/spec.md#scenario-a-maker-adds-a-list-of-permits
  */
 
 import { mount, shallowMount } from '@vue/test-utils'

@@ -21,9 +21,9 @@
  *  - `nameError()` flags missing names, invalid patterns, duplicates.
  *  - `schemaToFields` / `fieldsToSchema` round-trip preserves shape.
  *
- * @spec openspec/specs/schema-designer-ui/spec.md#guarded-delete
- * @spec openspec/specs/schema-designer-ui/spec.md#add-and-edit-a-field
- * @spec openspec/specs/schema-designer-ui/spec.md#reorder-fields
+ * @spec openspec/specs/schema-designer-ui/spec.md#scenario-guarded-delete
+ * @spec openspec/specs/schema-designer-ui/spec.md#scenario-add-and-edit-a-field
+ * @spec openspec/specs/schema-designer-ui/spec.md#scenario-reorder-fields
  */
 
 import { mount } from '@vue/test-utils'

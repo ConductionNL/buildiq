@@ -7,8 +7,8 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: procest-workflow-attachments (REQ-PWA-001, REQ-PWA-002).
  *
- * @spec openspec/specs/procest-workflow-attachments/spec.md#attaching-a-case-type-writes-the-manifest-entry
- * @spec openspec/specs/procest-workflow-attachments/spec.md#detach-leaves-existing-data-intact
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#scenario-attaching-a-case-type-writes-the-manifest-entry
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#scenario-detach-leaves-existing-data-intact
  */
 import { describe, expect, it, vi } from 'vitest'
 import WorkflowAttachmentsSection from '../../src/components/WorkflowAttachmentsSection.vue'

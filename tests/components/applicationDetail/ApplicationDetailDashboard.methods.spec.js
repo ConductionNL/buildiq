@@ -16,7 +16,7 @@
  *  - the user-delta read, the switch back to production and the import
  *    wizard's schema list.
  *
- * @spec openspec/specs/application-detail-overview/spec.md#activity-graph-renders-the-timeline
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-activity-graph-renders-the-timeline
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'

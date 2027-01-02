@@ -15,7 +15,7 @@ import {
 const columns = ['age', 'income']
 
 describe('overlappingRules', () => {
-	// @spec openspec/specs/business-rules-engine/spec.md#overlap-warning
+	// @spec openspec/specs/business-rules-engine/spec.md#scenario-overlap-warning
 	it('names the pair and where the two rules overlap', () => {
 		const rules = [
 			{ conditions: { age: '>= 18', income: '>= 2000' } },

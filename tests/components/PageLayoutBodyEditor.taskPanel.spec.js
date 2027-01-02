@@ -6,7 +6,7 @@
  * and the tab checklist (change pages-task-panel-beside-case-tabs, T04,
  * REQ-BQTP-001 and REQ-BQTP-002).
  *
- * @spec openspec/specs/page-layout-task-panel/spec.md#an-administrator-puts-the-task-panel-beside-two-tabs
+ * @spec openspec/specs/page-layout-task-panel/spec.md#scenario-an-administrator-puts-the-task-panel-beside-two-tabs
  */
 
 import { mount } from '@vue/test-utils'

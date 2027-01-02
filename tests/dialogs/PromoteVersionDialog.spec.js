@@ -14,14 +14,14 @@
  *   - clicking Cancel emits cancel
  *   - changing targetVersion prop resets selectedStrategy
  *
- * @spec openspec/specs/version-promotion/spec.md#dialog-mounts-with-chain-position-default
- * @spec openspec/specs/version-promotion/spec.md#mid-chain-target-defaults-to-start-with-source-data
- * @spec openspec/specs/version-promotion/spec.md#empty-start-is-never-the-mounted-default
- * @spec openspec/specs/version-promotion/spec.md#destructive-confirmation-gate-blocks-confirm-until-slug-matches
- * @spec openspec/specs/version-promotion/spec.md#destructive-confirmation-gate-enables-confirm-on-slug-match
- * @spec openspec/specs/version-promotion/spec.md#non-destructive-strategy-has-confirm-enabled-by-default
- * @spec openspec/specs/version-promotion/spec.md#cancel-emits-cancel-and-closes-the-dialog
- * @spec openspec/specs/version-routing-ui/spec.md#gate-a-destructive-promotion
+ * @spec openspec/specs/version-promotion/spec.md#scenario-dialog-mounts-with-chain-position-default
+ * @spec openspec/specs/version-promotion/spec.md#scenario-mid-chain-target-defaults-to-start-with-source-data
+ * @spec openspec/specs/version-promotion/spec.md#scenario-empty-start-is-never-the-mounted-default
+ * @spec openspec/specs/version-promotion/spec.md#scenario-destructive-confirmation-gate-blocks-confirm-until-slug-matches
+ * @spec openspec/specs/version-promotion/spec.md#scenario-destructive-confirmation-gate-enables-confirm-on-slug-match
+ * @spec openspec/specs/version-promotion/spec.md#scenario-non-destructive-strategy-has-confirm-enabled-by-default
+ * @spec openspec/specs/version-promotion/spec.md#scenario-cancel-emits-cancel-and-closes-the-dialog
+ * @spec openspec/specs/version-routing-ui/spec.md#scenario-gate-a-destructive-promotion
  */
 
 import { mount } from '@vue/test-utils'

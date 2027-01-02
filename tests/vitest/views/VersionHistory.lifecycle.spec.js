@@ -10,10 +10,10 @@
  * The server side of Release (which row holds the production role after it)
  * is not tested here; the panel is tested for what it posts, emits and shows.
  *
- * @spec openspec/specs/version-lifecycle-ui/spec.md#edit-is-hidden-for-viewers
- * @spec openspec/specs/version-lifecycle-ui/spec.md#release-is-owner-only-in-the-ui
- * @spec openspec/specs/version-lifecycle-ui/spec.md#release-failure-surfaces-an-error-and-does-not-silently-double-produce
- * @spec openspec/specs/version-lifecycle-ui/spec.md#archived-versions-are-hidden-by-default
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#scenario-edit-is-hidden-for-viewers
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#scenario-release-is-owner-only-in-the-ui
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#scenario-release-failure-surfaces-an-error-and-does-not-silently-double-produce
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#scenario-archived-versions-are-hidden-by-default
  */
 
 import { shallowMount } from '@vue/test-utils'

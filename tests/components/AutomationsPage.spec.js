@@ -7,8 +7,8 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: automation-designer (REQ-AUTD-001, REQ-AUTD-006).
  *
- * @spec openspec/specs/automation-designer/spec.md#a-transition-webhook-is-disabled-and-says-why
- * @spec openspec/specs/automation-script-step/spec.md#an-administrator-turns-scripts-off
+ * @spec openspec/specs/automation-designer/spec.md#scenario-a-transition-webhook-is-disabled-and-says-why
+ * @spec openspec/specs/automation-script-step/spec.md#scenario-an-administrator-turns-scripts-off
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

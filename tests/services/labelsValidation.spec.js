@@ -7,7 +7,7 @@
  * accessible name.
  *
  * @spec openspec/specs/platform-properties/spec.md#REQ-PLAT-005
- * @spec openspec/specs/platform-properties/spec.md#an-action-without-a-label
+ * @spec openspec/specs/platform-properties/spec.md#scenario-an-action-without-a-label
  */
 
 import { describe, expect, it } from 'vitest'

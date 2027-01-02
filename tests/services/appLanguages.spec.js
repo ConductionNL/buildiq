@@ -5,7 +5,7 @@
  * Vitest spec for `src/services/appLanguages.js`
  * (experience-multilingual-apps, REQ-BQML-001 / REQ-BQML-002).
  *
- * @spec openspec/specs/app-interface-languages/spec.md#a-maker-adds-english-to-a-dutch-app
+ * @spec openspec/specs/app-interface-languages/spec.md#scenario-a-maker-adds-english-to-a-dutch-app
  */
 
 import { describe, expect, it } from 'vitest'

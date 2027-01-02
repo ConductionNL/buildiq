@@ -7,7 +7,7 @@
  * GitHub install failure messages, the GitHub ref and the missing repository
  * identity.
  *
- * @spec openspec/specs/template-catalogue-ui/spec.md#reject-an-empty-target
+ * @spec openspec/specs/template-catalogue-ui/spec.md#scenario-reject-an-empty-target
  */
 
 import { mount } from '@vue/test-utils'

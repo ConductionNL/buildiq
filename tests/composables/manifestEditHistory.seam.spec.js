@@ -21,8 +21,8 @@
  *    lands as exactly one entry; one undo restores the complete pre-edit
  *    state (REQ-BUR-006).
  *
- * @spec openspec/specs/builder-undo-redo/spec.md#overflow-drops-the-oldest-entry
- * @spec openspec/specs/builder-undo-redo/spec.md#trimming-never-breaks-redo
+ * @spec openspec/specs/builder-undo-redo/spec.md#scenario-overflow-drops-the-oldest-entry
+ * @spec openspec/specs/builder-undo-redo/spec.md#scenario-trimming-never-breaks-redo
  */
 
 import { readFileSync } from 'node:fs'

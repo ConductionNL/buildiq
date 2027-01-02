@@ -6,7 +6,7 @@
  * the per-attachment error messages, and the Docudesk capability probe that
  * must settle before any generate request is made (REQ-DDT-003/005).
  *
- * @spec openspec/specs/docudesk-document-templates/spec.md#two-attachments-render-two-ordered-buttons
+ * @spec openspec/specs/docudesk-document-templates/spec.md#scenario-two-attachments-render-two-ordered-buttons
  */
 
 import { mount } from '@vue/test-utils'

@@ -6,7 +6,7 @@
  *
  * Spec: capability-requirements-backfill (REQ-BQCV-030).
  *
- * @spec openspec/specs/application-creation-wizard/spec.md#the-maker-removes-the-demo-records
+ * @spec openspec/specs/application-creation-wizard/spec.md#scenario-the-maker-removes-the-demo-records
  */
 
 import { shallowMount } from '@vue/test-utils'
