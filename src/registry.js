@@ -279,7 +279,18 @@ export default {
 	WalkthroughDesignerView: page(WalkthroughDesignerView),
 	BuilderHostView: page(BuilderHostView),
 	TemplateUsePage: page(TemplateUsePageView),
-	TemplateFormsPage: page(TemplateFormsPageView),
+
+	// The form library as the one widget of the Forms dashboard page
+	// (ConductionNL/buildiq#2876).
+	'form-library': {
+		// @custom-widget-ratchet exclude the form library was the Forms tab of the custom TemplateGallery page; it searches GitHub forms through buildiq's own route, imports and exports form files and adds a form to an app, which no built-in widget does. Moving it from a custom page to this widget keeps the custom-page count flat.
+		kind: 'widget',
+		component: TemplateFormsPageView,
+		defaultSize: { w: 12, h: 10 },
+		minSize: { w: 6, h: 6 },
+		allowedSlots: ['body'],
+		_note: 'The form library (search, categories in ?category=, import, export, add to an app) as the only widget of the Forms page; no built-in widget searches the GitHub forms route or writes form files (ADR-049).',
+	},
 
 	// NOTE: no `audit-trail` entry. VirtualAppDetail's `audit` sidebar tab
 	// declares no `component`, so it resolves to nc-vue's built-in audit tab —

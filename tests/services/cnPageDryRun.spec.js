@@ -26,6 +26,7 @@ describe('cnPage dry run', () => {
 		const found = findDashboardPages(manifest())
 		expect(found.map((page) => page.id)).toEqual([
 			'Dashboard',
+			'TemplateForms',
 			'ApplicationsReport',
 			'DeliveryReport',
 		])

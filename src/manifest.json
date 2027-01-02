@@ -690,6 +690,7 @@
 			"title": "Marketplace",
 			"config": {
 				"app": "buildiq",
+				"mainSearch": false,
 				"description": "Start from a template that ships with Buildiq, or install an app published to GitHub. Either way you get your own copy of the app to change.",
 				"documentationUrl": "https://buildiq.conduction.nl",
 				"sections": [
@@ -766,10 +767,29 @@
 		{
 			"id": "TemplateForms",
 			"route": "/templates/forms",
-			"type": "custom",
+			"type": "dashboard",
 			"title": "Forms",
-			"component": "TemplateFormsPage",
-			"_note": "The Forms tab of the old TemplateGallery as its own page under Marketplace: FormLibraryView with the template categories, the chosen one kept in ?category= (REQ-BQGL-003). Custom until nextcloud-vue has a library page type."
+			"_note": "The Forms tab of the old TemplateGallery as its own page under Marketplace: one full-width form-library widget (FormLibraryView with the template categories, the chosen one kept in ?category=, REQ-BQGL-003). A dashboard over a registered widget rather than a custom page, so the custom-page count does not grow; the widget stays custom until nextcloud-vue has a library section.",
+			"config": {
+				"widgets": [
+					{
+						"id": "form-library",
+						"type": "form-library",
+						"title": "Forms"
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "form-library",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 10,
+						"showTitle": false
+					}
+				]
+			}
 		},
 		{
 			"id": "TemplateUse",

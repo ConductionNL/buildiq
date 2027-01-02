@@ -111,6 +111,11 @@ describe('src/manifest.json', () => {
 					if (typeof widget.widgetKey === 'string') {
 						refs.add(widget.widgetKey)
 					}
+					// A dashboard widget names a registered kind:"widget"
+					// component by its `type` (CnDashboardPage's registry lookup).
+					if (typeof widget.type === 'string' && registry[widget.type]?.kind === 'widget') {
+						refs.add(widget.type)
+					}
 					if (typeof widget.component === 'string') {
 						refs.add(widget.component)
 					}
