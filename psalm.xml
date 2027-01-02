@@ -46,6 +46,7 @@
              CRUD signatures are mandated from outside, so it reported each of
              their parameters as unused. -->
         <file name="tests/stubs/openregister-leaf.stub.php" preloadClasses="true" />
+        <file name="tests/stubs/openregister-list-query.stub.php" preloadClasses="true" />
         <!-- OpenRegister's form destination contract (FormDependent,
              FormDestinationDependentsEvent, openregister#4563). Until that
              lands on development the classes do not exist there; the stub is
