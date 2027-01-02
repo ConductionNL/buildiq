@@ -5,6 +5,22 @@
 	"dependencies": [
 		"openregister"
 	],
+	"references": {
+		"picker": {
+			"schemas": [
+				"built-app"
+			]
+		},
+		"excludePages": [
+			"Templates",
+			"TemplateUse",
+			"FeaturesRoadmap",
+			"Flows",
+			"FlowDetail",
+			"ApplicationFlow",
+			"BuilderHost"
+		]
+	},
 	"credentials": [
 		{
 			"provider": "github",

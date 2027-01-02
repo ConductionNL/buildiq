@@ -1,0 +1,20 @@
+{
+	"_comment": "reference-cards (buildiq#2977, openregister app-route-references): a link to a built app pasted in Talk, Text, Deck or Mail unfurls as a card drawn by OpenRegister from the schema's x-openregister-card, and the Smart Picker lists built apps under Buildiq (references.picker in src/manifest.json). Buildiq registers no reference provider. The Application schema moves to a new minor version so an existing instance re-imports the configuration, which OpenRegister's importer does not compare.",
+	"components": {
+		"schemas": {
+			"Application": {
+				"version": "0.8.0",
+				"configuration": {
+					"x-openregister-card": {
+						"titleProperty": "name",
+						"summary": [
+							"description",
+							"appType",
+							"status"
+						]
+					}
+				}
+			}
+		}
+	}
+}
