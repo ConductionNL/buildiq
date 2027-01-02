@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\Buildiq\Service\Automation\AutomationRecordStore;
 use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCA\Buildiq\Service\ApplicationDeletionService;
 use OCA\Buildiq\Service\ApplicationInsightsService;
@@ -221,7 +222,7 @@ class OrganisationScopeReviewedReadersTest extends TestCase {
 
 		return new AutomationWriteService(
 			logger: $logger,
-			objectService: $objectService,
+			records: new AutomationRecordStore(objectService: $objectService),
 			compiler: $this->createMock(type: AutomationCompilerService::class),
 			permissionResolver: new PermissionResolver(groupManager: $this->groupManager(), logger: $logger, organisationGuard: $guard),
 			userSession: $session

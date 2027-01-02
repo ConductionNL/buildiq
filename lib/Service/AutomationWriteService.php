@@ -61,13 +61,8 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\AutomationWriteServiceInterface;
+use OCA\Buildiq\Service\Automation\AutomationRecordStore;
 use OCA\Buildiq\Service\Automation\ScriptSteps;
-use OCA\Buildiq\Support\ObjectRecord;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -82,18 +77,6 @@ use Throwable;
  * @spec openspec/specs/automation-designer/spec.md#req-autd-008
  */
 class AutomationWriteService implements AutomationWriteServiceInterface {
-	/**
-	 * Shared Buildiq register slug.
-	 */
-	private const REGISTER_SLUG = 'buildiq';
-	/**
-	 * Schema slug of the Automation object.
-	 */
-	private const AUTOMATION_SCHEMA = 'automation';
-	/**
-	 * Schema slug of the parent Application object.
-	 */
-	private const APPLICATION_SCHEMA = 'built-app';
 
 	/**
 	 * The role that may share or unshare an automation (REQ-BQSF-003).
@@ -106,7 +89,7 @@ class AutomationWriteService implements AutomationWriteServiceInterface {
 	 * Constructor.
 	 *
 	 * @param LoggerInterface $logger PSR logger.
-	 * @param ObjectServiceInterface $objectService OpenRegister object service.
+	 * @param AutomationRecordStore $records Reads, saves and deletes the automation and reads the Application.
 	 * @param AutomationCompilerService $compiler Compiler/apply/remove/status service.
 	 * @param PermissionResolver $permissionResolver Shared permission-grammar resolver.
 	 * @param IUserSession $userSession Current user session.
@@ -115,7 +98,7 @@ class AutomationWriteService implements AutomationWriteServiceInterface {
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
-		private readonly ObjectServiceInterface $objectService,
+		private readonly AutomationRecordStore $records,
 		private readonly AutomationCompilerService $compiler,
 		private readonly PermissionResolver $permissionResolver,
 		private readonly IUserSession $userSession,
@@ -181,7 +164,8 @@ class AutomationWriteService implements AutomationWriteServiceInterface {
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ScriptSteps is a pure transformation of the payload with no collaborators.
 	 */
 	#[\Override]
 	public function create(array $payload, array $roles): JSONResponse {
@@ -203,7 +187,7 @@ class AutomationWriteService implements AutomationWriteServiceInterface {
 				$stamped = ScriptSteps::stamp(payload: $payload, before: [], caller: (string)$this->userSession->getUser()?->getUID());
 				$saved   = $this->saveAuthorised(automation: $stamped, uuid: null);
 
-				return new JSONResponse(data: ObjectRecord::toArray(object: $saved), statusCode: Http::STATUS_CREATED);
+				return new JSONResponse(data: $saved, statusCode: Http::STATUS_CREATED);
 			}
 		);
 
@@ -227,7 +211,8 @@ class AutomationWriteService implements AutomationWriteServiceInterface {
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-only-app-owners-change-script-steps-req-bqss-002
 	 * @spec openspec/changes/archive/2026-12-05-logic-script-step/specs/automation-script-step/spec.md#requirement-the-script-runs-only-in-the-code-runner-req-bqss-003
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ScriptSteps is a pure transformation of the payload with no collaborators.
 	 */
 	#[\Override]
 	public function update(string $uuid, array $payload, array $automation): JSONResponse {
@@ -253,7 +238,7 @@ class AutomationWriteService implements AutomationWriteServiceInterface {
 		$stamped = ScriptSteps::stamp(payload: $payload, before: $automation, caller: (string)$this->userSession->getUser()?->getUID());
 		$saved   = $this->saveAuthorised(automation: $stamped, uuid: $uuid);
 
-		return new JSONResponse(data: ObjectRecord::toArray(object: $saved), statusCode: Http::STATUS_OK);
+		return new JSONResponse(data: $saved, statusCode: Http::STATUS_OK);
 	}//end update()
 
 	/**
@@ -282,13 +267,7 @@ class AutomationWriteService implements AutomationWriteServiceInterface {
 
 		// `_rbac: false` — see saveAuthorised() for the full rationale; the
 		// delete is the same decision as the save.
-		$this->objectService->deleteObject(
-			new ObjectDeletion(
-				uuid: $uuid,
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AUTOMATION_SCHEMA)
-			),
-			_rbac: false
-		);
+		$this->records->delete(uuid: $uuid);
 
 		return new JSONResponse(data: ['deleted' => $uuid], statusCode: Http::STATUS_OK);
 	}//end destroy()
@@ -308,11 +287,10 @@ class AutomationWriteService implements AutomationWriteServiceInterface {
 	 * @return array<string,mixed> The saved object, normalised.
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	#[\Override]
 	public function saveCompiled(array $automation, string $uuid): array {
-		return ObjectRecord::toArray(object: $this->saveAuthorised(automation: $automation, uuid: $uuid));
+		return $this->saveAuthorised(automation: $automation, uuid: $uuid);
 	}//end saveCompiled()
 
 	/**
@@ -355,22 +333,12 @@ class AutomationWriteService implements AutomationWriteServiceInterface {
 	 * @param array<string,mixed> $automation The automation to persist.
 	 * @param string|null $uuid Existing uuid, or null to let OR mint one.
 	 *
-	 * @return mixed The OR result entry.
+	 * @return array<string,mixed> The saved automation.
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 */
-	private function saveAuthorised(array $automation, ?string $uuid): mixed {
-		// `uuid: null` is exactly what omitting the argument does (OR declares
-		// `?string $uuid = null`) — on create, OR mints the uuid itself.
-		return $this->objectService->saveObject(
-			object: $automation,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AUTOMATION_SCHEMA),
-				uuid: $uuid
-			),
-			_rbac: false
-		);
-
+	private function saveAuthorised(array $automation, ?string $uuid): array {
+		return $this->records->save(automation: $automation, uuid: $uuid);
 	}//end saveAuthorised()
 
 	/**
@@ -457,21 +425,10 @@ class AutomationWriteService implements AutomationWriteServiceInterface {
 	 * @return array<string,mixed>|null
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	#[\Override]
 	public function loadAutomation(string $uuid): ?array {
-		try {
-			$entity = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AUTOMATION_SCHEMA));
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if ($entity === null) {
-			return null;
-		}
-
-		return ObjectRecord::toArray(object: $entity);
+		return $this->records->findAutomation(uuid: $uuid);
 	}//end loadAutomation()
 
 	/**
@@ -483,25 +440,15 @@ class AutomationWriteService implements AutomationWriteServiceInterface {
 	 *
 	 * @spec openspec/specs/automation-designer/spec.md#req-autd-008
 	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	#[\Override]
 	public function loadApplication(string $slug): ?array {
-		if ($slug === '') {
+		$application = $this->records->findApplication(slug: $slug);
+		if ($application === null) {
 			return null;
 		}
 
-		try {
-			$entity = $this->objectService->find(id: $slug, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::APPLICATION_SCHEMA));
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if ($entity === null) {
-			return null;
-		}
-
-		return $this->visibleOrNull(application: ObjectRecord::toArray(object: $entity));
+		return $this->visibleOrNull(application: $application);
 	}//end loadApplication()
 
 	/**

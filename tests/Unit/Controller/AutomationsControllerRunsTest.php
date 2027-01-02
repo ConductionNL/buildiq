@@ -23,6 +23,7 @@ namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\AutomationsController;
 use OCA\Buildiq\Kernel\Contracts\AutomationRunRecorderInterface;
+use OCA\Buildiq\Service\Automation\AutomationRecordStore;
 use OCA\Buildiq\Service\Automation\ManualAutomationRun;
 use OCA\Buildiq\Service\Automation\ManualRunReconciler;
 use OCA\Buildiq\Service\AutomationCompilerService;
@@ -119,7 +120,7 @@ final class AutomationsControllerRunsTest extends TestCase {
 		$permissionResolver = new PermissionResolver($groupManager, $this->createMock(LoggerInterface::class));
 		$writeService       = new AutomationWriteService(
 			logger: $this->createMock(LoggerInterface::class),
-			objectService: $objects,
+			records: new AutomationRecordStore(objectService: $objects),
 			compiler: $compiler,
 			permissionResolver: $permissionResolver,
 			userSession: $this->userSession
