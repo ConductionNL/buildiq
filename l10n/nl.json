@@ -1,5 +1,10 @@
 {
     "translations": {
+        "Draft apps": "Conceptapps",
+        "Quick start": "Snelstart",
+        "Browse your apps": "Bekijk je apps",
+        "Start from a template": "Begin met een sjabloon",
+        "Design a schema": "Ontwerp een schema",
         "True when the evaluation ran with dryRun: the outcome was computed but no side-effecting action ran (REQ-BRE-006).": "Waar als de evaluatie met dryRun liep: de uitkomst is berekend, maar er is geen actie met bijwerkingen uitgevoerd (REQ-BRE-006).",
         "Dry run": "Proefrun",
         "Commit sha the last successful pull from the linked GitHub repo was taken from. Empty until the first pull, or when the sha could not be resolved.": "Commit-sha waaruit de laatste geslaagde pull uit de gekoppelde GitHub-repo is gehaald. Leeg tot de eerste pull, of als de sha niet kon worden bepaald.",

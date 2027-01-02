@@ -137,10 +137,10 @@ class UpsertSchemaHandlerGuardsTest extends TestCase {
 	}//end wire()
 
 	/**
-	 * A SchemaMapper fake whose findBySlug either answers or throws.
+	 * A SchemaMapper fake whose slugMatches either answers or throws.
 	 *
-	 * @param array<int, Schema> $existing What findBySlug returns.
-	 * @param bool $throwOnLookup Whether findBySlug throws instead.
+	 * @param array<int, Schema> $existing What slugMatches returns.
+	 * @param bool $throwOnLookup Whether slugMatches throws instead.
 	 *
 	 * @return object
 	 */
@@ -156,8 +156,8 @@ class UpsertSchemaHandlerGuardsTest extends TestCase {
 			/**
 			 * Store the fixture.
 			 *
-			 * @param array<int, Schema> $existing What findBySlug returns.
-			 * @param bool $throwOnLookup Whether findBySlug throws.
+			 * @param array<int, Schema> $existing What slugMatches returns.
+			 * @param bool $throwOnLookup Whether slugMatches throws.
 			 */
 			public function __construct(private array $existing, private bool $throwOnLookup) {
 			}
@@ -170,7 +170,7 @@ class UpsertSchemaHandlerGuardsTest extends TestCase {
 			 *
 			 * @return array<int, Schema>
 			 */
-			public function findBySlug(string $slug): array {
+			public function slugMatches(string $slug, \OCA\OpenRegister\Kernel\Contracts\ListQuery $query, bool $multitenancy): array {
 				if ($this->throwOnLookup === true) {
 					throw new RuntimeException('Schema not found');
 				}
