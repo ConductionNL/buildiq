@@ -32,6 +32,7 @@ use OCA\Buildiq\Service\AutomationWriteService;
 use OCA\Buildiq\Mcp\BuildiqToolProvider;
 use OCA\Buildiq\Service\AgentRunLogger;
 use OCA\Buildiq\Exception\CopilotException;
+use OCA\Buildiq\Service\Copilot\CopilotPlanTools;
 use OCA\Buildiq\Service\Copilot\CopilotPlanValidator;
 use OCA\Buildiq\Service\Copilot\CopilotPromptBuilder;
 use OCA\Buildiq\Service\CopilotService;
@@ -266,10 +267,7 @@ class OrganisationScopeReviewedReadersTest extends TestCase {
 			groupManager: $groupManager,
 			permissionResolver: new PermissionResolver(groupManager: $groupManager, logger: $logger, organisationGuard: $guard),
 			toolProvider: $toolProvider,
-			planValidator: new CopilotPlanValidator(),
-			promptBuilder: new CopilotPromptBuilder(toolProvider: $toolProvider),
-			appDeletionService: $this->createMock(type: ApplicationDeletionService::class),
-			agentRunLogger: $this->createMock(type: AgentRunLogger::class)
+			plan: new CopilotPlanTools(planValidator: new CopilotPlanValidator(), promptBuilder: new CopilotPromptBuilder(toolProvider: $toolProvider), appDeletionService: $this->createMock(type: ApplicationDeletionService::class), agentRunLogger: $this->createMock(type: AgentRunLogger::class))
 		);
 	}//end copilot()
 

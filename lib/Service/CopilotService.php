@@ -42,6 +42,8 @@ use OCA\Buildiq\Kernel\Contracts\BuildiqToolProviderInterface;
 use OCA\Buildiq\Kernel\Contracts\CopilotServiceInterface;
 use OCA\Buildiq\Service\Copilot\AgentKnowledgeReader;
 use OCA\Buildiq\Service\Copilot\CopilotDocumentReader;
+use OCA\Buildiq\Service\Copilot\CopilotOptionalServices;
+use OCA\Buildiq\Service\Copilot\CopilotPlanTools;
 use OCA\Buildiq\Service\Copilot\CopilotPlanValidator;
 use OCA\Buildiq\Service\Copilot\CopilotPromptBuilder;
 use OCA\Buildiq\Service\Copilot\CopilotTextTask;
@@ -161,6 +163,48 @@ class CopilotService implements CopilotServiceInterface {
 	private readonly AgentKnowledgeReader $knowledgeReader;
 
 	/**
+	 * Structural plan validator.
+	 *
+	 * @var CopilotPlanValidator
+	 */
+	private readonly CopilotPlanValidator $planValidator;
+
+	/**
+	 * System-prompt builder.
+	 *
+	 * @var CopilotPromptBuilder
+	 */
+	private readonly CopilotPromptBuilder $promptBuilder;
+
+	/**
+	 * Compensates a plan-created app on rollback.
+	 *
+	 * @var ApplicationDeletionService
+	 */
+	private readonly ApplicationDeletionService $appDeletionService;
+
+	/**
+	 * Persists the transparent AgentRun record for every agent-scoped turn.
+	 *
+	 * @var AgentRunLogger
+	 */
+	private readonly AgentRunLogger $agentRunLogger;
+
+	/**
+	 * Optional OR audit-trail writer for admin-bypass parity (L2).
+	 *
+	 * @var AuditTrailMapper|null
+	 */
+	private readonly ?AuditTrailMapper $auditTrailMapper;
+
+	/**
+	 * Reads a picked requirements document as the user; null when none is given.
+	 *
+	 * @var CopilotDocumentReader|null
+	 */
+	private readonly ?CopilotDocumentReader $documentReader;
+
+	/**
 	 * The knowledge files the plan request in progress puts in its prompt (REQ-BQAG-002).
 	 *
 	 * @var array<int, array{fileName: string, text: string}>
@@ -189,16 +233,8 @@ class CopilotService implements CopilotServiceInterface {
 	 * @param PermissionResolver $permissionResolver Shared permission-grammar resolver.
 	 * @param BuildiqToolProviderInterface $toolProvider MCP dispatcher — the
 	 *                                          single execution path.
-	 * @param CopilotPlanValidator $planValidator Structural plan validator.
-	 * @param CopilotPromptBuilder $promptBuilder System-prompt builder.
-	 * @param ApplicationDeletionService $appDeletionService Compensates a plan-created app on rollback.
-	 * @param AgentRunLogger $agentRunLogger Persists the transparent AgentRun record for
-	 *                                       every agent-scoped plan/execute/discard
-	 *                                       turn.
-	 * @param AuditTrailMapper|null $auditTrailMapper Optional OR audit-trail writer for admin-bypass parity (L2).
-	 * @param CopilotTextTask|null $textTask The text-to-text task seam; built from the container and logger when not given.
-	 * @param CopilotDocumentReader|null $documentReader Reads a picked requirements document as the user.
-	 * @param AgentKnowledgeReader|null $knowledgeReader Reads an agent's knowledge files; built from the container and logger when not given.
+	 * @param CopilotPlanTools $plan The plan validator, prompt builder, app deletion service and agent run logger.
+	 * @param CopilotOptionalServices|null $optional The audit-trail writer, text task, document reader and knowledge reader; each is built or skipped when absent.
 	 *
 	 * @return void
 	 */
@@ -210,17 +246,17 @@ class CopilotService implements CopilotServiceInterface {
 		private readonly IGroupManager $groupManager,
 		private readonly PermissionResolver $permissionResolver,
 		private readonly BuildiqToolProviderInterface $toolProvider,
-		private readonly CopilotPlanValidator $planValidator,
-		private readonly CopilotPromptBuilder $promptBuilder,
-		private readonly ApplicationDeletionService $appDeletionService,
-		private readonly AgentRunLogger $agentRunLogger,
-		private readonly ?AuditTrailMapper $auditTrailMapper = null,
-		?CopilotTextTask $textTask = null,
-		private readonly ?CopilotDocumentReader $documentReader = null,
-		?AgentKnowledgeReader $knowledgeReader = null,
+		CopilotPlanTools $plan,
+		?CopilotOptionalServices $optional=null,
 	) {
-		$this->textTask = ($textTask ?? new CopilotTextTask(container: $container, logger: $logger));
-		$this->knowledgeReader = ($knowledgeReader ?? new AgentKnowledgeReader(container: $container, logger: $logger));
+		$this->planValidator      = $plan->planValidator;
+		$this->promptBuilder      = $plan->promptBuilder;
+		$this->appDeletionService = $plan->appDeletionService;
+		$this->agentRunLogger     = $plan->agentRunLogger;
+		$this->auditTrailMapper   = $optional?->auditTrailMapper;
+		$this->documentReader     = $optional?->documentReader;
+		$this->textTask           = ($optional?->textTask ?? new CopilotTextTask(container: $container, logger: $logger));
+		$this->knowledgeReader    = ($optional?->knowledgeReader ?? new AgentKnowledgeReader(container: $container, logger: $logger));
 	}//end __construct()
 
 	/**
