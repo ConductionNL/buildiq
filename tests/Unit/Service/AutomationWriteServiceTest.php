@@ -35,6 +35,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\Automation\AutomationRecordStore;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\Buildiq\Service\AutomationWriteService;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -114,7 +115,7 @@ final class AutomationWriteServiceTest extends TestCase {
 
 		$this->service = new AutomationWriteService(
 			logger: $this->createMock(LoggerInterface::class),
-			objectService: $this->objectService,
+			records: new AutomationRecordStore(objectService: $this->objectService),
 			compiler: $this->compiler,
 			permissionResolver: new PermissionResolver($this->groupManager, $this->createMock(LoggerInterface::class)),
 			userSession: $this->userSession
