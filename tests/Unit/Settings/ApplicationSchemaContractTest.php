@@ -201,6 +201,12 @@ class ApplicationSchemaContractTest extends TestCase {
 	 * @spec openspec/specs/app-icon-management/spec.md#scenario-application-with-top-level-icon-fields-validates-successfully
 	 *
 	 * @spec openspec/specs/app-icon-management/spec.md#scenario-application-without-icon-fields-validates-successfully
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-saving-an-application-with-a-permissions-block-round-trips
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-saving-an-application-with-a-dataregisters-binding-round-trips
+	 *
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-saving-an-application-with-multiple-bindings-round-trips
 	 */
 	#[DataProvider('accepted')]
 	public function testTheSchemaAcceptsTheObject(string $name, array $object): void {
