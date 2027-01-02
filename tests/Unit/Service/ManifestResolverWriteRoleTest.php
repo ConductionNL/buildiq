@@ -29,6 +29,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\AppVisibilityResolver;
+use OCA\Buildiq\Service\ManifestVersionLookup;
+use OCA\Buildiq\Service\ManifestApplicationLookup;
+use OCA\Buildiq\Service\ManifestCallerAccess;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\ManifestWidgetRoleFilter;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -86,12 +89,10 @@ class ManifestResolverWriteRoleTest extends TestCase {
 		$groupManager->method('isAdmin')->willReturn(false);
 		$logger = $this->createMock(LoggerInterface::class);
 		$this->service = new ManifestResolverService(
-			objectService: $this->objectService,
-			registerMapper: $registerMapper,
-			schemaMapper: $schemaMapper,
+			versions: new ManifestVersionLookup(objectService: $this->objectService, registerMapper: $registerMapper, schemaMapper: $schemaMapper, logger: $logger),
+			applications: new ManifestApplicationLookup(objectService: $this->objectService, registerMapper: $registerMapper, schemaMapper: $schemaMapper, logger: $logger),
+			callerAccess: new ManifestCallerAccess(permissionResolver: new PermissionResolver($groupManager, $logger), widgetRoleFilter: new ManifestWidgetRoleFilter(visibility: new AppVisibilityResolver(), groupManager: $groupManager)),
 			logger: $logger,
-			permissionResolver: new PermissionResolver($groupManager, $logger),
-			widgetRoleFilter: new ManifestWidgetRoleFilter(visibility: new AppVisibilityResolver(), groupManager: $groupManager),
 		);
 	}//end setUp()
 
