@@ -14,8 +14,8 @@
  *  - An unsurfaced key survives a titleField edit.
  *  - validatedConfigKeys matches the thirteen pinned keys.
  *
- * @spec openspec/specs/page-editor-coverage/spec.md#wiki-register-and-schema-are-marked-invalid-when-empty
- * @spec openspec/specs/page-editor-coverage/spec.md#wiki-field-mappings-offer-schema-properties-once-bound
+ * @spec openspec/specs/page-editor-coverage/spec.md#scenario-wiki-register-and-schema-are-marked-invalid-when-empty
+ * @spec openspec/specs/page-editor-coverage/spec.md#scenario-wiki-field-mappings-offer-schema-properties-once-bound
  */
 
 import { mount } from '@vue/test-utils'

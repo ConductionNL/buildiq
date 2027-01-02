@@ -11,7 +11,7 @@
  * slug and records choice; a taken slug asks for another; a refused package
  * shows the parser's code and the file at fault.
  *
- * @spec openspec/specs/app-package-import/spec.md#a-broken-schema-file-names-itself
+ * @spec openspec/specs/app-package-import/spec.md#scenario-a-broken-schema-file-names-itself
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

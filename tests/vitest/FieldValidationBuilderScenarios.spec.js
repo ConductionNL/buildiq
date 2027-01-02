@@ -12,9 +12,9 @@
  * leaving other fields' flat keys alone, which the field row (the host of
  * this builder) does.
  *
- * @spec openspec/specs/form-editor-logic/spec.md#authoring-validation-writes-the-structured-object
- * @spec openspec/specs/form-editor-logic/spec.md#legacy-flat-keys-prefill-and-normalise-on-first-edit
- * @spec openspec/specs/form-editor-logic/spec.md#a-non-compiling-pattern-is-rejected-inline
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-authoring-validation-writes-the-structured-object
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-legacy-flat-keys-prefill-and-normalise-on-first-edit
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-a-non-compiling-pattern-is-rejected-inline
  */
 
 import { mount } from '@vue/test-utils'

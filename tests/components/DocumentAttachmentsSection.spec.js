@@ -7,8 +7,8 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: docudesk-document-templates (REQ-DDT-001, REQ-DDT-002).
  *
- * @spec openspec/specs/docudesk-document-templates/spec.md#attaching-a-template-writes-the-manifest-entry
- * @spec openspec/specs/docudesk-document-templates/spec.md#designer-degrades-when-docudesk-is-missing
+ * @spec openspec/specs/docudesk-document-templates/spec.md#scenario-attaching-a-template-writes-the-manifest-entry
+ * @spec openspec/specs/docudesk-document-templates/spec.md#scenario-designer-degrades-when-docudesk-is-missing
  */
 import { describe, expect, it } from 'vitest'
 import DocumentAttachmentsSection from '../../src/components/DocumentAttachmentsSection.vue'

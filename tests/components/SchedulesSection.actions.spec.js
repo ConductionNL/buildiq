@@ -8,9 +8,9 @@
  *
  * Spec: buildiq-schedules-authoring (REQ-OBSA-001, REQ-OBSA-005).
  *
- * @spec openspec/specs/openbuild-schedules-authoring/spec.md#add-opens-the-edit-dialog
- * @spec openspec/specs/openbuild-schedules-authoring/spec.md#edit-updates-the-same-entry-in-place
- * @spec openspec/specs/openbuild-schedules-authoring/spec.md#remove-deletes-the-entry
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#scenario-add-opens-the-edit-dialog
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#scenario-edit-updates-the-same-entry-in-place
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#scenario-remove-deletes-the-entry
  */
 
 import { mount } from '@vue/test-utils'

@@ -14,7 +14,7 @@
  *   - empty versions renders '—' chain display
  *   - emits no events itself (the parent wizard Create button calls onSubmit)
  *
- * @spec openspec/specs/creation-wizard-ui/spec.md#preview-the-chain
+ * @spec openspec/specs/creation-wizard-ui/spec.md#scenario-preview-the-chain
  */
 
 import { mount } from '@vue/test-utils'

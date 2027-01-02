@@ -19,9 +19,9 @@
  *    history (both buttons disabled); a rejected save leaves it intact
  *    (REQ-BUR-005).
  *
- * @spec openspec/specs/builder-undo-redo/spec.md#undo-restores-a-staged-field-edit
- * @spec openspec/specs/builder-undo-redo/spec.md#discard-staged-edits-is-one-undoable-entry
- * @spec openspec/specs/builder-undo-redo/spec.md#schema-save-resets-the-schema-session-history
+ * @spec openspec/specs/builder-undo-redo/spec.md#scenario-undo-restores-a-staged-field-edit
+ * @spec openspec/specs/builder-undo-redo/spec.md#scenario-discard-staged-edits-is-one-undoable-entry
+ * @spec openspec/specs/builder-undo-redo/spec.md#scenario-schema-save-resets-the-schema-session-history
  */
 
 import { mount } from '@vue/test-utils'

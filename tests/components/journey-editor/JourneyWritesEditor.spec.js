@@ -9,9 +9,9 @@
  *
  * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-write-mappings-must-be-validated-against-the-target-schema-at-author-time
  *
- * @spec openspec/specs/journey-designer/spec.md#a-dependent-write-is-authorable
- * @spec openspec/specs/journey-designer/spec.md#a-maker-repeats-the-request-write-per-product
- * @spec openspec/specs/journey-designer/spec.md#a-product-without-a-process-is-flagged
+ * @spec openspec/specs/journey-designer/spec.md#scenario-a-dependent-write-is-authorable
+ * @spec openspec/specs/journey-designer/spec.md#scenario-a-maker-repeats-the-request-write-per-product
+ * @spec openspec/specs/journey-designer/spec.md#scenario-a-product-without-a-process-is-flagged
  */
 
 import { mount } from '@vue/test-utils'

@@ -11,7 +11,7 @@
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/openbuild-schema-designer/spec.md#requirement-a-maker-links-one-object-type-to-another-req-bqcv-003
  *
- * @spec openspec/specs/openbuild-schema-designer/spec.md#a-request-points-at-the-person-who-made-it
+ * @spec openspec/specs/openbuild-schema-designer/spec.md#scenario-a-request-points-at-the-person-who-made-it
  */
 
 import { mount, shallowMount } from '@vue/test-utils'

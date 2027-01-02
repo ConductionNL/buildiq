@@ -14,7 +14,7 @@
  *   - on a successful install, the store navigates to the page editor surface
  *     for the newly created application (REQ-OBTC-008)
  *
- * @spec openspec/specs/template-catalogue-ui/spec.md#successful-github-install-redirects
+ * @spec openspec/specs/template-catalogue-ui/spec.md#scenario-successful-github-install-redirects
  */
 
 import { mount } from '@vue/test-utils'

@@ -7,7 +7,7 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: nldesign-theme-selection (REQ-NTS-001, REQ-NTS-002, REQ-NTS-005).
  *
- * @spec openspec/specs/nldesign-theme-selection/spec.md#designer-degrades-when-nldesign-is-missing
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#scenario-designer-degrades-when-nldesign-is-missing
  */
 import { describe, expect, it } from 'vitest'
 import ThemeSection from '../../src/components/ThemeSection.vue'

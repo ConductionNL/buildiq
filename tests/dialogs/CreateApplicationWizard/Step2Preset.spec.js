@@ -15,9 +15,9 @@
  *   - isValid false until a preset is selected; true after
  *   - _step2Valid is emitted via watcher when isValid transitions
  *
- * @spec openspec/specs/creation-wizard-ui/spec.md#choose-a-preset
+ * @spec openspec/specs/creation-wizard-ui/spec.md#scenario-choose-a-preset
  *
- * @spec openspec/specs/application-creation-wizard/spec.md#selecting-custom-shows-the-custom-chain-composer
+ * @spec openspec/specs/application-creation-wizard/spec.md#scenario-selecting-custom-shows-the-custom-chain-composer
  */
 
 import { mount } from '@vue/test-utils'

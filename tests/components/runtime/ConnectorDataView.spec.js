@@ -6,7 +6,7 @@
  * connector block, loads on mount, and renders the loading, error (with a
  * retry), stale, empty and table states from the resolver's state.
  *
- * @spec openspec/specs/openconnector-api-sources/spec.md#error-state-without-cache
+ * @spec openspec/specs/openconnector-api-sources/spec.md#scenario-error-state-without-cache
  */
 
 import { mount } from '@vue/test-utils'

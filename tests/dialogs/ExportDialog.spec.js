@@ -12,8 +12,8 @@
  *   - submit payload's dataRegisters mirrors the bindings 1:1, each
  *     carrying the resolved includeData flag
  *
- * @spec openspec/specs/standalone-server-bundle/spec.md#the-dialog-says-what-the-server-needs
- * @spec openspec/specs/standalone-server-bundle/spec.md#other-exports-carry-no-server-bundle-either
+ * @spec openspec/specs/standalone-server-bundle/spec.md#scenario-the-dialog-says-what-the-server-needs
+ * @spec openspec/specs/standalone-server-bundle/spec.md#scenario-other-exports-carry-no-server-bundle-either
  */
 
 import { mount } from '@vue/test-utils'

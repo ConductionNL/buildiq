@@ -18,7 +18,7 @@
  * real network — we directly seed `fromBlob` and `toBlob` on the instance
  * before assertions, OR we resolve the mocked axios.get response.
  *
- * @spec openspec/specs/application-detail-ui/spec.md#diff-two-versions
+ * @spec openspec/specs/application-detail-ui/spec.md#scenario-diff-two-versions
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

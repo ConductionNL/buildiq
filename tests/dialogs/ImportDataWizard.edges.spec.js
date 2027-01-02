@@ -9,7 +9,7 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: buildiq-data-import-wizard (tasks 2.1).
  *
- * @spec openspec/specs/data-import-wizard/spec.md#a-failed-undo-is-shown
+ * @spec openspec/specs/data-import-wizard/spec.md#scenario-a-failed-undo-is-shown
  */
 import { describe, expect, it, vi } from 'vitest'
 

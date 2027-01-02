@@ -12,9 +12,9 @@
  *   - REQ-SAT-004: update-in-place against an own slug PUTs + bumps version.
  *   - REQ-SAT-004: seeded slug disables Save with the seeded-slug error.
  *
- * @spec openspec/specs/save-as-template/spec.md#saving-captures-the-app-as-an-org-local-template
- * @spec openspec/specs/save-as-template/spec.md#invalid-manifest-blocks-publication
- * @spec openspec/specs/save-as-template/spec.md#update-in-place-bumps-the-version
+ * @spec openspec/specs/save-as-template/spec.md#scenario-saving-captures-the-app-as-an-org-local-template
+ * @spec openspec/specs/save-as-template/spec.md#scenario-invalid-manifest-blocks-publication
+ * @spec openspec/specs/save-as-template/spec.md#scenario-update-in-place-bumps-the-version
  */
 
 import { mount } from '@vue/test-utils'

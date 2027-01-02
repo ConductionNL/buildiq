@@ -8,8 +8,8 @@
  * route, and the saved / failed outcomes. Also the read-only textarea and
  * hidden Save button for a viewer.
  *
- * @spec openspec/specs/application-detail-ui/spec.md#save-an-edited-manifest
- * @spec openspec/specs/openbuild-rbac/spec.md#viewer-cannot-save-manifest-edits
+ * @spec openspec/specs/application-detail-ui/spec.md#scenario-save-an-edited-manifest
+ * @spec openspec/specs/openbuild-rbac/spec.md#scenario-viewer-cannot-save-manifest-edits
  */
 
 import { shallowMount } from '@vue/test-utils'

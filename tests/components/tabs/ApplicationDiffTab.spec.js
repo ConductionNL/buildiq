@@ -6,7 +6,7 @@
  * production UUID, and the default pair it compares (the selected or
  * promoting version against production).
  *
- * @spec openspec/specs/openbuild-runtime/spec.md#arbitrary-snapshot-pair-can-be-diffed
+ * @spec openspec/specs/openbuild-runtime/spec.md#scenario-arbitrary-snapshot-pair-can-be-diffed
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'

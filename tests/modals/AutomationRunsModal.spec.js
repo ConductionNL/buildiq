@@ -9,10 +9,10 @@
  *
  * @spec openspec/specs/automation-designer/spec.md
  *
- * @spec openspec/specs/automation-designer/spec.md#the-run-detail-reads-like-a-test-result
- * @spec openspec/specs/automation-designer/spec.md#an-automation-that-never-ran-says-so
- * @spec openspec/specs/automation-designer/spec.md#a-notifications-runs-come-from-openregisters-record
- * @spec openspec/specs/automation-designer/spec.md#an-automation-with-no-record-anywhere-does-not-fake-a-log
+ * @spec openspec/specs/automation-designer/spec.md#scenario-the-run-detail-reads-like-a-test-result
+ * @spec openspec/specs/automation-designer/spec.md#scenario-an-automation-that-never-ran-says-so
+ * @spec openspec/specs/automation-designer/spec.md#scenario-a-notifications-runs-come-from-openregisters-record
+ * @spec openspec/specs/automation-designer/spec.md#scenario-an-automation-with-no-record-anywhere-does-not-fake-a-log
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

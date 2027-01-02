@@ -15,7 +15,7 @@
  * `@conduction/nextcloud-vue` stub alias (which only anchors the bare
  * specifier) does NOT shadow it.
  *
- * @spec openspec/specs/frontend-foundation/spec.md#existing-pages-and-menu-entries-remain-reachable
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-existing-pages-and-menu-entries-remain-reachable
  */
 
 import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest.js'

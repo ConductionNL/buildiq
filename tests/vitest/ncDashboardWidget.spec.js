@@ -9,7 +9,7 @@
  * naming the key. A blank panel reads as "this widget has nothing to show" and
  * sends nobody looking for the key that is missing.
  *
- * @spec openspec/specs/nc-dashboard-widgets/spec.md#an-unresolvable-widget-key-is-visible-as-unknown
+ * @spec openspec/specs/nc-dashboard-widgets/spec.md#scenario-an-unresolvable-widget-key-is-visible-as-unknown
  */
 
 import { registerDashboardWidget } from '@conduction/nextcloud-vue'

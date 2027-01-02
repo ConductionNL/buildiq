@@ -6,7 +6,7 @@
  * registration, and what `fetchObjects` requests, caches and returns. Only
  * `fetch` and the Nextcloud auth global are mocked.
  *
- * @spec openspec/specs/frontend-foundation/spec.md#fetch-objects-of-a-registered-type
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-fetch-objects-of-a-registered-type
  */
 
 import { createPinia, setActivePinia } from 'pinia'

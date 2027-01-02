@@ -17,9 +17,9 @@
  *    (the preview surface has no save wiring; asserting no update:manifest
  *    is emitted by merely rendering the preview).
  *
- * @spec openspec/specs/openbuild-page-designer/spec.md#preview-pane-renders-the-in-flight-manifest
- * @spec openspec/specs/openbuild-page-designer/spec.md#fallback-when-in-memory-loader-is-unavailable
- * @spec openspec/specs/openbuild-page-designer/spec.md#preview-pane-is-not-left-blank-when-the-loader-is-detected
+ * @spec openspec/specs/openbuild-page-designer/spec.md#scenario-preview-pane-renders-the-in-flight-manifest
+ * @spec openspec/specs/openbuild-page-designer/spec.md#scenario-fallback-when-in-memory-loader-is-unavailable
+ * @spec openspec/specs/openbuild-page-designer/spec.md#scenario-preview-pane-is-not-left-blank-when-the-loader-is-detected
  */
 
 import { mount } from '@vue/test-utils'

@@ -11,8 +11,8 @@
  * way Vue Flow wraps them (`.vue-flow__node[data-id]` around the focusable
  * `.cn-flow-node`) and passes the host's `#node` slot through.
  *
- * @spec openspec/specs/data-model-diagram/spec.md#a-schema-the-maker-may-not-read-stays-nameless
- * @spec openspec/specs/data-model-diagram/spec.md#a-relation-from-the-relation-editor-appears
+ * @spec openspec/specs/data-model-diagram/spec.md#scenario-a-schema-the-maker-may-not-read-stays-nameless
+ * @spec openspec/specs/data-model-diagram/spec.md#scenario-a-relation-from-the-relation-editor-appears
  */
 
 import { mount } from '@vue/test-utils'
