@@ -26,10 +26,12 @@ import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import ContentSaveEditOutline from 'vue-material-design-icons/ContentSaveEditOutline.vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 import DatabaseExportOutline from 'vue-material-design-icons/DatabaseExportOutline.vue'
+import DatabaseOutline from 'vue-material-design-icons/DatabaseOutline.vue'
 import DatabasePlusOutline from 'vue-material-design-icons/DatabasePlusOutline.vue'
 import DatabaseRemoveOutline from 'vue-material-design-icons/DatabaseRemoveOutline.vue'
 import DeleteOutline from 'vue-material-design-icons/DeleteOutline.vue'
 import FileDocumentMultipleOutline from 'vue-material-design-icons/FileDocumentMultipleOutline.vue'
+import FileDocumentOutline from 'vue-material-design-icons/FileDocumentOutline.vue'
 import Flash from 'vue-material-design-icons/Flash.vue'
 import FormSelect from 'vue-material-design-icons/FormSelect.vue'
 import Github from 'vue-material-design-icons/Github.vue'
@@ -86,7 +88,9 @@ export default {
 	ClipboardText,
 	ContentSaveEditOutline,
 	DatabaseExportOutline,
+	DatabaseOutline,
 	FileDocumentMultipleOutline,
+	FileDocumentOutline,
 	Flash,
 	FormSelect,
 	History,

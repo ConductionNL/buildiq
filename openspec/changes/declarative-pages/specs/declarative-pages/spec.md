@@ -7,8 +7,13 @@ The Dashboard page at `/` SHALL be declared as a `type: "dashboard"` manifest pa
 #### Scenario: The Dashboard declares its widgets
 - **GIVEN** the app manifest
 - **WHEN** the `Dashboard` page is read
-- **THEN** it is a dashboard page with the apps, hybrid apps and published versions counts and a recent-apps table, each placed once in the layout
+- **THEN** it is a dashboard page with the apps, hybrid apps, published versions and draft apps counts, a quick-start panel and a recent-apps table, each placed once in the layout
 - **AND** `DashboardIndex` is not a routed custom page
+
+#### Scenario: The Dashboard offers a quick start
+- **GIVEN** the Dashboard page
+- **WHEN** it loads
+- **THEN** the manifest declares a quick-start panel of action tiles, each opening a page of the app, and a fourth stat widget counting draft apps next to the other three
 
 #### Scenario: Create app stays reachable from the Dashboard
 - **GIVEN** the Dashboard page
