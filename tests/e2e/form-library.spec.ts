@@ -51,16 +51,17 @@ const subsidyForm = {
 }
 
 /**
- * Open the Marketplace's Forms page.
+ * Open the app store's "Forms" view.
  *
  * @param page The page.
  */
 async function openForms(page: Page): Promise<void> {
-	await page.goto(`${NEXTCLOUD_URL}/apps/buildiq/templates/forms`, {
+	await page.goto(`${NEXTCLOUD_URL}/apps/buildiq/templates`, {
 		waitUntil: 'domcontentloaded',
 	})
-	await expect(page.getByTestId('template-forms-page')).toBeVisible({ timeout: 45_000 })
+	await expect(page.locator('.template-gallery')).toBeVisible({ timeout: 45_000 })
 	await dismissOverlays(page)
+	await page.getByTestId('forms-tab').click()
 }
 
 test.describe('form library', () => {
