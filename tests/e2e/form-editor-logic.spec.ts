@@ -202,10 +202,10 @@ test.describe('buildiq form-editor-logic', () => {
 	})
 
 	test('REQ-OBFEL-001: add/assign/reorder/delete steps', async ({ page }) => {
-		// @e2e openspec/specs/form-editor-logic/spec.md#adding-a-step-groups-fields-by-reference
-		// @e2e openspec/specs/form-editor-logic/spec.md#reordering-steps-reorders-the-wizard
-		// @e2e openspec/specs/form-editor-logic/spec.md#absent-steps-renders-the-single-step-state
-		// @e2e openspec/specs/form-editor-logic/spec.md#deleting-a-step-returns-its-fields-to-the-unassigned-pool
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-adding-a-step-groups-fields-by-reference
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-reordering-steps-reorders-the-wizard
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-absent-steps-renders-the-single-step-state
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-deleting-a-step-returns-its-fields-to-the-unassigned-pool
 		await seedFormPageAndSelect(page)
 
 		// Absent-steps single-step state before the first add.
@@ -332,10 +332,10 @@ test.describe('buildiq form-editor-logic', () => {
 	test('REQ-OBFEL-002: condition builder writes LOCAL visibleWhen', async ({
 		page,
 	}) => {
-		// @e2e openspec/specs/form-editor-logic/spec.md#authoring-a-condition-with-the-field-op-and-value-pickers
-		// @e2e openspec/specs/form-editor-logic/spec.md#ordering-op-coerces-the-value-to-a-number
-		// @e2e openspec/specs/form-editor-logic/spec.md#clearing-the-condition-removes-the-key
-		// @e2e openspec/specs/form-editor-logic/spec.md#advanced-endpoint-or-source-conditions-pass-through-untouched
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-authoring-a-condition-with-the-field-op-and-value-pickers
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-ordering-op-coerces-the-value-to-a-number
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-clearing-the-condition-removes-the-key
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-advanced-endpoint-or-source-conditions-pass-through-untouched
 		await seedFormPageAndSelect(page)
 
 		const emailRow = fieldRow(page, 1)
@@ -411,9 +411,9 @@ test.describe('buildiq form-editor-logic', () => {
 	test('REQ-OBFEL-003: validation builder writes the structured object', async ({
 		page,
 	}) => {
-		// @e2e openspec/specs/form-editor-logic/spec.md#authoring-validation-writes-the-structured-object
-		// @e2e openspec/specs/form-editor-logic/spec.md#legacy-flat-keys-prefill-and-normalise-on-first-edit
-		// @e2e openspec/specs/form-editor-logic/spec.md#a-non-compiling-pattern-is-rejected-inline
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-authoring-validation-writes-the-structured-object
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-legacy-flat-keys-prefill-and-normalise-on-first-edit
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-a-non-compiling-pattern-is-rejected-inline
 		await seedFormPageAndSelect(page)
 
 		const emailRow = fieldRow(page, 1)
@@ -484,8 +484,8 @@ test.describe('buildiq form-editor-logic', () => {
 	test('REQ-OBFEL-004: dangling references warn live without deletion', async ({
 		page,
 	}) => {
-		// @e2e openspec/specs/form-editor-logic/spec.md#deleting-a-field-warns-on-the-condition-that-references-it
-		// @e2e openspec/specs/form-editor-logic/spec.md#a-step-referencing-a-removed-field-warns
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-deleting-a-field-warns-on-the-condition-that-references-it
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-a-step-referencing-a-removed-field-warns
 		await seedFormPageAndSelect(page)
 
 		await fieldRow(page, 1).locator('.form-field-builder__disclosure').click()
@@ -521,7 +521,7 @@ test.describe('buildiq form-editor-logic', () => {
 	test('REQ-OBFEL-006: externally-authored shapes round-trip through Design and survive save', async ({
 		page,
 	}) => {
-		// @e2e openspec/specs/form-editor-logic/spec.md#authored-logic-persists-via-the-existing-applicationversion-save
+		// @e2e openspec/specs/form-editor-logic/spec.md#scenario-authored-logic-persists-via-the-existing-applicationversion-save
 		//
 		// NOT anchored here: REQ-OBFEL-006's sibling scenario
 		// `raw-json-authored-logic-survives-unrelated-editor-edits`. That scenario

@@ -475,7 +475,7 @@ export default {
 		 *   Application field to null out (`icon` / `iconDark`).
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/specs/app-icon-management/spec.md#user-removes-the-dark-icon
+		 * @spec openspec/specs/app-icon-management/spec.md#scenario-user-removes-the-dark-icon
 		 */
 		async removeIcon(variant) {
 			if (!this.objectUuid) return

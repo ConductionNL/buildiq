@@ -232,7 +232,7 @@ class SetupController extends Controller {
 	 *
 	 * @return int|false
 	 *
-	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#scenario-completed-setup-does-not-reappear
 	 */
 	private function dismissedVersion(): int|false {
 		$stored = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DISMISSED_KEY, '');
@@ -546,7 +546,7 @@ class SetupController extends Controller {
 	 *
 	 * @return JSONResponse The outcome.
 	 *
-	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#scenario-completed-setup-does-not-reappear
 	 */
 	private function skipDemoData(): JSONResponse {
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
@@ -563,7 +563,7 @@ class SetupController extends Controller {
 	 *
 	 * @return JSONResponse|null The outcome, or null when the action is not one of these.
 	 *
-	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#scenario-completed-setup-does-not-reappear
 	 */
 	private function recordDecision(string $actionId): ?JSONResponse {
 		if ($actionId === 'skip-demo-data') {

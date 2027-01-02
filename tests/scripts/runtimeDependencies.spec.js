@@ -8,7 +8,7 @@
  * imports it, or when it is listed in SUPPLIED_FOR below with the reason
  * another package needs Buildiq to provide it.
  *
- * @spec openspec/specs/frontend-foundation/spec.md#no-unused-runtime-dependency-ships-in-packagejson
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-no-unused-runtime-dependency-ships-in-packagejson
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'

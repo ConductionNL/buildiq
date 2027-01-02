@@ -8,8 +8,8 @@
  * keeps cheap, line-level maps. The config is loaded in a child process, the
  * way `npm run build` loads it, once per NODE_ENV.
  *
- * @spec openspec/specs/frontend-foundation/spec.md#production-build-emits-no-source-maps
- * @spec openspec/specs/frontend-foundation/spec.md#development-build-keeps-fast-source-maps
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-production-build-emits-no-source-maps
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-development-build-keeps-fast-source-maps
  */
 
 import { execFileSync } from 'node:child_process'
