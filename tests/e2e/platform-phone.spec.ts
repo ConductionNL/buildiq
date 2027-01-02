@@ -41,17 +41,16 @@ test.describe('platform-properties: an index page on a phone', () => {
 		const page = await adminPage(browser)
 		try {
 			await suppressSupportDialog(page)
-			app = await cloneTemplateApp(
-				page,
-				fixtureSlug('phone'),
-				'PW Phone Page',
-			)
+			app = await cloneTemplateApp(page, fixtureSlug('phone'), 'PW Phone Page')
 			const manifest = await readManifest(page, app.slug)
 			const index = (manifest.pages || []).find(
 				(p: Record<string, any>) =>
 					p.type === 'index' && p.config?.schema === app!.schema,
 			)
-			expect(index, 'the template has an index page on its schema').toBeTruthy()
+			expect(
+				index,
+				'the template has an index page on its schema',
+			).toBeTruthy()
 			pageRoute = String(index.route ?? `/${index.id}`).replace(/^\/+/, '')
 		} finally {
 			await page.close()
@@ -78,9 +77,9 @@ test.describe('platform-properties: an index page on a phone', () => {
 			{ waitUntil: 'domcontentloaded' },
 		)
 
-		await expect(
-			page.getByRole('heading', { level: 1 }).first(),
-		).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({
+			timeout: 30_000,
+		})
 
 		const widths = await page.evaluate(() => ({
 			scroll: document.documentElement.scrollWidth,

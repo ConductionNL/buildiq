@@ -28,6 +28,7 @@ namespace OCA\Buildiq\Controller;
 
 use OCA\Buildiq\Kernel\Contracts\GitHubCatalogServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\GitHubShopSearchInterface;
+use OCA\Buildiq\Service\GitHub\CredentialBrokerClient;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -47,6 +48,7 @@ class GitHubShopSearchFlow {
 	 * @param IRequest                      $request        The current HTTP request.
 	 * @param GitHubCatalogServiceInterface $catalogService Fixed-host GitHub source.
 	 * @param GitHubShopSearchInterface     $shopSearch     Shapes the GitHub search's answer and reports its outcome.
+	 * @param CredentialBrokerClient|null   $brokerClient   Names the caller's own github credential when the request has none.
 	 *
 	 * @return void
 	 */
@@ -54,6 +56,7 @@ class GitHubShopSearchFlow {
 		private readonly IRequest $request,
 		private readonly GitHubCatalogServiceInterface $catalogService,
 		private readonly GitHubShopSearchInterface $shopSearch,
+		private readonly ?CredentialBrokerClient $brokerClient=null,
 	) {
 
 	}//end __construct()
@@ -75,7 +78,10 @@ class GitHubShopSearchFlow {
 		$params = new GitHubRequestParams(request: $this->request);
 
 		try {
-			$result = $this->catalogService->search(query: $params->searchQuery(), actingUserId: $user->getUID(), credentialId: $params->credentialId());
+			// Without a credential in the request, the caller's own github credential raises
+			// the rate limit and opens private repositories (the broker still gates its use).
+			$credentialId = $params->credentialId() ?? $this->brokerClient?->personalCredentialFor(uid: $user->getUID(), provider: 'github');
+			$result       = $this->catalogService->search(query: $params->searchQuery(), actingUserId: $user->getUID(), credentialId: $credentialId);
 		} catch (Throwable $e) {
 			return new JSONResponse(data: $this->shopSearch->failed(error: $e), statusCode: Http::STATUS_OK);
 		}

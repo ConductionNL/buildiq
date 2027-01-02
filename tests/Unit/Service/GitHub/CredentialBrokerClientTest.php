@@ -119,4 +119,84 @@ class CredentialBrokerClientTest extends TestCase {
 		$this->assertNull(actual: $broker->calls[0][6]);
 		$this->assertSame(expected: 'GET', actual: $broker->calls[0][2]);
 	}//end testNoBodySendsNull()
+
+	/**
+	 * The client over a container whose `get` answers or throws as given.
+	 *
+	 * @param object|null $broker The broker, or null to make the container throw.
+	 *
+	 * @return CredentialBrokerClient
+	 */
+	private function clientOver(?object $broker): CredentialBrokerClient {
+		$container = $this->createMock(type: ContainerInterface::class);
+		if ($broker === null) {
+			$container->method('get')->willThrowException(new \RuntimeException('no openregister'));
+		} else {
+			$container->expects($this->atLeastOnce())->method('get')->with('OCA\\OpenRegister\\Service\\Credential\\CredentialBrokerService')->willReturn($broker);
+		}
+
+		return new CredentialBrokerClient(container: $container);
+	}//end clientOver()
+
+	/**
+	 * The broker's answer for the user's own credential comes back, and only a non-empty id counts.
+	 *
+	 * @return void
+	 */
+	public function testPersonalCredentialForAsksTheBroker(): void {
+		$broker = new class () {
+			/** @var array<int, array<int, string>> */
+			public array $asked = [];
+
+			public function personalCredentialFor(string $uid, string $provider): ?string {
+				$this->asked[] = [$uid, $provider];
+				return ['alice' => 'cred-a', 'bob' => ''][$uid] ?? null;
+			}
+		};
+		$client = $this->clientOver(broker: $broker);
+
+		$this->assertSame(expected: 'cred-a', actual: $client->personalCredentialFor(uid: 'alice', provider: 'github'));
+		$this->assertNull(actual: $client->personalCredentialFor(uid: 'bob', provider: 'github'));
+		$this->assertNull(actual: $client->personalCredentialFor(uid: 'carol', provider: 'github'));
+		$this->assertSame(expected: ['alice', 'github'], actual: $broker->asked[0]);
+	}//end testPersonalCredentialForAsksTheBroker()
+
+	/**
+	 * An OpenRegister without the lookup, a missing broker or a failing one names no credential.
+	 *
+	 * @return void
+	 */
+	public function testPersonalCredentialForIsNullWhenTheBrokerCannotSay(): void {
+		$this->assertNull(actual: $this->clientOver(broker: new \stdClass())->personalCredentialFor(uid: 'alice', provider: 'github'));
+		$this->assertNull(actual: $this->clientOver(broker: null)->personalCredentialFor(uid: 'alice', provider: 'github'));
+
+		$failing = new class () {
+			public function personalCredentialFor(string $uid, string $provider): ?string {
+				throw new \RuntimeException('down');
+			}
+		};
+		$this->assertNull(actual: $this->clientOver(broker: $failing)->personalCredentialFor(uid: 'alice', provider: 'github'));
+	}//end testPersonalCredentialForIsNullWhenTheBrokerCannotSay()
+
+	/**
+	 * A failing lookup is logged once at debug level and still answers null.
+	 *
+	 * @return void
+	 */
+	public function testAFailedLookupIsLogged(): void {
+		$failing = new class () {
+			public function personalCredentialFor(string $uid, string $provider): ?string {
+				throw new \RuntimeException('down');
+			}
+		};
+		$container = $this->createStub(type: ContainerInterface::class);
+		$container->method('get')->willReturn($failing);
+		$logger = $this->createMock(type: \Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('debug')
+			->with($this->stringContains('down'), $this->arrayHasKey('app'));
+
+		$client = new CredentialBrokerClient(container: $container, logger: $logger);
+
+		$this->assertNull(actual: $client->personalCredentialFor(uid: 'alice', provider: 'github'));
+	}//end testAFailedLookupIsLogged()
 }//end class

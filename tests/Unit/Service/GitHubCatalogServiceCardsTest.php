@@ -190,7 +190,7 @@ final class GitHubCatalogServiceCardsTest extends TestCase {
 
 		$this->assertSame('ok', $result['outcome']);
 		$this->assertSame(
-			[['owner' => 'gemeente', 'repo' => 'permits', 'stars' => 7, 'installable' => false, 'unparseable' => true]],
+			[['owner' => 'gemeente', 'repo' => 'permits', 'stars' => 7, 'name' => 'permits', 'installable' => false, 'unparseable' => true]],
 			$result['cards']
 		);
 	}//end testARepoWithoutADescriptorIsSurfacedNotDropped()

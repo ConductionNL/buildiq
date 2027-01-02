@@ -89,9 +89,15 @@ describe('ApplicationDetailDashboard', () => {
 	it('shows no activity chart frame when the activity is empty', () => {
 		const wrapper = factory()
 		expect(wrapper.text()).toContain('No activity in the selected window')
-		expect(wrapper.find('.ob-detail-dashboard__activity-empty').exists()).toBe(true)
-		expect(wrapper.find('.ob-detail-dashboard__activity-card').exists()).toBe(false)
-		expect(wrapper.find('.ob-detail-dashboard__activity-chart').exists()).toBe(false)
+		expect(wrapper.find('.ob-detail-dashboard__activity-empty').exists()).toBe(
+			true,
+		)
+		expect(wrapper.find('.ob-detail-dashboard__activity-card').exists()).toBe(
+			false,
+		)
+		expect(wrapper.find('.ob-detail-dashboard__activity-chart').exists()).toBe(
+			false,
+		)
 	})
 
 	it('renders the structural widget grid', () => {

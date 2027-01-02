@@ -46,13 +46,8 @@ namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Exception\InvalidServedManifestException;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
-use OCA\Buildiq\Support\ObjectRecord;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Db\RegisterMapper;
-use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Resolves application slug + optional version slug to a manifest payload,
@@ -62,29 +57,12 @@ use Throwable;
  */
 class ManifestResolverService implements ManifestResolverServiceInterface {
 	/**
-	 * Finds the version a request names.
-	 *
-	 * @var ManifestVersionLookup
-	 */
-	private readonly ManifestVersionLookup $versions;
-
-	/**
-	 * Decides what of a manifest the caller may see.
-	 *
-	 * @var ManifestCallerAccess
-	 */
-	private readonly ManifestCallerAccess $callerAccess;
-
-	/**
 	 * Constructor.
 	 *
-	 * @param ObjectServiceInterface $objectService OpenRegister object service (ADR-022)
-	 * @param RegisterMapper $registerMapper Register slug-to-ID resolver
-	 * @param SchemaMapper $schemaMapper Schema slug-to-ID resolver
+	 * @param ManifestVersionLookup $versions Finds the version a request names
+	 * @param ManifestApplicationLookup $applications Finds the Application by slug and checks its organisation scope
+	 * @param ManifestCallerAccess $callerAccess Decides what of a manifest the caller may see
 	 * @param LoggerInterface $logger PSR logger for diagnostics
-	 * @param PermissionResolver $permissionResolver Shared principal-grammar resolver (H1/H2 fix)
-	 * @param ManifestWidgetRoleFilter $widgetRoleFilter Removes page widgets by `roles`
-	 * @param AppOrganisationGuard|null $organisationGuard Hides another organisation's scoped app; without it a scoped app is hidden from everyone.
 	 * @param ManifestBaseResolver|null $baseResolver Merges a version's `manifestDelta` over its `baseRef`;
 	 *                                                without it every version serves its stored blob.
 	 *
@@ -93,76 +71,13 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.1
 	 */
 	public function __construct(
-		private readonly ObjectServiceInterface $objectService,
-		private readonly RegisterMapper $registerMapper,
-		private readonly SchemaMapper $schemaMapper,
+		private readonly ManifestVersionLookup $versions,
+		private readonly ManifestApplicationLookup $applications,
+		private readonly ManifestCallerAccess $callerAccess,
 		private readonly LoggerInterface $logger,
-		PermissionResolver $permissionResolver,
-		ManifestWidgetRoleFilter $widgetRoleFilter,
-		private readonly ?AppOrganisationGuard $organisationGuard = null,
 		private readonly ?ManifestBaseResolver $baseResolver = null,
 	) {
-		$this->versions = new ManifestVersionLookup(
-			objectService: $objectService,
-			registerMapper: $registerMapper,
-			schemaMapper: $schemaMapper,
-			logger: $logger
-		);
-		$this->callerAccess = new ManifestCallerAccess(permissionResolver: $permissionResolver, widgetRoleFilter: $widgetRoleFilter);
 	}//end __construct()
-
-	/**
-	 * Whether the caller may see the Application at all, by its organisation scope.
-	 *
-	 * A shared app passes without a guard; a scoped one needs the guard to admit
-	 * the caller, so a missing guard fails closed.
-	 *
-	 * @param array<string, mixed> $application The Application.
-	 * @param IUser|null           $caller      The caller.
-	 *
-	 * @return bool True when the app is visible to the caller.
-	 *
-	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) AppOrganisationGuard::isShared is a pure check of the application array with no collaborators.
-	 */
-	private function visibleToCaller(array $application, ?IUser $caller): bool {
-		if (AppOrganisationGuard::isShared(application: $application) === true) {
-			return true;
-		}
-
-		return $this->organisationGuard?->canSee(application: $application, user: $caller) === true;
-	}//end visibleToCaller()
-
-	/**
-	 * Find the Application by slug, as long as the caller may see it.
-	 *
-	 * Organisation scope comes before any role: another organisation's scoped app
-	 * answers exactly as an unknown slug does (REQ-BQOS-002).
-	 *
-	 * @param string     $appSlug The virtual-app slug.
-	 * @param IUser|null $caller  The caller.
-	 *
-	 * @return array<string, mixed>|null The Application, or null when it is unknown or not visible.
-	 *
-	 * @spec openspec/changes/archive/2026-12-05-operate-organisation-scoped-apps/specs/organisation-scoped-apps/spec.md#requirement-a-scoped-app-is-invisible-to-other-organisations-req-bqos-002
-	 */
-	private function findVisibleApplication(string $appSlug, ?IUser $caller): ?array {
-		$application = $this->findApplicationBySlug(appSlug: $appSlug);
-		if ($application === null) {
-			$this->logger->debug(
-				'ManifestResolverService: Application not found for slug={slug}',
-				['slug' => $appSlug]
-			);
-			return null;
-		}
-
-		if ($this->visibleToCaller(application: $application, caller: $caller) === false) {
-			return null;
-		}
-
-		return $application;
-	}//end findVisibleApplication()
 
 	/**
 	 * Resolve an application slug (+ optional version slug) to the manifest payload.
@@ -239,7 +154,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 */
 	private function resolveWith(string $appSlug, ?string $versionSlug, ?IUser $caller, callable $serve): ?array {
 		// Step 1 — resolve Application by slug, within the caller's organisation scope.
-		$application = $this->findVisibleApplication(appSlug: $appSlug, caller: $caller);
+		$application = $this->applications->findVisibleApplication(appSlug: $appSlug, caller: $caller);
 		if ($application === null) {
 			return null;
 		}
@@ -299,7 +214,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	public function servedManifest(array $version, ?IUser $caller): mixed {
 		return ($this->baseResolver?->manifestOf(
 			version: $version,
-			visible: fn (array $base): bool => $this->visibleToCaller(application: $base, caller: $caller)
+			visible: fn (array $base): bool => $this->applications->visibleToCaller(application: $base, caller: $caller)
 		) ?? ($version['manifest'] ?? null));
 	}//end servedManifest()
 
@@ -318,7 +233,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	private function checkedServedManifest(array $version, ?IUser $caller): mixed {
 		$resolved = $this->baseResolver?->resolveVersion(
 			version: $version,
-			visible: fn (array $base): bool => $this->visibleToCaller(application: $base, caller: $caller)
+			visible: fn (array $base): bool => $this->applications->visibleToCaller(application: $base, caller: $caller)
 		);
 		$manifest = ($resolved['manifest'] ?? ($version['manifest'] ?? null));
 		if (($resolved['merged'] ?? false) === true && is_array($manifest) === true) {
@@ -395,7 +310,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 	 */
 	#[\Override]
 	public function findApplication(string $appSlug): ?array {
-		return $this->findApplicationBySlug(appSlug: $appSlug);
+		return $this->applications->findApplicationBySlug(appSlug: $appSlug);
 	}//end findApplication()
 
 	/**
@@ -419,7 +334,7 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			return null;
 		}
 
-		$application = $this->findVisibleApplication(appSlug: $appSlug, caller: $caller);
+		$application = $this->applications->findVisibleApplication(appSlug: $appSlug, caller: $caller);
 		if ($application === null) {
 			return null;
 		}
@@ -472,51 +387,6 @@ class ManifestResolverService implements ManifestResolverServiceInterface {
 			'versionUuid'     => (string)($version['uuid'] ?? $version['id'] ?? ''),
 		];
 	}//end namedVersionRef()
-
-	/**
-	 * Look up the Application object by slug via OR's ObjectService.
-	 *
-	 * Uses searchObjects with register=openbuild, schema=application, slug={appSlug}.
-	 * Returns the first normalised result or null on miss.
-	 *
-	 * @param string $appSlug The application slug.
-	 *
-	 * @return array<string, mixed>|null
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-70
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function findApplicationBySlug(string $appSlug): ?array {
-		try {
-			// Register and schema are read globally. The Application keeps OpenRegister's
-			// organisation filter, so a `holder` app stays inside its organisation; its
-			// versions are then read past that filter (REQ-BQOS-001, T10).
-			$registerId = $this->registerMapper->find(ApplicationVersionService::REGISTER_SLUG, _multitenancy: false)->getId();
-			$schemaId = $this->schemaMapper->find('built-app', _multitenancy: false)->getId();
-
-			$results = $this->objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $registerId,
-						'schema' => $schemaId,
-					],
-					'slug' => $appSlug,
-				]
-			);
-
-			if (empty($results) === true) {
-				return null;
-			}
-
-			return ObjectRecord::toArray(object: $results[0]);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'ManifestResolverService: findApplicationBySlug failed for slug={slug}: {message}',
-				['slug' => $appSlug, 'message' => $e->getMessage()]
-			);
-			return null;
-		}//end try
-	}//end findApplicationBySlug()
 
 	/**
 	 * Resolve the production version manifest from Application.productionVersion.

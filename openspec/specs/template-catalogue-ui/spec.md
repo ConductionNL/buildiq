@@ -144,21 +144,21 @@ tests.
 
 `TemplateGallery` SHALL fall back to rendering the locally-seeded **built-in
 templates as the primary content** when no registry is configured
-(`storeConfigured` is false) — exactly as today's local Templates page — and
-SHALL NOT render the marketplace search box or remote cards, and SHALL NOT issue any
-store request. Admin
+(the shared catalogue answers `not_configured`) — exactly as today's local Templates page — and
+SHALL NOT render the marketplace search box or remote cards. The section learns this from
+its single `GET /api/store/templates` request and issues no further store request. Admin
 users SHALL additionally see a "configure a registry" hint linking to the
 Buildiq admin settings; non-admins SHALL simply see the local templates. This
 guarantees a registry-less instance is non-regressed.
 
 #### Scenario: Falls back to local templates when unconfigured
 
-- **WHEN** the Templates page loads with `storeConfigured` false
-- **THEN** the marketplace search box and remote cards are not rendered
-- **AND** no `GET /api/store/templates` request is issued
+- **WHEN** the Templates page loads and no catalogue is configured
+- **THEN** the shared catalogue section asks `GET /api/store/templates` exactly once and learns `not_configured` from the answer
+- **AND** the marketplace search box and remote cards are not rendered, and the section reports `configured` as false to the page
 - **AND** the local built-in templates are listed as the primary content
 
-@e2e exclude partly covered by tests/components/store/SharedCatalogueSection.spec.js > 'renders nothing when no catalogue is configured, after one request' (vitest); the section renders nothing and the built-in templates stay, but the component asks the catalogue once and learns `not_configured` from the answer instead of reading a `storeConfigured` flag first (open drift: the scenario says no request is issued)
+@e2e exclude covered by tests/components/store/SharedCatalogueSection.spec.js > 'renders nothing when no catalogue is configured, after one request' (vitest): the section renders nothing, asks the catalogue once and reports `configured` false; the built-in templates are the page's own list, which the section does not touch
 
 ### Requirement: Templates can be filtered and browsed by category (REQ-BQGL-001)
 

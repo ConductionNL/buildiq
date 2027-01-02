@@ -122,7 +122,10 @@ describe('VersionHistory lifecycle', () => {
 
 	it('shows the error and keeps the prior production row when the release fails', async () => {
 		const wrapper = await mountPanel({ canEdit: true, canRelease: true })
-		axiosMock.post.mockRejectedValue({ response: { status: 500, data: { detail: 'boom' } }, message: 'x' })
+		axiosMock.post.mockRejectedValue({
+			response: { status: 500, data: { detail: 'boom' } },
+			message: 'x',
+		})
 		await releaseButtons(wrapper)[0].trigger('click')
 		await vi.waitFor(() => expect(showErrorMock).toHaveBeenCalledTimes(1))
 

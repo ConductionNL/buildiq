@@ -13,7 +13,10 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const fragment = JSON.parse(
-	readFileSync(resolve(__dirname, '../../src/manifest.d/84-journey-designer.json'), 'utf8'),
+	readFileSync(
+		resolve(__dirname, '../../src/manifest.d/84-journey-designer.json'),
+		'utf8',
+	),
 )
 const pages = fragment.pages
 

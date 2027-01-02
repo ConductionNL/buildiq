@@ -211,7 +211,10 @@ describe('useCopilot — spec ai-copilot REQ-OBAIC-001/002/003', () => {
 			data: { summary: 'x', steps: [], manifests: {} },
 		})
 		const copilot = useCopilot()
-		await copilot.generatePlan('add a page', { appSlug: 'tool-library', agentId: 'agent-1' })
+		await copilot.generatePlan('add a page', {
+			appSlug: 'tool-library',
+			agentId: 'agent-1',
+		})
 
 		expect(axiosPost).toHaveBeenCalledWith(
 			'/apps/buildiq/api/copilot/plan',
@@ -228,12 +231,18 @@ describe('useCopilot — spec ai-copilot REQ-OBAIC-001/002/003', () => {
 			data: { summary: 'x', steps: [], manifests: {} },
 		})
 		const copilot = useCopilot()
-		await copilot.generatePlan('a permit app', { versionSlug: 'v2', documentFileId: 42 })
+		await copilot.generatePlan('a permit app', {
+			versionSlug: 'v2',
+			documentFileId: 42,
+		})
 
-		expect(axiosPost).toHaveBeenCalledWith(
-			'/apps/buildiq/api/copilot/plan',
-			{ brief: 'a permit app', appSlug: undefined, agentId: undefined, versionSlug: 'v2', documentFileId: 42 },
-		)
+		expect(axiosPost).toHaveBeenCalledWith('/apps/buildiq/api/copilot/plan', {
+			brief: 'a permit app',
+			appSlug: undefined,
+			agentId: undefined,
+			versionSlug: 'v2',
+			documentFileId: 42,
+		})
 	})
 
 	it('approve() forwards agentId and the original prompt to the execute request', async () => {

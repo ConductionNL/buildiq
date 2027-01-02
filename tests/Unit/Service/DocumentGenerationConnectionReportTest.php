@@ -32,6 +32,7 @@ use OCA\Buildiq\Service\Connection\ConnectionObservations;
 use OCA\Buildiq\Service\Connection\ConnectionReporter;
 use OCA\Buildiq\Service\DocumentGenerateClient;
 use OCA\Buildiq\Service\DocumentGenerationService;
+use OCA\Buildiq\Service\DocumentRecordAccess;
 use OCA\Buildiq\Service\DocumentOutputWriter;
 use OCA\Buildiq\Service\JobOwnerImpersonator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
@@ -194,9 +195,7 @@ class DocumentGenerationConnectionReportTest extends TestCase {
 		$clients->method('newClient')->willReturn($client);
 
 		return new DocumentGenerationService(
-			objectService: $this->createMock(type: ObjectServiceInterface::class),
-			registerMapper: $this->createMock(type: RegisterMapper::class),
-			schemaMapper: $this->createMock(type: SchemaMapper::class),
+			records: new DocumentRecordAccess(objectService: $this->createMock(type: ObjectServiceInterface::class), registerMapper: $this->createMock(type: RegisterMapper::class), schemaMapper: $this->createMock(type: SchemaMapper::class), logger: new NullLogger()),
 			ownerImpersonator: $this->createMock(type: JobOwnerImpersonator::class),
 			ruleActionDispatcher: $this->createMock(type: RuleActionDispatcher::class),
 			userSession: $session,
