@@ -157,7 +157,7 @@ class UpsertSchemaHandlerTest extends TestCase {
 	/**
 	 * A SchemaMapper fake that records what it was asked to write.
 	 *
-	 * @param array<int, Schema> $existing What findBySlug returns.
+	 * @param array<int, Schema> $existing What slugMatches returns.
 	 * @param bool $throwOnWrite Whether create and update throw.
 	 *
 	 * @return object
@@ -174,7 +174,7 @@ class UpsertSchemaHandlerTest extends TestCase {
 			/**
 			 * Store the fixture.
 			 *
-			 * @param array<int, Schema> $existing What findBySlug returns.
+			 * @param array<int, Schema> $existing What slugMatches returns.
 			 * @param bool $throwOnWrite Whether writes throw.
 			 */
 			public function __construct(private array $existing, private bool $throwOnWrite) {
@@ -187,7 +187,7 @@ class UpsertSchemaHandlerTest extends TestCase {
 			 *
 			 * @return array<int, Schema>
 			 */
-			public function findBySlug(string $slug): array {
+			public function slugMatches(string $slug, \OCA\OpenRegister\Kernel\Contracts\ListQuery $query, bool $multitenancy): array {
 				return $this->existing;
 			}
 

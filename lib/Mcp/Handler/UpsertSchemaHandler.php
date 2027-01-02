@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Mcp\Handler;
 
 use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 
 /**
  * Handles the buildiq.upsertSchema tool invocation.
@@ -358,7 +359,11 @@ class UpsertSchemaHandler extends AbstractToolHandler {
 	 */
 	private function findExistingSchema(object $schemaMapper, string $namespacedSlug): ?object {
 		try {
-			$matches = $schemaMapper->findBySlug($namespacedSlug);
+			$matches = $schemaMapper->slugMatches(
+				slug: $namespacedSlug,
+				query: new ListQuery(limit: 10, offset: 0),
+				multitenancy: true
+			);
 			if (is_array($matches) === true && $matches !== []) {
 				return $matches[0];
 			}

@@ -3214,6 +3214,20 @@ namespace OCA\OpenRegister\Kernel\Contracts {
 			}//end __construct()
 		}//end class
 	}//end if
+
+	if (class_exists(ListQuery::class, autoload: false) === false) {
+		/**
+		 * Stub ListQuery: the limit and offset of one page of a listing.
+		 */
+		final class ListQuery {
+			public function __construct(
+				public readonly int $limit = 20,
+				public readonly ?int $offset = null,
+			) {
+			}//end __construct()
+		}//end class
+	}//end if
+
 }
 
 namespace OCA\OpenRegister\Event {
