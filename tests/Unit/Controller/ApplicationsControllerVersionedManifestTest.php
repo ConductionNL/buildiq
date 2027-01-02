@@ -52,6 +52,7 @@ use RuntimeException;
  * @link     https://github.com/ConductionNL/buildiq
  */
 #[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineSupport::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
 #[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 #[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]

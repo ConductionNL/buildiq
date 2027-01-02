@@ -50,6 +50,7 @@ use RuntimeException;
  * the anonymous refusal, and the diff's miss and failure answers.
  */
 #[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineSupport::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
 #[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 #[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
