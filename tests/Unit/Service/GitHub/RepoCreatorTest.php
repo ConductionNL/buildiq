@@ -37,7 +37,6 @@ use Psr\Log\NullLogger;
 #[UsesClass(BrokeredRepo::class)]
 #[UsesClass(PushTarget::class)]
 #[UsesClass(BrokerAccess::class)]
-#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
 class RepoCreatorTest extends TestCase {
 	/**
 	 * The creator over a scripted broker.
