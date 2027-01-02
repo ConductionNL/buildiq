@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/reference-cards/specs/reference-cards/spec.md
+ * @spec openspec/changes/reference-cards/specs/reference-cards/spec.md#requirement-links-to-built-apps-and-buildiq-pages-show-reference-cards
  */
 
 declare(strict_types=1);
