@@ -77,5 +77,4 @@
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/CopilotService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/CopilotService.php"/>
   <violation rule="PHPMD\Rule\Design\LongParameterList" file="lib/Service/CopilotService.php" method="__construct"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/VersionPromotionService.php"/>
 </phpmd-baseline>

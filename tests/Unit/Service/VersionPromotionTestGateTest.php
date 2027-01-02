@@ -31,6 +31,8 @@ use OCA\Buildiq\Exception\ReleaseTestsFailedException;
 use OCA\Buildiq\Exception\VersionLockedException;
 use OCA\Buildiq\Service\RegisterRowReader;
 use OCA\Buildiq\Service\ReleaseTestGate;
+use OCA\Buildiq\Service\Promotion\ProductionPromotionGuard;
+use OCA\Buildiq\Service\Promotion\PromotionFailureRecorder;
 use OCA\Buildiq\Service\Promotion\PromotionRowShape;
 use OCA\Buildiq\Service\Promotion\RegisterRowCopier;
 use OCA\Buildiq\Service\Promotion\VersionRecordStore;
@@ -87,12 +89,13 @@ final class VersionPromotionTestGateTest extends TestCase {
 		$this->objectService = $this->createMock(ObjectServiceInterface::class);
 		$this->gate = $this->createMock(ReleaseTestGate::class);
 
+		$store = new VersionRecordStore(objectService: $this->objectService, logger: $logger, rows: new PromotionRowShape(logger: $logger));
 		$this->service = new VersionPromotionService(
-			logger: $logger,
 			schemaCarrier: new VersionSchemaCarrier(logger: $logger, registerMapper: $registerMapper, schemaMapper: $this->createMock(SchemaMapper::class)),
-			testGate: $this->gate,
-			store: new VersionRecordStore(objectService: $this->objectService, logger: $logger, rows: new PromotionRowShape(logger: $logger)),
+			store: $store,
 			copier: new RegisterRowCopier(objectService: $this->objectService, registerMapper: $registerMapper, rowReader: new RegisterRowReader($this->objectService), rows: new PromotionRowShape(logger: $logger)),
+			guard: new ProductionPromotionGuard(store: $store, testGate: $this->gate),
+			failures: new PromotionFailureRecorder(logger: $logger, store: $store),
 		);
 	}//end setUp()
 
