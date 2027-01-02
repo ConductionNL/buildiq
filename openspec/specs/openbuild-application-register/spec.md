@@ -148,6 +148,8 @@ in v1 of this change. No `ApplicationLifecycleService` SHALL be written.
 
 #### Scenario: Application status is a plain enum without a state machine
 
+@e2e exclude covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testStatusIsAPlainEnumWithoutAStateMachine (phpunit)
+
 - **WHEN** the Buildiq repair step runs and imports the Application schema
 - **THEN** the imported schema declares `status` as an enum of `draft`, `published`
   and `archived`, defaulting to `draft`
@@ -245,6 +247,8 @@ addition to `Application` per ADR-031 (no service class).
   without it remain schema-valid)
 
 #### Scenario: Saving an Application with a permissions block round-trips
+
+@e2e exclude the schema accepts the block, covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit, data set 'a permissions block'); storing and returning it is OpenRegister's own behaviour and needs a live stack
 
 - **WHEN** a client PUTs an Application via OR REST with
   `permissions = { owners: ["team-alpha"], editors: ["qa-alpha"], viewers: [] }`
@@ -398,12 +402,16 @@ requirement and land in the follower spec `data-registers-runtime`.
 
 #### Scenario: Saving an Application with a dataRegisters binding round-trips
 
+@e2e exclude the schema accepts the binding, covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit, data set 'one data register binding'); storing and returning the array is OpenRegister's own behaviour and needs a live stack
+
 - **WHEN** a client PUTs an Application via OR REST with
   `dataRegisters = [{ "register": "spectr", "label": "Spectr market intelligence data" }]`
 - **THEN** OR persists the object and a subsequent GET returns the same
   `dataRegisters` array byte-for-byte
 
 #### Scenario: Saving an Application with multiple bindings round-trips
+
+@e2e exclude the schema accepts both bindings, covered by tests/Unit/Settings/ApplicationSchemaContractTest.php::testTheSchemaAcceptsTheObject (phpunit, data set 'two data register bindings'); storing and returning the array in order is OpenRegister's own behaviour and needs a live stack
 
 - **WHEN** a client PUTs an Application via OR REST with
   `dataRegisters = [{ "register": "brp-personen" }, { "register": "bag-adressen", "label": "BAG adressen" }]`
