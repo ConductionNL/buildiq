@@ -43,6 +43,7 @@ use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AppRepoParserInterface;
 use OCA\Buildiq\Kernel\Contracts\GitHubCatalogServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\GitHubShopSearchInterface;
+use OCA\Buildiq\Service\GitHub\CredentialBrokerClient;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
@@ -64,6 +65,7 @@ class ShopController extends Controller {
 	 * @param AppRepoParserInterface $repoParser Strict repo-file-map parser (change 1).
 	 * @param ApplicationsController $appsController Shared clone/install seam.
 	 * @param GitHubShopSearchInterface $shopSearch Shapes the GitHub search's answer and reports its outcome.
+	 * @param CredentialBrokerClient|null $brokerClient Names the caller's own github credential for the search.
 	 *
 	 * @return void
 	 *
@@ -76,6 +78,7 @@ class ShopController extends Controller {
 		private readonly AppRepoParserInterface $repoParser,
 		private readonly ApplicationsController $appsController,
 		private readonly GitHubShopSearchInterface $shopSearch,
+		private readonly ?CredentialBrokerClient $brokerClient=null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -98,7 +101,12 @@ class ShopController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function githubSearch(): JSONResponse {
-		$flow = new GitHubShopSearchFlow(request: $this->request, catalogService: $this->catalogService, shopSearch: $this->shopSearch);
+		$flow = new GitHubShopSearchFlow(
+			request: $this->request,
+			catalogService: $this->catalogService,
+			shopSearch: $this->shopSearch,
+			brokerClient: $this->brokerClient
+		);
 
 		return $flow->search(user: $this->userSession->getUser());
 

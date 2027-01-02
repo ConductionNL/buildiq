@@ -361,8 +361,9 @@ class AppPackageImportService implements AppPackageImportServiceInterface {
 				continue;
 			}
 
-			// Read one byte past what is left, so a bomb is caught without unpacking it whole.
-			$contents = (string)$zip->getFromIndex($index, ($remaining + 1));
+			// Read one byte past what the entry declares or the limit leaves, whichever is less: a bomb is caught
+			// without unpacking it whole, and ZipArchive reserves the length it is given for every string it returns.
+			$contents = (string)$zip->getFromIndex($index, (min((int)($zip->statIndex($index)['size'] ?? 0), $remaining) + 1));
 			$remaining -= strlen($contents);
 			if ($remaining < 0) {
 				throw new AppRepoParseException(errorCode: 'archive_too_large_unpacked', message: 'The archive unpacks to more than 200 MB.', filePath: $path);

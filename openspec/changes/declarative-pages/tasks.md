@@ -5,3 +5,4 @@
 - [x] Spec delta and tests (tests/manifest/dashboardPage.spec.js).
 - [ ] Update tests/e2e/spec-coverage/dashboard-overview.spec.ts to the rendered widgets and run it on a stack.
 - [ ] Screenshot of the converted page at 1440 px.
+- [x] `Dashboard`: a quick-start panel of action tiles and a fourth stat widget (draft apps).

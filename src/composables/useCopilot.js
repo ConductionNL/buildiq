@@ -293,8 +293,8 @@ export function useCopilot() {
 		executeResult.value = null
 	}
 
-	return {
-		state, health, isAvailable, plan, manifestErrors, errorMessage, errorDetail, executeResult, canApprove,
-		checkHealth, generatePlan, approve, discard,
-	}
+	const status = { state, health, isAvailable, plan, manifestErrors, canApprove }
+	const results = { errorMessage, errorDetail, executeResult }
+	const actions = { checkHealth, generatePlan, approve, discard }
+	return { ...status, ...results, ...actions }
 }

@@ -26,6 +26,9 @@ use OCA\Buildiq\Exception\InvalidServedManifestException;
 use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCA\Buildiq\Service\ManifestBaseResolver;
 use OCA\Buildiq\Service\ManifestEntryFilter;
+use OCA\Buildiq\Service\ManifestVersionLookup;
+use OCA\Buildiq\Service\ManifestApplicationLookup;
+use OCA\Buildiq\Service\ManifestCallerAccess;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\ManifestWidgetRoleFilter;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -101,13 +104,10 @@ final class ManifestResolverServiceBranchesCoverageTest extends TestCase {
 		$schemas->method('find')->willReturn($schema);
 
 		return new ManifestResolverService(
-			objectService: $this->objects,
-			registerMapper: $this->registers,
-			schemaMapper: $schemas,
+			versions: new ManifestVersionLookup(objectService: $this->objects, registerMapper: $this->registers, schemaMapper: $schemas, logger: $this->logger),
+			applications: new ManifestApplicationLookup(objectService: $this->objects, registerMapper: $this->registers, schemaMapper: $schemas, logger: $this->logger, organisationGuard: $guard),
+			callerAccess: new ManifestCallerAccess(permissionResolver: $this->permissions, widgetRoleFilter: $this->widgets),
 			logger: $this->logger,
-			permissionResolver: $this->permissions,
-			widgetRoleFilter: $this->widgets,
-			organisationGuard: $guard,
 			baseResolver: $bases,
 		);
 	}//end service()

@@ -29,6 +29,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 use OCA\Buildiq\Service\DocumentGenerateClient;
 use OCA\Buildiq\Service\DocumentGenerationService;
 use OCA\Buildiq\Service\DocumentOutputWriter;
+use OCA\Buildiq\Service\DocumentRecordAccess;
 use OCA\Buildiq\Service\JobOwnerImpersonator;
 use OCA\Buildiq\Service\RuleActionDispatcher;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -179,9 +180,7 @@ final class DocumentGenerationServiceTest extends TestCase {
 		$this->schemaMapper->method('find')->willReturn($schemaEntity);
 
 		$this->service = new DocumentGenerationService(
-			$this->objectService,
-			$this->registerMapper,
-			$this->schemaMapper,
+			new DocumentRecordAccess($this->objectService, $this->registerMapper, $this->schemaMapper, new NullLogger()),
 			$this->ownerImpersonator,
 			$this->ruleActionDispatcher,
 			$this->userSession,
@@ -224,9 +223,7 @@ final class DocumentGenerationServiceTest extends TestCase {
 		$this->httpClientService->method('newClient')->willReturn($client);
 
 		$this->service = new DocumentGenerationService(
-			$this->objectService,
-			$this->registerMapper,
-			$this->schemaMapper,
+			new DocumentRecordAccess($this->objectService, $this->registerMapper, $this->schemaMapper, new NullLogger()),
 			$this->ownerImpersonator,
 			$this->ruleActionDispatcher,
 			$this->userSession,
@@ -433,9 +430,7 @@ final class DocumentGenerationServiceTest extends TestCase {
 		$this->objectService->method('searchObjects')->willReturn([]);
 
 		$this->service = new DocumentGenerationService(
-			$this->objectService,
-			$this->registerMapper,
-			$this->schemaMapper,
+			new DocumentRecordAccess($this->objectService, $this->registerMapper, $this->schemaMapper, new NullLogger()),
 			$this->ownerImpersonator,
 			$this->ruleActionDispatcher,
 			$this->userSession,

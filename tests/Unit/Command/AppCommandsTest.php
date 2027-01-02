@@ -94,7 +94,7 @@ class AppCommandsTest extends TestCase {
 	 */
 	private static function tester(Command $command): CommandTester {
 		$application = new Application();
-		$application->add($command);
+		$application->addCommand($command);
 		return new CommandTester($command);
 
 	}//end tester()

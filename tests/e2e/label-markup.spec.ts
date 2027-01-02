@@ -60,7 +60,10 @@ test.describe('platform-properties: a label with markup', () => {
 				(p: Record<string, any>) =>
 					p.type === 'index' && p.config?.schema === app!.schema,
 			)
-			expect(index, 'the template has an index page on its schema').toBeTruthy()
+			expect(
+				index,
+				'the template has an index page on its schema',
+			).toBeTruthy()
 			index.title = MARKUP_TITLE
 			pageRoute = String(index.route ?? `/${index.id}`).replace(/^\/+/, '')
 			await writeManifest(page, app.slug, { ...manifest, pages })
