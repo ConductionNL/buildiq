@@ -27,6 +27,8 @@ use OCA\Buildiq\Mcp\BuildiqToolProvider;
 use OCA\Buildiq\Service\AgentRunLogger;
 use OCA\Buildiq\Service\ApplicationDeletionService;
 use OCA\Buildiq\Service\Copilot\AgentKnowledgeReader;
+use OCA\Buildiq\Service\Copilot\CopilotPlanTools;
+use OCA\Buildiq\Service\Copilot\CopilotOptionalServices;
 use OCA\Buildiq\Service\Copilot\CopilotPlanValidator;
 use OCA\Buildiq\Service\Copilot\CopilotPromptBuilder;
 use OCA\Buildiq\Service\Copilot\CopilotTextTask;
@@ -133,13 +135,8 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 			groupManager: $groups,
 			permissionResolver: new PermissionResolver(groupManager: $groups, logger: $this->createMock(LoggerInterface::class)),
 			toolProvider: $toolProvider,
-			planValidator: new CopilotPlanValidator(),
-			promptBuilder: new CopilotPromptBuilder(toolProvider: $toolProvider),
-			appDeletionService: $this->deletion,
-			agentRunLogger: $this->createMock(AgentRunLogger::class),
-			auditTrailMapper: $audit,
-			textTask: $this->textTask,
-			knowledgeReader: $knowledge,
+			plan: new CopilotPlanTools(planValidator: new CopilotPlanValidator(), promptBuilder: new CopilotPromptBuilder(toolProvider: $toolProvider), appDeletionService: $this->deletion, agentRunLogger: $this->createMock(AgentRunLogger::class)),
+			optional: new CopilotOptionalServices(auditTrailMapper: $audit, textTask: $this->textTask, knowledgeReader: $knowledge)
 		);
 	}//end service()
 
