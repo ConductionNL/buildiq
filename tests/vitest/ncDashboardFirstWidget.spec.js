@@ -6,7 +6,7 @@
  * once, for the first widget drawn, and each widget mounts into its own panel
  * element.
  *
- * @spec openspec/specs/nc-dashboard-widgets/spec.md#the-first-buildiq-widget-is-drawn
+ * @spec openspec/specs/nc-dashboard-widgets/spec.md#scenario-the-first-buildiq-widget-is-drawn
  */
 
 import { describe, expect, it, vi } from 'vitest'

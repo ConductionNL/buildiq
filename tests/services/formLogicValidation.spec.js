@@ -6,12 +6,12 @@
  * plus the save-time `assignUnassignedFieldsToFinalStep` normalisation
  * helper (REQ-OBFEL-001).
  *
- * @spec openspec/specs/form-editor-logic/spec.md#dangling-and-duplicate-step-references-are-errors
- * @spec openspec/specs/form-editor-logic/spec.md#disallowed-op-and-dangling-condition-field-are-errors
- * @spec openspec/specs/form-editor-logic/spec.md#incoherent-validation-objects-are-errors
- * @spec openspec/specs/form-editor-logic/spec.md#a-clean-manifest-passes
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-dangling-and-duplicate-step-references-are-errors
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-disallowed-op-and-dangling-condition-field-are-errors
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-incoherent-validation-objects-are-errors
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-a-clean-manifest-passes
  *
- * @spec openspec/specs/form-smart-paste/spec.md#a-removed-field-is-caught
+ * @spec openspec/specs/form-smart-paste/spec.md#scenario-a-removed-field-is-caught
  */
 
 import { describe, expect, it } from 'vitest'

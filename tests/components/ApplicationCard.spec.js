@@ -4,9 +4,9 @@
 /**
  * ApplicationCard rendering: icon, status pill and the absent Live chip.
  *
- * @spec openspec/specs/openbuild-runtime/spec.md#published-app-card-shows-icon-before-the-title
- * @spec openspec/specs/openbuild-runtime/spec.md#live-chip-is-absent-from-all-applicationcards
- * @spec openspec/specs/application-detail-ui/spec.md#activate-a-card
+ * @spec openspec/specs/openbuild-runtime/spec.md#scenario-published-app-card-shows-icon-before-the-title
+ * @spec openspec/specs/openbuild-runtime/spec.md#scenario-live-chip-is-absent-from-all-applicationcards
+ * @spec openspec/specs/application-detail-ui/spec.md#scenario-activate-a-card
  */
 
 import { shallowMount } from '@vue/test-utils'

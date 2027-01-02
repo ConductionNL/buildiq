@@ -8,10 +8,10 @@
  *
  * Spec: ai-llm-steps-and-computed-fields (REQ-BQLS-004, REQ-BQLS-005).
  *
- * @spec openspec/specs/automation-ai-steps/spec.md#a-maker-adds-an-english-summary-field
- * @spec openspec/specs/automation-ai-steps/spec.md#a-maker-adds-a-category-field
- * @spec openspec/specs/automation-ai-steps/spec.md#a-maker-adds-a-cleaned-text-field
- * @spec openspec/specs/automation-ai-steps/spec.md#a-maker-adds-a-sentiment-field
+ * @spec openspec/specs/automation-ai-steps/spec.md#scenario-a-maker-adds-an-english-summary-field
+ * @spec openspec/specs/automation-ai-steps/spec.md#scenario-a-maker-adds-a-category-field
+ * @spec openspec/specs/automation-ai-steps/spec.md#scenario-a-maker-adds-a-cleaned-text-field
+ * @spec openspec/specs/automation-ai-steps/spec.md#scenario-a-maker-adds-a-sentiment-field
  */
 
 import { mount } from '@vue/test-utils'

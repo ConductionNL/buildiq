@@ -7,9 +7,9 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: agent-workspace ("Every agent run is transparently logged and reviewable").
  *
- * @spec openspec/specs/agent-workspace/spec.md#run-history-shows-every-tool-calls-arguments-and-result
- * @spec openspec/specs/agent-workspace/spec.md#a-repaired-plan-shows-both-attempts
- * @spec openspec/specs/agent-workspace/spec.md#a-colleague-sees-why-a-run-took-two-calls
+ * @spec openspec/specs/agent-workspace/spec.md#scenario-run-history-shows-every-tool-calls-arguments-and-result
+ * @spec openspec/specs/agent-workspace/spec.md#scenario-a-repaired-plan-shows-both-attempts
+ * @spec openspec/specs/agent-workspace/spec.md#scenario-a-colleague-sees-why-a-run-took-two-calls
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -5,7 +5,7 @@
  * REQ-BQDM-001, REQ-BQDM-002: the page designer's error log (board BqPageDesignerErrors).
  *
  * @spec openspec/changes/archive/2026-11-24-operate-debug-log-and-monitoring/specs/builder-debug-log/spec.md
- * @spec openspec/specs/builder-debug-log/spec.md#the-log-can-be-filtered-reloaded-and-cleared
+ * @spec openspec/specs/builder-debug-log/spec.md#scenario-the-log-can-be-filtered-reloaded-and-cleared
  */
 
 import { mount } from '@vue/test-utils'

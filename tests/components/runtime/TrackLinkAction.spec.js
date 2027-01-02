@@ -6,8 +6,8 @@ import { mount } from '@vue/test-utils'
  * Vitest spec for the TrackLinkAction runtime registry component
  * (external-form-provisioning REQ-EFP-006).
  *
- * @spec openspec/specs/external-form-provisioning/spec.md#track-link-action-absent-when-not-enabled
- * @spec openspec/specs/external-form-provisioning/spec.md#staff-member-mints-a-track-link-for-a-submitted-object
+ * @spec openspec/specs/external-form-provisioning/spec.md#scenario-track-link-action-absent-when-not-enabled
+ * @spec openspec/specs/external-form-provisioning/spec.md#scenario-staff-member-mints-a-track-link-for-a-submitted-object
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

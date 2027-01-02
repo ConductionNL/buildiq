@@ -10,10 +10,10 @@
  * value (it keeps every other key of the field), which belongs to the field
  * builder.
  *
- * @spec openspec/specs/form-editor-logic/spec.md#authoring-a-condition-with-the-field-op-and-value-pickers
- * @spec openspec/specs/form-editor-logic/spec.md#ordering-op-coerces-the-value-to-a-number
- * @spec openspec/specs/form-editor-logic/spec.md#clearing-the-condition-removes-the-key
- * @spec openspec/specs/form-editor-logic/spec.md#advanced-endpoint-or-source-conditions-pass-through-untouched
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-authoring-a-condition-with-the-field-op-and-value-pickers
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-ordering-op-coerces-the-value-to-a-number
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-clearing-the-condition-removes-the-key
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-advanced-endpoint-or-source-conditions-pass-through-untouched
  */
 
 import { mount } from '@vue/test-utils'

@@ -4,7 +4,7 @@
 /**
  * Vitest spec for the version pill promotion flow of ApplicationDetailHeader.
  *
- * @spec openspec/specs/application-detail-overview/spec.md#promote-click-invokes-the-registered-dialog
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-promote-click-invokes-the-registered-dialog
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'

@@ -10,8 +10,8 @@ import { mount } from '@vue/test-utils'
  * Approve disabled while canApprove is false, Discard emits without any
  * network call (the component never talks to the network directly).
  *
- * @spec openspec/specs/ai-copilot/spec.md#review-shows-the-operations-and-a-manifest-diff
- * @spec openspec/specs/ai-copilot/spec.md#a-v2-invalid-predicted-manifest-blocks-approval
+ * @spec openspec/specs/ai-copilot/spec.md#scenario-review-shows-the-operations-and-a-manifest-diff
+ * @spec openspec/specs/ai-copilot/spec.md#scenario-a-v2-invalid-predicted-manifest-blocks-approval
  */
 import { describe, expect, it, vi } from 'vitest'
 

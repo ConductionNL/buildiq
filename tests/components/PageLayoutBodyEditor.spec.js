@@ -8,11 +8,11 @@
  * The shapes asserted are the pageLayout schema in
  * lib/Settings/register.d/51-page-layouts.json.
  *
- * @spec openspec/specs/page-layout-per-type/spec.md#a-case-type-gets-its-own-three-tabs
- * @spec openspec/specs/page-layout-per-type/spec.md#two-widgets-sit-side-by-side-and-a-third-fills-the-row
- * @spec openspec/specs/page-layout-per-type/spec.md#a-high-contrast-widget-reaches-the-consumer-marked
- * @spec openspec/specs/page-layout-per-type/spec.md#the-building-permit-header-shows-the-address-and-the-term
- * @spec openspec/specs/page-layout-per-type/spec.md#building-permits-show-the-address-column-on-the-task-list
+ * @spec openspec/specs/page-layout-per-type/spec.md#scenario-a-case-type-gets-its-own-three-tabs
+ * @spec openspec/specs/page-layout-per-type/spec.md#scenario-two-widgets-sit-side-by-side-and-a-third-fills-the-row
+ * @spec openspec/specs/page-layout-per-type/spec.md#scenario-a-high-contrast-widget-reaches-the-consumer-marked
+ * @spec openspec/specs/page-layout-per-type/spec.md#scenario-the-building-permit-header-shows-the-address-and-the-term
+ * @spec openspec/specs/page-layout-per-type/spec.md#scenario-building-permits-show-the-address-column-on-the-task-list
  */
 
 import { mount } from '@vue/test-utils'

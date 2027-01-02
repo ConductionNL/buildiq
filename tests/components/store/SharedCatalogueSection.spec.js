@@ -10,10 +10,10 @@
  * any address.
  *
  * @spec openspec/changes/archive/2026-11-24-reuse-remote-store-section/specs/template-catalogue-ui/spec.md#requirement-the-app-store-shows-the-shared-catalogue-as-a-section-req-bqrs-001
- * @spec openspec/specs/template-catalogue-ui/spec.md#a-configured-catalogue-shows-its-templates
- * @spec openspec/specs/template-catalogue-ui/spec.md#a-catalogue-card-shows-what-a-maker-needs-to-choose
- * @spec openspec/specs/template-catalogue-ui/spec.md#a-maker-searches-the-catalogue
- * @spec openspec/specs/template-catalogue-ui/spec.md#the-catalogue-is-down
+ * @spec openspec/specs/template-catalogue-ui/spec.md#scenario-a-configured-catalogue-shows-its-templates
+ * @spec openspec/specs/template-catalogue-ui/spec.md#scenario-a-catalogue-card-shows-what-a-maker-needs-to-choose
+ * @spec openspec/specs/template-catalogue-ui/spec.md#scenario-a-maker-searches-the-catalogue
+ * @spec openspec/specs/template-catalogue-ui/spec.md#scenario-the-catalogue-is-down
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

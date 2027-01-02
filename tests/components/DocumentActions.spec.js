@@ -7,7 +7,7 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: docudesk-document-templates (REQ-DDT-004, REQ-DDT-005).
  *
- * @spec openspec/specs/docudesk-document-templates/spec.md#two-attachments-render-two-ordered-buttons
+ * @spec openspec/specs/docudesk-document-templates/spec.md#scenario-two-attachments-render-two-ordered-buttons
  */
 import { describe, expect, it, vi } from 'vitest'
 import DocumentActions from '../../src/components/runtime/DocumentActions.vue'

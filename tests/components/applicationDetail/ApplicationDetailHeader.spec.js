@@ -42,9 +42,9 @@ const route = {
  * Mount-only assertions — the integration behaviour (HTTP fan-out, real
  * routing) lives in the Playwright spec.
  *
- * @spec openspec/specs/application-detail-overview/spec.md#pill-strip-renders-chain-order
- * @spec openspec/specs/application-detail-overview/spec.md#non-authorised-version-is-hidden-from-the-strip
- * @spec openspec/specs/application-detail-overview/spec.md#hero-icon-comes-from-the-application-record
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-pill-strip-renders-chain-order
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-non-authorised-version-is-hidden-from-the-strip
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-hero-icon-comes-from-the-application-record
  */
 describe('ApplicationDetailHeader', () => {
 	// The window selection is a process-wide singleton shared with the body

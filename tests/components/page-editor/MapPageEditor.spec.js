@@ -14,8 +14,8 @@
  *    (REQ-PEC-007 "Map marker-source branches are mutually exclusive").
  *  - validatedConfigKeys equals the five surfaced keys.
  *
- * @spec openspec/specs/page-editor-coverage/spec.md#unsurfaced-config-keys-survive-a-form-edit
- * @spec openspec/specs/page-editor-coverage/spec.md#map-marker-source-branches-are-mutually-exclusive
+ * @spec openspec/specs/page-editor-coverage/spec.md#scenario-unsurfaced-config-keys-survive-a-form-edit
+ * @spec openspec/specs/page-editor-coverage/spec.md#scenario-map-marker-source-branches-are-mutually-exclusive
  */
 
 import { mount } from '@vue/test-utils'

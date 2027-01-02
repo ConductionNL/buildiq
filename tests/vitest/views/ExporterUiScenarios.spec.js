@@ -7,9 +7,9 @@
  * polls a running job until its status label reads finished, and a job
  * queued from the dialog appears in the list and is polled.
  *
- * @spec openspec/specs/exporter-ui/spec.md#submit-an-export
- * @spec openspec/specs/exporter-ui/spec.md#poll-a-running-job
- * @spec openspec/specs/exporter-ui/spec.md#reflect-a-new-job
+ * @spec openspec/specs/exporter-ui/spec.md#scenario-submit-an-export
+ * @spec openspec/specs/exporter-ui/spec.md#scenario-poll-a-running-job
+ * @spec openspec/specs/exporter-ui/spec.md#scenario-reflect-a-new-job
  */
 
 import { mount } from '@vue/test-utils'

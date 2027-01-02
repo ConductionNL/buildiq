@@ -6,10 +6,10 @@
  * designer scoped to the version and is hidden from viewers, and a failed
  * release shows an error and leaves production where it was.
  *
- * @spec openspec/specs/version-lifecycle-ui/spec.md#edit-a-version-opens-the-designer-with-the-version-param
- * @spec openspec/specs/version-lifecycle-ui/spec.md#edit-is-hidden-for-viewers
- * @spec openspec/specs/version-lifecycle-ui/spec.md#production-version-is-marked
- * @spec openspec/specs/version-lifecycle-ui/spec.md#release-failure-surfaces-an-error-and-does-not-silently-double-produce
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#scenario-edit-a-version-opens-the-designer-with-the-version-param
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#scenario-edit-is-hidden-for-viewers
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#scenario-production-version-is-marked
+ * @spec openspec/specs/version-lifecycle-ui/spec.md#scenario-release-failure-surfaces-an-error-and-does-not-silently-double-produce
  */
 
 import { mount } from '@vue/test-utils'

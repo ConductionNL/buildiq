@@ -6,9 +6,9 @@
  *
  * Spec: openconnector-api-sources (REQ-OCAS-006).
  *
- * @spec openspec/specs/openconnector-api-sources/spec.md#cache-hit-suppresses-duplicate-calls
- * @spec openspec/specs/openconnector-api-sources/spec.md#stale-on-error-fallback
- * @spec openspec/specs/openconnector-api-sources/spec.md#error-state-without-cache
+ * @spec openspec/specs/openconnector-api-sources/spec.md#scenario-cache-hit-suppresses-duplicate-calls
+ * @spec openspec/specs/openconnector-api-sources/spec.md#scenario-stale-on-error-fallback
+ * @spec openspec/specs/openconnector-api-sources/spec.md#scenario-error-state-without-cache
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'

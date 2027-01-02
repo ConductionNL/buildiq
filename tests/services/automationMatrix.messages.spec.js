@@ -5,10 +5,10 @@
  * Vitest spec for the messages the automation editor shows when a trigger and
  * action combination is blocked, and for the combinations it accepts.
  *
- * @spec openspec/specs/automation-designer/spec.md#unsupported-action-for-an-event-trigger-is-blocked-in-the-editor
- * @spec openspec/specs/automation-designer/spec.md#approval-action-on-a-schedule-trigger-is-blocked
- * @spec openspec/specs/automation-designer/spec.md#approval-action-on-an-event-trigger-is-accepted
- * @spec openspec/specs/automation-designer/spec.md#generatedocument-action-on-a-schedule-trigger-is-blocked
+ * @spec openspec/specs/automation-designer/spec.md#scenario-unsupported-action-for-an-event-trigger-is-blocked-in-the-editor
+ * @spec openspec/specs/automation-designer/spec.md#scenario-approval-action-on-a-schedule-trigger-is-blocked
+ * @spec openspec/specs/automation-designer/spec.md#scenario-approval-action-on-an-event-trigger-is-accepted
+ * @spec openspec/specs/automation-designer/spec.md#scenario-generatedocument-action-on-a-schedule-trigger-is-blocked
  */
 
 import { describe, expect, it } from 'vitest'

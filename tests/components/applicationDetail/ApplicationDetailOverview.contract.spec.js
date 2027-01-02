@@ -7,8 +7,8 @@
  * manifest page for the detail view carries the header component and no
  * Overview sidebar tab.
  *
- * @spec openspec/specs/application-detail-overview/spec.md#activity-graph-renders-the-timeline
- * @spec openspec/specs/application-detail-overview/spec.md#manifest-carries-the-headercomponent-and-no-overview-sidebar-tab
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-activity-graph-renders-the-timeline
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-manifest-carries-the-headercomponent-and-no-overview-sidebar-tab
  */
 
 import { shallowMount } from '@vue/test-utils'

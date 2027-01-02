@@ -43,7 +43,7 @@ describe('DecisionTableEditor overlap warning', () => {
 		globalThis.t = setupT
 	})
 
-	// @spec openspec/specs/business-rules-engine/spec.md#overlap-warning
+	// @spec openspec/specs/business-rules-engine/spec.md#scenario-overlap-warning
 	it('warns under unique which rules overlap and where', () => {
 		const wrapper = shallowMount(DecisionTableEditor, {
 			props: { ruleSet: { ...ruleSet, hitPolicy: 'unique' } },

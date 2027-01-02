@@ -7,7 +7,7 @@ import axios from '@nextcloud/axios'
  * URLs, the refs taken from the application, the .svg-only file check and
  * the per-variant remove buttons.
  *
- * @spec openspec/specs/app-icon-management/spec.md#non-svg-file-is-rejected-client-side
+ * @spec openspec/specs/app-icon-management/spec.md#scenario-non-svg-file-is-rejected-client-side
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

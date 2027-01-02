@@ -11,10 +11,10 @@
  * Not covered here: the save-time auto-assignment of a still unassigned
  * field to the last step, which belongs to the form page editor.
  *
- * @spec openspec/specs/form-editor-logic/spec.md#adding-a-step-groups-fields-by-reference
- * @spec openspec/specs/form-editor-logic/spec.md#reordering-steps-reorders-the-wizard
- * @spec openspec/specs/form-editor-logic/spec.md#deleting-a-step-returns-its-fields-to-the-unassigned-pool
- * @spec openspec/specs/form-editor-logic/spec.md#absent-steps-renders-the-single-step-state
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-adding-a-step-groups-fields-by-reference
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-reordering-steps-reorders-the-wizard
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-deleting-a-step-returns-its-fields-to-the-unassigned-pool
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-absent-steps-renders-the-single-step-state
  */
 
 import { mount } from '@vue/test-utils'

@@ -7,10 +7,10 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: agent-workspace ("Agent entity declares a named, tool-scoped configuration").
  *
- * @spec openspec/specs/agent-workspace/spec.md#agent-with-a-valid-tool-subset-saves
+ * @spec openspec/specs/agent-workspace/spec.md#scenario-agent-with-a-valid-tool-subset-saves
  *
- * @spec openspec/specs/agent-knowledge-base/spec.md#knowledge-over-the-budget-is-refused
- * @spec openspec/specs/agent-knowledge-base/spec.md#a-maker-adds-a-style-guide-to-an-agent
+ * @spec openspec/specs/agent-knowledge-base/spec.md#scenario-knowledge-over-the-budget-is-refused
+ * @spec openspec/specs/agent-knowledge-base/spec.md#scenario-a-maker-adds-a-style-guide-to-an-agent
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -15,10 +15,10 @@ import { mount } from '@vue/test-utils'
  * `listTokenSets`/`evaluateContrast` logic against a mocked `@nextcloud/axios`
  * HTTP boundary, not a hand-rolled fake.
  *
- * @spec openspec/specs/nldesign-theme-selection/spec.md#builder-picks-a-theme-from-the-visual-list
- * @spec openspec/specs/nldesign-theme-selection/spec.md#empty-catalogue-renders-the-absence-hint-not-a-free-text-fallback
- * @spec openspec/specs/nldesign-theme-selection/spec.md#live-preview-applies-via-the-sandboxed-live-preview-pane-cnapproot-and-reverts-on-cancel
- * @spec openspec/specs/nldesign-theme-selection/spec.md#contrast-facts-display-without-blocking-save
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#scenario-builder-picks-a-theme-from-the-visual-list
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#scenario-empty-catalogue-renders-the-absence-hint-not-a-free-text-fallback
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#scenario-live-preview-applies-via-the-sandboxed-live-preview-pane-cnapproot-and-reverts-on-cancel
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#scenario-contrast-facts-display-without-blocking-save
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

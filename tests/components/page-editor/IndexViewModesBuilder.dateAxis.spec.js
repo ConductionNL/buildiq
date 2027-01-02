@@ -4,7 +4,7 @@
  *
  * Vitest spec: a maker lays hearings on a date axis (REQ-PEC-010).
  *
- * @spec openspec/specs/page-editor-coverage/spec.md#hearings-on-a-date-axis
+ * @spec openspec/specs/page-editor-coverage/spec.md#scenario-hearings-on-a-date-axis
  */
 
 import { mount } from '@vue/test-utils'

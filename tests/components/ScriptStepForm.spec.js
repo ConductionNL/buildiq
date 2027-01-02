@@ -4,7 +4,7 @@
  *
  * Vitest spec for ScriptStepForm.vue (logic-script-step D1, D5, REQ-BQSS-001).
  *
- * @spec openspec/specs/automation-script-step/spec.md#an-editor-cannot-change-the-code
+ * @spec openspec/specs/automation-script-step/spec.md#scenario-an-editor-cannot-change-the-code
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

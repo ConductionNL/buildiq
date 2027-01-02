@@ -7,7 +7,7 @@ import { mount } from '@vue/test-utils'
  *
  * Spec: openconnector-api-sources (REQ-OCAS-002).
  *
- * @spec openspec/specs/openconnector-api-sources/spec.md#toggling-back-to-openregister-clears-the-binding-after-confirmation
+ * @spec openspec/specs/openconnector-api-sources/spec.md#scenario-toggling-back-to-openregister-clears-the-binding-after-confirmation
  */
 import { describe, expect, it, vi } from 'vitest'
 

@@ -9,8 +9,8 @@
  * insights again with that window, and the windowed values follow the response
  * while the point-in-time totals are taken over as the server sent them.
  *
- * @spec openspec/specs/application-detail-overview/spec.md#default-window-is-7d
- * @spec openspec/specs/application-detail-overview/spec.md#changing-the-window-reloads-windowed-values-only
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-default-window-is-7d
+ * @spec openspec/specs/application-detail-overview/spec.md#scenario-changing-the-window-reloads-windowed-values-only
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'

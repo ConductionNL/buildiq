@@ -7,7 +7,7 @@
  * button, scoped to the rule set's owner app with names only; an accepted
  * value is staged and nothing is saved until Save.
  *
- * @spec openspec/specs/ai-builder-assist/spec.md#a-maker-sees-the-button-next-to-a-rule-condition
+ * @spec openspec/specs/ai-builder-assist/spec.md#scenario-a-maker-sees-the-button-next-to-a-rule-condition
  */
 
 import { mount } from '@vue/test-utils'

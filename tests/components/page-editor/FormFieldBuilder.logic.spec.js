@@ -11,10 +11,10 @@ import { mount } from '@vue/test-utils'
  * warning appears when a referenced field is removed, and the
  * `show-logic=false` (SettingsSectionBuilder) path is unchanged.
  *
- * @spec openspec/specs/form-editor-logic/spec.md#authoring-a-condition-with-the-field-op-and-value-pickers
- * @spec openspec/specs/form-editor-logic/spec.md#clearing-the-condition-removes-the-key
- * @spec openspec/specs/form-editor-logic/spec.md#legacy-flat-keys-prefill-and-normalise-on-first-edit
- * @spec openspec/specs/form-editor-logic/spec.md#deleting-a-field-warns-on-the-condition-that-references-it
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-authoring-a-condition-with-the-field-op-and-value-pickers
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-clearing-the-condition-removes-the-key
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-legacy-flat-keys-prefill-and-normalise-on-first-edit
+ * @spec openspec/specs/form-editor-logic/spec.md#scenario-deleting-a-field-warns-on-the-condition-that-references-it
  */
 import { describe, expect, it } from 'vitest'
 import FormFieldBuilder from '../../../src/components/page-editor/fields/FormFieldBuilder.vue'

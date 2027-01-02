@@ -6,9 +6,9 @@
  *
  * Spec: openconnector-api-sources (REQ-OCAS-001, REQ-OCAS-004).
  *
- * @spec openspec/specs/openconnector-api-sources/spec.md#valid-connector-binding-passes-validation
- * @spec openspec/specs/openconnector-api-sources/spec.md#credential-bearing-key-is-rejected
- * @spec openspec/specs/openconnector-api-sources/spec.md#mixed-form-datasource-is-rejected
+ * @spec openspec/specs/openconnector-api-sources/spec.md#scenario-valid-connector-binding-passes-validation
+ * @spec openspec/specs/openconnector-api-sources/spec.md#scenario-credential-bearing-key-is-rejected
+ * @spec openspec/specs/openconnector-api-sources/spec.md#scenario-mixed-form-datasource-is-rejected
  */
 
 import { describe, expect, it } from 'vitest'

@@ -9,8 +9,8 @@
  *
  * @spec openspec/changes/archive/2026-11-24-reuse-remote-store-section/specs/template-catalogue-ui/spec.md#requirement-a-maker-installs-a-catalogue-template-req-bqrs-004
  *
- * @spec openspec/specs/template-catalogue-ui/spec.md#a-maker-installs-a-template-from-the-catalogue
- * @spec openspec/specs/template-catalogue-ui/spec.md#the-template-was-removed-from-the-catalogue
+ * @spec openspec/specs/template-catalogue-ui/spec.md#scenario-a-maker-installs-a-template-from-the-catalogue
+ * @spec openspec/specs/template-catalogue-ui/spec.md#scenario-the-template-was-removed-from-the-catalogue
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
