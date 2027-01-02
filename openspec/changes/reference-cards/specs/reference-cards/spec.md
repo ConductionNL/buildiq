@@ -1,6 +1,6 @@
 ## ADDED Requirements
 
-### Requirement: Links to built apps and Buildiq pages show reference cards
+### Requirement: Links to built apps show reference cards
 
 Buildiq SHALL declare, and not implement, what gives its links a card: a Smart Picker entry for the built app schema, the pages that give no page card, and a card on the Application schema.
 
