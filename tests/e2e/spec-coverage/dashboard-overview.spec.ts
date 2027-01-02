@@ -90,7 +90,7 @@ test.describe('Buildiq Dashboard', () => {
 		// independent of the data. A stat widget draws its label in a span, not a
 		// heading (CnStatWidget), so match its label element: that tells the
 		// "Apps" stat from the same word in the nav entry / app rows.
-		for (const title of ['Apps', 'Hybrid apps', 'Published versions']) {
+		for (const title of ['Apps', 'Hybrid apps', 'Published versions', 'Draft apps']) {
 			await expect(
 				page
 					.locator('.cn-stat-widget__label')
