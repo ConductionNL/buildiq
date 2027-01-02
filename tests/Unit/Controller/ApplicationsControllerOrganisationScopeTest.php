@@ -50,6 +50,7 @@ use Psr\Log\LoggerInterface;
  * Organisation scope on the controller's slug and list doors.
  */
 #[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineSupport::class)]
 #[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
 #[UsesClass(\OCA\Buildiq\Service\AppOrganisationMembership::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]

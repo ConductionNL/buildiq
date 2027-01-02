@@ -30,6 +30,8 @@ use OCA\Buildiq\Service\AgentRunLogger;
 use OCA\Buildiq\Service\ApplicationDeletionService;
 use OCA\Buildiq\Service\Copilot\AgentKnowledgeReader;
 use OCA\Buildiq\Service\Copilot\CopilotDocumentReader;
+use OCA\Buildiq\Service\Copilot\CopilotPlanTools;
+use OCA\Buildiq\Service\Copilot\CopilotOptionalServices;
 use OCA\Buildiq\Service\Copilot\CopilotPlanValidator;
 use OCA\Buildiq\Service\Copilot\CopilotPromptBuilder;
 use OCA\Buildiq\Service\CopilotService;
@@ -139,10 +141,7 @@ class CopilotServiceTest extends TestCase {
 			groupManager: $this->groupManager,
 			permissionResolver: $permissionResolver,
 			toolProvider: $this->toolProvider,
-			planValidator: $planValidator,
-			promptBuilder: $promptBuilder,
-			appDeletionService: $this->deletionService,
-			agentRunLogger: $this->agentRunLogger,
+			plan: new CopilotPlanTools(planValidator: $planValidator, promptBuilder: $promptBuilder, appDeletionService: $this->deletionService, agentRunLogger: $this->agentRunLogger)
 		);
 	}//end makeService()
 
@@ -167,11 +166,8 @@ class CopilotServiceTest extends TestCase {
 			groupManager: $groupManager,
 			permissionResolver: $permissionResolver,
 			toolProvider: $this->toolProvider,
-			planValidator: new CopilotPlanValidator(),
-			promptBuilder: new CopilotPromptBuilder(toolProvider: $this->toolProvider),
-			appDeletionService: $this->deletionService,
-			agentRunLogger: $this->agentRunLogger,
-			auditTrailMapper: $auditMapper,
+			plan: new CopilotPlanTools(planValidator: new CopilotPlanValidator(), promptBuilder: new CopilotPromptBuilder(toolProvider: $this->toolProvider), appDeletionService: $this->deletionService, agentRunLogger: $this->agentRunLogger),
+			optional: new CopilotOptionalServices(auditTrailMapper: $auditMapper)
 		);
 	}//end makeServiceWith()
 
@@ -2113,11 +2109,8 @@ class CopilotServiceTest extends TestCase {
 			groupManager: $this->groupManager,
 			permissionResolver: new PermissionResolver(groupManager: $this->groupManager, logger: $this->createMock(LoggerInterface::class)),
 			toolProvider: $this->toolProvider,
-			planValidator: new CopilotPlanValidator(),
-			promptBuilder: new CopilotPromptBuilder(toolProvider: $this->toolProvider),
-			appDeletionService: $this->deletionService,
-			agentRunLogger: $this->agentRunLogger,
-			knowledgeReader: $reader,
+			plan: new CopilotPlanTools(planValidator: new CopilotPlanValidator(), promptBuilder: new CopilotPromptBuilder(toolProvider: $this->toolProvider), appDeletionService: $this->deletionService, agentRunLogger: $this->agentRunLogger),
+			optional: new CopilotOptionalServices(knowledgeReader: $reader)
 		);
 	}//end makeServiceWithKnowledge()
 
@@ -2246,11 +2239,8 @@ class CopilotServiceTest extends TestCase {
 			groupManager: $this->groupManager,
 			permissionResolver: new PermissionResolver(groupManager: $this->groupManager, logger: $logger),
 			toolProvider: $this->toolProvider,
-			planValidator: new CopilotPlanValidator(),
-			promptBuilder: new CopilotPromptBuilder(toolProvider: $this->toolProvider),
-			appDeletionService: $this->deletionService,
-			agentRunLogger: $this->agentRunLogger,
-			documentReader: new CopilotDocumentReader(rootFolder: $root),
+			plan: new CopilotPlanTools(planValidator: new CopilotPlanValidator(), promptBuilder: new CopilotPromptBuilder(toolProvider: $this->toolProvider), appDeletionService: $this->deletionService, agentRunLogger: $this->agentRunLogger),
+			optional: new CopilotOptionalServices(documentReader: new CopilotDocumentReader(rootFolder: $root))
 		);
 	}//end makeServiceWithDocuments()
 
