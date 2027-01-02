@@ -51,15 +51,15 @@ class ObjectRecordUuidTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#uuid-lifted-from-selfid
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-uuid-lifted-from-selfid
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#uuid-lifted-from-selfuuid-when-selfid-is-missing
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-uuid-lifted-from-selfuuid-when-selfid-is-missing
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#uuid-lifted-from-top-level-uuid-when-self-is-absent
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-uuid-lifted-from-top-level-uuid-when-self-is-absent
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#empty-string-candidates-are-skipped
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-empty-string-candidates-are-skipped
 	 *
-	 * @spec openspec/specs/app-icon-management/spec.md#no-usable-uuid-returns-null
+	 * @spec openspec/specs/app-icon-management/spec.md#scenario-no-usable-uuid-returns-null
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('records')]
 	public function testTheUuidFallsBackInOrder(array $record, ?string $expected): void {

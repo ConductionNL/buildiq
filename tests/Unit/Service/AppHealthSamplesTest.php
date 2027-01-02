@@ -59,7 +59,7 @@ final class AppHealthSamplesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/built-app-health-monitoring/spec.md#a-maker-finds-the-slow-page
+	 * @spec openspec/specs/built-app-health-monitoring/spec.md#scenario-a-maker-finds-the-slow-page
 	 */
 	public function testTheSlowestPageComesFirstWithItsAverage(): void {
 		$health = (new AppHealthSamples())->aggregate(samples: [

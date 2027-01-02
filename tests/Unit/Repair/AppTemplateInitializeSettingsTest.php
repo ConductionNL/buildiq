@@ -271,7 +271,7 @@ final class AppTemplateInitializeSettingsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-export-completeness/spec.md#seeding-happens-on-update-not-only-on-first-install
+	 * @spec openspec/specs/app-export-completeness/spec.md#scenario-seeding-happens-on-update-not-only-on-first-install
 	 */
 	public function testTheSeedingStepRunsOnUpgradeAsWellAsInstall(): void {
 		$info = simplexml_load_string((string)file_get_contents(__DIR__ . '/../../../lib/Resources/template/appinfo/info.xml'));

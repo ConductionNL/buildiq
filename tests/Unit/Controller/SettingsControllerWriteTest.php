@@ -189,7 +189,7 @@ class SettingsControllerWriteTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#persist-a-known-key
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-persist-a-known-key
 	 */
 	public function testCreateDelegatesToUpdateAndStillWrites(): void {
 		$submitted = ['register' => 'buildiq'];
@@ -263,7 +263,7 @@ class SettingsControllerWriteTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#authenticated-read
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-authenticated-read
 	 */
 	public function testIndexReturnsTheSettingsToASignedInUser(): void {
 		$this->signIn(uid: 'alice');
@@ -281,7 +281,7 @@ class SettingsControllerWriteTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#unauthenticated-read
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-unauthenticated-read
 	 */
 	public function testIndexRefusesAnUnauthenticatedCaller(): void {
 		$this->userSession->method('getUser')->willReturn(null);

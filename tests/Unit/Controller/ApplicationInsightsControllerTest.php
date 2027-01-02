@@ -85,7 +85,7 @@ class ApplicationInsightsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#missing-window-parameter-returns-400
+	 * @spec openspec/specs/application-insights/spec.md#scenario-missing-window-parameter-returns-400
 	 */
 	public function testMissingWindowReturns400(): void {
 		$this->request->method('getParam')->willReturn('');
@@ -103,7 +103,7 @@ class ApplicationInsightsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#invalid-window-value-returns-400
+	 * @spec openspec/specs/application-insights/spec.md#scenario-invalid-window-value-returns-400
 	 */
 	public function testInvalidWindowReturns400(): void {
 		$this->request->method('getParam')->willReturn('24h');
@@ -119,7 +119,7 @@ class ApplicationInsightsControllerTest extends TestCase {
 	 *
 	 * @spec openspec/specs/application-insights/spec.md#valid-call-returns-kpis-activity-payload
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#200-carries-the-cache-header
+	 * @spec openspec/specs/application-insights/spec.md#scenario-200-carries-the-cache-header
 	 */
 	public function testSuccessfulResponseCarriesCacheHeader(): void {
 		$this->request->method('getParam')->willReturn('7d');
@@ -157,15 +157,15 @@ class ApplicationInsightsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#unknown-appuuid-returns-404
+	 * @spec openspec/specs/application-insights/spec.md#scenario-unknown-appuuid-returns-404
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#versionuuid-that-belongs-to-a-different-appuuid-returns-404
+	 * @spec openspec/specs/application-insights/spec.md#scenario-versionuuid-that-belongs-to-a-different-appuuid-returns-404
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#viewer-cannot-read-non-production-insights-404
+	 * @spec openspec/specs/application-insights/spec.md#scenario-viewer-cannot-read-non-production-insights-404
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#nextcloud-admin-without-listed-permission-cannot-read-non-production-404
+	 * @spec openspec/specs/application-insights/spec.md#scenario-nextcloud-admin-without-listed-permission-cannot-read-non-production-404
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#404-does-not-carry-the-cache-header
+	 * @spec openspec/specs/application-insights/spec.md#scenario-404-does-not-carry-the-cache-header
 	 */
 	public function testServiceNullMapsToNotFoundWithoutCacheHeader(): void {
 		$this->request->method('getParam')->willReturn('7d');
@@ -189,7 +189,7 @@ class ApplicationInsightsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#routesphp-declares-the-insights-route
+	 * @spec openspec/specs/application-insights/spec.md#scenario-routesphp-declares-the-insights-route
 	 */
 	public function testTheRoutesFileDeclaresTheInsightsRoute(): void {
 		$routes = (require __DIR__ . '/../../../appinfo/routes.php')['routes'];
@@ -211,7 +211,7 @@ class ApplicationInsightsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#controller-method-carries-noadminrequired
+	 * @spec openspec/specs/application-insights/spec.md#scenario-controller-method-carries-noadminrequired
 	 */
 	public function testGetInsightsCarriesNoAdminRequired(): void {
 		$attributes = (new \ReflectionMethod(ApplicationInsightsController::class, 'getInsights'))

@@ -126,7 +126,7 @@ class GitHubAppSyncPullDraftTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-sync/spec.md#pull-creates-a-draft-version-stamped-with-provenance
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-pull-creates-a-draft-version-stamped-with-provenance
 	 * @spec openspec/specs/github-app-sync/spec.md#scenario-status-reports-the-linked-repo-and-provenance
 	 */
 	public function testPullCreatesOneDraftVersionAndKeepsTheProductionVersion(): void {
@@ -259,7 +259,7 @@ class GitHubAppSyncPullDraftTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-sync/spec.md#pull-of-a-malformed-repo-creates-nothing
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-pull-of-a-malformed-repo-creates-nothing
 	 */
 	public function testAParseFailurePropagatesAndCreatesNothing(): void {
 		$this->catalog->method('fetchRepoFiles')->willReturn(['manifest.json' => 'not json']);

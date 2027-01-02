@@ -159,11 +159,11 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/layered-app-deltas/spec.md#foreign-user-cannot-access-another-users-delta
+	 * @spec openspec/specs/layered-app-deltas/spec.md#scenario-foreign-user-cannot-access-another-users-delta
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#another-users-delta-is-never-returned
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-another-users-delta-is-never-returned
 	 *
-	 * @spec openspec/specs/openbuild-rbac/spec.md#foreign-user-is-denied-on-anothers-user-delta
+	 * @spec openspec/specs/openbuild-rbac/spec.md#scenario-foreign-user-is-denied-on-anothers-user-delta
 	 */
 	public function testGetUserDeltaReturnsOnlyTheCallersRow(): void {
 		$this->arrangeSearch(
@@ -277,11 +277,11 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/layered-app-deltas/spec.md#user-delta-write-rejected-when-flag-disabled
+	 * @spec openspec/specs/layered-app-deltas/spec.md#scenario-user-delta-write-rejected-when-flag-disabled
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#user-delta-write-rejected-when-overrides-disabled
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-user-delta-write-rejected-when-overrides-disabled
 	 *
-	 * @spec openspec/specs/openbuild-rbac/spec.md#user-scope-write-is-denied-when-the-flag-is-false
+	 * @spec openspec/specs/openbuild-rbac/spec.md#scenario-user-scope-write-is-denied-when-the-flag-is-false
 	 */
 	public function testUpsertUserDeltaRefusesWhenTheAppDisallowsIt(): void {
 		$this->arrangeSearch(application: $this->application(allowUserOverrides: false));
@@ -298,7 +298,7 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#owner-writes-their-own-user-delta-when-enabled
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-owner-writes-their-own-user-delta-when-enabled
 	 */
 	public function testUpsertUserDeltaCreatesAnOwnedRow(): void {
 		$this->arrangeSearch(application: $this->application(allowUserOverrides: true));
@@ -361,7 +361,7 @@ class AppOverrideServiceUserDeltaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/layered-app-deltas/spec.md#owner-edits-their-own-user-delta
+	 * @spec openspec/specs/layered-app-deltas/spec.md#scenario-owner-edits-their-own-user-delta
 	 */
 	public function testUpsertUserDeltaUpdatesTheExistingRow(): void {
 		$this->arrangeSearch(

@@ -122,9 +122,9 @@ class AppOverrideServiceLayeredTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#callers-user-delta-is-layered-when-overrides-are-enabled
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-callers-user-delta-is-layered-when-overrides-are-enabled
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#another-users-delta-is-never-returned
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-another-users-delta-is-never-returned
 	 */
 	public function testMergesAdminAndUserWhenAllowed(): void {
 		$this->arrange(
@@ -152,7 +152,7 @@ class AppOverrideServiceLayeredTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#existing-override-returns-the-stored-delta-from-the-hybrid-application
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-existing-override-returns-the-stored-delta-from-the-hybrid-application
 	 */
 	public function testAdminOnlyWhenFlagOff(): void {
 		$this->arrange(

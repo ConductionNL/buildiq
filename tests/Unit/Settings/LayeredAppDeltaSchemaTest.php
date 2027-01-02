@@ -51,7 +51,7 @@ class LayeredAppDeltaSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/layered-app-deltas/spec.md#admin-scoped-version-defaults-correctly
+	 * @spec openspec/specs/layered-app-deltas/spec.md#scenario-admin-scoped-version-defaults-correctly
 	 */
 	public function testAVersionWithoutScopeReadsAsAdminAndNeedsNoOwner(): void {
 		$version = self::schemas()['ApplicationVersion'];
@@ -68,7 +68,7 @@ class LayeredAppDeltaSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/layered-app-deltas/spec.md#flag-defaults-to-false
+	 * @spec openspec/specs/layered-app-deltas/spec.md#scenario-flag-defaults-to-false
 	 */
 	public function testAllowUserOverridesDefaultsToFalse(): void {
 		$flag = self::schemas()['Application']['properties']['allowUserOverrides'];
@@ -83,7 +83,7 @@ class LayeredAppDeltaSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/layered-app-deltas/spec.md#flag-can-be-enabled-by-an-admin
+	 * @spec openspec/specs/layered-app-deltas/spec.md#scenario-flag-can-be-enabled-by-an-admin
 	 */
 	public function testAnAdminCanEnableTheFlag(): void {
 		$application = self::schemas()['Application'];

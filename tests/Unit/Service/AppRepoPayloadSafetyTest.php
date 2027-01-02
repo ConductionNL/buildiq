@@ -170,7 +170,7 @@ class AppRepoPayloadSafetyTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#a-credential-reference-survives
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-a-credential-reference-survives
 	 */
 	public function testACredentialReferenceSurvivesTheStrip(): void {
 		$stripped = 0;

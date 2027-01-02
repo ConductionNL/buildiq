@@ -231,7 +231,7 @@ class CreateAppHandlerTest extends TestCase {
 	/**
 	 * A signed-in caller who is not an NC admin creates the app: the service is asked once, no admin check runs.
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */
@@ -248,7 +248,7 @@ class CreateAppHandlerTest extends TestCase {
 	/**
 	 * A caller who is not signed in cannot create an app.
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#creation-requires-only-authentication-and-grants-ownership
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-creation-requires-only-authentication-and-grants-ownership
 	 *
 	 * @return void
 	 */

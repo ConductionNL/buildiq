@@ -132,9 +132,9 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/layered-app-deltas/spec.md#owner-edits-their-own-user-delta
+	 * @spec openspec/specs/layered-app-deltas/spec.md#scenario-owner-edits-their-own-user-delta
 	 *
-	 * @spec openspec/specs/openbuild-rbac/spec.md#owner-is-authorised-on-their-own-user-delta
+	 * @spec openspec/specs/openbuild-rbac/spec.md#scenario-owner-is-authorised-on-their-own-user-delta
 	 */
 	public function testOwnerAllowedWhenFlagOn(): void {
 		$this->arrangeCaller(uid: 'alice', isAdmin: false);
@@ -151,9 +151,9 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/layered-app-deltas/spec.md#foreign-user-cannot-access-another-users-delta
+	 * @spec openspec/specs/layered-app-deltas/spec.md#scenario-foreign-user-cannot-access-another-users-delta
 	 *
-	 * @spec openspec/specs/openbuild-rbac/spec.md#foreign-user-is-denied-on-anothers-user-delta
+	 * @spec openspec/specs/openbuild-rbac/spec.md#scenario-foreign-user-is-denied-on-anothers-user-delta
 	 */
 	public function testForeignUserDenied(): void {
 		$this->arrangeCaller(uid: 'bob', isAdmin: false);
@@ -171,9 +171,9 @@ class ApplicationVersionUserScopeGuardTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/layered-app-deltas/spec.md#user-delta-write-rejected-when-flag-disabled
+	 * @spec openspec/specs/layered-app-deltas/spec.md#scenario-user-delta-write-rejected-when-flag-disabled
 	 *
-	 * @spec openspec/specs/openbuild-rbac/spec.md#user-scope-write-is-denied-when-the-flag-is-false
+	 * @spec openspec/specs/openbuild-rbac/spec.md#scenario-user-scope-write-is-denied-when-the-flag-is-false
 	 */
 	public function testOwnerDeniedWhenFlagOff(): void {
 		$this->arrangeCaller(uid: 'alice', isAdmin: false);

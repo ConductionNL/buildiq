@@ -114,7 +114,7 @@ class SetupControllerReportTest extends TestCase {
 	/**
 	 * A fresh install gets the completion stamp on the first read.
 	 *
-	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#healthy-instance-is-pre-satisfied-on-upgrade
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#scenario-healthy-instance-is-pre-satisfied-on-upgrade
 	 *
 	 * @return void
 	 */
@@ -147,7 +147,7 @@ class SetupControllerReportTest extends TestCase {
 	 * A wizard nobody closed reports `dismissed: false`, so CnAppRoot may still
 	 * offer an open optional step once.
 	 *
-	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#scenario-completed-setup-does-not-reappear
 	 *
 	 * @return void
 	 */
@@ -163,7 +163,7 @@ class SetupControllerReportTest extends TestCase {
 	 * Closing the wizard stores the setup version, and the report carries it,
 	 * so the wizard stays closed in every browser while optional steps are open.
 	 *
-	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#completed-setup-does-not-reappear
+	 * @spec openspec/specs/openbuild-first-time-setup/spec.md#scenario-completed-setup-does-not-reappear
 	 *
 	 * @return void
 	 */

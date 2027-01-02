@@ -185,9 +185,9 @@ class FlowChannelProvisionerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-schedule-flow-published-with-an-empty-trigger-node-is-created
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-schedule-flow-published-with-an-empty-trigger-node-is-created
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-trigger-nodes-own-cron-wins
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-trigger-nodes-own-cron-wins
 	 */
 	public function testAScheduleFlowCarriesItsCronOntoAnEmptyTriggerNode(): void {
 		$this->objectService->method('find')->willReturn($this->entity(payload: ['flows' => []]));
@@ -229,9 +229,9 @@ class FlowChannelProvisionerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-schedule-flow-without-a-runas-lands-switched-off
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-schedule-flow-without-a-runas-lands-switched-off
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#a-schedule-flow-that-names-its-runas-is-imported-as-published
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-a-schedule-flow-that-names-its-runas-is-imported-as-published
 	 */
 	public function testAScheduleFlowWithoutRunAsIsImportedSwitchedOff(): void {
 		$this->objectService->method('find')->willReturn($this->entity(payload: ['flows' => []]));

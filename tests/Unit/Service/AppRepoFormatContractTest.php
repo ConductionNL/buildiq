@@ -132,11 +132,11 @@ class AppRepoFormatContractTest extends TestCase {
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#serialize-yields-the-descriptor-manifest-and-schema-files
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-serialize-yields-the-descriptor-manifest-and-schema-files
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#the-manifest-blob-round-trips-verbatim
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-the-manifest-blob-round-trips-verbatim
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#a-declared-credential-is-surfaced-in-the-descriptor
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-a-declared-credential-is-surfaced-in-the-descriptor
 	 */
 	public function testAnAppSerialisesToItsRepositoryFiles(): void {
 		[$application, $version] = $this->app();
@@ -164,7 +164,7 @@ class AppRepoFormatContractTest extends TestCase {
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#re-serialising-an-unchanged-app-is-byte-stable
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-re-serialising-an-unchanged-app-is-byte-stable
 	 */
 	public function testSerialisingIsByteStableAndParsesBack(): void {
 		[$application, $version] = $this->app();
@@ -191,7 +191,7 @@ class AppRepoFormatContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#parse-output-matches-the-clone-seam-input-shape
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-parse-output-matches-the-clone-seam-input-shape
 	 */
 	public function testParseOutputMatchesTheCloneSeamInputShape(): void {
 		[$application, $version] = $this->app();
@@ -222,7 +222,7 @@ class AppRepoFormatContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#the-topic-is-the-declared-discovery-key
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-the-topic-is-the-declared-discovery-key
 	 */
 	public function testTheTopicIsTheDeclaredDiscoveryKey(): void {
 		$topics = (new \ReflectionClassConstant(\OCA\Buildiq\Service\GitHubCatalogService::class, 'DISCOVERY_TOPICS'))->getValue();
@@ -298,7 +298,7 @@ class AppRepoFormatContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#the-manifest-is-authoritative-on-parse
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-the-manifest-is-authoritative-on-parse
 	 */
 	public function testTheManifestCredentialsWinOverTheDescriptor(): void {
 		$manifestCredentials = [['provider' => 'github', 'reason' => 'Read the issues', 'scopes' => ['repo']]];
@@ -327,8 +327,8 @@ class AppRepoFormatContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#templateorigin-records-the-github-source
-	 * @spec openspec/specs/github-shop-catalogue/spec.md#installing-a-conforming-github-app-creates-a-local-application
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-templateorigin-records-the-github-source
+	 * @spec openspec/specs/github-shop-catalogue/spec.md#scenario-installing-a-conforming-github-app-creates-a-local-application
 	 */
 	public function testTemplateOriginRecordsTheGitHubSource(): void {
 		[$application, $version] = $this->app();

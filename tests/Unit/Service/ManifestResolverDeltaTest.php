@@ -156,7 +156,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.1
-	 * @spec openspec/specs/app-delta-storage/spec.md#base-plus-delta-resolves-to-a-merged-manifest
+	 * @spec openspec/specs/app-delta-storage/spec.md#scenario-base-plus-delta-resolves-to-a-merged-manifest
 	 */
 	public function testTheProductionVersionServesItsDeltaOverItsBase(): void {
 		$service = $this->service(
@@ -271,7 +271,7 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
-	 * @spec openspec/specs/openbuild-runtime/spec.md#delta-mode-app-serves-a-merged-manifest
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-delta-mode-app-serves-a-merged-manifest
 	 */
 	public function testTheServingPathServesASoundMergedManifest(): void {
 		$manifest = $this->servedService(delta: ['pages' => [['id' => 'list', 'title' => 'Tickets']]])->resolveServed('crm', null, null);
@@ -284,8 +284,8 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-delta-storage/spec.md#diagnostics-omitted-from-public-response
-	 * @spec openspec/specs/openbuild-runtime/spec.md#delta-mode-app-serves-a-merged-manifest
+	 * @spec openspec/specs/app-delta-storage/spec.md#scenario-diagnostics-omitted-from-public-response
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-delta-mode-app-serves-a-merged-manifest
 	 */
 	public function testTheServedManifestCarriesNoOrphanDiagnostics(): void {
 		$manifest = $this->servedService(delta: ['pages' => [['id' => 'gone', '$op' => 'remove'], ['id' => 'list', 'title' => 'Tickets']]])
@@ -352,8 +352,8 @@ final class ManifestResolverDeltaTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/app-delta-override/tasks.md#task-4.3
-	 * @spec openspec/specs/app-delta-storage/spec.md#pre-existing-blob-app-serves-verbatim
-	 * @spec openspec/specs/openbuild-runtime/spec.md#legacy-blob-app-serves-unchanged
+	 * @spec openspec/specs/app-delta-storage/spec.md#scenario-pre-existing-blob-app-serves-verbatim
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-legacy-blob-app-serves-unchanged
 	 */
 	public function testTheServingPathLeavesAStoredBlobAlone(): void {
 		$legacy = $this->service(application: ['uuid' => 'app-1', 'slug' => 'crm', 'productionVersion' => [
