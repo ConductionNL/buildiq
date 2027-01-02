@@ -67,4 +67,14 @@ describe('TemplateFormsPage', () => {
 		library.vm.$emit('update:category', null)
 		expect(replace).toHaveBeenLastCalledWith({ query: { q: 'x' } })
 	})
+
+	it('reads the id of the option object the category select emits', () => {
+		const { library, replace } = factory({ q: 'x' })
+		library.vm.$emit('update:category', { id: 'field-work', label: 'Field work' })
+		expect(replace).toHaveBeenLastCalledWith({
+			query: { q: 'x', category: 'field-work' },
+		})
+		library.vm.$emit('update:category', { id: 'toString', label: 'x' })
+		expect(replace).toHaveBeenLastCalledWith({ query: { q: 'x' } })
+	})
 })

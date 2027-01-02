@@ -60,17 +60,19 @@ export default {
 
 	methods: {
 		/**
-		 * Keep the chosen category in the address.
+		 * Keep the chosen category in the address. The library's select emits
+		 * the picked option object, so read its id; anything unknown clears it.
 		 *
-		 * @param {?string} category The category id, or null to clear it.
+		 * @param {{id: string}|string|null} category The picked option or id, or null to clear it.
 		 *
 		 * @spec openspec/changes/declarative-pages-own-gap/specs/template-catalogue-ui/spec.md
 		 * @return {void}
 		 */
 		onCategory(category) {
+			const id = category && (category.id ?? category)
 			const query = { ...(this.$route?.query || {}) }
-			if (category) {
-				query.category = category
+			if (typeof id === 'string' && Object.hasOwn(CATEGORY_LABELS, id)) {
+				query.category = id
 			} else {
 				delete query.category
 			}
