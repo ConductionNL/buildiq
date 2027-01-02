@@ -253,9 +253,9 @@ class AppOverrideServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#saving-an-override-persists-a-single-hybrid-application-keyed-by-appid
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-saving-an-override-persists-a-single-hybrid-application-keyed-by-appid
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#authenticated-save-creates-or-updates-the-hybrid-application
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-authenticated-save-creates-or-updates-the-hybrid-application
 	 */
 	public function testFirstSaveCreatesOneHybridApplicationAndADeltaVersion(): void {
 		$this->objectService->method('searchObjectsBySlug')->willReturn([]);
@@ -287,9 +287,9 @@ class AppOverrideServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#re-saving-the-same-appid-updates-the-existing-hybrid-application
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-re-saving-the-same-appid-updates-the-existing-hybrid-application
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#authenticated-save-creates-or-updates-the-hybrid-application
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-authenticated-save-creates-or-updates-the-hybrid-application
 	 */
 	public function testResaveWritesTheDeltaOntoTheProductionVersion(): void {
 		$existingApp = $this->mockEntity(
@@ -320,7 +320,7 @@ class AppOverrideServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#delete-of-a-non-existent-override-is-idempotent
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-delete-of-a-non-existent-override-is-idempotent
 	 */
 	public function testDeleteIsIdempotentWhenNoRecord(): void {
 		$this->objectService->method('searchObjectsBySlug')->willReturn([]);
@@ -337,7 +337,7 @@ class AppOverrideServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#delete-clears-the-hybrid-application-override
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-delete-clears-the-hybrid-application-override
 	 */
 	public function testDeleteRemovesHybridAppAndVersion(): void {
 		$existingApp = $this->mockEntity(
@@ -368,7 +368,7 @@ class AppOverrideServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-application-register/spec.md#appoverride-schema-is-absent-after-migration
+	 * @spec openspec/specs/openbuild-application-register/spec.md#scenario-appoverride-schema-is-absent-after-migration
 	 */
 	public function testFindByAppIdReturnsVersionDelta(): void {
 		$app = $this->mockEntity(
@@ -392,7 +392,7 @@ class AppOverrideServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#delete-clears-the-hybrid-application-override
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-delete-clears-the-hybrid-application-override
 	 */
 	public function testFindByAppIdReturnsNullWhenNone(): void {
 		$this->objectService->method('searchObjectsBySlug')->willReturn([]);
@@ -459,7 +459,7 @@ class AppOverrideServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#app-blanking-delta-is-rejected
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-app-blanking-delta-is-rejected
 	 */
 	public function testWouldBlankAppTrueWhenAllPagesRemovedAndMenuEmptied(): void {
 		$delta = [

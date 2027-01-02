@@ -37,7 +37,7 @@ class AppOverrideDeltaValidatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#a-keyed-delta-has-the-contracts-ids-and-markers
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-a-keyed-delta-has-the-contracts-ids-and-markers
 	 */
 	public function testAWellFormedDeltaHasNoViolations(): void {
 		$validator = new AppOverrideDeltaValidator();
@@ -72,7 +72,7 @@ class AppOverrideDeltaValidatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#a-keyed-delta-has-the-contracts-ids-and-markers
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-a-keyed-delta-has-the-contracts-ids-and-markers
 	 */
 	public function testViolationsCarryTheirPaths(): void {
 		$violations = (new AppOverrideDeltaValidator())->validateDeltaShape(
@@ -120,7 +120,7 @@ class AppOverrideDeltaValidatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#only-keyed-lists-need-their-merge-key
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-only-keyed-lists-need-their-merge-key
 	 */
 	public function testOnlyKeyedListsNeedTheirKey(): void {
 		$validator = new AppOverrideDeltaValidator();
@@ -174,7 +174,7 @@ class AppOverrideDeltaValidatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md#only-keyed-lists-need-their-merge-key
+	 * @spec openspec/specs/app-override-persistence/spec.md#scenario-only-keyed-lists-need-their-merge-key
 	 */
 	public function testWholeListReplacementsNeedNoKey(): void {
 		$validator = new AppOverrideDeltaValidator();

@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/app-icon-management/spec.md#the-documented-rationale-is-accurate
+ * @spec openspec/specs/app-icon-management/spec.md#scenario-the-documented-rationale-is-accurate
  */
 
 declare(strict_types=1);

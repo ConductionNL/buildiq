@@ -205,7 +205,7 @@ class PublishTemplatesTest extends TestCase {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-management-cli/spec.md#requirement-publish-templates-from-the-command-line-req-bqic-008
 	 *
-	 * @spec openspec/specs/app-management-cli/spec.md#an-administrator-publishes-the-seeded-templates
+	 * @spec openspec/specs/app-management-cli/spec.md#scenario-an-administrator-publishes-the-seeded-templates
 	 */
 	public function testEverySeededTemplateIsPublishedWithOneLineEach(): void {
 		$this->syncService->method('isBrokerAvailable')->willReturn(true);
@@ -246,7 +246,7 @@ class PublishTemplatesTest extends TestCase {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-lifecycle-import-app-and-cli/specs/app-management-cli/spec.md#requirement-publish-templates-from-the-command-line-req-bqic-008
 	 *
-	 * @spec openspec/specs/app-management-cli/spec.md#no-credential
+	 * @spec openspec/specs/app-management-cli/spec.md#scenario-no-credential
 	 */
 	public function testWithoutACredentialNothingIsPublished(): void {
 		$this->syncService->expects($this->never())->method('publishTemplate');

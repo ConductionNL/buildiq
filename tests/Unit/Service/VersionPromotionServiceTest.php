@@ -119,7 +119,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#production-target-returns-migrate-existing-data
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-production-target-returns-migrate-existing-data
 	 */
 	public function testDefaultStrategyForProductionTargetReturnsMigrateExistingData(): void {
 		$application = ['productionVersion' => 'u-prod', 'slug' => 'hello'];
@@ -136,7 +136,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#mid-chain-target-returns-start-with-source-data
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-mid-chain-target-returns-start-with-source-data
 	 */
 	public function testDefaultStrategyForMidChainTargetReturnsStartWithSourceData(): void {
 		$application = ['productionVersion' => 'u-prod', 'slug' => 'hello'];
@@ -153,7 +153,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#empty-start-is-never-returned
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-empty-start-is-never-returned
 	 */
 	public function testDefaultStrategyNeverReturnsEmptyStart(): void {
 		foreach (
@@ -250,7 +250,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#409-returned-on-lock-contention
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-409-returned-on-lock-contention
 	 */
 	public function testPromoteLockedExceptionCarriesHolderFromStoredLock(): void {
 		$source = [
@@ -289,9 +289,9 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#lock-is-released-after-successful-promotion
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-lock-is-released-after-successful-promotion
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#target-inherits-source-semver-on-promotion-to-production
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-target-inherits-source-semver-on-promotion-to-production
 	 */
 	public function testPromoteMigrateExistingDataAppliesSourceManifestAndSemverAndUnlocks(): void {
 		$source = [
@@ -380,7 +380,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#lock-is-released-after-failed-promotion
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-lock-is-released-after-failed-promotion
 	 */
 	public function testPromoteFailureArchivesTargetAndReleasesLock(): void {
 		$source = [
@@ -557,10 +557,10 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#target-inherits-source-semver-on-mid-chain-promotion
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-target-inherits-source-semver-on-mid-chain-promotion
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#start-with-source-data-wipes-target-rows-and-copies-from-source
-	 * @spec openspec/specs/version-promotion/spec.md#ors-schema-import-success-continues-the-strategy-step
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-start-with-source-data-wipes-target-rows-and-copies-from-source
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-ors-schema-import-success-continues-the-strategy-step
 	 */
 	public function testStartWithSourceDataWipesAndCopies(): void {
 		$source = [
@@ -644,7 +644,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#failure-during-data-copy-archives-the-target
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-failure-during-data-copy-archives-the-target
 	 */
 	public function testAFailedRowCopyArchivesTheTargetAndLeavesTheSourceAlone(): void {
 		$source = [
@@ -890,7 +890,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#start-with-source-data-leaves-a-bound-data-register-untouched
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-start-with-source-data-leaves-a-bound-data-register-untouched
 	 */
 	public function testPromotionNeverReferencesBoundDataRegisterUnderStartWithSourceData(): void {
 		$boundDataRegisters = [['register' => 'spectr', 'label' => 'Spectr market intelligence data']];
@@ -987,7 +987,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#migrate-existing-data-leaves-a-bound-data-register-untouched
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-migrate-existing-data-leaves-a-bound-data-register-untouched
 	 */
 	public function testPromotionNeverReferencesBoundDataRegisterUnderMigrateExistingData(): void {
 		$boundDataRegisters = [['register' => 'spectr']];
@@ -1059,7 +1059,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#empty-start-leaves-a-bound-data-register-untouched
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-empty-start-leaves-a-bound-data-register-untouched
 	 */
 	public function testPromotionNeverReferencesBoundDataRegisterUnderEmptyStart(): void {
 		$boundDataRegisters = [['register' => 'spectr']];
@@ -1148,7 +1148,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @spec openspec/changes/data-registers-runtime/tasks.md#task-3.2
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#a-promotion-failure-does-not-archive-or-otherwise-modify-a-bound-data-register
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-a-promotion-failure-does-not-archive-or-otherwise-modify-a-bound-data-register
 	 */
 	public function testPromotionFailureDoesNotReferenceBoundDataRegister(): void {
 		$boundDataRegisters = [['register' => 'spectr']];
@@ -1292,8 +1292,8 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#promotion-carries-a-new-field-to-the-target-versions-schema
-	 * @spec openspec/specs/version-promotion/spec.md#promotion-rewires-the-target-manifest-to-the-target-register
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-promotion-carries-a-new-field-to-the-target-versions-schema
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-promotion-rewires-the-target-manifest-to-the-target-register
 	 */
 	public function testMigrateRewiresManifestAndCarriesSchemaChangesToTargetSchemas(): void {
 		$source = [
@@ -1405,7 +1405,7 @@ class VersionPromotionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/version-promotion/spec.md#ors-schema-import-failure-triggers-on-failure-flow
+	 * @spec openspec/specs/version-promotion/spec.md#scenario-ors-schema-import-failure-triggers-on-failure-flow
 	 */
 	public function testARefusedTargetSchemaFailsThePromotionAndArchivesTheTarget(): void {
 		$source = [

@@ -218,7 +218,7 @@ final class ExpressionEvaluatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#a-well-formed-expression-within-the-limits-evaluates-normally
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-a-well-formed-expression-within-the-limits-evaluates-normally
 	 */
 	#[DataProvider('wellFormedExpressions')]
 	public function testWellFormedExpressionsParseAndEvaluate(string $expression, array $context, bool $expected): void {

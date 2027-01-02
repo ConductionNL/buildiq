@@ -96,7 +96,7 @@ final class RouteProtectionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/platform-properties/spec.md#a-new-public-method-without-an-allow-list-entry
+	 * @spec openspec/specs/platform-properties/spec.md#scenario-a-new-public-method-without-an-allow-list-entry
 	 */
 	public function testOnlyAllowListedMethodsArePublic(): void {
 		$public = [];
@@ -118,7 +118,7 @@ final class RouteProtectionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/platform-properties/spec.md#a-forged-save
+	 * @spec openspec/specs/platform-properties/spec.md#scenario-a-forged-save
 	 */
 	public function testNoCsrfRequiredOnlyOnGet(): void {
 		$offending = [];

@@ -124,7 +124,7 @@ final class ApprovalFormDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/automation-approval-action/spec.md#a-read-only-field-is-refused-at-save
+	 * @spec openspec/specs/automation-approval-action/spec.md#scenario-a-read-only-field-is-refused-at-save
 	 */
 	public function testAReadOnlyFieldIsRefusedByName(): void {
 		$declaration = new ApprovalFormDeclaration(
@@ -172,7 +172,7 @@ final class ApprovalFormDeclarationTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-logic-approval-task-form/specs/automation-approval-action/spec.md#requirement-the-form-is-compiled-into-the-approval-chain-or-refused-req-bqtf-002
-	 * @spec openspec/specs/automation-approval-action/spec.md#a-maker-asks-the-approver-for-two-fields
+	 * @spec openspec/specs/automation-approval-action/spec.md#scenario-a-maker-asks-the-approver-for-two-fields
 	 */
 	public function testTheChainFormKeepsTheDeclaredOrder(): void {
 		$this->assertSame(

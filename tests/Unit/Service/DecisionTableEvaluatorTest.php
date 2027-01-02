@@ -171,7 +171,7 @@ final class DecisionTableEvaluatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#the-table-is-translated-into-the-shared-shape
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-the-table-is-translated-into-the-shared-shape
 	 */
 	public function testTranslatesTheTableIntoTheSharedShape(): void {
 		$this->evaluator->evaluate($this->loanTable(), $this->eligiblePayload());
@@ -210,7 +210,7 @@ final class DecisionTableEvaluatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#buildiqs-cell-spellings-are-translated
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-buildiqs-cell-spellings-are-translated
 	 */
 	public function testTranslatesBuildiqCellDialects(): void {
 		$table = [
@@ -379,7 +379,7 @@ final class DecisionTableEvaluatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#a-typod-policy-decides-as-first
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-a-typod-policy-decides-as-first
 	 */
 	public function testAnUnknownHitPolicyFallsBackToFirst(): void {
 		$table = $this->loanTable();
@@ -402,7 +402,7 @@ final class DecisionTableEvaluatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#a-payload-missing-a-column-still-decides
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-a-payload-missing-a-column-still-decides
 	 */
 	public function testAnUnresolvedColumnDropsOutWithTheRulesThatTestIt(): void {
 		// creditScore is absent from the payload entirely.
@@ -430,7 +430,7 @@ final class DecisionTableEvaluatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#a-wildcard-rule-survives-an-unresolved-column
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-a-wildcard-rule-survives-an-unresolved-column
 	 */
 	public function testAWildcardRuleSurvivesAnUnresolvedColumn(): void {
 		$result = $this->evaluatorReturning(matchedRuleIds: ['2'])

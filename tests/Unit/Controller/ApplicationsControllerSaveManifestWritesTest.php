@@ -569,7 +569,7 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-rbac/spec.md#admin-bypass-is-audited
+	 * @spec openspec/specs/openbuild-rbac/spec.md#scenario-admin-bypass-is-audited
 	 */
 	public function testAnAdminReadingTheManifestIsServedAndAudited(): void {
 		$this->isAdmin = true;
@@ -601,7 +601,7 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-rbac/spec.md#an-audit-write-failure-does-not-abort-the-operation
+	 * @spec openspec/specs/openbuild-rbac/spec.md#scenario-an-audit-write-failure-does-not-abort-the-operation
 	 */
 	public function testAFailedAuditWriteIsCriticalAndStillLogged(): void {
 		$this->isAdmin = true;

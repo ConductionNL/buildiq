@@ -109,7 +109,7 @@ class GitHubSyncControllerAdminTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-sync/spec.md#nextcloud-admin-without-owner-role-is-rejected
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-nextcloud-admin-without-owner-role-is-rejected
 	 */
 	public function testAnAdminWhoIsNotAnOwnerIsRefusedEveryWrite(): void {
 		$permissionSets = [

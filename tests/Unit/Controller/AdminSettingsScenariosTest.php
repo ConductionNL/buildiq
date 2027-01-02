@@ -86,7 +86,7 @@ final class AdminSettingsScenariosTest extends TestCase {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#an-administrator-changes-a-builder-setting
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-an-administrator-changes-a-builder-setting
 	 */
 	public function testAnAdministratorChangesABuilderSetting(): void {
 		$response = $this->controller(uid: 'admin', isAdmin: true, params: ['register' => 'permits'])->update();
@@ -106,7 +106,7 @@ final class AdminSettingsScenariosTest extends TestCase {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/settings-and-observability/spec.md#requirement-an-administrator-configures-the-builder-on-the-admin-settings-page-req-bqcv-026
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#a-user-who-is-not-an-administrator-cannot-change-them
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-a-user-who-is-not-an-administrator-cannot-change-them
 	 */
 	public function testAUserWhoIsNotAnAdministratorCannotChangeThem(): void {
 		$this->stored['buildiq/register'] = 'buildiq';

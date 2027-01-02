@@ -61,9 +61,9 @@ final class ManifestDeltaMergerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-delta-storage/spec.md#server-merge-matches-the-js-contract
+	 * @spec openspec/specs/app-delta-storage/spec.md#scenario-server-merge-matches-the-js-contract
 	 *
-	 * @spec openspec/specs/app-delta-storage/spec.md#preview-equals-served-result
+	 * @spec openspec/specs/app-delta-storage/spec.md#scenario-preview-equals-served-result
 	 */
 	#[DataProvider('recordedCases')]
 	public function testItMatchesTheJsUtil(array $base, array $delta, array $expected): void {

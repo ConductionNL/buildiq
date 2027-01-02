@@ -64,7 +64,7 @@ final class LiveApprovalFormDriftTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/automation-approval-action/spec.md#changing-the-fields-shows-as-drift
+	 * @spec openspec/specs/automation-approval-action/spec.md#scenario-changing-the-fields-shows-as-drift
 	 */
 	public function testAnUnchangedLiveFormReadsBackAsTheCompiledForm(): void {
 		$spec = ['approvers' => [['role' => 'team-leads', 'form' => self::compiledForm()]]];
@@ -77,7 +77,7 @@ final class LiveApprovalFormDriftTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/automation-approval-action/spec.md#changing-the-fields-shows-as-drift
+	 * @spec openspec/specs/automation-approval-action/spec.md#scenario-changing-the-fields-shows-as-drift
 	 */
 	public function testARemovedFieldReadsBackAsADifferentForm(): void {
 		$spec = ['approvers' => [['role' => 'team-leads', 'form' => ['kind' => 'fields', 'fields' => [['field' => 'bedrag', 'required' => true]]]]]];
@@ -96,7 +96,7 @@ final class LiveApprovalFormDriftTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/automation-approval-action/spec.md#changing-the-fields-shows-as-drift
+	 * @spec openspec/specs/automation-approval-action/spec.md#scenario-changing-the-fields-shows-as-drift
 	 */
 	public function testAPositionWithoutAFormReadsBackAsNone(): void {
 		$this->assertNull(self::liveForm(spec: ['approvers' => [['role' => 'team-leads']]]));
@@ -108,7 +108,7 @@ final class LiveApprovalFormDriftTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/automation-approval-action/spec.md#changing-the-fields-shows-as-drift
+	 * @spec openspec/specs/automation-approval-action/spec.md#scenario-changing-the-fields-shows-as-drift
 	 */
 	public function testAFormOfAnotherKindIsReadBackUntouched(): void {
 		$form = ['kind' => 'schema', 'ref' => 'x'];

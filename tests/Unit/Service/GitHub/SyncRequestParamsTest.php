@@ -138,7 +138,7 @@ class SyncRequestParamsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-sync/spec.md#owner-overrides-created-repo-visibility-to-private
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-owner-overrides-created-repo-visibility-to-private
 	 */
 	public function testAnyOtherVisibilityIsPublic(): void {
 		foreach (['internal', 1, null] as $visibility) {

@@ -609,8 +609,8 @@ final class ExportsControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/openbuild-export-csrf-hardening/tasks.md#task-2.1
-	 * @spec openspec/specs/openbuild-exporter/spec.md#spa-submission-with-the-request-token-succeeds-unchanged
-	 * @spec openspec/specs/openbuild-exporter/spec.md#download-stays-reachable-by-navigation
+	 * @spec openspec/specs/openbuild-exporter/spec.md#scenario-spa-submission-with-the-request-token-succeeds-unchanged
+	 * @spec openspec/specs/openbuild-exporter/spec.md#scenario-download-stays-reachable-by-navigation
 	 */
 	public function testSubmitDoesNotCarryNoCsrfRequiredWhileDownloadDoes(): void {
 		$reflection = new \ReflectionClass(ExportsController::class);

@@ -182,7 +182,7 @@ class GitHubSyncControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-sync/spec.md#non-owner-link-is-rejected
+	 * @spec openspec/specs/github-app-sync/spec.md#scenario-non-owner-link-is-rejected
 	 */
 	public function testLinkForbidsAnEditor(): void {
 		$this->authenticate(uid: 'sanne');
@@ -498,7 +498,7 @@ class GitHubSyncControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#both-install-paths-surface-the-same-top-level-warning
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-both-install-paths-surface-the-same-top-level-warning
 	 */
 	public function testPullSurfacesTheSkippedSkillsWarningAtTheTopLevel(): void {
 		$warning = ['code' => 'credential-missing-hermiq-scope', 'channel' => 'skills', 'message' => 'This repository declares 3 skill(s) but the credential lacks hermiq scope.'];

@@ -309,7 +309,7 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#cross-app-slug-returns-no-versions
+	 * @spec openspec/specs/application-versions/spec.md#scenario-cross-app-slug-returns-no-versions
 	 */
 	public function testAnUnknownApplicationIs404(): void {
 		$this->signIn(uid: 'olga');
@@ -581,8 +581,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#create-returns-201-with-auto-defaulted-semver
-	 * @spec openspec/specs/application-versions/spec.md#create-with-an-explicit-register-honours-the-supplied-value
+	 * @spec openspec/specs/application-versions/spec.md#scenario-create-returns-201-with-auto-defaulted-semver
+	 * @spec openspec/specs/application-versions/spec.md#scenario-create-with-an-explicit-register-honours-the-supplied-value
 	 */
 	public function testCreateBindsTheApplicationAndAnswers201(): void {
 		$this->signIn(uid: 'ed');
@@ -652,7 +652,7 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#create-without-a-register-inherits-the-production-register
+	 * @spec openspec/specs/application-versions/spec.md#scenario-create-without-a-register-inherits-the-production-register
 	 */
 	public function testCreateInheritsTheInlineProductionRegister(): void {
 		$this->signIn(uid: 'ed');
@@ -963,9 +963,9 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#self-loop-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-self-loop-is-rejected
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#indirect-cycle-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-indirect-cycle-is-rejected
 	 */
 	public function testACyclicPromotesToIsRefusedBeforeAnySave(): void {
 		$this->signIn(uid: 'ed');
@@ -1010,7 +1010,7 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#missing-or-unknown-strategy-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-missing-or-unknown-strategy-is-rejected
 	 */
 	public function testDestroyWithoutAStrategyIs400(): void {
 		$this->signIn(uid: 'ed');
@@ -1029,9 +1029,9 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#delete-now-drops-the-register-and-the-version-row
-	 * @spec openspec/specs/application-versions/spec.md#orphan-grace-flags-the-register-and-drops-the-version-row
-	 * @spec openspec/specs/application-versions/spec.md#keep-register-drops-only-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#scenario-delete-now-drops-the-register-and-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#scenario-orphan-grace-flags-the-register-and-drops-the-version-row
+	 * @spec openspec/specs/application-versions/spec.md#scenario-keep-register-drops-only-the-version-row
 	 */
 	public function testDestroyDeletesWithTheStrategy(): void {
 		$this->signIn(uid: 'olga');
@@ -1065,8 +1065,8 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#deleting-the-production-version-is-rejected
-	 * @spec openspec/specs/application-versions/spec.md#missing-or-unknown-strategy-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-deleting-the-production-version-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-missing-or-unknown-strategy-is-rejected
 	 */
 	public function testDestroyRefusalsMapToTheirCodes(): void {
 		$this->signIn(uid: 'olga');
@@ -1092,7 +1092,7 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#non-owner-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-non-owner-is-rejected
 	 */
 	public function testReleaseIsOwnerOnly(): void {
 		$this->signIn(uid: 'ed');
@@ -1109,7 +1109,7 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#nextcloud-admin-without-owner-role-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-nextcloud-admin-without-owner-role-is-rejected
 	 */
 	public function testANextcloudAdminWhoIsNoOwnerCannotRelease(): void {
 		$this->signIn(uid: 'root', groups: ['admin']);
@@ -1127,7 +1127,7 @@ class ApplicationVersionsControllerBehaviourTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#release-of-a-foreign-version-is-rejected
+	 * @spec openspec/specs/application-versions/spec.md#scenario-release-of-a-foreign-version-is-rejected
 	 */
 	public function testReleaseOutcomesForAnOwnerGroup(): void {
 		$this->signIn(uid: 'someone', groups: ['owners-grp']);

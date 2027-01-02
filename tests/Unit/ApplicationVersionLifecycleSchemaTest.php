@@ -135,7 +135,7 @@ class ApplicationVersionLifecycleSchemaTest extends TestCase {
 	 * `published`. OpenRegister refuses a create in a state that is neither
 	 * `initial` nor listed in `createStates`.
 	 *
-	 * @spec openspec/specs/lifecycle-create-states/spec.md#a-hybrid-app-is-created
+	 * @spec openspec/specs/lifecycle-create-states/spec.md#scenario-a-hybrid-app-is-created
 	 *
 	 * @return void
 	 */

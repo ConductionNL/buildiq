@@ -223,7 +223,7 @@ class SeedApplicationTemplatesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-template-catalogue/spec.md#fresh-install-seeds-four-templates
+	 * @spec openspec/specs/openbuild-template-catalogue/spec.md#scenario-fresh-install-seeds-four-templates
 	 */
 	public function testTheShippedFixturesAreTheFourSeededTemplates(): void {
 		$files = glob(dirname(__DIR__, 3) . '/lib/Settings/templates/*.json');

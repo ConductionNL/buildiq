@@ -101,7 +101,7 @@ final class RenameAgentSchemaSlugTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/agent-workspace/spec.md#the-slug-is-renamed-in-place
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-the-slug-is-renamed-in-place
 	 */
 	public function testRenamesTheSlugInPlace(): void {
 		$this->lookups(['agent' => [418]]);
@@ -134,7 +134,7 @@ final class RenameAgentSchemaSlugTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/agent-workspace/spec.md#hermiqs-row-is-not-touched
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-hermiqs-row-is-not-touched
 	 */
 	public function testTheLookupIsScopedToThisAppsRows(): void {
 		$this->lookups(['agent' => [418]]);
@@ -168,7 +168,7 @@ final class RenameAgentSchemaSlugTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/agent-workspace/spec.md#an-ambiguous-install-is-refused
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-ambiguous-install-is-refused
 	 */
 	public function testRefusesWhenBothSlugsExist(): void {
 		$this->lookups(['agent' => [418], 'buildAgent' => [520]]);

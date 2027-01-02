@@ -273,7 +273,7 @@ final class ManualAutomationRunCoverageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/automation-designer/spec.md#a-recorder-failure-does-not-stop-the-automation
+	 * @spec openspec/specs/automation-designer/spec.md#scenario-a-recorder-failure-does-not-stop-the-automation
 	 */
 	public function testARecorderThatCannotWriteDoesNotStopTheRun(): void {
 		$flowRun = new FlowRun();
