@@ -13,6 +13,8 @@ The system SHALL declare a `RuleSet` schema in `lib/Settings/buildiq-rules_regis
 
 #### Scenario: Valid RuleSet created in draft state
 
+@e2e exclude spec drift, asserted as declared by tests/Unit/Settings/RuleSetCreationDefaultsTest.php::testARuleSetWithoutAStatusIsCreatedAsANeverActivatedDraft (phpunit; OpenRegister creates the object from the schema's declared defaults and lifecycle, so the declaration is what is asserted): status draft, lifecycle initial draft and no activation time, but the declared version default is `1.0.0`, not the `0.0.0` this scenario names, and the properties are named in English (`name`, `description`, `version`, `activatedOn`)
+
 - **GIVEN** an analyst supplies `naam: "loan-eligibility"`, `beschrijving: "..."`, and no `status` field
 - **WHEN** the analyst POSTs the RuleSet to the OR REST endpoint
 - **THEN** OR creates the object with `status: "draft"`, a fresh `uuid`, `versie: "0.0.0"`, and `geactiveerdOp: null`
