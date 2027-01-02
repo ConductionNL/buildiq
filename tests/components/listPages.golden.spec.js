@@ -19,7 +19,6 @@ vi.mock('@nextcloud/axios', () => ({
 }))
 
 import axios from '@nextcloud/axios'
-import AgentsPage from '../../src/views/AgentsPage.vue'
 import AutomationsPage from '../../src/views/AutomationsPage.vue'
 import RuleSetsPage from '../../src/views/RuleSetsPage.vue'
 
@@ -51,13 +50,6 @@ const SHAPES = [
 ]
 
 const LOADERS = [
-	{
-		Page: AgentsPage,
-		method: 'fetchApplications',
-		list: 'applications',
-		flag: 'loadingApplications',
-		error: 'Could not load applications.',
-	},
 	{
 		Page: AutomationsPage,
 		method: 'fetchApplications',
@@ -109,25 +101,6 @@ describe('list filters', () => {
 	beforeEach(() => {
 		axios.get.mockReset()
 		axios.get.mockResolvedValue({ data: [] })
-	})
-
-	it('keeps the agents of the selected application from an envelope', async () => {
-		const wrapper = mountPage(AgentsPage)
-		wrapper.vm.selectedApp = APP
-		axios.get.mockResolvedValueOnce({
-			data: {
-				results: [
-					{ id: 1, applicationSlug: 'tool-library' },
-					{ id: 2, applicationSlug: 'x' },
-				],
-			},
-		})
-
-		await wrapper.vm.fetchAgents()
-
-		expect(wrapper.vm.agents).toEqual([
-			{ id: 1, applicationSlug: 'tool-library' },
-		])
 	})
 
 	it('reads the versions of the selected application from a bare array', async () => {

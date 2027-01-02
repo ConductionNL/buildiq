@@ -1,5 +1,7 @@
 {
     "translations": {
+        "The agent could not be loaded.": "De agent kon niet worden geladen.",
+        "Open the agents of an application to add an agent.": "Open de agents van een applicatie om een agent toe te voegen.",
         "True when the evaluation ran with dryRun: the outcome was computed but no side-effecting action ran (REQ-BRE-006).": "Waar als de evaluatie met dryRun liep: de uitkomst is berekend, maar er is geen actie met bijwerkingen uitgevoerd (REQ-BRE-006).",
         "Dry run": "Proefrun",
         "Commit sha the last successful pull from the linked GitHub repo was taken from. Empty until the first pull, or when the sha could not be resolved.": "Commit-sha waaruit de laatste geslaagde pull uit de gekoppelde GitHub-repo is gehaald. Leeg tot de eerste pull, of als de sha niet kon worden bepaald.",

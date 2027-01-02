@@ -1245,7 +1245,7 @@ export default {
 			}
 
 			this.$router
-				.push({ name: 'Agents', query: { app: slug } })
+				.push({ name: 'Agents', query: { applicationSlug: slug } })
 				.catch(() => {})
 		},
 

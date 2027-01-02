@@ -21,10 +21,6 @@
 import { expect, test } from '@playwright/test'
 
 const APP_SLUG = process.env.NC_BUILDIQ_TEST_SLUG ?? 'hello-world'
-// The app-picker option's accessible name is the Application TITLE
-// ("Hello World"), not its slug ("hello-world") — hyphens become spaces in
-// the rendered title. Match either form.
-const APP_TITLE_PATTERN = new RegExp(APP_SLUG.replace(/-/g, '.?'), 'i')
 
 /**
  * Build a regex tolerant of a vue-select match-highlight quirk observed live
@@ -117,11 +113,13 @@ test.describe('agent-workspace — Agents page', () => {
 	})
 
 	test.beforeEach(async ({ page }) => {
-		await page.goto('/apps/buildiq/agents')
-		await page.waitForSelector('.agents-page', { timeout: 20_000 })
-
-		await page.getByRole('combobox', { name: /application/i }).click()
-		await page.getByRole('option', { name: APP_TITLE_PATTERN }).first().click()
+		// The Agents list is a declared index page; an app's agents are its
+		// `applicationSlug` filter (REQ-BQAG-003).
+		await page.goto(`/apps/buildiq/agents?applicationSlug=${APP_SLUG}`)
+		await page
+			.getByRole('heading', { name: /agents/i })
+			.first()
+			.waitFor({ timeout: 20_000 })
 
 		// Settle before any test body inspects the agent list: without this,
 		// a test's `row.count()` check can race the initial fetch (still
@@ -129,8 +127,8 @@ test.describe('agent-workspace — Agents page', () => {
 		// an agent an earlier test in this file already created.
 		await expect(
 			page
-				.locator('[data-testid="agent-row"]')
-				.first()
+				.getByRole('row')
+				.nth(1)
 				.or(page.getByText(/no agents yet/i)),
 		)
 			.toBeVisible({ timeout: 10_000 })
@@ -138,7 +136,7 @@ test.describe('agent-workspace — Agents page', () => {
 	})
 
 	test('create an agent scoped to two tools', async ({ page }) => {
-		await page.getByRole('button', { name: /new agent/i }).click()
+		await page.getByRole('button', { name: /^(add|new|create)/i }).first().click()
 		await page.waitForSelector('.agent-edit')
 		// Brief settle before interacting — see the identical note in
 		// automations.spec.ts (NcModal open transition + shared-instance load
@@ -172,11 +170,9 @@ test.describe('agent-workspace — Agents page', () => {
 		await page.getByRole('button', { name: /^save$/i }).click()
 		await expect(page.locator('.agent-edit')).toHaveCount(0, { timeout: 10_000 })
 
-		const row = page.locator('[data-testid="agent-row"]', {
-			hasText: 'E2E page builder assistant',
-		})
+		const row = page.getByRole('row', { hasText: 'E2E page builder assistant' })
 		await expect(row).toBeVisible()
-		await expect(row).toContainText('2 tools enabled')
+		await expect(row).toContainText('buildiq.upsertPage')
 	})
 
 	// @e2e agent-workspace::agent-chat-plans-and-executes-scoped-to-that-agent
@@ -200,14 +196,12 @@ test.describe('agent-workspace — Agents page', () => {
 			'requires a TaskProcessing LLM provider — absent on this instance (health reports ok but the live plan→approve flow never completes; see comment above)',
 		)
 
-		const row = page.locator('[data-testid="agent-row"]', {
-			hasText: 'E2E page builder assistant',
-		})
+		const row = page.getByRole('row', { hasText: 'E2E page builder assistant' })
 		// If the seeded agent from the previous test isn't present (fresh run
 		// order — Playwright test files run independently), create it inline
 		// so this test is independently runnable.
 		if ((await row.count()) === 0) {
-			await page.getByRole('button', { name: /new agent/i }).click()
+			await page.getByRole('button', { name: /^(add|new|create)/i }).first().click()
 			await page.waitForSelector('.agent-edit')
 			// Brief settle before interacting — see the identical note in
 			// automations.spec.ts (NcModal open transition + shared-instance load
@@ -229,13 +223,8 @@ test.describe('agent-workspace — Agents page', () => {
 			})
 		}
 
-		// The row's clickable "select this agent" surface is the inner
-		// `.agents-page__item-main` button, not the `<li data-testid="agent-row">`
-		// itself — the row also hosts separate Edit/Delete buttons as siblings.
-		// Clicking the row's bounding-box center can land outside the inner
-		// button (e.g. over the Edit/Delete side panel), silently never firing
-		// `selectAgent()` — which is why the copilot panel never appeared.
-		await row.locator('.agents-page__item-main').click()
+		// A row click opens the agent's detail page, which carries the chat and the run history.
+		await row.click()
 		const chatPanel = page.locator('[data-testid="copilot-panel"]')
 		await expect(chatPanel).toBeVisible({ timeout: 5_000 })
 		await expect(
@@ -271,7 +260,7 @@ test.describe('agent-workspace — Agents page', () => {
 		).toBeTruthy()
 
 		// Switch to the run-history tab and confirm the applied run with tool-call detail.
-		await page.getByRole('button', { name: /run history/i }).click()
+		await page.getByTestId('agent-runs-widget').waitFor()
 		const runsResponse = page.waitForResponse(RUNS_URL_PATTERN)
 		await runsResponse
 
@@ -289,17 +278,10 @@ test.describe('agent-workspace — Agents page', () => {
 		const health = await request.get(HEALTH_URL)
 		test.skip(health.status() === 503, 'No AI provider configured')
 
-		const row = page.locator('[data-testid="agent-row"]', {
-			hasText: 'E2E page builder assistant',
-		})
+		const row = page.getByRole('row', { hasText: 'E2E page builder assistant' })
 		await expect(row).toBeVisible({ timeout: 10_000 })
-		// The row's clickable "select this agent" surface is the inner
-		// `.agents-page__item-main` button, not the `<li data-testid="agent-row">`
-		// itself — the row also hosts separate Edit/Delete buttons as siblings.
-		// Clicking the row's bounding-box center can land outside the inner
-		// button (e.g. over the Edit/Delete side panel), silently never firing
-		// `selectAgent()` — which is why the copilot panel never appeared.
-		await row.locator('.agents-page__item-main').click()
+		// A row click opens the agent's detail page, which carries the chat and the run history.
+		await row.click()
 
 		const chatPanel = page.locator('[data-testid="copilot-panel"]')
 		await expect(chatPanel).toBeVisible({ timeout: 5_000 })

@@ -12,7 +12,7 @@
 
   Optional agent-scoping props (spec `agent-workspace` design.md Decision 3)
   — `agentId`/`instructions`/`enabledTools` — let this SAME component serve
-  as the per-agent chat surface on AgentsPage.vue. Omitted entirely (the
+  as the per-agent chat surface on the Agents detail page. Omitted entirely (the
   bare copilot's page-designer usage), the panel behaves exactly as before
   this change: `enabledTools` is a client-side HINT only (e.g. a future
   greyed-out affordance) — never the security boundary, which is always the

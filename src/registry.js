@@ -92,7 +92,9 @@ const ExportJobsTab = lazy(() => import('./components/tabs/ExportJobsTab.vue'))
 // Agent workspace — named, tool-scoped AI agents reusing the ai-copilot
 // plan/execute engine + CopilotPanel chat UX, with a transparent per-run
 // tool-call log (spec agent-workspace).
-const AgentsPageView = lazy(() => import('./views/AgentsPage.vue'))
+const AgentFormDialogSlot = lazy(() => import('./components/agents/AgentFormDialogSlot.vue'))
+const AgentChatWidget = lazy(() => import('./components/agents/AgentChatWidget.vue'))
+const AgentRunsWidget = lazy(() => import('./components/agents/AgentRunsWidget.vue'))
 // Automation designer — the unified "when X happens, do Y" surface composing
 // trigger + optional condition + actions, compiled to the existing
 // notifications/lifecycle/schedules/rules-engine primitives (spec
@@ -161,6 +163,18 @@ function lazy(loader) {
  */
 function page(component) {
 	return { kind: 'page', component }
+}
+
+/**
+ * Wrap a widget component into the v2 registry shape a page's `widgets[]`
+ * entries name by `widgetKey`.
+ *
+ * @param {object} component Vue component options.
+ *
+ * @return {object} A `{ kind: "widget", component }` registry entry.
+ */
+function widget(component) {
+	return { kind: 'widget', component }
 }
 
 /**
@@ -290,8 +304,16 @@ export default {
 	// Automation designer dashboard (type:"custom" page).
 	AutomationsPageView: page(AutomationsPageView),
 
-	// Agent workspace dashboard (type:"custom" page).
-	AgentsPageView: page(AgentsPageView),
+	// Fills CnIndexPage's `#form-dialog` slot on the Agents index.
+	AgentFormDialogSlot: modal(AgentFormDialogSlot, {
+		show: { type: 'boolean' },
+		item: { type: 'object', nullable: true },
+		close: { type: 'function' },
+		refresh: { type: 'function' },
+	}),
+	// Agent detail page widgets: the per-agent chat and the run history.
+	AgentChatWidget: widget(AgentChatWidget),
+	AgentRunsWidget: widget(AgentRunsWidget),
 
 	// Export jobs sidebar tab on VirtualAppDetail (spec buildiq-exporter task 9.2).
 	ExportJobsTab: tab(ExportJobsTab),

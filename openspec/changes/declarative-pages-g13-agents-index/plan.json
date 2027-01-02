@@ -1,0 +1,18 @@
+{
+  "change": "declarative-pages-g13-agents-index",
+  "project": "buildiq",
+  "repo": "ConductionNL/buildiq",
+  "base_branch": "main",
+  "tracking_issue": 2974,
+  "feature_branch": "feature/2974/declarative-pages-g13-agents-index",
+  "created": "2027-01-01",
+  "tasks": [
+    {"id": 1, "title": "Agents index and AgentDetail detail page", "status": "done"},
+    {"id": 2, "title": "Agent form dialog slot", "status": "done"},
+    {"id": 3, "title": "Chat and run-history widgets", "status": "done"},
+    {"id": 4, "title": "Delete AgentsPage and its specs", "status": "done"},
+    {"id": 5, "title": "Tests", "status": "done"},
+    {"id": 6, "title": "Library bump", "status": "pending"},
+    {"id": 7, "title": "Run on a stack and screenshot", "status": "pending"}
+  ]
+}
