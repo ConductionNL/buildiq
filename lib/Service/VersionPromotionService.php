@@ -19,7 +19,7 @@
  *     REQ-OBVP-008).
  *   - On any failure, flip the target's status to `archived`, stamp
  *     `_self.promotionFailedAt`, save, and re-throw a 500-mapped
- *     {@see PromotionFailedException} (spec REQ-OBVP-009).
+ *     {@see \OCA\Buildiq\Exception\PromotionFailedException} (spec REQ-OBVP-009).
  *
  * Per ADR-031 §Exceptions, every branch in this file is classified
  * imperative — the design decisions are documented in the change's
@@ -55,15 +55,12 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Exception\InvalidStrategyException;
-use OCA\Buildiq\Exception\NoPromoteTargetException;
-use OCA\Buildiq\Exception\PromotionFailedException;
-use OCA\Buildiq\Exception\VersionLockedException;
 use OCA\Buildiq\Kernel\Contracts\VersionPromotionServiceInterface;
+use OCA\Buildiq\Service\Promotion\ProductionPromotionGuard;
+use OCA\Buildiq\Service\Promotion\PromotionFailureRecorder;
 use OCA\Buildiq\Service\Promotion\RegisterRowCopier;
 use OCA\Buildiq\Service\Promotion\VersionRecordStore;
 use OCA\Buildiq\Support\ReleaseOverride;
-use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -97,27 +94,22 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	];
 
 	/**
-	 * Status string applied to a target after a failed promotion (spec REQ-OBVP-009).
-	 */
-	private const STATUS_ARCHIVED = 'archived';
-
-	/**
 	 * Constructor.
 	 *
-	 * @param LoggerInterface $logger PSR logger
 	 * @param VersionSchemaCarrier $schemaCarrier Carries schemas and manifest wiring to the target version
-	 * @param ReleaseTestGate $testGate Runs the app's test suite before a promotion onto production
 	 * @param VersionRecordStore $store Loads and saves versions and holds the promotion lock
 	 * @param RegisterRowCopier $copier Empties or fills the target version's register
+	 * @param ProductionPromotionGuard $guard Names the target and runs the test suite before a promotion onto production
+	 * @param PromotionFailureRecorder $failures Logs a failed promotion, archives the target and raises it
 	 *
 	 * @return void
 	 */
 	public function __construct(
-		private readonly LoggerInterface $logger,
 		private readonly VersionSchemaCarrier $schemaCarrier,
-		private readonly ReleaseTestGate $testGate,
 		private readonly VersionRecordStore $store,
 		private readonly RegisterRowCopier $copier,
+		private readonly ProductionPromotionGuard $guard,
+		private readonly PromotionFailureRecorder $failures,
 	) {
 	}//end __construct()
 
@@ -150,10 +142,11 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	/**
 	 * Orchestrate promotion from source to its `promotesTo` target (spec REQ-OBVP-001..-009).
 	 *
-	 * Acquires the OR object lock on the target, runs the strategy branch
+	 * Acquires the OR object lock on the target (the store raises a
+	 * VersionLockedException when another caller holds it), runs the strategy branch
 	 * inside a `try { … }` block, and releases the lock in a `finally`
 	 * regardless of outcome. On failure the target is archived and
-	 * a {@see PromotionFailedException} is re-thrown so the controller can
+	 * a {@see \OCA\Buildiq\Exception\PromotionFailedException} is re-thrown so the controller can
 	 * map it to a 500 response.
 	 *
 	 * A promotion onto the Application's production version first runs the
@@ -167,10 +160,9 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	 *
 	 * @return array<string,mixed> The updated target ApplicationVersion data
 	 *
-	 * @throws NoPromoteTargetException When the source has no `promotesTo`
+	 * @throws \OCA\Buildiq\Exception\NoPromoteTargetException When the source has no `promotesTo`
 	 * @throws InvalidStrategyException When the strategy is missing or unknown
-	 * @throws VersionLockedException When OR's lock is held by another caller
-	 * @throws PromotionFailedException When the strategy branch fails midway
+	 * @throws \OCA\Buildiq\Exception\PromotionFailedException When the strategy branch fails midway
 	 * @throws \OCA\Buildiq\Exception\ReleaseTestsFailedException When the target is production and the suite fails
 	 * @throws \OCA\Buildiq\Exception\ReleaseOverrideRefusedException When the override is not an owner's or has no reason
 	 *
@@ -181,22 +173,19 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	public function promote(array $source, string $strategy, ?ReleaseOverride $override = null): array {
 		$this->assertValidStrategy(strategy: $strategy);
 
-		$targetUuid = $this->resolveTargetUuid(source: $source);
+		$targetUuid = $this->guard->targetOf(source: $source);
 		$target = $this->store->loadVersion(uuid: $targetUuid);
 
-		$this->guardProductionPromotion(source: $source, targetUuid: $targetUuid, override: $override);
+		$this->guard->guard(source: $source, targetUuid: $targetUuid, override: $override);
 
 		$this->store->acquireLock(targetUuid: $targetUuid);
 
 		try {
 			$updated = $this->runStrategy(strategy: $strategy, source: $source, target: $target);
 			return $updated;
-		} catch (PromotionFailedException $e) {
-			// Already handled — re-throw after lock release.
-			throw $e;
 		} catch (Throwable $e) {
-			// Convert any other failure into the on-failure flow.
-			$this->handlePromotionFailure(targetUuid: $targetUuid, strategy: $strategy, error: $e);
+			// The on-failure flow; a failure it already raised passes through.
+			$this->failures->fail(targetUuid: $targetUuid, strategy: $strategy, error: $e);
 		} finally {
 			$this->store->releaseLock(targetUuid: $targetUuid);
 		}//end try
@@ -214,7 +203,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 	 *
 	 * @return array<string,mixed> The updated target row
 	 *
-	 * @throws PromotionFailedException On any failure inside the branch
+	 * @throws \OCA\Buildiq\Exception\PromotionFailedException On any failure inside the branch
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-60
 	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-61
@@ -237,7 +226,7 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 			}//end switch
 		} catch (Throwable $e) {
 			$targetUuid = (string)($target['id'] ?? ($target['uuid'] ?? ''));
-			$this->handlePromotionFailure(targetUuid: $targetUuid, strategy: $strategy, error: $e);
+			$this->failures->fail(targetUuid: $targetUuid, strategy: $strategy, error: $e);
 		}//end try
 	}//end runStrategy()
 
@@ -332,122 +321,6 @@ class VersionPromotionService implements VersionPromotionServiceInterface {
 
 		return $this->store->saveVersion(version: $target, uuid: $targetUuid);
 	}//end applyManifestAndSemver()
-
-	/**
-	 * On-failure path: flip target to archived, stamp metadata, save, re-throw 500 (spec REQ-OBVP-009).
-	 *
-	 * Called from inside the `try` block in {@see runStrategy()}. The
-	 * surrounding `finally` releases the lock independently — this method
-	 * MUST NOT swallow or wrap the lock-release error.
-	 *
-	 * @param string $targetUuid UUID of the target row
-	 * @param string $strategy Strategy the admin chose
-	 * @param Throwable $error The underlying failure
-	 *
-	 * @return never
-	 *
-	 * @throws PromotionFailedException Always
-	 *
-	 * @spec openspec/changes/archive/retrofit-2026-05-24-annotate-openbuild/tasks.md#task-67
-	 */
-	private function handlePromotionFailure(string $targetUuid, string $strategy, Throwable $error): never {
-		$message = $error->getMessage();
-		$this->logger->error(
-			'Buildiq: promotion failed (strategy ' . $strategy . ', target ' . $targetUuid . '): ' . $message,
-			['exception' => $error]
-		);
-
-		try {
-			$current = $this->store->loadVersion(uuid: $targetUuid);
-			$current['status'] = self::STATUS_ARCHIVED;
-
-			$self = ($current['_self'] ?? []);
-			if (is_array($self) === false) {
-				$self = [];
-			}
-
-			$self['promotionFailedAt'] = gmdate(format: 'Y-m-d\TH:i:s\Z');
-			$current['_self'] = $self;
-
-			$this->store->saveVersion(version: $current, uuid: $targetUuid);
-		} catch (Throwable $persistError) {
-			// Persisting the archived flip itself failed — log and continue
-			// so we still surface the original failure to the caller.
-			$this->logger->error(
-				'Buildiq: failed to persist archived flip for target ' . $targetUuid . ': '
-				. $persistError->getMessage(),
-				['exception' => $persistError]
-			);
-		}//end try
-
-		throw new PromotionFailedException(
-			strategy: $strategy,
-			message: $message,
-			previous: $error
-		);
-	}//end handlePromotionFailure()
-
-	/**
-	 * Run the test gate when the promotion lands on the Application's production version.
-	 *
-	 * The suite runs on the source, whose manifest the target receives. The
-	 * Application is read to know which version is production; when it cannot
-	 * be read the promotion stops rather than skip the gate.
-	 *
-	 * @param array<string,mixed> $source The source ApplicationVersion.
-	 * @param string $targetUuid The target's uuid.
-	 * @param ReleaseOverride|null $override An owner's "release anyway", when asked for.
-	 *
-	 * @return void
-	 *
-	 * @throws RuntimeException When the Application cannot be read.
-	 *
-	 * @spec openspec/specs/app-release-test-gate/spec.md#requirement-release-waits-for-a-green-suite-req-bqrt-004
-	 */
-	private function guardProductionPromotion(array $source, string $targetUuid, ?ReleaseOverride $override): void {
-		$applicationUuid = (string)($source['application'] ?? '');
-		$application = [];
-		if ($applicationUuid !== '') {
-			$application = $this->store->loadApplication(uuid: $applicationUuid);
-		}
-
-		if ($application === []) {
-			throw new RuntimeException(
-				message: sprintf('Application %s of the promoted version could not be read; the promotion was not run.', $applicationUuid)
-			);
-		}
-
-		if ((string)($application['productionVersion'] ?? '') !== $targetUuid) {
-			return;
-		}
-
-		$this->testGate->guard(
-			application: $application + ['id' => $applicationUuid],
-			version: $source,
-			trigger: ReleaseTestGate::TRIGGER_PROMOTION,
-			override: $override
-		);
-	}//end guardProductionPromotion()
-
-	/**
-	 * Resolve the target UUID from the source's `promotesTo` field (spec REQ-OBVP-001).
-	 *
-	 * @param array<string,mixed> $source Source ApplicationVersion
-	 *
-	 * @return string UUID of the target version
-	 *
-	 * @throws NoPromoteTargetException When `promotesTo` is null / empty
-	 */
-	private function resolveTargetUuid(array $source): string {
-		$target = $source['promotesTo'] ?? null;
-		if (is_string($target) === false || $target === '') {
-			throw new NoPromoteTargetException(
-				message: 'Source ApplicationVersion has no promotesTo target.'
-			);
-		}
-
-		return $target;
-	}//end resolveTargetUuid()
 
 	/**
 	 * Reject any strategy outside {@see self::VALID_STRATEGIES} (spec REQ-OBVP-001).
