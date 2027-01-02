@@ -291,6 +291,8 @@ holders only.
 
 #### Scenario: Permission history is owner-only
 
+@e2e exclude partly covered by tests/components/ApplicationDetailActionsDescriptors.spec.js against tests/components/__golden__/actionDescriptors.ids.txt (vitest): the Permission history entry appears only in the rows where the caller is an owner; that the API behind the panel is owner-only is not tested here
+
 - **WHEN** a user with only `viewer` or `editor` role opens an
   Application
 - **THEN** the "Permission history" panel SHALL NOT be visible
