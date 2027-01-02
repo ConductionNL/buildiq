@@ -5,7 +5,7 @@
  * The first-time setup block of the manifest: where completion is recorded, the
  * steps in order, and which of them an admin may skip.
  *
- * @spec openspec/specs/openbuild-first-time-setup/spec.md#setup-block-is-present-and-schema-valid
+ * @spec openspec/specs/openbuild-first-time-setup/spec.md#scenario-setup-block-is-present-and-schema-valid
  */
 
 import { readFileSync } from 'node:fs'

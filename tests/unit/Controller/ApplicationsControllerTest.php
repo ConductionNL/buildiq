@@ -260,7 +260,7 @@ class ApplicationsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#endpoint-returns-the-stored-manifest
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-endpoint-returns-the-stored-manifest
 	 */
 	public function testGetManifestReturnsManifestForViewer(): void {
 		$controller = $this->buildController(uid: 'bob', callerGroups: ['team-alpha']);
@@ -293,7 +293,7 @@ class ApplicationsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#caller-in-any-role-gets-200
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-caller-in-any-role-gets-200
 	 */
 	public function testGetManifestPassesForEditor(): void {
 		$controller = $this->buildController(uid: 'carol', callerGroups: ['team-beta']);
@@ -312,7 +312,7 @@ class ApplicationsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#caller-without-a-role-gets-403-not-200-not-404
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-caller-without-a-role-gets-403-not-200-not-404
 	 */
 	public function testGetManifestReturns403ForNoRole(): void {
 		$controller = $this->buildController(uid: 'eve', callerGroups: ['stranger']);
@@ -339,7 +339,7 @@ class ApplicationsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#the-permissions-gate-answers-before-any-manifest-is-emitted
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-the-permissions-gate-answers-before-any-manifest-is-emitted
 	 */
 	public function testGetManifestRefusesBeforeResolvingTheManifest(): void {
 		$controller = $this->buildController(uid: 'eve', callerGroups: ['stranger']);
@@ -401,7 +401,7 @@ class ApplicationsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#unknown-slug-returns-404
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-unknown-slug-returns-404
 	 */
 	public function testGetManifestReturns404WhenSlugUnknown(): void {
 		$controller = $this->buildController();
@@ -423,7 +423,7 @@ class ApplicationsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#an-app-without-a-route-entry-still-resolves
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-an-app-without-a-route-entry-still-resolves
 	 */
 	public function testGetManifestFindsAnAppWithoutARouteEntry(): void {
 		$controller = $this->buildController(uid: 'bob');
@@ -458,7 +458,7 @@ class ApplicationsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#an-app-without-a-route-entry-still-resolves
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-an-app-without-a-route-entry-still-resolves
 	 */
 	public function testGetManifestFallbackIgnoresAHitWithAnotherSlug(): void {
 		$controller = $this->buildController(uid: 'bob');
@@ -709,7 +709,7 @@ class ApplicationsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#manifest-name-always-reflects-the-applications-authoritative-display-name
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-manifest-name-always-reflects-the-applications-authoritative-display-name
 	 */
 	public function testGetManifestOverridesStaleBlobNameWithApplicationName(): void {
 		$controller = $this->buildController(uid: 'bob');
@@ -728,7 +728,7 @@ class ApplicationsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#manifest-name-always-reflects-the-applications-authoritative-display-name
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-manifest-name-always-reflects-the-applications-authoritative-display-name
 	 */
 	public function testGetManifestSuppliesNameWhenBlobHasNone(): void {
 		$controller = $this->buildController(uid: 'bob');
@@ -747,7 +747,7 @@ class ApplicationsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#manifest-name-matches-an-already-consistent-manifest-blob
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-manifest-name-matches-an-already-consistent-manifest-blob
 	 */
 	public function testGetManifestKeepsConsistentName(): void {
 		$controller = $this->buildController(uid: 'bob');

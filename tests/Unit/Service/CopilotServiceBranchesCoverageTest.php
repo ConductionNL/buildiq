@@ -61,6 +61,7 @@ use RuntimeException;
  * Branches of CopilotService the plan/execute tests do not reach.
  */
 #[CoversClass(CopilotService::class)]
+#[UsesClass(CopilotOptionalServices::class)]
 #[UsesClass(CopilotException::class)]
 #[UsesClass(PermissionResolver::class)]
 #[UsesClass(CopilotPlanValidator::class)]

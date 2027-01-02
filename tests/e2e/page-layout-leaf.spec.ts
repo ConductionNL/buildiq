@@ -25,7 +25,7 @@
  * @e2e page-layout-per-type::a-high-contrast-widget-reaches-the-consumer-marked
  * @e2e page-layout-per-type::building-permits-show-the-address-column-on-the-task-list
  * @e2e page-layout-per-type::the-upload-dialog-defaults-the-confidentiality-and-locks-it
- * @e2e openspec/specs/page-layout-task-panel/spec.md#dossiq-asks-for-the-layout-of-a-building-permit-case
+ * @e2e openspec/specs/page-layout-task-panel/spec.md#scenario-dossiq-asks-for-the-layout-of-a-building-permit-case
  */
 import { expect, test } from '@playwright/test'
 import { createLeafHost } from './support/leafHost.ts'

@@ -6,7 +6,7 @@
  *
  * @spec openspec/specs/automation-designer/spec.md
  *
- * @spec openspec/specs/automation-designer/spec.md#a-mixed-automation-labels-the-openregister-step
+ * @spec openspec/specs/automation-designer/spec.md#scenario-a-mixed-automation-labels-the-openregister-step
  */
 import { describe, expect, it } from 'vitest'
 import {
