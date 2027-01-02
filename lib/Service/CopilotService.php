@@ -234,7 +234,8 @@ class CopilotService implements CopilotServiceInterface {
 	 * @param BuildiqToolProviderInterface $toolProvider MCP dispatcher — the
 	 *                                          single execution path.
 	 * @param CopilotPlanTools $plan The plan validator, prompt builder, app deletion service and agent run logger.
-	 * @param CopilotOptionalServices|null $optional The audit-trail writer, text task, document reader and knowledge reader; each is built or skipped when absent.
+	 * @param CopilotOptionalServices|null $optional The audit-trail writer, text task, document reader and knowledge
+	 *                                              reader; each is built or skipped when absent.
 	 *
 	 * @return void
 	 */
@@ -255,8 +256,8 @@ class CopilotService implements CopilotServiceInterface {
 		$this->agentRunLogger     = $plan->agentRunLogger;
 		$this->auditTrailMapper   = $optional?->auditTrailMapper;
 		$this->documentReader     = $optional?->documentReader;
-		$this->textTask           = ($optional?->textTask ?? new CopilotTextTask(container: $container, logger: $logger));
-		$this->knowledgeReader    = ($optional?->knowledgeReader ?? new AgentKnowledgeReader(container: $container, logger: $logger));
+		$this->textTask           = ($optional->textTask ?? new CopilotTextTask(container: $container, logger: $logger));
+		$this->knowledgeReader    = ($optional->knowledgeReader ?? new AgentKnowledgeReader(container: $container, logger: $logger));
 	}//end __construct()
 
 	/**
