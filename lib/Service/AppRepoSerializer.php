@@ -115,32 +115,20 @@ class AppRepoSerializer {
 	}//end connectorCollector()
 
 	/**
-	 * The automation collector, built from this class's dependencies.
+	 * The channels that come from the app's own registers, built from this class's dependencies.
 	 *
-	 * @return AutomationChannelCollector
+	 * @return AppRepoLocalChannels
 	 */
-	private function automationCollector(): AutomationChannelCollector {
-		return new AutomationChannelCollector(
-			logger: $this->logger,
-			slugResolver: $this->slugResolver,
-			objectService: $this->objectService,
-			payloadSafety: $this->payloadSafety,
-		);
-	}//end automationCollector()
-
-	/**
-	 * The data-register and companion-schema collector, built from this class's dependencies.
-	 *
-	 * @return DataRegisterChannelCollector
-	 */
-	private function registerCollector(): DataRegisterChannelCollector {
-		return new DataRegisterChannelCollector(
+	private function localChannels(): AppRepoLocalChannels {
+		return new AppRepoLocalChannels(
 			registerMapper: $this->registerMapper,
 			schemaMapper: $this->schemaMapper,
 			logger: $this->logger,
+			slugResolver: $this->slugResolver,
 			payloadSafety: $this->payloadSafety,
+			objectService: $this->objectService,
 		);
-	}//end registerCollector()
+	}//end localChannels()
 
 	/**
 	 * Serialise an Application + chosen ApplicationVersion into a repo file map.
@@ -203,21 +191,15 @@ class AppRepoSerializer {
 	 * @return array<string,mixed> Every collector's raw output, keyed by channel.
 	 */
 	private function collectChannels(array $application, string $slug, string $versionRegister = ''): array {
-		$companions = $this->registerCollector()->companionSchemas(slug: $slug, versionRegister: $versionRegister);
-		ksort($companions);
-
-		$dataRegisters = $this->registerCollector()->collectDataRegisters(application: $application);
+		$local = $this->localChannels()->collect(application: $application, slug: $slug, versionRegister: $versionRegister);
 		$connectors = $this->connectorCollector()->collect(application: $application);
-		$automations = $this->automationCollector()->collect(slug: $slug);
 		$flowsAndAgents = $this->collectFlowsAndAgents(application: $application);
-		ksort($dataRegisters);
-		ksort($automations);
 
 		return [
-			'companions' => $companions,
-			'dataRegisters' => $dataRegisters,
+			'companions' => $local['companions'],
+			'dataRegisters' => $local['dataRegisters'],
 			'connectors' => $connectors,
-			'automations' => $automations,
+			'automations' => $local['automations'],
 			'flowsAndAgents' => $flowsAndAgents,
 		];
 	}//end collectChannels()
