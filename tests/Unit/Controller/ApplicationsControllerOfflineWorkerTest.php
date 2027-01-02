@@ -24,6 +24,7 @@ use OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Buildiq\Service\AppChannelApplier;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\ManifestResolverService;
+use OCA\Buildiq\Service\Offline\OfflineSupport;
 use OCA\Buildiq\Service\Offline\OfflineWorkerScript;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Service\RegisterStore;
@@ -267,8 +268,7 @@ class ApplicationsControllerOfflineWorkerTest extends TestCase {
 			),
 			manifestResolver: $this->manifestResolver,
 			channelApplier: $this->createMock(AppChannelApplier::class),
-			settings: $settings,
-			workerScript: $worker
+			offline: new OfflineSupport(settings: $settings, workerScript: $worker)
 		);
 	}//end controller()
 }//end class
