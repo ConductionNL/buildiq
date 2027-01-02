@@ -33,11 +33,7 @@ namespace OCA\Buildiq\Service;
 use OCA\Buildiq\Kernel\Contracts\ApplicationDeletionServiceInterface;
 use OCA\Buildiq\Support\ObjectRecord;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Db\Register;
-use OCA\OpenRegister\Db\RegisterMapper;
-use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
-use OCA\OpenRegister\Service\RegisterService;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -53,20 +49,6 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 	private readonly ObjectServiceInterface $objectService;
 
 	/**
-	 * OR register lookup (by slug)
-	 *
-	 * @var RegisterMapper
-	 */
-	private readonly RegisterMapper $registerMapper;
-
-	/**
-	 * OR schema lookup + delete
-	 *
-	 * @var SchemaMapper
-	 */
-	private readonly SchemaMapper $schemaMapper;
-
-	/**
 	 * Drains a register's objects before the register is deleted.
 	 *
 	 * @var RegisterObjectPurger
@@ -77,8 +59,7 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 	 * Constructor.
 	 *
 	 * @param RegisterStore $store OpenRegister's object service, register and schema mappers and audit trail.
-	 * @param RegisterService $registerService OR register-level service (delete)
-	 * @param SchemaReferenceResolver $schemaReferences Whether a schema is still claimed elsewhere
+	 * @param VersionRegisterTeardown $teardown Removes a version's register and the schemas nothing else holds.
 	 * @param VersionSchemaLocator $schemaLocator Finds version schemas no register lists
 	 * @param LoggerInterface $logger PSR logger
 	 *
@@ -86,14 +67,11 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 	 */
 	public function __construct(
 		RegisterStore $store,
-		private readonly RegisterService $registerService,
-		private readonly SchemaReferenceResolver $schemaReferences,
+		private readonly VersionRegisterTeardown $teardown,
 		private readonly VersionSchemaLocator $schemaLocator,
 		private readonly LoggerInterface $logger,
 	) {
 		$this->objectService = $store->objectService;
-		$this->registerMapper = $store->registerMapper;
-		$this->schemaMapper = $store->schemaMapper;
 		$this->purger = new RegisterObjectPurger(objectService: $store->objectService, logger: $logger);
 	}//end __construct()
 
@@ -158,7 +136,7 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 		// register scan, and would still see this app's own not-yet-deleted
 		// registers as claiming their own schemas.
 		if ($run->ownedSchemaIds !== []) {
-			$this->deleteUnreferencedSchemas(schemaIds: array_values(array_unique($run->ownedSchemaIds)), run: $run);
+			$this->teardown->deleteUnreferencedSchemas(schemaIds: array_values(array_unique($run->ownedSchemaIds)), run: $run);
 		}
 
 		// 2. BuiltAppRoute slug-index entries pointing at this app.
@@ -344,7 +322,7 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 	 * @return void
 	 */
 	private function deleteRegister(VersionRegister $target, ApplicationDeletionRun $run): void {
-		$register = $this->findVersionRegister(slug: $target->slug);
+		$register = $this->teardown->findVersionRegister(slug: $target->slug);
 		if ($register === null) {
 			return;
 		}
@@ -360,7 +338,7 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 		// (wizard_rollback at register-provision-*).
 		$this->purger->purgeRegisterObjects(schemaIds: $schemaIds, registerSlug: $target->slug, orphaned: $run->orphaned);
 
-		if ($this->removeRegister(register: $register, slug: $target->slug) === false) {
+		if ($this->teardown->removeRegister(register: $register, slug: $target->slug) === false) {
 			$run->orphaned[] = 'register:' . $target->slug;
 			return;
 		}
@@ -369,142 +347,6 @@ class ApplicationDeletionService implements ApplicationDeletionServiceInterface 
 			$run->ownedSchemaIds[] = $schemaId;
 		}
 	}//end deleteRegister()
-
-	/**
-	 * Find a per-version register, null when it is already gone.
-	 *
-	 * @param string $slug The register slug.
-	 *
-	 * @return Register|null
-	 */
-	private function findVersionRegister(string $slug): ?Register {
-		try {
-			return $this->registerMapper->find($slug, _multitenancy: false);
-		} catch (Throwable $e) {
-			// The register is already gone (or was never provisioned) — nothing
-			// to tear down, and nothing to orphan.
-			$this->logger->info(
-				'Buildiq: deleteApplication register {slug} not found, skipping: {message}',
-				['slug' => $slug, 'message' => $e->getMessage()]
-			);
-			return null;
-		}
-	}//end findVersionRegister()
-
-	/**
-	 * Delete a drained register.
-	 *
-	 * @param Register $register The register.
-	 * @param string   $slug     The register slug (for log context).
-	 *
-	 * @return bool False (after logging) when the register refused to go.
-	 */
-	private function removeRegister(Register $register, string $slug): bool {
-		try {
-			$this->registerService->delete(register: $register);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: deleteApplication failed to delete register {slug}: {message}',
-				['slug' => $slug, 'message' => $e->getMessage()]
-			);
-			return false;
-		}
-
-		return true;
-	}//end removeRegister()
-
-	/**
-	 * Delete the schema DEFINITIONS the just-removed register owned.
-	 *
-	 * Draining a register removes the rows stored under each of its schemas, and
-	 * deleting the register removes the namespace — but the schemas the wizard
-	 * cloned into that namespace (`{app}-{version}-{name}`) outlive both. They
-	 * are invisible to every list scoped by register, yet a schema search still
-	 * finds them, so "Also permanently delete all data" left a growing pile of
-	 * unowned definitions behind on every delete.
-	 *
-	 * A schema is only removed when no OTHER register still lists it: OR models
-	 * `register.schemas` as a reference list, so the same definition can legally
-	 * be shared, and deleting a shared one would break the register that kept it.
-	 * Comparison is by string, never by (int) cast — `register.schemas` may
-	 * legally hold a non-numeric slug (see {@see Register::addSchema()}), and
-	 * casting one to int collapses it to 0, making it look unclaimed.
-	 *
-	 * The delete itself still goes through {@see SchemaMapper::delete()}, which
-	 * runs its own RBAC + organisation checks regardless of the widened find()
-	 * below — a schema visible only because of that widened lookup simply fails
-	 * to delete here and is reported as orphaned rather than removed.
-	 *
-	 * @param array<int,mixed>       $schemaIds Schema ids/slugs the deleted registers owned.
-	 * @param ApplicationDeletionRun $run       The teardown in progress.
-	 *
-	 * @return void
-	 */
-	private function deleteUnreferencedSchemas(array $schemaIds, ApplicationDeletionRun $run): void {
-		if ($schemaIds === []) {
-			return;
-		}
-
-		$referenced = $this->schemaReferencesOrOrphan(schemaIds: $schemaIds, run: $run);
-		if ($referenced === null) {
-			return;
-		}
-
-		foreach ($schemaIds as $schemaId) {
-			if ($this->schemaReferences->isReferenced(schemaId: $schemaId, referenced: $referenced) === false) {
-				$this->deleteSchema(schemaId: $schemaId, run: $run);
-			}
-		}
-	}//end deleteUnreferencedSchemas()
-
-	/**
-	 * The schemas other registers still hold; null when the scan fails.
-	 *
-	 * A scan we cannot trust must not authorise a delete: the cleanup is
-	 * skipped and the schemas are orphaned rather than risk removing one
-	 * another register still holds.
-	 *
-	 * @param array<int,mixed>       $schemaIds Schema ids/slugs the deleted registers owned.
-	 * @param ApplicationDeletionRun $run       The teardown in progress.
-	 *
-	 * @return array<int,string>|null The ids and slugs other registers hold, or null after orphaning every schema.
-	 */
-	private function schemaReferencesOrOrphan(array $schemaIds, ApplicationDeletionRun $run): ?array {
-		try {
-			return $this->schemaReferences->heldByOtherRegisters();
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: deleteApplication({slug}) could not scan registers for schema references: {message}',
-				['slug' => $run->appSlug, 'message' => $e->getMessage()]
-			);
-			foreach ($schemaIds as $schemaId) {
-				$run->orphaned[] = 'schema:' . (string)$schemaId;
-			}
-
-			return null;
-		}
-	}//end schemaReferencesOrOrphan()
-
-	/**
-	 * Delete one schema definition no other register holds.
-	 *
-	 * @param mixed                  $schemaId The schema id or slug.
-	 * @param ApplicationDeletionRun $run      The teardown in progress.
-	 *
-	 * @return void
-	 */
-	private function deleteSchema(mixed $schemaId, ApplicationDeletionRun $run): void {
-		try {
-			$schema = $this->schemaMapper->find(id: $schemaId, _rbac: false, _multitenancy: false);
-			$this->schemaMapper->delete(entity: $schema);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: deleteApplication({slug}) failed to delete schema {schema}: {message}',
-				['slug' => $run->appSlug, 'schema' => (string)$schemaId, 'message' => $e->getMessage()]
-			);
-			$run->orphaned[] = 'schema:' . (string)$schemaId;
-		}
-	}//end deleteSchema()
 
 	/**
 	 * Delete an object by UUID (best-effort).

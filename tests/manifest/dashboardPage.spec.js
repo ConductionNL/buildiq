@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The Dashboard page is manifest config over the shared widgets, not a custom
- * page: three counts, a recent-apps table, and a registered Create app action.
+ * page: four counts, a quick-start panel, a recent-apps table, and a registered Create app action.
  *
  * @spec openspec/changes/declarative-pages/specs/declarative-pages/spec.md
  */
@@ -37,6 +37,26 @@ describe('the Dashboard page', () => {
 		expect(stat('apps').content.source).toMatchObject({ schema: 'built-app', metric: 'count', filter: {} })
 		expect(stat('hybrid').content.source).toMatchObject({ schema: 'built-app', metric: 'count', filter: { appType: 'hybrid' } })
 		expect(stat('versions').content.source).toMatchObject({ schema: 'applicationVersion', metric: 'count' })
+	})
+
+	it('counts draft apps as a fourth stat next to the three', () => {
+		const drafts = dashboard.config.widgets.find((w) => w.id === 'drafts')
+		expect(drafts.type).toBe('stat')
+		expect(drafts.content.source).toMatchObject({ schema: 'built-app', metric: 'count', filter: { status: 'draft' } })
+		const stats = dashboard.config.widgets.filter((w) => w.type === 'stat')
+		expect(stats).toHaveLength(4)
+	})
+
+	it('offers a quick-start panel whose tiles open pages the manifest declares', () => {
+		const panel = dashboard.config.widgets.find((w) => w.id === 'quick-start')
+		expect(panel.type).toBe('action-tiles')
+		expect(panel.content.tiles.length).toBeGreaterThan(0)
+		const pageIds = manifest.pages.map((page) => page.id)
+		for (const tile of panel.content.tiles) {
+			expect(tile.label).not.toBe('')
+			expect(tile.action.type).toBe('open-page')
+			expect(pageIds).toContain(tile.action.target)
+		}
 	})
 
 	it('lists the eight most recent apps and links to all of them', () => {

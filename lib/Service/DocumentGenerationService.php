@@ -84,12 +84,6 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Service;
 
 use OCA\Buildiq\Kernel\Contracts\DocumentGenerationServiceInterface;
-use OCA\Buildiq\Support\ObjectRecord;
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Db\RegisterMapper;
-use OCA\OpenRegister\Db\SchemaMapper;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -104,11 +98,6 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 	 * Shared Buildiq register slug (matches {@see AutomationCompilerService::REGISTER_SLUG}).
 	 */
 	public const REGISTER_SLUG = AutomationCompilerService::REGISTER_SLUG;
-
-	/**
-	 * Schema slug of the `application` object.
-	 */
-	private const APPLICATION_SCHEMA = 'built-app';
 
 	/**
 	 * Field the `attach` output mode writes `{ "ref": "<fileId>" }" to on
@@ -133,12 +122,8 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectServiceInterface $objectService OpenRegister object service (ADR-022 boundary)
-	 *                                              — resolves the owning Application by slug
-	 *                                              and writes the `attach`-mode object file
-	 *                                              reference.
-	 * @param RegisterMapper $registerMapper Resolves the shared `buildiq` register id.
-	 * @param SchemaMapper $schemaMapper Resolves the `application` schema id.
+	 * @param DocumentRecordAccess $records Resolves the owning Application by slug and writes the
+	 *                                      `attach`-mode object file reference (ADR-022 boundary).
 	 * @param JobOwnerImpersonator $ownerImpersonator Impersonates the Application owner (design.md Decision 1).
 	 * @param RuleActionDispatcher $ruleActionDispatcher Dispatches the `notify` output mode's notification
 	 *                                                   (reuse of the existing send-notification path).
@@ -152,9 +137,7 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 	 * @spec openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#requirement-req-biq-conn-003-buildiq-reports-what-its-connection-calls-met
 	 */
 	public function __construct(
-		private readonly ObjectServiceInterface $objectService,
-		private readonly RegisterMapper $registerMapper,
-		private readonly SchemaMapper $schemaMapper,
+		private readonly DocumentRecordAccess $records,
 		private readonly JobOwnerImpersonator $ownerImpersonator,
 		private readonly RuleActionDispatcher $ruleActionDispatcher,
 		private readonly IUserSession $userSession,
@@ -224,7 +207,7 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 	 */
 	private function applicationUuidFor(array $automation): ?string {
 		$applicationSlug = (string)($automation['applicationSlug'] ?? '');
-		$applicationUuid = $this->resolveApplicationUuid(slug: $applicationSlug);
+		$applicationUuid = $this->records->resolveApplicationUuid(slug: $applicationSlug);
 		if ($applicationUuid === null) {
 			$this->logger->warning(
 				'Buildiq: DocumentGenerationService could not resolve Application "' . $applicationSlug . '" — generation skipped.'
@@ -301,7 +284,7 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 
 		$run->fileRef = $this->outputWriter->attachToFiles(filename: $run->filename(), body: (string)$response['body']);
 		if ($run->fileRef !== null) {
-			$this->writeAttachmentReference(schemaSlug: $run->schemaSlug, objectUuid: $run->objectUuid, fileId: $run->fileRef);
+			$this->records->writeAttachmentReference(schemaSlug: $run->schemaSlug, objectUuid: $run->objectUuid, fileId: $run->fileRef);
 		}
 	}//end attachOutput()
 
@@ -394,77 +377,6 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 
 		return in_array('notify', $modes, true) === true && $hasDeliveryMode === false;
 	}//end isNotifyOnly()
-
-	/**
-	 * Resolve the owning Application's uuid by slug (established scattered
-	 * pattern in this codebase — see e.g.
-	 * {@see \OCA\Buildiq\Service\ManifestResolverService::findApplicationBySlug()}).
-	 *
-	 * @param string $slug The Application slug.
-	 *
-	 * @return string|null
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
-	 */
-	private function resolveApplicationUuid(string $slug): ?string {
-		if ($slug === '') {
-			return null;
-		}
-
-		try {
-			$registerId = $this->registerMapper->find(self::REGISTER_SLUG, _multitenancy: false)->getId();
-			$schemaId = $this->schemaMapper->find(self::APPLICATION_SCHEMA, _multitenancy: false)->getId();
-
-			$results = $this->objectService->searchObjects(
-				query: [
-					'@self' => ['register' => $registerId, 'schema' => $schemaId],
-					'slug' => $slug,
-				]
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('Buildiq: DocumentGenerationService findApplicationBySlug failed for "' . $slug . '": ' . $e->getMessage());
-			return null;
-		}
-
-		if (empty($results) === true) {
-			return null;
-		}
-
-		$application = ObjectRecord::toArray(object: $results[0]);
-		$uuid = (string)($application['id'] ?? $application['uuid'] ?? '');
-
-		if ($uuid === '') {
-			return null;
-		}
-
-		return $uuid;
-	}//end resolveApplicationUuid()
-
-	/**
-	 * Write the `{ "ref": "<fileId>" }` reference onto the triggering
-	 * object's {@see self::ATTACHMENT_FIELD} (ADR-001 `{ref}` shape).
-	 *
-	 * @param string $schemaSlug The fired object's schema slug.
-	 * @param string $objectUuid The fired object's uuid.
-	 * @param string $fileId The written file's NC file id.
-	 *
-	 * @return void
-	 */
-	private function writeAttachmentReference(string $schemaSlug, string $objectUuid, string $fileId): void {
-		try {
-			$this->objectService->saveObject(
-				object: [self::ATTACHMENT_FIELD => ['ref' => $fileId]],
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $schemaSlug),
-					uuid: $objectUuid
-				)
-			);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Buildiq: DocumentGenerationService could not write the attachment reference onto "' . $objectUuid . '": ' . $e->getMessage()
-			);
-		}
-
-	}//end writeAttachmentReference()
 
 	/**
 	 * `notify` output mode — dispatch through the existing

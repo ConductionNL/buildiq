@@ -460,6 +460,66 @@
 						}
 					},
 					{
+						"id": "drafts",
+						"title": "Draft apps",
+						"type": "stat",
+						"content": {
+							"label": "Draft apps",
+							"icon": "PencilOutline",
+							"route": {
+								"name": "VirtualApps"
+							},
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"source": {
+								"register": "buildiq",
+								"schema": "built-app",
+								"metric": "count",
+								"filter": {
+									"status": "draft"
+								}
+							}
+						}
+					},
+					{
+						"id": "quick-start",
+						"title": "Quick start",
+						"type": "action-tiles",
+						"content": {
+							"tiles": [
+								{
+									"id": "browse-apps",
+									"label": "Browse your apps",
+									"icon": "ViewGridOutline",
+									"action": {
+										"type": "open-page",
+										"target": "VirtualApps"
+									}
+								},
+								{
+									"id": "from-template",
+									"label": "Start from a template",
+									"icon": "FileDocumentOutline",
+									"action": {
+										"type": "open-page",
+										"target": "Templates"
+									}
+								},
+								{
+									"id": "design-schema",
+									"label": "Design a schema",
+									"icon": "DatabaseOutline",
+									"action": {
+										"type": "open-page",
+										"target": "Schemas"
+									}
+								}
+							]
+						}
+					},
+					{
 						"id": "recent-apps",
 						"title": "Recent apps",
 						"type": "object-table",
@@ -501,33 +561,50 @@
 						"widgetId": "apps",
 						"gridX": 0,
 						"gridY": 0,
-						"gridWidth": 4,
+						"gridWidth": 3,
 						"gridHeight": 2,
 						"showTitle": false
 					},
 					{
 						"id": "2",
 						"widgetId": "hybrid",
-						"gridX": 4,
+						"gridX": 3,
 						"gridY": 0,
-						"gridWidth": 4,
+						"gridWidth": 3,
 						"gridHeight": 2,
 						"showTitle": false
 					},
 					{
 						"id": "3",
 						"widgetId": "versions",
-						"gridX": 8,
+						"gridX": 6,
 						"gridY": 0,
-						"gridWidth": 4,
+						"gridWidth": 3,
 						"gridHeight": 2,
 						"showTitle": false
 					},
 					{
 						"id": "4",
-						"widgetId": "recent-apps",
+						"widgetId": "drafts",
+						"gridX": 9,
+						"gridY": 0,
+						"gridWidth": 3,
+						"gridHeight": 2,
+						"showTitle": false
+					},
+					{
+						"id": "5",
+						"widgetId": "quick-start",
 						"gridX": 0,
 						"gridY": 2,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": "6",
+						"widgetId": "recent-apps",
+						"gridX": 0,
+						"gridY": 4,
 						"gridWidth": 12,
 						"gridHeight": 8
 					}
