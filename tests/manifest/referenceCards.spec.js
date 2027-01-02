@@ -6,7 +6,7 @@
  * a deep link, `references.picker` in the manifest and `x-openregister-card` on
  * the schema. Buildiq registers no reference provider of its own.
  *
- * @spec openspec/changes/app-route-references/specs/app-route-references/spec.md
+ * @spec openspec/changes/reference-cards/specs/reference-cards/spec.md#requirement-links-to-built-apps-show-reference-cards
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
