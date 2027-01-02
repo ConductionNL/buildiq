@@ -7,8 +7,8 @@
  * hard OpenRegister dependency from src/manifest.json is named in a comment
  * under <dependencies>, never as an <app> element the App Store rejects.
  *
- * @spec openspec/specs/beta-alignment/spec.md#license-mismatch-is-corrected
- * @spec openspec/specs/beta-alignment/spec.md#a-hard-runtime-dependency-is-declared
+ * @spec openspec/specs/beta-alignment/spec.md#scenario-license-mismatch-is-corrected
+ * @spec openspec/specs/beta-alignment/spec.md#scenario-a-hard-runtime-dependency-is-declared
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'

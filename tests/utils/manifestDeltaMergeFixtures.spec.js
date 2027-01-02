@@ -8,7 +8,7 @@ import { mergeManifestDelta } from '@conduction/nextcloud-vue/src/utils/mergeMan
  * a library change that alters the merge shows up here instead of silently
  * leaving the server-side port behind (app-delta-override 0.2, 2.3).
  *
- * @spec openspec/specs/app-delta-storage/spec.md#preview-equals-served-result
+ * @spec openspec/specs/app-delta-storage/spec.md#scenario-preview-equals-served-result
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

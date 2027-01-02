@@ -417,7 +417,7 @@ test.describe('automation-designer — RBAC (REQ-AUTD-008)', () => {
 		page,
 		request,
 	}) => {
-		// @e2e openspec/specs/automation-designer/spec.md#editor-authors-and-enables-on-a-draft-version
+		// @e2e openspec/specs/automation-designer/spec.md#scenario-editor-authors-and-enables-on-a-draft-version
 		test.skip(
 			(await automationSchemaIsUsable(request)) === false,
 			'buildiq `automation` schema does not read back with a `trigger` object property — see automationSchemaIsUsable() for why this must be a real verdict and not a failed lookup',
@@ -478,7 +478,7 @@ test.describe('automation-designer — RBAC (REQ-AUTD-008)', () => {
 		browser,
 		request,
 	}) => {
-		// @e2e openspec/specs/automation-designer/spec.md#editor-cannot-enable-on-the-production-version
+		// @e2e openspec/specs/automation-designer/spec.md#scenario-editor-cannot-enable-on-the-production-version
 		test.skip(
 			(await automationSchemaIsUsable(request)) === false,
 			'buildiq `automation` schema does not read back with a `trigger` object property — see automationSchemaIsUsable() for why this must be a real verdict and not a failed lookup',

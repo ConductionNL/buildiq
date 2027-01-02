@@ -760,7 +760,7 @@ export default {
 		 *
 		 * @param {string} id The deleted record's id.
 		 * @return {void}
-		 * @spec openspec/specs/save-as-template/spec.md#delete-leaves-clones-and-the-source-app-intact
+		 * @spec openspec/specs/save-as-template/spec.md#scenario-delete-leaves-clones-and-the-source-app-intact
 		 */
 		onTemplateDeleted(id) {
 			this.templates = this.templates.filter(

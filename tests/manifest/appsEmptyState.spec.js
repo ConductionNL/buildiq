@@ -5,7 +5,7 @@
  * A user with no role on any app sees why the Apps list is empty, in
  * English and Dutch, instead of a bare empty grid.
  *
- * @spec openspec/specs/openbuild-runtime/spec.md#empty-list-when-user-has-no-roles
+ * @spec openspec/specs/openbuild-runtime/spec.md#scenario-empty-list-when-user-has-no-roles
  */
 
 import { readFileSync } from 'node:fs'

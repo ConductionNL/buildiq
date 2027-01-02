@@ -92,7 +92,7 @@ class SetupControllerDemoDataTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/first-time-setup/spec.md#the-status-ids-match-the-manifest
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-the-status-ids-match-the-manifest
 	 */
 	public function testStatusReportsEveryManifestStepId(): void {
 		$this->demoData->method('listChoices')->willReturn([]);
@@ -241,7 +241,7 @@ class SetupControllerDemoDataTest extends TestCase {
 	 * how "Demo data installed: 18 objects" hid 18 skipped objects on
 	 * 2026-09-15.
 	 *
-	 * @spec openspec/specs/first-time-setup/spec.md#a-call-without-a-body-keeps-working
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-a-call-without-a-body-keeps-working
 	 */
 	public function testAPartialImportNamesWhatLandedAndWhatWasSkipped(): void {
 		$this->config['demo_dataset'] = 'demo';
@@ -305,7 +305,7 @@ class SetupControllerDemoDataTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/first-time-setup/spec.md#a-failed-load-leaves-the-step-open
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-a-failed-load-leaves-the-step-open
 	 */
 	public function testAFailedCardLoadStoresNothing(): void {
 		$this->demoData->method('listChoices')->willReturn($this->choices());
