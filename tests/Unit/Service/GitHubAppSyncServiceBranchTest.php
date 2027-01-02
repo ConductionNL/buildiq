@@ -66,8 +66,6 @@ use Psr\Log\NullLogger;
 #[UsesClass(\OCA\Buildiq\Kernel\Values\BrokeredRepo::class)]
 #[UsesClass(\OCA\Buildiq\Kernel\Values\PushTarget::class)]
 #[UsesClass(\OCA\Buildiq\Service\GitHub\TokenScrubber::class)]
-#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPuller::class)]
-#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppRepoPusher::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\AppSyncRecords::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\BrokeredGitApi::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Buildiq\Service\GitHub\DraftRegisterProvisioner::class)]
