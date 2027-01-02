@@ -22,6 +22,7 @@ use OCA\Buildiq\Controller\ApplicationsController;
 use OCA\Buildiq\Service\AppChannelApplier;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\Icon\SvgRasteriser;
+use OCA\Buildiq\Service\Offline\OfflineSupport;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Service\RegisterStore;
@@ -318,7 +319,7 @@ class ApplicationsControllerWebManifestTest extends TestCase {
 			),
 			manifestResolver: $this->createMock(ManifestResolverService::class),
 			channelApplier: $this->createMock(AppChannelApplier::class),
-			rasteriser: $rasteriser
+			offline: new OfflineSupport(rasteriser: $rasteriser)
 		);
 	}//end controller()
 }//end class

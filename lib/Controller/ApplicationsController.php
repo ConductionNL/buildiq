@@ -59,9 +59,8 @@ use OCA\Buildiq\Kernel\Contracts\ApplicationVersionServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\ManifestResolverServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
 use OCA\Buildiq\Kernel\Contracts\TemplateInstallSeamInterface;
-use OCA\Buildiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Buildiq\Service\Icon\SvgRasteriser;
-use OCA\Buildiq\Service\Offline\OfflineWorkerScript;
+use OCA\Buildiq\Service\Offline\OfflineSupport;
 use OCA\Buildiq\Service\AppOrganisationGuard;
 use OCA\Buildiq\Service\CallerContext;
 use OCA\Buildiq\Service\HelperFactory;
@@ -182,9 +181,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @param AppChannelApplierInterface $channelApplier Applies the v2 repo channels (apply-v2-channels)
 	 * @param IAppConfig|null $appConfig Reads the instance setting "Allow code on pages"; without it code stays refused
 	 * @param PageCodeGuard $codeGuard Finds the code-bearing keys of a manifest (pages-custom-code D6)
-	 * @param SvgRasteriser $rasteriser Whether a PNG touch icon can be offered (pages-installable-offline-and-mobile T02)
-	 * @param SettingsServiceInterface|null $settings Whether the instance lets apps work offline (T05)
-	 * @param OfflineWorkerScript $workerScript The built offline worker (T05)
+	 * @param OfflineSupport $offline The icon rasteriser, the offline setting and the built offline worker (T02, T05)
 	 *
 	 * @return void
 	 */
@@ -197,9 +194,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		private readonly AppChannelApplierInterface $channelApplier,
 		private readonly ?IAppConfig $appConfig = null,
 		private readonly PageCodeGuard $codeGuard = new PageCodeGuard(),
-		private readonly SvgRasteriser $rasteriser=new SvgRasteriser(),
-		private readonly ?SettingsServiceInterface $settings=null,
-		private readonly OfflineWorkerScript $workerScript=new OfflineWorkerScript(),
+		private readonly OfflineSupport $offline=new OfflineSupport(),
 	) {
 		$this->objectService = $store->objectService;
 		$this->registerMapper = $store->registerMapper;
@@ -395,7 +390,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 */
 	private function webManifestIcons(string $slug): array {
 		$icons = [['src' => '../../icons/' . $slug . '.svg', 'type' => 'image/svg+xml', 'sizes' => 'any', 'purpose' => 'any']];
-		if ($this->rasteriser->available() === true) {
+		if ($this->offline->rasteriser->available() === true) {
 			$size    = SvgRasteriser::TOUCH_ICON_SIZE;
 			$icons[] = ['src' => '../../icons/' . $slug . '-touch.png', 'type' => 'image/png', 'sizes' => $size . 'x' . $size, 'purpose' => 'any'];
 		}
@@ -452,7 +447,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 	 * @spec openspec/specs/installable-offline-apps/spec.md#requirement-a-maker-declares-what-goes-offline-req-bqom-003
 	 */
 	private function offlineWorkerScript(string $slug): ?string {
-		if ($this->settings?->offlineAppsAllowed() !== true) {
+		if ($this->offline->settings?->offlineAppsAllowed() !== true) {
 			return null;
 		}
 
@@ -461,7 +456,7 @@ class ApplicationsController extends Controller implements TemplateInstallSeamIn
 		}
 
 		if ($this->declaresOffline(slug: $slug) === true) {
-			return $this->workerScript->script();
+			return $this->offline->workerScript->script();
 		}
 
 		return null;
