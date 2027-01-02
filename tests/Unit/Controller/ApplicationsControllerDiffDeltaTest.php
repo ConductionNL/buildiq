@@ -54,6 +54,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/changes/app-delta-override/tasks.md#task-4.2
  */
 #[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineSupport::class)]
 #[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
 #[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 #[UsesClass(\OCA\Buildiq\Service\Offline\OfflineWorkerScript::class)]

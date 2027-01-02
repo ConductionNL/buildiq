@@ -82,7 +82,7 @@ class CopilotPlanValidatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#a-step-outside-the-allow-list-is-rejected
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-step-outside-the-allow-list-is-rejected
 	 */
 	public function testRejectsToolOutsideAllowList(): void {
 		$plan = ['summary' => 'x', 'steps' => [['tool' => 'buildiq.deleteApp', 'arguments' => []]]];
@@ -97,7 +97,7 @@ class CopilotPlanValidatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/ai-copilot/spec.md#a-step-outside-the-allow-list-is-rejected
+	 * @spec openspec/specs/ai-copilot/spec.md#scenario-a-step-outside-the-allow-list-is-rejected
 	 */
 	public function testRejectsMissingRequiredArgument(): void {
 		$plan = [

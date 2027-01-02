@@ -149,7 +149,7 @@ class AppRepoParserRejectionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#duplicate-schema-slugs-are-rejected
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-duplicate-schema-slugs-are-rejected
 	 */
 	public function testRefusesTwoSchemasWithOneSlug(): void {
 		$files = self::validFiles() + [

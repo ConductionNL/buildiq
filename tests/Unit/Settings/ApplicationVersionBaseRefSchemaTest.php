@@ -74,7 +74,7 @@ final class ApplicationVersionBaseRefSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-delta-storage/spec.md#the-stored-pair-has-the-shape-resolution-reads
+	 * @spec openspec/specs/app-delta-storage/spec.md#scenario-the-stored-pair-has-the-shape-resolution-reads
 	 */
 	public function testTheBaseReferenceNamesItsKind(): void {
 		foreach (['template', 'buildiq-app', 'fleet-app', 'application-version'] as $kind) {
@@ -91,7 +91,7 @@ final class ApplicationVersionBaseRefSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-delta-storage/spec.md#both-delta-fields-are-optional
+	 * @spec openspec/specs/app-delta-storage/spec.md#scenario-both-delta-fields-are-optional
 	 */
 	public function testALegacyBlobVersionNeedsNeitherField(): void {
 		$schema = self::schema();
@@ -108,7 +108,7 @@ final class ApplicationVersionBaseRefSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-delta-storage/spec.md#the-stored-pair-has-the-shape-resolution-reads
+	 * @spec openspec/specs/app-delta-storage/spec.md#scenario-the-stored-pair-has-the-shape-resolution-reads
 	 */
 	public function testTheDeltaIsAKeyedObject(): void {
 		$delta = ['pages' => ['home' => ['title' => 'Start'], 'old' => ['$op' => 'remove']], '__order' => ['home']];

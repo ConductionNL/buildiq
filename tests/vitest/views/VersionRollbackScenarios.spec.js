@@ -15,9 +15,9 @@
  *
  * @spec openspec/changes/archive/2026-11-28-capability-requirements-backfill/specs/application-versions/spec.md#requirement-a-maker-rolls-a-version-back-to-an-earlier-manifest-req-bqcv-015
  *
- * @spec openspec/specs/application-versions/spec.md#a-maker-undoes-a-broken-page-change
- * @spec openspec/specs/application-versions/spec.md#cancelling-changes-nothing
- * @spec openspec/specs/openbuild-runtime/spec.md#cancelling-the-confirmation-aborts-the-rollback
+ * @spec openspec/specs/application-versions/spec.md#scenario-a-maker-undoes-a-broken-page-change
+ * @spec openspec/specs/application-versions/spec.md#scenario-cancelling-changes-nothing
+ * @spec openspec/specs/openbuild-runtime/spec.md#scenario-cancelling-the-confirmation-aborts-the-rollback
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

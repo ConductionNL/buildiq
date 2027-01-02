@@ -6,7 +6,7 @@
  * and close: what each control emits, how stored flow bindings show in the
  * picker (including one whose flow no longer exists), and the empty-state hint.
  *
- * @spec openspec/specs/openbuild-rbac/spec.md#editor-cannot-publish
+ * @spec openspec/specs/openbuild-rbac/spec.md#scenario-editor-cannot-publish
  */
 
 import { mount } from '@vue/test-utils'

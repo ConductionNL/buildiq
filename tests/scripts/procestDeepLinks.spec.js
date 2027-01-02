@@ -6,7 +6,7 @@
  * buildProcestCaseUrl in src/services/procestLinks.js. No other source file
  * builds a `cases/` frontend URL of its own.
  *
- * @spec openspec/specs/procest-workflow-attachments/spec.md#no-inline-deep-link-construction
+ * @spec openspec/specs/procest-workflow-attachments/spec.md#scenario-no-inline-deep-link-construction
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'

@@ -5,8 +5,8 @@ import { mount } from '@vue/test-utils'
  *
  * Vitest spec for AppsEmptyState.vue, the empty state of the applications list.
  *
- * @spec openspec/specs/openbuild-runtime/spec.md#empty-list-when-user-has-no-roles
- * @spec openspec/specs/openbuild-template-catalogue/spec.md#empty-application-list-surfaces-the-gallery-cta
+ * @spec openspec/specs/openbuild-runtime/spec.md#scenario-empty-list-when-user-has-no-roles
+ * @spec openspec/specs/openbuild-template-catalogue/spec.md#scenario-empty-application-list-surfaces-the-gallery-cta
  */
 import { describe, expect, it, vi } from 'vitest'
 import AppsEmptyState from '../../src/components/AppsEmptyState.vue'

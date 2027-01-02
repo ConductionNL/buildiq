@@ -97,7 +97,7 @@ final class InitializeSettingsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings-and-observability/spec.md#install-triggers-import
+	 * @spec openspec/specs/settings-and-observability/spec.md#scenario-install-triggers-import
 	 */
 	public function testRunCallsReloadConfigurationOnSuccess(): void {
 		$this->settingsService->method('isOpenRegisterAvailable')->willReturn(true);

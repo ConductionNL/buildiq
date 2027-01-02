@@ -6,9 +6,9 @@
  *
  * @spec openspec/changes/archive/2026-11-24-operate-debug-log-and-monitoring/specs/builder-debug-log/spec.md
  *
- * @spec openspec/specs/builder-debug-log/spec.md#a-maker-sees-a-failed-list-request
- * @spec openspec/specs/builder-debug-log/spec.md#a-repeated-problem-is-one-entry
- * @spec openspec/specs/builder-debug-log/spec.md#the-designers-own-requests-are-left-out
+ * @spec openspec/specs/builder-debug-log/spec.md#scenario-a-maker-sees-a-failed-list-request
+ * @spec openspec/specs/builder-debug-log/spec.md#scenario-a-repeated-problem-is-one-entry
+ * @spec openspec/specs/builder-debug-log/spec.md#scenario-the-designers-own-requests-are-left-out
  */
 
 import { describe, expect, it } from 'vitest'

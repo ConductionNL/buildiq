@@ -10,9 +10,9 @@
  * every colour from a Nextcloud variable, and the icon-preview canvases that
  * do use literal colours say so in a comment.
  *
- * @spec openspec/specs/frontend-foundation/spec.md#text-on-brand-colored-surfaces-uses-the-paired-text-variable
- * @spec openspec/specs/frontend-foundation/spec.md#badges-are-readable-in-dark-mode
- * @spec openspec/specs/frontend-foundation/spec.md#theme-simulation-canvases-are-exempt-and-documented
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-text-on-brand-colored-surfaces-uses-the-paired-text-variable
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-badges-are-readable-in-dark-mode
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-theme-simulation-canvases-are-exempt-and-documented
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'

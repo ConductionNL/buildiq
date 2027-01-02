@@ -58,7 +58,7 @@ function factory(procestAvailable) {
 }
 
 describe('WorkflowAttachmentsSection without Dossiq', () => {
-	// @spec openspec/specs/procest-workflow-attachments/spec.md#designer-degrades-when-procest-is-missing
+	// @spec openspec/specs/procest-workflow-attachments/spec.md#scenario-designer-degrades-when-procest-is-missing
 	it('disables Add with the missing-app hint but keeps rows editable and detachable', async () => {
 		const wrapper = factory(false)
 		const buttons = wrapper.findAll('button')

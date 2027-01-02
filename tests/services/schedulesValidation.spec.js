@@ -6,11 +6,11 @@
  *
  * Spec: schedules-editor / buildiq-schedules-authoring (REQ-OBSA-006).
  *
- * @spec openspec/specs/openbuild-schedules-authoring/spec.md#both-interval-and-cron-is-rejected
- * @spec openspec/specs/openbuild-schedules-authoring/spec.md#neither-interval-nor-cron-is-rejected
- * @spec openspec/specs/openbuild-schedules-authoring/spec.md#malformed-cron-is-rejected
- * @spec openspec/specs/openbuild-schedules-authoring/spec.md#missing-synchronization-for-the-sync-action-is-rejected
- * @spec openspec/specs/openbuild-schedules-authoring/spec.md#a-flow-without-its-id-is-rejected
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#scenario-both-interval-and-cron-is-rejected
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#scenario-neither-interval-nor-cron-is-rejected
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#scenario-malformed-cron-is-rejected
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#scenario-missing-synchronization-for-the-sync-action-is-rejected
+ * @spec openspec/specs/openbuild-schedules-authoring/spec.md#scenario-a-flow-without-its-id-is-rejected
  */
 
 import { describe, expect, it } from 'vitest'

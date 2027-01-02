@@ -16,7 +16,7 @@
  * !== 'public'"`) and is not tested again here. The registration-form
  * scenario is asserted in PHPUnit, RegistrationFormConfirmationTextTest.
  *
- * @spec openspec/specs/openbuild-page-designer/spec.md#a-visitor-sees-the-confirmation-after-submitting
+ * @spec openspec/specs/openbuild-page-designer/spec.md#scenario-a-visitor-sees-the-confirmation-after-submitting
  */
 
 import { mount } from '@vue/test-utils'

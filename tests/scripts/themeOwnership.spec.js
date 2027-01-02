@@ -8,8 +8,8 @@
  * element, and no apply() or teardown() of a theme of its own (the theme
  * picker only lists token sets and checks contrast).
  *
- * @spec openspec/specs/nldesign-theme-selection/spec.md#themed-app-renders-via-cnapproots-own-applier-no-buildiq-composable-involved
- * @spec openspec/specs/nldesign-theme-selection/spec.md#leaving-the-app-removes-the-injected-style-via-cnapproots-own-teardown
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#scenario-themed-app-renders-via-cnapproots-own-applier-no-buildiq-composable-involved
+ * @spec openspec/specs/nldesign-theme-selection/spec.md#scenario-leaving-the-app-removes-the-injected-style-via-cnapproots-own-teardown
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'

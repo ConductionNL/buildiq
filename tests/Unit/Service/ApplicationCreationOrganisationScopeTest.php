@@ -156,7 +156,7 @@ class ApplicationCreationOrganisationScopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/organisation-scoped-apps/spec.md#a-taken-slug-says-nothing-about-who-took-it
+	 * @spec openspec/specs/organisation-scoped-apps/spec.md#scenario-a-taken-slug-says-nothing-about-who-took-it
 	 */
 	public function testATakenSlugSaysNothingAboutWhoTookIt(): void {
 		$taken = [['slug' => 'toezicht', 'organisationScope' => 'holder', '@self' => ['organisation' => 'Omgevingsdienst Noord']]];

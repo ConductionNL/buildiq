@@ -6,7 +6,7 @@
  *
  * Spec: capability-requirements-backfill (REQ-BQCV-030).
  *
- * @spec openspec/specs/application-creation-wizard/spec.md#a-maker-tries-a-new-app-with-demo-records
+ * @spec openspec/specs/application-creation-wizard/spec.md#scenario-a-maker-tries-a-new-app-with-demo-records
  */
 
 import axios from '@nextcloud/axios'

@@ -44,7 +44,6 @@
   dropped by the regeneration (170 -> 157 entries).
 -->
 <phpmd-baseline>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/AppOverrideController.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Controller/ApplicationVersionsController.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Controller/ApplicationVersionsController.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/ApplicationVersionsController.php"/>
@@ -53,20 +52,14 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Controller/ApplicationsController.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Controller/ApplicationsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ApplicationsController.php"/>
-  <violation rule="PHPMD\Rule\Design\LongParameterList" file="lib/Controller/ApplicationsController.php" method="__construct"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Mcp/Handler/AbstractToolHandler.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Service/AppOverrideService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/AppOverrideService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/AppRepoSerializer.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/AppRepoSerializer.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ApplicationCreationService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ApplicationCreationService.php"/>
-  <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/ApplicationInsightsService.php"/>
-  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/ApplicationInsightsService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ApplicationInsightsService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ApplicationVersionService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ApplicationVersionService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/AutomationCompilerService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/AutomationCompilerService.php"/>
@@ -76,5 +69,4 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/CopilotService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/CopilotService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/CopilotService.php"/>
-  <violation rule="PHPMD\Rule\Design\LongParameterList" file="lib/Service/CopilotService.php" method="__construct"/>
 </phpmd-baseline>

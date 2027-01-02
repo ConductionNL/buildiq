@@ -8,7 +8,7 @@
  * does (nl required) and expects it to pass with no missing keys and no
  * empty values.
  *
- * @spec openspec/specs/frontend-foundation/spec.md#nljson-is-at-full-parity-today
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-nljson-is-at-full-parity-today
  */
 
 import { spawnSync } from 'node:child_process'

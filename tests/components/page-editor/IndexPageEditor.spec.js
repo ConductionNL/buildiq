@@ -15,7 +15,7 @@
  * The `useRegisterPicker` composable is mocked at the module boundary so
  * the spec doesn't hit fetch().
  *
- * @spec openspec/specs/page-designer-ui/spec.md#edit-a-config-field
+ * @spec openspec/specs/page-designer-ui/spec.md#scenario-edit-a-config-field
  * @spec openspec/specs/page-designer-ui/spec.md#populate-register-schema-pickers
  */
 

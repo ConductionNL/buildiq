@@ -222,7 +222,7 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/data-import-wizard/spec.md#a-maker-starts-an-app-from-a-spreadsheet
+	 * @spec openspec/specs/data-import-wizard/spec.md#scenario-a-maker-starts-an-app-from-a-spreadsheet
 	 */
 	#[Test]
 	public function aMakerStartsAnAppFromASpreadsheet(): void {
@@ -291,7 +291,7 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/data-import-wizard/spec.md#a-file-that-cannot-be-read-creates-nothing
+	 * @spec openspec/specs/data-import-wizard/spec.md#scenario-a-file-that-cannot-be-read-creates-nothing
 	 */
 	#[Test]
 	public function aFileOpenRegisterCannotImportCreatesNothing(): void {
@@ -346,7 +346,7 @@ class ApplicationCreationFromFileTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/data-import-wizard/spec.md#a-file-that-cannot-be-read-creates-nothing
+	 * @spec openspec/specs/data-import-wizard/spec.md#scenario-a-file-that-cannot-be-read-creates-nothing
 	 */
 	#[Test]
 	public function unusableFilesAreRefusedBeforeAnythingIsSaved(): void {

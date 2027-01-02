@@ -100,11 +100,11 @@ final class ExportServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/standalone-server-bundle/spec.md#a-maker-exports-the-permit-app-to-run-on-its-own-server
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#scenario-a-maker-exports-the-permit-app-to-run-on-its-own-server
 	 *
-	 * @spec openspec/specs/standalone-server-bundle/spec.md#a-server-without-a-database-password-refuses-to-start
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#scenario-a-server-without-a-database-password-refuses-to-start
 	 *
-	 * @spec openspec/specs/standalone-server-bundle/spec.md#the-bundle-names-the-openregister-version
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#scenario-the-bundle-names-the-openregister-version
 	 */
 	public function testServerBundleLandsInDeployWithTheAppAndVersionsFilledIn(): void {
 		$appManager = $this->createMock(IAppManager::class);
@@ -194,9 +194,9 @@ final class ExportServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/standalone-server-bundle/spec.md#a-plain-zip-export-carries-no-server-bundle
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#scenario-a-plain-zip-export-carries-no-server-bundle
 	 *
-	 * @spec openspec/specs/standalone-server-bundle/spec.md#other-exports-carry-no-server-bundle-either
+	 * @spec openspec/specs/standalone-server-bundle/spec.md#scenario-other-exports-carry-no-server-bundle-either
 	 */
 	public function testExportWithoutTheServerBundleHasNoDeployFolder(): void {
 		$service = $this->buildService(serverBundleWriter: new ServerBundleWriter($this->createMock(IAppManager::class)));
@@ -327,7 +327,7 @@ final class ExportServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-export-completeness/spec.md#an-operator-exports-an-app-with-its-flows-and-agents
+	 * @spec openspec/specs/app-export-completeness/spec.md#scenario-an-operator-exports-an-app-with-its-flows-and-agents
 	 */
 	public function testTheZipCarriesTheBoundFlowAndTheAppsAgent(): void {
 		$uuid = '6b14a1fd-0cab-40c0-a3e7-7fea3be29bdc';

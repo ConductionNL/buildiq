@@ -62,7 +62,7 @@ final class RuleSetLifecycleDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#disallowed-lifecycle-transition-rejected
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-disallowed-lifecycle-transition-rejected
 	 */
 	public function testAnActiveRuleSetCannotReturnToDraft(): void {
 		$this->assertSame(['archive' => 'archived'], self::leaving('active'));
@@ -80,7 +80,7 @@ final class RuleSetLifecycleDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/business-rules-engine/spec.md#test-state-transition-allowed
+	 * @spec openspec/specs/business-rules-engine/spec.md#scenario-test-state-transition-allowed
 	 */
 	public function testADraftRuleSetMayMoveToTest(): void {
 		$lifecycle = self::ruleSet()['x-openregister-lifecycle'];

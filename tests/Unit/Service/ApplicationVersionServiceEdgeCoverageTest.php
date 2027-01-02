@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Tests\Unit\Service;
 
+use OCA\Buildiq\Service\ApplicationVersionRemoval;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\Buildiq\Service\AutomationCompilerService;
 use OCA\Buildiq\Service\ReleaseTestGate;
@@ -251,7 +252,7 @@ class ApplicationVersionServiceEdgeCoverageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-versions/spec.md#releasing-when-the-previous-production-is-an-unpublished-draft
+	 * @spec openspec/specs/application-versions/spec.md#scenario-releasing-when-the-previous-production-is-an-unpublished-draft
 	 */
 	public function testAPreviousProductionThatIsMissingOrDraftIsNotArchived(): void {
 		foreach (['missing' => null, 'draft' => ['application' => 'uuid-app', 'status' => 'draft']] as $name => $previous) {
@@ -336,10 +337,11 @@ class ApplicationVersionServiceEdgeCoverageTest extends TestCase {
 	 */
 	public function testAnEmbeddedProductionVersionSharesItsRegister(): void {
 		$this->rows(rows: ['uuid-app' => ['productionVersion' => ['uuid' => 'uuid-prod', 'register' => 'reg-shared']]]);
-		$shared = new \ReflectionMethod(ApplicationVersionService::class, 'registerSharedWithProduction');
+		$removal = new ApplicationVersionRemoval($this->logger, $this->objects, $this->registerService, $this->registerMapper);
+		$shared = new \ReflectionMethod(ApplicationVersionRemoval::class, 'registerSharedWithProduction');
 
-		self::assertTrue($shared->invoke($this->service, ['application' => 'uuid-app'], 'reg-shared'));
-		self::assertFalse($shared->invoke($this->service, ['application' => 'uuid-app'], 'reg-staging'));
+		self::assertTrue($shared->invoke($removal, ['application' => 'uuid-app'], 'reg-shared'));
+		self::assertFalse($shared->invoke($removal, ['application' => 'uuid-app'], 'reg-staging'));
 	}//end testAnEmbeddedProductionVersionSharesItsRegister()
 
 	/**

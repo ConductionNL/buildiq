@@ -12,7 +12,7 @@
  *   - "Saving a widget captures its config, not its data" — no object rows
  *     ever leak into a captured block.
  *
- * @spec openspec/specs/component-blocks/spec.md#saving-a-widget-captures-its-config-not-its-data
+ * @spec openspec/specs/component-blocks/spec.md#scenario-saving-a-widget-captures-its-config-not-its-data
  */
 
 import { describe, expect, it } from 'vitest'

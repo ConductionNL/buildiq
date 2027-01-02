@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ApplicationInsightsService;
+use OCA\Buildiq\Service\InsightsAuditMetrics;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Service\RegisterStore;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -137,7 +138,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#unknown-appuuid-returns-404
+	 * @spec openspec/specs/application-insights/spec.md#scenario-unknown-appuuid-returns-404
 	 */
 	public function testUnknownAppReturnsNull(): void {
 		$this->objectService->method('find')->willReturn(null);
@@ -164,7 +165,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#versionuuid-that-belongs-to-a-different-appuuid-returns-404
+	 * @spec openspec/specs/application-insights/spec.md#scenario-versionuuid-that-belongs-to-a-different-appuuid-returns-404
 	 */
 	public function testVersionFromDifferentAppReturnsNull(): void {
 		$app = $this->mockEntity(['uuid' => 'app-uuid']);
@@ -181,7 +182,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#viewer-can-read-production-insights
+	 * @spec openspec/specs/application-insights/spec.md#scenario-viewer-can-read-production-insights
 	 */
 	public function testViewerCanReadProductionVersion(): void {
 		$app = $this->mockEntity([
@@ -211,7 +212,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#viewer-cannot-read-non-production-insights-404
+	 * @spec openspec/specs/application-insights/spec.md#scenario-viewer-cannot-read-non-production-insights-404
 	 */
 	public function testViewerCannotReadNonProductionVersion(): void {
 		$app = $this->mockEntity([
@@ -239,7 +240,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#editor-can-read-non-production-insights
+	 * @spec openspec/specs/application-insights/spec.md#scenario-editor-can-read-non-production-insights
 	 */
 	public function testEditorCanReadNonProductionVersion(): void {
 		$app = $this->mockEntity([
@@ -267,7 +268,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#nextcloud-admin-without-listed-permission-cannot-read-non-production-404
+	 * @spec openspec/specs/application-insights/spec.md#scenario-nextcloud-admin-without-listed-permission-cannot-read-non-production-404
 	 */
 	public function testAdminWithoutRoleCannotReadNonProduction(): void {
 		$app = $this->mockEntity([
@@ -317,7 +318,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#empty-manifest-pages-yields-zero-kpis-and-empty-activity
+	 * @spec openspec/specs/application-insights/spec.md#scenario-empty-manifest-pages-yields-zero-kpis-and-empty-activity
 	 */
 	public function testEmptyManifestPagesYieldsZeros(): void {
 		$app = $this->mockEntity([
@@ -401,7 +402,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#a-version-without-a-register-counts-where-its-pages-point
+	 * @spec openspec/specs/application-insights/spec.md#scenario-a-version-without-a-register-counts-where-its-pages-point
 	 */
 	public function testVersionWithoutOwnRegisterCountsWherePagesPoint(): void {
 		$this->wireVersion(
@@ -430,7 +431,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#a-schema-without-a-page-still-counts
+	 * @spec openspec/specs/application-insights/spec.md#scenario-a-schema-without-a-page-still-counts
 	 */
 	public function testVersionRegisterSchemasCountEvenWithoutAPage(): void {
 		$this->wireVersion(manifest: ['pages' => []], register: 'openbuild-shop-production');
@@ -478,7 +479,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#object-count-and-files-count-ignore-the-window
+	 * @spec openspec/specs/application-insights/spec.md#scenario-object-count-and-files-count-ignore-the-window
 	 */
 	#[DataProvider('windowProvider')]
 	public function testObjectAndFilesCountIgnoreTheWindow(string $window): void {
@@ -514,7 +515,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#7d-window-translates-to-168-hours
+	 * @spec openspec/specs/application-insights/spec.md#scenario-7d-window-translates-to-168-hours
 	 */
 	public function testSevenDayWindowReadsTheLast168Hours(): void {
 		$this->wireVersion(manifest: ['pages' => []], register: 'openbuild-shop-production');
@@ -547,7 +548,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#activity-payload-reflects-getactionchartdata-buckets
+	 * @spec openspec/specs/application-insights/spec.md#scenario-activity-payload-reflects-getactionchartdata-buckets
 	 */
 	public function testActivityListsTheChartBucketsAsTimestampsAndCounts(): void {
 		$this->wireVersion(manifest: ['pages' => []], register: 'openbuild-shop-production');
@@ -651,9 +652,9 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#walk-derives-unique-schema-ids-from-manifestpages
+	 * @spec openspec/specs/application-insights/spec.md#scenario-walk-derives-unique-schema-ids-from-manifestpages
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#tuples-referencing-other-registers-are-ignored
+	 * @spec openspec/specs/application-insights/spec.md#scenario-tuples-referencing-other-registers-are-ignored
 	 */
 	public function testSchemaSetWalkDedupesAndFilters(): void {
 		$manifest = [
@@ -744,7 +745,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#a-group-only-authorized-caller-gets-insights
+	 * @spec openspec/specs/application-insights/spec.md#scenario-a-group-only-authorized-caller-gets-insights
 	 */
 	public function testCallerInAnyRoleHonoursGroupPrincipal(): void {
 		$groupManager = $this->createMock(IGroupManager::class);
@@ -769,7 +770,7 @@ class ApplicationInsightsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/application-insights/spec.md#an-unauthorized-caller-is-still-denied
+	 * @spec openspec/specs/application-insights/spec.md#scenario-an-unauthorized-caller-is-still-denied
 	 */
 	public function testCallerInAnyRoleDeniesUnmatchedCaller(): void {
 		$groupManager = $this->createMock(IGroupManager::class);
@@ -900,12 +901,11 @@ class ApplicationInsightsServiceTest extends TestCase {
 		$count = new ReflectionMethod(ApplicationInsightsService::class, 'countObjects');
 		self::assertSame(0, $count->invoke($this->service, [], 'reg'));
 
-		$sum = new ReflectionMethod(ApplicationInsightsService::class, 'sumChartSeries');
-		self::assertSame(0, $sum->invoke($this->service, 'not-a-chart'));
+		$audit = new InsightsAuditMetrics(auditTrailMapper: $this->auditTrailMapper, logger: $this->logger);
+		self::assertSame(0, $audit->sumChartSeries(chart: 'not-a-chart'));
 
-		$merge   = new ReflectionMethod(ApplicationInsightsService::class, 'mergeChartIntoBuckets');
 		$buckets = ['2026-12-01' => 3];
-		$merge->invokeArgs($this->service, ['not-a-chart', &$buckets]);
+		$audit->mergeChartIntoBuckets(chart: 'not-a-chart', buckets: $buckets);
 		self::assertSame(['2026-12-01' => 3], $buckets);
 	}//end testAggregationHelpersDegradeOnEmptyOrMalformedInput()
 }//end class

@@ -13,7 +13,7 @@
  * settings page, which keeps the values through buildiq's page-settings
  * endpoint: see tests/components/runtime/BuildiqSettingsPage.spec.js.
  *
- * @spec openspec/specs/openbuild-page-designer/spec.md#a-maker-adds-a-settings-page
+ * @spec openspec/specs/openbuild-page-designer/spec.md#scenario-a-maker-adds-a-settings-page
  */
 
 import { mount } from '@vue/test-utils'

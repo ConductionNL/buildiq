@@ -14,7 +14,7 @@
  *  - Validator does NOT block the synchronous UI thread (returns
  *    immediately; the timer fires async).
  *
- * @spec openspec/specs/frontend-foundation/spec.md#validate-a-manifest
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-validate-a-manifest
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

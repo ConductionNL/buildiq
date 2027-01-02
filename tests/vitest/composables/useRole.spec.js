@@ -17,9 +17,9 @@
  * The `@nextcloud/initial-state` module is the only injection point —
  * mocking `loadState` covers every code path without bringing up a DOM.
  *
- * @spec openspec/specs/frontend-foundation/spec.md#resolve-no-role
+ * @spec openspec/specs/frontend-foundation/spec.md#scenario-resolve-no-role
  *
- * @spec openspec/specs/openbuild-runtime/spec.md#frontend-sees-the-callers-groups
+ * @spec openspec/specs/openbuild-runtime/spec.md#scenario-frontend-sees-the-callers-groups
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'

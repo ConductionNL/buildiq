@@ -8,8 +8,8 @@
  *
  * @spec openspec/changes/journey-designer/specs/journey-designer/spec.md#requirement-the-designer-must-author-steps-over-existing-form-objects
  *
- * @spec openspec/specs/journey-designer/spec.md#a-form-step-references-rather-than-duplicates
- * @spec openspec/specs/journey-designer/spec.md#reordering-steps-reorders-the-journey
+ * @spec openspec/specs/journey-designer/spec.md#scenario-a-form-step-references-rather-than-duplicates
+ * @spec openspec/specs/journey-designer/spec.md#scenario-reordering-steps-reorders-the-journey
  */
 
 import { mount } from '@vue/test-utils'

@@ -12,10 +12,10 @@
  *
  * axios + router are mocked so the component never hits the network.
  *
- * @spec openspec/specs/application-delta-layers-ui/spec.md#widget-shows-admin-and-user-layers
- * @spec openspec/specs/application-delta-layers-ui/spec.md#create-override-affordance-when-none-exists
- * @spec openspec/specs/application-delta-layers-ui/spec.md#user-layer-hidden-when-overrides-disabled
- * @spec openspec/specs/application-delta-layers-ui/spec.md#create-override-modal-writes-an-empty-user-delta
+ * @spec openspec/specs/application-delta-layers-ui/spec.md#scenario-widget-shows-admin-and-user-layers
+ * @spec openspec/specs/application-delta-layers-ui/spec.md#scenario-create-override-affordance-when-none-exists
+ * @spec openspec/specs/application-delta-layers-ui/spec.md#scenario-user-layer-hidden-when-overrides-disabled
+ * @spec openspec/specs/application-delta-layers-ui/spec.md#scenario-create-override-modal-writes-an-empty-user-delta
  */
 
 import { shallowMount } from '@vue/test-utils'

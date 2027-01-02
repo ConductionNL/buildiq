@@ -53,8 +53,8 @@ function ownerOf(template) {
  * @param {object} template The application-template record.
  * @param {{uid: string, isAdmin: boolean}} caller The current user.
  * @return {boolean}
- * @spec openspec/specs/save-as-template/spec.md#management-actions-are-rights-gated
- * @spec openspec/specs/save-as-template/spec.md#seeded-cards-remain-read-only
+ * @spec openspec/specs/save-as-template/spec.md#scenario-management-actions-are-rights-gated
+ * @spec openspec/specs/save-as-template/spec.md#scenario-seeded-cards-remain-read-only
  */
 export function canManageTemplate(template, caller) {
 	if (!template || template.isSeeded !== false) {

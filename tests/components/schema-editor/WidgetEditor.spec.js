@@ -9,7 +9,7 @@
  * every keystroke; an invalid row is kept in the editor but dropped when the
  * block is serialised.
  *
- * @spec openspec/specs/schema-designer-ui/spec.md#invalid-widget-config-blocks
+ * @spec openspec/specs/schema-designer-ui/spec.md#scenario-invalid-widget-config-blocks
  */
 
 import { mount } from '@vue/test-utils'

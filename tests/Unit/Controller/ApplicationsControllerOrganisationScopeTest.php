@@ -50,6 +50,7 @@ use Psr\Log\LoggerInterface;
  * Organisation scope on the controller's slug and list doors.
  */
 #[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineSupport::class)]
 #[UsesClass(\OCA\Buildiq\Service\AppOrganisationGuard::class)]
 #[UsesClass(\OCA\Buildiq\Service\AppOrganisationMembership::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
@@ -136,7 +137,7 @@ class ApplicationsControllerOrganisationScopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-runtime/spec.md#an-app-outside-the-callers-organisation-is-not-found
+	 * @spec openspec/specs/openbuild-runtime/spec.md#scenario-an-app-outside-the-callers-organisation-is-not-found
 	 */
 	public function testTheManifestOfAnotherOrganisationsAppIsNotFound(): void {
 		$guard = $this->createMock(AppOrganisationGuard::class);

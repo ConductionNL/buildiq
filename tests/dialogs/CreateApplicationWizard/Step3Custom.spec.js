@@ -17,9 +17,9 @@
  *   - isValid true when all rows are valid and unique
  *   - _step3Valid + versions emitted on every change
  *
- * @spec openspec/specs/application-creation-wizard/spec.md#composer-cannot-have-zero-rows
+ * @spec openspec/specs/application-creation-wizard/spec.md#scenario-composer-cannot-have-zero-rows
  *
- * @spec openspec/specs/creation-wizard-ui/spec.md#reject-duplicate-slugs
+ * @spec openspec/specs/creation-wizard-ui/spec.md#scenario-reject-duplicate-slugs
  */
 
 import { mount } from '@vue/test-utils'

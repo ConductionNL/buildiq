@@ -69,11 +69,11 @@ class AppRepoConnectorExportTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#only-declared-connectors-are-exported
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-only-declared-connectors-are-exported
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#a-declared-synchronization-brings-its-source
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-a-declared-synchronization-brings-its-source
 	 *
-	 * @spec openspec/specs/github-app-repo-format/spec.md#an-inline-secret-is-stripped-and-reported
+	 * @spec openspec/specs/github-app-repo-format/spec.md#scenario-an-inline-secret-is-stripped-and-reported
 	 */
 	public function testDeclaredConnectorsExportWithTheirDirectReferences(): void {
 		$files = $this->serializer()->serialize(application: $this->application(), version: ['semver' => '1.0.0', 'manifest' => []]);

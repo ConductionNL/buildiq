@@ -4,8 +4,8 @@
  *
  * Vitest spec for the index page view-mode findings (REQ-PEC-008, REQ-PEC-010).
  *
- * @spec openspec/specs/page-editor-coverage/spec.md#calendar-without-a-date-field
- * @spec openspec/specs/page-editor-coverage/spec.md#a-board-without-a-status-field
+ * @spec openspec/specs/page-editor-coverage/spec.md#scenario-calendar-without-a-date-field
+ * @spec openspec/specs/page-editor-coverage/spec.md#scenario-a-board-without-a-status-field
  */
 
 import { describe, expect, it } from 'vitest'

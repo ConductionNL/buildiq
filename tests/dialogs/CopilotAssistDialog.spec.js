@@ -7,10 +7,10 @@
  * emits the staged value and closes, Reject emits no value, explain mode
  * shows the description and offers no Accept, and a refusal shows its message.
  *
- * @spec openspec/specs/ai-builder-assist/spec.md#a-maker-gets-a-condition-from-a-plain-request
- * @spec openspec/specs/ai-builder-assist/spec.md#a-maker-asks-what-a-decision-row-does
- * @spec openspec/specs/ai-builder-assist/spec.md#reject-leaves-the-rule-untouched
- * @spec openspec/specs/ai-builder-assist/spec.md#a-mapping-to-a-property-that-does-not-exist-is-refused
+ * @spec openspec/specs/ai-builder-assist/spec.md#scenario-a-maker-gets-a-condition-from-a-plain-request
+ * @spec openspec/specs/ai-builder-assist/spec.md#scenario-a-maker-asks-what-a-decision-row-does
+ * @spec openspec/specs/ai-builder-assist/spec.md#scenario-reject-leaves-the-rule-untouched
+ * @spec openspec/specs/ai-builder-assist/spec.md#scenario-a-mapping-to-a-property-that-does-not-exist-is-refused
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

@@ -5,8 +5,8 @@
  * Who may manage an organisation template, and what an edit may change
  * (REQ-SAT-005).
  *
- * @spec openspec/specs/save-as-template/spec.md#management-actions-are-rights-gated
- * @spec openspec/specs/save-as-template/spec.md#seeded-cards-remain-read-only
+ * @spec openspec/specs/save-as-template/spec.md#scenario-management-actions-are-rights-gated
+ * @spec openspec/specs/save-as-template/spec.md#scenario-seeded-cards-remain-read-only
  */
 
 import { describe, expect, it } from 'vitest'

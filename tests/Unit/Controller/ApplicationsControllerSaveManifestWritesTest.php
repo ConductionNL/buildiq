@@ -60,6 +60,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @link     https://github.com/ConductionNL/buildiq
  */
 #[CoversClass(\OCA\Buildiq\Controller\ApplicationsController::class)]
+#[UsesClass(\OCA\Buildiq\Service\Offline\OfflineSupport::class)]
 #[UsesClass(\OCA\Buildiq\Service\RegisterStore::class)]
 #[UsesClass(\OCA\Buildiq\Service\CallerContext::class)]
 #[UsesClass(\OCA\Buildiq\Service\PermissionResolver::class)]
@@ -569,7 +570,7 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-rbac/spec.md#admin-bypass-is-audited
+	 * @spec openspec/specs/openbuild-rbac/spec.md#scenario-admin-bypass-is-audited
 	 */
 	public function testAnAdminReadingTheManifestIsServedAndAudited(): void {
 		$this->isAdmin = true;
@@ -601,7 +602,7 @@ class ApplicationsControllerSaveManifestWritesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/openbuild-rbac/spec.md#an-audit-write-failure-does-not-abort-the-operation
+	 * @spec openspec/specs/openbuild-rbac/spec.md#scenario-an-audit-write-failure-does-not-abort-the-operation
 	 */
 	public function testAFailedAuditWriteIsCriticalAndStillLogged(): void {
 		$this->isAdmin = true;

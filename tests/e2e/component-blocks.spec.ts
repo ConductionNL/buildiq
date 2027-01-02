@@ -549,7 +549,7 @@ test.describe('Buildiq component blocks', () => {
 	})
 
 	// @e2e component-blocks::blocks-filter-shows-only-blocks
-	// @e2e openspec/specs/openbuild-template-catalogue/spec.md#blocks-filter-shows-blocks-without-the-clone-action
+	// @e2e openspec/specs/openbuild-template-catalogue/spec.md#scenario-blocks-filter-shows-blocks-without-the-clone-action
 	//
 	// ⚠️ The second anchor used to read `component-blocks::blocks-filter-shows-
 	// blocks-without-the-clone-action`. That scenario lives in

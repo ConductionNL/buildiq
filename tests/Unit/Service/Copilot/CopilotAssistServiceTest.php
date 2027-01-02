@@ -345,7 +345,7 @@ final class CopilotAssistServiceTest extends TestCase {
 	/**
 	 * A mapping that writes a property the schema lacks, twice, is 422 naming it.
 	 *
-	 * @spec openspec/specs/ai-builder-assist/spec.md#a-mapping-to-a-property-that-does-not-exist-is-refused
+	 * @spec openspec/specs/ai-builder-assist/spec.md#scenario-a-mapping-to-a-property-that-does-not-exist-is-refused
 	 *
 	 * @return void
 	 */
@@ -455,7 +455,7 @@ final class CopilotAssistServiceTest extends TestCase {
 	/**
 	 * A caller without write access gets the 403 from the role check and no text task runs.
 	 *
-	 * @spec openspec/specs/ai-builder-assist/spec.md#a-viewer-cannot-use-the-assist
+	 * @spec openspec/specs/ai-builder-assist/spec.md#scenario-a-viewer-cannot-use-the-assist
 	 *
 	 * @return void
 	 */

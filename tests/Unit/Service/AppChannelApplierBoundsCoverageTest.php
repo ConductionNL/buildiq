@@ -167,7 +167,7 @@ class AppChannelApplierBoundsCoverageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/app-channel-application/spec.md#exceeding-a-channel-bound-is-reported-not-silent
+	 * @spec openspec/specs/app-channel-application/spec.md#scenario-exceeding-a-channel-bound-is-reported-not-silent
 	 */
 	public function testConnectorsBeyondTheBoundAreTruncated(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);

@@ -4,7 +4,7 @@
  *
  * Vitest spec for the chart rows of WidgetBuilder (pages-chart-widget-authoring T01).
  *
- * @spec openspec/specs/page-chart-authoring/spec.md#a-saved-chart-opens-with-its-choices-filled-in
+ * @spec openspec/specs/page-chart-authoring/spec.md#scenario-a-saved-chart-opens-with-its-choices-filled-in
  */
 
 import { mount } from '@vue/test-utils'

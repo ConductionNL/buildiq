@@ -89,7 +89,7 @@ final class FormJourneyAuthorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/journey-designer/spec.md#a-public-form-becomes-an-anonymous-journey
+	 * @spec openspec/specs/journey-designer/spec.md#scenario-a-public-form-becomes-an-anonymous-journey
 	 */
 	public function testAPublicFormBecomesAnAnonymousJourney(): void {
 		$journey = $this->author->journeyOf(form: $this->form(), formId: 'f-1');
@@ -118,7 +118,7 @@ final class FormJourneyAuthorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/journey-designer/spec.md#a-form-with-a-sign-in-level
+	 * @spec openspec/specs/journey-designer/spec.md#scenario-a-form-with-a-sign-in-level
 	 */
 	public function testAFormWithASignInLevel(): void {
 		$form = ['isPublic' => false, 'minTrust' => 'substantial', 'status' => 'draft'] + $this->form();
@@ -159,7 +159,7 @@ final class FormJourneyAuthorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/journey-designer/spec.md#a-binding-with-its-own-destination
+	 * @spec openspec/specs/journey-designer/spec.md#scenario-a-binding-with-its-own-destination
 	 */
 	public function testABindingWithItsOwnDestination(): void {
 		$own   = $this->author->journeyOf(form: $this->form(), formId: 'f-1');
@@ -231,7 +231,7 @@ final class FormJourneyAuthorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/journey-designer/spec.md#the-form-changed
+	 * @spec openspec/specs/journey-designer/spec.md#scenario-the-form-changed
 	 */
 	public function testAFormThatChangedIsAuthoredUnderTheSameJourney(): void {
 		$changed = $this->form();
@@ -263,7 +263,7 @@ final class FormJourneyAuthorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/journey-designer/spec.md#a-refused-write-is-not-stored
+	 * @spec openspec/specs/journey-designer/spec.md#scenario-a-refused-write-is-not-stored
 	 */
 	public function testARefusedWriteIsNotStored(): void {
 		$finding = ['step' => 'form', 'property' => 'locatie', 'code' => 'property-unknown', 'message' => 'No such property.'];
