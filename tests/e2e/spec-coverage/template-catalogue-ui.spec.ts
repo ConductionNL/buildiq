@@ -3,7 +3,8 @@
 
 /**
  * E2E coverage for the local (built-in template) half of the
- * `template-catalogue-ui` spec: `src/views/TemplateGallery.vue` and
+ * `template-catalogue-ui` spec: the manifest's `Templates` store page (its
+ * built-in and GitHub sections), `src/views/TemplateUsePage.vue` and
  * `src/modals/CloneTemplateDialog.vue`, driven in a real browser at
  * /apps/buildiq/templates.
  *
@@ -27,6 +28,11 @@ import { E2E_BASE_URL as BASE } from '../support/baseUrl.ts'
 import { api, deleteApp, idOf } from '../support/templateApp.ts'
 
 const GALLERY = `${BASE}/apps/buildiq/templates`
+const BUILTIN = '[data-testid="store-section-builtin"]'
+const BUILTIN_CARD = `${BUILTIN} [data-testid="store-section-card"]`
+const GITHUB_CARD = '[data-testid="store-section-github"] [data-testid="store-section-card"]'
+// A card's category is its first pill; badges are pills with a test id.
+const CATEGORY = '.cn-store-section__pill:not([data-testid])'
 const TEMPLATE_READ =
 	/\/apps\/openregister\/api\/(v1\/)?objects\/buildiq\/application-template/
 
@@ -52,14 +58,14 @@ const FIXTURE_TEMPLATES = [
 ]
 
 /**
- * Open the gallery and wait for the built-in section to settle.
+ * Open the Templates store page and wait for it to render.
  *
  * @param page Playwright page.
  */
 async function openGallery(page: Page): Promise<void> {
 	await suppressSupportDialog(page)
 	await page.goto(GALLERY, { waitUntil: 'domcontentloaded' })
-	await expect(page.locator('.template-gallery')).toBeVisible({ timeout: 45_000 })
+	await expect(page.locator('[data-testid="store-page"]')).toBeVisible({ timeout: 45_000 })
 	await dismissOverlays(page)
 }
 
@@ -80,30 +86,32 @@ async function serveTemplates(page: Page, results: unknown[]): Promise<void> {
 }
 
 /**
- * Open the clone dialog on the Permit Tracker card.
+ * Open the clone dialog on the Permit Tracker card: its action leads to the
+ * template's use page, which opens the dialog.
  *
  * @param page Playwright page.
  * @return The dialog locator.
  */
 async function openPermitClone(page: Page) {
 	const card = page
-		.locator('[data-testid="builtin-template-card"]')
+		.locator(BUILTIN_CARD)
 		.filter({ hasText: 'Permit Tracker' })
 		.first()
 	await expect(card).toBeVisible({ timeout: 30_000 })
 	await card.getByRole('button', { name: 'Use this template' }).click()
+	await page.waitForURL(/\/templates\/permit-tracker\/use/, { timeout: 15_000 })
 	const dialog = page.locator('.clone-dialog')
 	await expect(dialog).toBeVisible({ timeout: 10_000 })
 	return dialog
 }
 
 test.describe('template-catalogue-ui: built-in templates', () => {
-	// @e2e template-catalogue-ui::the-templates-tab-lists-the-built-in-templates-above-the-github-search
+	// @e2e template-catalogue-ui::the-page-loads-as-a-store-page
 	test('the Templates tab lists the built-in templates above the GitHub search', async ({
 		page,
 	}) => {
 		await openGallery(page)
-		const section = page.locator('[data-testid="builtin-templates"]')
+		const section = page.locator(BUILTIN)
 		await expect(
 			section.getByRole('heading', { name: 'Built-in templates' }),
 		).toBeVisible({ timeout: 30_000 })
@@ -114,36 +122,36 @@ test.describe('template-catalogue-ui: built-in templates', () => {
 			'Incident Reporter',
 		]) {
 			const card = section
-				.locator('[data-testid="builtin-template-card"]')
+				.locator(BUILTIN_CARD)
 				.filter({ hasText: title })
 			await expect(card).toHaveCount(1)
-			await expect(card.locator('.template-card__category')).not.toHaveText('')
+			await expect(card.locator(CATEGORY)).not.toHaveText('')
 			await expect(
 				card.getByRole('button', { name: 'Use this template' }),
 			).toBeVisible()
 		}
-		// The GitHub search field renders below the built-in section.
-		const github = page.getByLabel('Search GitHub')
+		// The GitHub section renders below the built-in section.
+		const github = page.locator('[data-testid="store-section-github"]')
 		await expect(github).toBeVisible()
 		const sectionBox = await section.boundingBox()
 		const githubBox = await github.boundingBox()
 		expect(githubBox!.y).toBeGreaterThan(sectionBox!.y + sectionBox!.height - 1)
 	})
 
-	// @e2e template-catalogue-ui::seeded-templates-come-before-organisation-templates
-	test('seeded templates are listed before organisation templates, which carry a badge', async ({
+	// @e2e template-catalogue-ui::an-organisation-template-carries-its-badge
+	test('an organisation template carries a badge, a seeded one does not', async ({
 		page,
 	}) => {
 		await serveTemplates(page, FIXTURE_TEMPLATES)
 		await openGallery(page)
-		const cards = page.locator('[data-testid="builtin-template-card"]')
+		const cards = page.locator(BUILTIN_CARD)
 		await expect(cards).toHaveCount(2, { timeout: 30_000 })
-		await expect(cards.nth(0)).toContainText('AA Seeded Template')
-		await expect(cards.nth(1)).toContainText('ZZ Org Template')
-		await expect(cards.nth(1).locator('.template-card__badge')).toHaveText(
+		const org = cards.filter({ hasText: 'ZZ Org Template' })
+		const seeded = cards.filter({ hasText: 'AA Seeded Template' })
+		await expect(org.locator('[data-testid="store-section-badge"]')).toHaveText(
 			'Organisation template',
 		)
-		await expect(cards.nth(0).locator('.template-card__badge')).toHaveCount(0)
+		await expect(seeded.locator('[data-testid="store-section-badge"]')).toHaveCount(0)
 	})
 
 	// @e2e template-catalogue-ui::no-built-in-template-is-seeded
@@ -152,19 +160,12 @@ test.describe('template-catalogue-ui: built-in templates', () => {
 	}) => {
 		await serveTemplates(page, [])
 		await openGallery(page)
-		const section = page.locator('[data-testid="builtin-templates"]')
-		await expect(section.getByText('No built-in templates yet')).toBeVisible({
-			timeout: 30_000,
-		})
+		const section = page.locator(BUILTIN)
 		await expect(
-			section.getByText(
-				'An admin can install the starter templates from the Buildiq admin settings.',
-			),
-		).toBeVisible()
-		await expect(
-			page.locator('[data-testid="builtin-template-card"]'),
-		).toHaveCount(0)
-		await expect(page.locator('.template-gallery__grid').first()).toHaveCount(0)
+			section.locator('[data-testid="store-section-builtin-empty"]'),
+		).toHaveText('No templates yet', { timeout: 30_000 })
+		await expect(page.locator(BUILTIN_CARD)).toHaveCount(0)
+		await expect(section.locator('.cn-store-section__grid')).toHaveCount(0)
 	})
 
 	// @e2e template-catalogue-ui::filter-by-category
@@ -172,7 +173,7 @@ test.describe('template-catalogue-ui: built-in templates', () => {
 		page,
 	}) => {
 		await openGallery(page)
-		const cards = page.locator('[data-testid="builtin-template-card"]')
+		const cards = page.locator(BUILTIN_CARD)
 		await expect(cards.first()).toBeVisible({ timeout: 30_000 })
 		const before = await cards.count()
 		expect(before).toBeGreaterThan(1)
@@ -180,7 +181,7 @@ test.describe('template-catalogue-ui: built-in templates', () => {
 		// The category of the Permit Tracker card is the one to filter on.
 		const permit = cards.filter({ hasText: 'Permit Tracker' })
 		const category = (
-			await permit.locator('.template-card__category').innerText()
+			await permit.locator(CATEGORY).innerText()
 		).trim()
 		await page.getByRole('combobox', { name: 'Filter by category' }).click()
 		await page
@@ -190,7 +191,7 @@ test.describe('template-catalogue-ui: built-in templates', () => {
 
 		await expect(cards.filter({ hasText: 'Permit Tracker' })).toHaveCount(1)
 		const labels = await cards
-			.locator('.template-card__category')
+			.locator(CATEGORY)
 			.allInnerTexts()
 		expect(labels.length).toBeGreaterThan(0)
 		for (const label of labels) {
@@ -200,6 +201,7 @@ test.describe('template-catalogue-ui: built-in templates', () => {
 	})
 
 	// @e2e template-catalogue-ui::open-clone
+	// @e2e template-catalogue-ui::a-function-of-the-old-page-is-still-reachable
 	test('Use this template opens the clone dialog seeded with that template', async ({
 		page,
 	}) => {
@@ -289,10 +291,12 @@ test.describe('template-catalogue-ui: built-in templates', () => {
 		await page.getByRole('button', { name: 'Cancel' }).click()
 		await expect(page.locator('.clone-dialog')).toHaveCount(0)
 
-		await page.getByLabel('Search GitHub').fill('pw')
-		const ghCard = page.locator('[data-testid="github-card"]').first()
+		await page.goto(GALLERY, { waitUntil: 'domcontentloaded' })
+		await page.locator('[data-testid="store-search"]').first().fill('pw')
+		const ghCard = page.locator(GITHUB_CARD).first()
 		await expect(ghCard).toBeVisible({ timeout: 15_000 })
 		await ghCard.getByRole('button', { name: 'Install' }).click()
+		await page.waitForURL(/\/templates\/pw-gh-app\/use\?source=github/, { timeout: 15_000 })
 		const ghDialog = page.locator('.clone-dialog')
 		await expect(ghDialog).toBeVisible()
 		await expect(ghDialog.getByLabel('Application name')).toBeVisible()
@@ -344,9 +348,9 @@ test.describe('template-catalogue-ui: built-in templates', () => {
 			expect(response.ok()).toBeTruthy()
 			uuid = idOf(await response.json())
 
-			// The dialog closes and the browser leaves the gallery.
+			// The dialog closes and the browser leaves the Templates pages.
 			await expect(page.locator('.clone-dialog')).toHaveCount(0)
-			await page.waitForURL((url) => !url.pathname.endsWith('/templates'), {
+			await page.waitForURL((url) => !url.pathname.includes('/templates'), {
 				timeout: 20_000,
 			})
 
