@@ -22,6 +22,7 @@ namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\DocumentGenerateClient;
 use OCA\Buildiq\Service\DocumentGenerationService;
+use OCA\Buildiq\Service\DocumentRecordAccess;
 use OCA\Buildiq\Service\DocumentOutputWriter;
 use OCA\Buildiq\Service\DocumentRun;
 use OCA\Buildiq\Service\JobOwnerImpersonator;
@@ -171,9 +172,7 @@ final class DocumentGenerationServiceEdgesCoverageTest extends TestCase {
 		);
 
 		return new DocumentGenerationService(
-			objectService: $this->objects,
-			registerMapper: $this->registers,
-			schemaMapper: $schemas,
+			records: new DocumentRecordAccess(objectService: $this->objects, registerMapper: $this->registers, schemaMapper: $schemas, logger: $this->logger),
 			ownerImpersonator: $this->impersonator,
 			ruleActionDispatcher: $this->dispatcher,
 			userSession: $this->session,
