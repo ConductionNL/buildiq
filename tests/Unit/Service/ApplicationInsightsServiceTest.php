@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\ApplicationInsightsService;
+use OCA\Buildiq\Service\InsightsAuditMetrics;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Service\RegisterStore;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -900,12 +901,11 @@ class ApplicationInsightsServiceTest extends TestCase {
 		$count = new ReflectionMethod(ApplicationInsightsService::class, 'countObjects');
 		self::assertSame(0, $count->invoke($this->service, [], 'reg'));
 
-		$sum = new ReflectionMethod(ApplicationInsightsService::class, 'sumChartSeries');
-		self::assertSame(0, $sum->invoke($this->service, 'not-a-chart'));
+		$audit = new InsightsAuditMetrics(auditTrailMapper: $this->auditTrailMapper, logger: $this->logger);
+		self::assertSame(0, $audit->sumChartSeries(chart: 'not-a-chart'));
 
-		$merge   = new ReflectionMethod(ApplicationInsightsService::class, 'mergeChartIntoBuckets');
 		$buckets = ['2026-12-01' => 3];
-		$merge->invokeArgs($this->service, ['not-a-chart', &$buckets]);
+		$audit->mergeChartIntoBuckets(chart: 'not-a-chart', buckets: $buckets);
 		self::assertSame(['2026-12-01' => 3], $buckets);
 	}//end testAggregationHelpersDegradeOnEmptyOrMalformedInput()
 }//end class
