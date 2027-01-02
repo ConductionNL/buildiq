@@ -346,6 +346,27 @@ class AppPackageImportServiceTest extends TestCase {
 	}//end testAnArchiveThatUnpacksPastTheCapIsRefused()
 
 	/**
+	 * Reading many small package entries holds about their own size, not the unpacked-size cap for each.
+	 *
+	 * @return void
+	 */
+	public function testManySmallEntriesAreReadWithoutReservingTheCapForEach(): void {
+		$entries = [];
+		for ($number = 0; $number < 40; $number++) {
+			$entries['schemas/s' . $number . '.json'] = (string)json_encode(['slug' => 's' . $number]);
+		}
+
+		$archive = $this->archive(self::package($entries));
+		$before  = memory_get_usage();
+		$files   = $this->service()->readPackage($archive);
+
+		$this->assertArrayHasKey('schemas/s39.json', $files);
+		$this->assertSame('{"slug":"s39"}', $files['schemas/s39.json']);
+		$this->assertLessThan(50000000, (memory_get_usage() - $before));
+
+	}//end testManySmallEntriesAreReadWithoutReservingTheCapForEach()
+
+	/**
 	 * Only the package paths are package files; folders and the app's own code are not.
 	 *
 	 * @return void
