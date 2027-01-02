@@ -278,6 +278,16 @@ When the marketplace search returns `store_unreachable` or `store_invalid_respon
 - **THEN** the "Shared catalogue" section shows the warning note
 - **AND** the built-in templates can still be used
 
+### Requirement: Templates can be filtered and browsed by category (REQ-BQGL-001)
+
+The Templates store page SHALL offer one category filter, drawn by the store page once a section's items carry a category. The filter SHALL narrow every section alike: the built-in templates, the shared catalogue and the GitHub cards by the category their descriptor carries. On the store page the chosen category is not kept in the address; the Forms page keeps its own category in `?category=` (REQ-BQGL-003).
+
+#### Scenario: A maker looks for field work templates
+
+- **GIVEN** a maker on the Templates page with built-in templates in two categories and GitHub apps in three
+- **WHEN** they pick "field-work" in the category filter
+- **THEN** only field work templates and field work GitHub apps show
+
 ## REMOVED Requirements
 
 ### Requirement: No-registry fallback shows built-in templates as the primary surface
