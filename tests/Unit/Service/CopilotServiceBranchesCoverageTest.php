@@ -32,6 +32,7 @@ use OCA\Buildiq\Service\Copilot\CopilotOptionalServices;
 use OCA\Buildiq\Service\Copilot\CopilotPlanValidator;
 use OCA\Buildiq\Service\Copilot\CopilotPromptBuilder;
 use OCA\Buildiq\Service\Copilot\CopilotTextTask;
+use OCA\Buildiq\Service\Copilot\ManifestStepApplier;
 use OCA\Buildiq\Service\CopilotService;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\Buildiq\Support\ApplicationStories;
@@ -153,6 +154,20 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 		$reflection = new ReflectionMethod(CopilotService::class, $method);
 		return $reflection->invoke($service, ...$args);
 	}//end call()
+
+	/**
+	 * Run a private method of the manifest step applier.
+	 *
+	 * @param ManifestStepApplier $applier The applier.
+	 * @param string              $method  The private method name.
+	 * @param mixed               ...$args The named arguments.
+	 *
+	 * @return mixed
+	 */
+	private static function callApplier(ManifestStepApplier $applier, string $method, mixed ...$args): mixed {
+		$reflection = new ReflectionMethod(ManifestStepApplier::class, $method);
+		return $reflection->invoke($applier, ...$args);
+	}//end callApplier()
 
 	/**
 	 * Run a private method that must throw a CopilotException, and return it.
@@ -367,14 +382,14 @@ class CopilotServiceBranchesCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testManifestCaps(): void {
-		$service = $this->service();
+		$service = new ManifestStepApplier();
 
-		self::assertSame('Manifest exceeds maximum size of 256 KB.', self::call($service, 'manifestCapViolation', manifest: ['blob' => str_repeat('x', 262145)], pageId: ''));
-		self::assertSame('Manifest exceeds maximum of 30 menu items.', self::call($service, 'manifestCapViolation', manifest: ['menu' => array_fill(0, 31, ['id' => 'm'])], pageId: ''));
+		self::assertSame('Manifest exceeds maximum size of 256 KB.', self::callApplier($service, 'manifestCapViolation', manifest: ['blob' => str_repeat('x', 262145)], pageId: ''));
+		self::assertSame('Manifest exceeds maximum of 30 menu items.', self::callApplier($service, 'manifestCapViolation', manifest: ['menu' => array_fill(0, 31, ['id' => 'm'])], pageId: ''));
 
 		$pages = ['pages' => ['nope', ['id' => 'Other'], ['id' => 'Home', 'config' => ['widgets' => array_fill(0, 51, ['type' => 'kpi'])]]]];
-		self::assertSame('Page exceeds maximum of 50 widgets.', self::call($service, 'manifestCapViolation', manifest: $pages, pageId: 'home'));
-		self::assertNull(self::call($service, 'manifestCapViolation', manifest: $pages, pageId: 'other'));
+		self::assertSame('Page exceeds maximum of 50 widgets.', self::callApplier($service, 'manifestCapViolation', manifest: $pages, pageId: 'home'));
+		self::assertNull(self::callApplier($service, 'manifestCapViolation', manifest: $pages, pageId: 'other'));
 	}//end testManifestCaps()
 
 	/**
