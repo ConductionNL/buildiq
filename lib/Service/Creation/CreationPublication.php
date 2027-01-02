@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Buildiq\Service\Creation;
 
+use OCA\Buildiq\Exception\WizardCreationException;
 use OCA\Buildiq\Service\ApplicationVersionService;
 use OCA\Buildiq\Service\RegisterStore;
 use OCA\Buildiq\Support\ObjectRecord;
