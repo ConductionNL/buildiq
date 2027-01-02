@@ -43,7 +43,6 @@ use OCA\OpenRegister\Contract\RegisterSlugResolverInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Serialises an Application + ApplicationVersion into the canonical repo layout.
@@ -58,14 +57,6 @@ class AppRepoSerializer {
 	 * and skills channels. `AppRepoParser` still accepts 1.0 unchanged.
 	 */
 	public const FORMAT_VERSION = '2.0';
-
-	/**
-	 * Maximum entries collected per channel, so one application cannot declare
-	 * the whole instance into its repository.
-	 *
-	 * @var int
-	 */
-	private const MAX_CHANNEL_ENTRIES = 256;
 
 	/**
 	 * Constructor.
@@ -138,6 +129,20 @@ class AppRepoSerializer {
 	}//end automationCollector()
 
 	/**
+	 * The data-register and companion-schema collector, built from this class's dependencies.
+	 *
+	 * @return DataRegisterChannelCollector
+	 */
+	private function registerCollector(): DataRegisterChannelCollector {
+		return new DataRegisterChannelCollector(
+			registerMapper: $this->registerMapper,
+			schemaMapper: $this->schemaMapper,
+			logger: $this->logger,
+			payloadSafety: $this->payloadSafety,
+		);
+	}//end registerCollector()
+
+	/**
 	 * Serialise an Application + chosen ApplicationVersion into a repo file map.
 	 *
 	 * @param array<string,mixed> $application The Application object (jsonSerialize shape).
@@ -198,10 +203,10 @@ class AppRepoSerializer {
 	 * @return array<string,mixed> Every collector's raw output, keyed by channel.
 	 */
 	private function collectChannels(array $application, string $slug, string $versionRegister = ''): array {
-		$companions = $this->companionSchemas(slug: $slug, versionRegister: $versionRegister);
+		$companions = $this->registerCollector()->companionSchemas(slug: $slug, versionRegister: $versionRegister);
 		ksort($companions);
 
-		$dataRegisters = $this->collectDataRegisters(application: $application);
+		$dataRegisters = $this->registerCollector()->collectDataRegisters(application: $application);
 		$connectors = $this->connectorCollector()->collect(application: $application);
 		$automations = $this->automationCollector()->collect(slug: $slug);
 		$flowsAndAgents = $this->collectFlowsAndAgents(application: $application);
@@ -288,101 +293,6 @@ class AppRepoSerializer {
 			$files['agents/' . $agentUuid . '.json'] = $this->encode(data: $blob);
 		}
 	}//end appendChannelFiles()
-
-	/**
-	 * Collect the shared data registers this application binds, as schema
-	 * definitions only — never objects (the locked scope is full config
-	 * fidelity, no data).
-	 *
-	 * @param array<string,mixed> $application The Application object.
-	 *
-	 * @return array<string,array<string,mixed>> Register blobs keyed by register slug.
-	 *
-	 * @spec openspec/changes/archive/2026-10-07-app-repo-format-v2/specs/github-app-repo-format/spec.md#requirement-a-published-repository-carries-the-app-s-whole-configuration
-	 */
-	private function collectDataRegisters(array $application): array {
-		$bindings = ($application['dataRegisters'] ?? []);
-		if (is_array($bindings) === false) {
-			return [];
-		}
-
-		$out = [];
-		foreach ($bindings as $binding) {
-			if (is_array($binding) === false || count($out) >= self::MAX_CHANNEL_ENTRIES) {
-				continue;
-			}
-
-			$registerSlug = (string)($binding['register'] ?? '');
-			if ($this->payloadSafety->isSafeSlug(slug: $registerSlug) === false) {
-				$this->logger->warning(
-					'Buildiq AppRepoSerializer: rejected unsafe data-register slug.',
-					['slug' => $registerSlug]
-				);
-				continue;
-			}
-
-			try {
-				$register = $this->registerMapper->find($registerSlug, _multitenancy: false);
-			} catch (Throwable $e) {
-				$this->logger->debug(
-					'Buildiq AppRepoSerializer: bound data register "' . $registerSlug . '" not resolvable: ' . $e->getMessage()
-				);
-				continue;
-			}
-
-			$out[$registerSlug] = [
-				'slug' => $registerSlug,
-				'title' => (string)$register->getTitle(),
-				'label' => (string)($binding['label'] ?? ''),
-				'schemas' => $this->registerSchemaDefinitions(schemaIds: (array)$register->getSchemas()),
-			];
-		}//end foreach
-
-		return $out;
-	}//end collectDataRegisters()
-
-	/**
-	 * The schema definitions of a register's schemas, keyed and sorted by slug.
-	 * A schema that cannot be read, or has no slug, is left out.
-	 *
-	 * @param array<int|string,mixed> $schemaIds The register's schema ids.
-	 *
-	 * @return array<string,array<string,mixed>> Schema definitions keyed by slug.
-	 */
-	private function registerSchemaDefinitions(array $schemaIds): array {
-		$schemas = [];
-		foreach ($schemaIds as $schemaId) {
-			try {
-				$schema = $this->schemaMapper->find($schemaId, _multitenancy: false);
-			} catch (Throwable $e) {
-				continue;
-			}
-
-			$schemaSlug = $schema->getSlug();
-			if ($schemaSlug === '') {
-				continue;
-			}
-
-			$schemaVersion = (string)$schema->getVersion();
-			if ($schemaVersion === '') {
-				$schemaVersion = '0.1.0';
-			}
-
-			$schemas[$schemaSlug] = [
-				'slug' => $schemaSlug,
-				'title' => (string)$schema->getTitle(),
-				'description' => (string)$schema->getDescription(),
-				'version' => $schemaVersion,
-				'type' => 'object',
-				'required' => array_values((array)$schema->getRequired()),
-				'properties' => (array)$schema->getProperties(),
-			];
-		}//end foreach
-
-		ksort($schemas);
-
-		return $schemas;
-	}//end registerSchemaDefinitions()
 
 	/**
 	 * Collect the application's bound flows and the agents that point at it.
@@ -517,26 +427,6 @@ class AppRepoSerializer {
 
 		return ['baseRef' => $application['baseRef']];
 	}//end hybridBase()
-
-	/**
-	 * The schemas of the register this version publishes.
-	 *
-	 * @param string $slug The Application slug.
-	 * @param string $versionRegister The register named by the version being published.
-	 *
-	 * @return array<string,array<string,mixed>> Schema blobs keyed by slug.
-	 *
-	 * @spec openspec/changes/archive/2026-11-21-github-app-repo-format/specs/github-app-repo-format/spec.md
-	 */
-	private function companionSchemas(string $slug, string $versionRegister): array {
-		$collector = new CompanionSchemaCollector(
-			registerMapper: $this->registerMapper,
-			schemaMapper: $this->schemaMapper,
-			logger: $this->logger
-		);
-
-		return $collector->collect(slug: $slug, versionRegister: $versionRegister);
-	}//end companionSchemas()
 
 	/**
 	 * Build the optional README.md (name + description + provenance line).

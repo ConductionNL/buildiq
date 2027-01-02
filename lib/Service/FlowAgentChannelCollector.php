@@ -51,7 +51,7 @@ class FlowAgentChannelCollector {
 
 	/**
 	 * Maximum bindings bundled per application, mirroring
-	 * `AppRepoSerializer::MAX_CHANNEL_ENTRIES` — one application must not be
+	 * the other channel collectors — one application must not be
 	 * able to declare the whole instance's flows into its repository.
 	 *
 	 * @var int
