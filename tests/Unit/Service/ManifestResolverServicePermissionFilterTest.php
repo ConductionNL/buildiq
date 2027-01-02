@@ -32,6 +32,9 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Service\AppVisibilityResolver;
+use OCA\Buildiq\Service\ManifestVersionLookup;
+use OCA\Buildiq\Service\ManifestApplicationLookup;
+use OCA\Buildiq\Service\ManifestCallerAccess;
 use OCA\Buildiq\Service\ManifestResolverService;
 use OCA\Buildiq\Service\ManifestWidgetRoleFilter;
 use OCA\Buildiq\Service\PermissionResolver;
@@ -77,12 +80,10 @@ class ManifestResolverServicePermissionFilterTest extends TestCase {
 		$permissionResolver = new PermissionResolver($groupManager, $this->createMock(LoggerInterface::class));
 
 		return new ManifestResolverService(
-			objectService: $this->createMock(ObjectServiceInterface::class),
-			registerMapper: $this->createMock(RegisterMapper::class),
-			schemaMapper: $this->createMock(SchemaMapper::class),
+			versions: new ManifestVersionLookup(objectService: $this->createMock(ObjectServiceInterface::class), registerMapper: $this->createMock(RegisterMapper::class), schemaMapper: $this->createMock(SchemaMapper::class), logger: $this->createMock(LoggerInterface::class)),
+			applications: new ManifestApplicationLookup(objectService: $this->createMock(ObjectServiceInterface::class), registerMapper: $this->createMock(RegisterMapper::class), schemaMapper: $this->createMock(SchemaMapper::class), logger: $this->createMock(LoggerInterface::class)),
+			callerAccess: new ManifestCallerAccess(permissionResolver: $permissionResolver, widgetRoleFilter: new ManifestWidgetRoleFilter(visibility: new AppVisibilityResolver(), groupManager: $groupManager)),
 			logger: $this->createMock(LoggerInterface::class),
-			permissionResolver: $permissionResolver,
-			widgetRoleFilter: new ManifestWidgetRoleFilter(visibility: new AppVisibilityResolver(), groupManager: $groupManager),
 		);
 	}//end buildService()
 
