@@ -341,7 +341,12 @@
 			"icon": "StoreOutline",
 			"route": "Templates",
 			"order": 92,
-			"section": "footer"
+			"section": "footer",
+			"children": [
+				{ "id": "StoreTemplates", "label": "Templates", "route": "Templates", "order": 1 },
+				{ "id": "StoreBlocks", "label": "Blocks", "route": "TemplateBlocks", "order": 2 },
+				{ "id": "StoreForms", "label": "Forms", "route": "TemplateForms", "order": 3 }
+			]
 		},
 		{
 			"id": "FlowsMenu",
@@ -758,15 +763,118 @@
 		{
 			"id": "Templates",
 			"route": "/templates",
-			"type": "custom",
+			"type": "store",
 			"title": "Marketplace",
-			"component": "TemplateGallery",
+			"config": {
+				"app": "buildiq",
+				"mainSearch": false,
+				"description": "Start from a template that ships with Buildiq, or install an app published to GitHub. Either way you get your own copy of the app to change.",
+				"documentationUrl": "https://buildiq.conduction.nl",
+				"sections": [
+					{
+						"id": "builtin",
+						"title": "Built-in templates",
+						"url": "/apps/openregister/api/objects/buildiq/application-template",
+						"params": { "_limit": 200 },
+						"itemsPath": "results",
+						"fields": { "key": "slug", "meta": ["useCase"] },
+						"badges": [{ "when": "isSeeded", "equals": false, "label": "Organisation template" }],
+						"emptyLabel": "No templates yet",
+						"actionLabel": "Use this template",
+						"actionRoute": "/templates/{key}/use?source=builtin&title={title}&description={description}"
+					},
+					{
+						"id": "catalogue",
+						"title": "Shared catalogue",
+						"url": "/apps/buildiq/api/store/templates",
+						"itemsPath": "cards",
+						"queryParam": "q",
+						"fields": { "key": "slug", "meta": ["publisher", "version"] },
+						"hideWhenEmpty": true,
+						"notes": [
+							{ "when": "outcome", "equals": "store_unreachable", "type": "warning", "text": "The shared catalogue could not be reached. Try again later." },
+							{ "when": "outcome", "equals": "store_invalid_response", "type": "warning", "text": "The shared catalogue could not be reached. Try again later." }
+						],
+						"actionLabel": "Install",
+						"actionRoute": "/templates/{key}/use?source=catalogue&title={title}&description={description}"
+					},
+					{
+						"id": "github",
+						"title": "Apps on GitHub",
+						"url": "/apps/buildiq/api/shop/github/search",
+						"itemsPath": "cards",
+						"queryParam": "q",
+						"fields": { "key": "repo", "title": "name", "available": "installable", "meta": ["owner", "appType", "stars", "credentials"] },
+						"emptyLabel": "No GitHub apps match your search",
+						"unavailableLabel": "Unreadable app descriptor",
+						"actionLabel": "Install",
+						"actionRoute": "/templates/{key}/use?source=github&owner={owner}&repo={repo}&title={name}&description={description}",
+						"notes": [
+							{ "when": "rateLimited", "type": "warning", "text": "GitHub is rate-limiting anonymous browsing right now. Try again shortly." },
+							{ "when": "rateLimited", "unless": "brokerUsed", "text": "Add a GitHub credential in your OpenRegister credentials settings to raise the rate limit and browse private repositories." },
+							{ "when": "outcome", "equals": "github_unreachable", "type": "warning", "text": "GitHub could not be reached right now. Try again shortly." }
+						]
+					}
+				]
+			},
+			"_note": "Store page over three sections (CnStorePage sections, nextcloud-vue#3846, #3849, #3852 and #3854): built-in templates, the shared catalogue (left out when no administrator configured one) and apps on GitHub. A card action leads to TemplateUse, which opens CloneTemplateDialog. Sections arrive with nextcloud-vue 2.313.0-dev.62. The card manage menu sits on TemplateUse; the setup note is added for admins in main.js; Blocks and Forms are their own pages. The GitHub search picks the reader's own credential on the server. Its rate-limit and unreachable hints are section notes on the search answer (nextcloud-vue#3852); a catalogue that is down and the organisation badge are a section note and badge (nextcloud-vue#3854)."
+		},
+		{
+			"id": "TemplateBlocks",
+			"route": "/templates/blocks",
+			"type": "index",
+			"title": "Blocks",
 			"config": {
 				"register": "buildiq",
-				"schema": "application-template",
-				"documentationUrl": "https://buildiq.conduction.nl"
+				"schema": "component-block",
+				"viewMode": "cards",
+				"columns": ["name", "category", "description"],
+				"emptyText": "Save a widget or section from a page designer to build your first block.",
+				"showAdd": false,
+				"showMassImport": false,
+				"showMassExport": false,
+				"showMassCopy": false,
+				"showMassDelete": false,
+				"showEditAction": false,
+				"showCopyAction": false,
+				"showDeleteAction": false
 			},
-			"_note": "Templates renders the TemplateGallery view: built-in templates first, then the shared catalogue section (reuse-remote-store-section, SharedCatalogueSection) when an administrator configured a remote catalogue, then apps on GitHub. With no catalogue the section is absent. Install opens CloneTemplateDialog: clone for a built-in template, store install for a catalogue template, GitHub install for a GitHub app."
+			"_note": "The Blocks tab of the old TemplateGallery as its own page: browse-only, no clone action, because a block is inserted from the page designer's block library (component-blocks, REQ-OBTC-003). The category filter is the index page's own search and column filter."
+		},
+		{
+			"id": "TemplateForms",
+			"route": "/templates/forms",
+			"type": "dashboard",
+			"title": "Forms",
+			"_note": "The Forms tab of the old TemplateGallery as its own page under Marketplace: one full-width form-library widget (FormLibraryView with the template categories, the chosen one kept in ?category=, REQ-BQGL-003). A dashboard over a registered widget rather than a custom page, so the custom-page count does not grow; the widget stays custom until nextcloud-vue has a library section.",
+			"config": {
+				"widgets": [
+					{
+						"id": "form-library",
+						"type": "form-library",
+						"title": "Forms"
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "form-library",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 10,
+						"showTitle": false
+					}
+				]
+			}
+		},
+		{
+			"id": "TemplateUse",
+			"route": "/templates/:key/use",
+			"type": "custom",
+			"title": "Use this template",
+			"component": "TemplateUsePage",
+			"_note": "Where a card of the Templates store sections leads (actionRoute /templates/{key}/use?source=builtin|catalogue|github): opens CloneTemplateDialog for that one template, with the rights checks of the clone, store-install and GitHub-install routes. Install stays buildiq's own (ADR-080 Decision 3). Not in the menu."
 		},
 		{
 			"id": "SchemaDesignerList",

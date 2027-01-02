@@ -122,10 +122,11 @@ const RuleSetsPageView = lazy(() => import('./views/RuleSetsPage.vue'))
 // Visual schema designer — three-pane canvas with drag-and-drop field
 // placement. Handles both /schemas (shortcut) and /builder/:slug/schemas[/:id].
 const SchemaDesignerView = lazy(() => import('./views/SchemaDesigner.vue'))
-// TemplateGallery — the Templates page as a store-aware gallery: remote store
-// search (when a registry is configured) primary + built-in local templates,
-// install via CloneTemplateDialog (buildiq-remote-template-store).
-const TemplateGalleryView = lazy(() => import('./views/TemplateGallery.vue'))
+// TemplateUsePage — where a Templates store-section card leads: the clone
+// dialog for one template, from its section (ConductionNL/buildiq#2876).
+const TemplateUsePageView = lazy(() => import('./views/TemplateUsePage.vue'))
+// TemplateFormsPage — the form library as its own page under Marketplace.
+const TemplateFormsPageView = lazy(() => import('./views/TemplateFormsPage.vue'))
 // Visual walkthrough designer — form-based editor for the manifest `walkthrough`
 // block (ADR-043); persists onto the active ApplicationVersion like PageDesigner.
 const WalkthroughDesignerView = lazy(
@@ -277,7 +278,19 @@ export default {
 	JourneyDesignerView: page(JourneyDesignerView),
 	WalkthroughDesignerView: page(WalkthroughDesignerView),
 	BuilderHostView: page(BuilderHostView),
-	TemplateGallery: page(TemplateGalleryView),
+	TemplateUsePage: page(TemplateUsePageView),
+
+	// The form library as the one widget of the Forms dashboard page
+	// (ConductionNL/buildiq#2876).
+	'form-library': {
+		// @custom-widget-ratchet exclude the form library was the Forms tab of the custom TemplateGallery page; it searches GitHub forms through buildiq's own route, imports and exports form files and adds a form to an app, which no built-in widget does. Moving it from a custom page to this widget keeps the custom-page count flat.
+		kind: 'widget',
+		component: TemplateFormsPageView,
+		defaultSize: { w: 12, h: 10 },
+		minSize: { w: 6, h: 6 },
+		allowedSlots: ['body'],
+		_note: 'The form library (search, categories in ?category=, import, export, add to an app) as the only widget of the Forms page; no built-in widget searches the GitHub forms route or writes form files (ADR-049).',
+	},
 
 	// NOTE: no `audit-trail` entry. VirtualAppDetail's `audit` sidebar tab
 	// declares no `component`, so it resolves to nc-vue's built-in audit tab —

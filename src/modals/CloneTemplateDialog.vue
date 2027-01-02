@@ -29,6 +29,8 @@
 		</div>
 
 		<template #actions>
+			<!-- @slot extraActions Actions next to Cancel, for example managing an organisation template. -->
+			<slot name="extraActions" />
 			<NcButton @click="onClose">
 				{{ t('buildiq', 'Cancel') }}
 			</NcButton>
