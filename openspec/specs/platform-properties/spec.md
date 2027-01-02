@@ -110,6 +110,7 @@ Built apps SHALL use the keyboard-operable controls of nextcloud-vue and Nextclo
 buildiq SHALL install and run as an ordinary Nextcloud app on a server the customer operates, with OpenRegister as its only required app dependency. It SHALL NOT need a service operated by Conduction or another vendor to start, store apps or serve built apps. Optional integrations (GitHub export, the remote template store, AI providers) SHALL be configured by the customer and SHALL fail with a message when not configured.
 
 #### Scenario: An installation without access to vendor services
+@e2e exclude covered by tests/Unit/Platform/AppInfoPropertiesTest.php::testOnlyConfiguredIntegrationsCallOutAndNoneToConduction (phpunit; the enabling and first-app creation need no route to a Conduction service because only the customer-configured integrations call out and none targets a Conduction endpoint, and OpenRegister is the only required app)
 - GIVEN a Nextcloud server with OpenRegister and no route to any Conduction service
 - WHEN an administrator enables buildiq and a maker creates an app from a blank template
 - THEN the app is created, published and opened without errors
