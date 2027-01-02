@@ -1,0 +1,7 @@
+- [x] Check every detail route and deep link resolves: built apps have the `deepLinks` entry and the `/applications/:objectId` detail page
+- [x] Add `references.picker` with `built-app`
+- [x] Add `x-openregister-card` to the Application schema, with a schema version bump
+- [x] Exclude pages that should not give page cards with `references.excludePages`
+- [x] Unit test the declarations
+- [ ] Newman: resolve as reader and as outsider
+- [ ] Playwright: paste a link in Text, see the card
