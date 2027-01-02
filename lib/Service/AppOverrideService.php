@@ -83,7 +83,6 @@ class AppOverrideService implements AppOverrideServiceInterface {
 	 * @param ObjectServiceInterface $objectService OpenRegister object service (hard dep via info.xml).
 	 * @param LoggerInterface $logger PSR logger for diagnostics.
 	 * @param IAppManager $appManager Resolves a fleet app's human-readable display name.
-	 * @param AppOverrideDeltaValidator $deltaValidator Stateless delta shape + blank-detection validator.
 	 *
 	 * @return void
 	 */
@@ -91,7 +90,6 @@ class AppOverrideService implements AppOverrideServiceInterface {
 		private readonly ObjectServiceInterface $objectService,
 		private readonly LoggerInterface $logger,
 		private readonly IAppManager $appManager,
-		private readonly AppOverrideDeltaValidator $deltaValidator = new AppOverrideDeltaValidator(),
 	) {
 	}//end __construct()
 
@@ -506,34 +504,7 @@ class AppOverrideService implements AppOverrideServiceInterface {
 
 	}//end delete()
 
-	/**
-	 * Validate that a body is a well-formed keyed manifest delta.
-	 *
-	 * @param array<array-key, mixed> $delta The candidate delta body (may arrive list-shaped from a bad PUT).
-	 *
-	 * @return array<int, string> A list of violations; empty when the delta is valid.
-	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md
-	 */
-	#[\Override]
-	public function validateDeltaShape(array $delta): array {
-		return $this->deltaValidator->validateDeltaShape(delta: $delta);
-	}//end validateDeltaShape()
 
-	/**
-	 * Detect a delta that resolves (over an empty base) to no renderable
-	 * pages/menu (an "app-blanking" delta).
-	 *
-	 * @param array<string, mixed> $delta The candidate delta body.
-	 *
-	 * @return bool True when the delta resolves (over an empty base) to no pages/menu.
-	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md
-	 */
-	#[\Override]
-	public function wouldBlankApp(array $delta): bool {
-		return $this->deltaValidator->wouldBlankApp(delta: $delta);
-	}//end wouldBlankApp()
 
 	/**
 	 * Find the hybrid Application for a fleet appId, if any.

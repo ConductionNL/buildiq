@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\AppOverrideController;
+use OCA\Buildiq\Service\AppOverrideDeltaValidator;
 use OCA\Buildiq\Service\AppOverrideService;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCP\App\IAppManager;
@@ -68,6 +69,13 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 	private AppOverrideService&MockObject $service;
 
 	/**
+	 * Delta shape and app-blanking validator mock.
+	 *
+	 * @var AppOverrideDeltaValidator&MockObject
+	 */
+	private AppOverrideDeltaValidator&MockObject $validator;
+
+	/**
 	 * Mock user session.
 	 *
 	 * @var IUserSession&MockObject
@@ -98,6 +106,7 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 		$this->request = $this->createMock(IRequest::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->service = $this->createMock(AppOverrideService::class);
+		$this->validator = $this->createMock(AppOverrideDeltaValidator::class);
 		$this->userSession = $this->createMock(IUserSession::class);
 		$this->appManager = $this->createMock(IAppManager::class);
 		$this->permissionResolver = $this->createMock(PermissionResolver::class);
@@ -184,7 +193,7 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 	public function testInScopeWriteIsAllowed(string $endpoint, string $persist): void {
 		$this->signIn(enabled: true);
 		$this->request->method('getParams')->willReturn([]);
-		$this->service->method('validateDeltaShape')->willReturn([]);
+		$this->validator->method('validateDeltaShape')->willReturn([]);
 		$this->service->expects(self::once())->method($persist);
 
 		$response = $this->controller()->$endpoint('pipelinq');
@@ -238,7 +247,7 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 	public function testShapeViolationIsUnprocessable(string $endpoint, string $persist): void {
 		$this->signIn(enabled: true);
 		$this->request->method('getParams')->willReturn(['pages' => 'x']);
-		$this->service->method('validateDeltaShape')->willReturn(['pages must be a list']);
+		$this->validator->method('validateDeltaShape')->willReturn(['pages must be a list']);
 		$this->service->expects(self::never())->method($persist);
 
 		$response = $this->controller()->$endpoint('pipelinq');
@@ -259,8 +268,8 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 	public function testBlankingDeltaIsUnprocessable(string $endpoint, string $persist): void {
 		$this->signIn(enabled: true);
 		$this->request->method('getParams')->willReturn(['pages' => []]);
-		$this->service->method('validateDeltaShape')->willReturn([]);
-		$this->service->method('wouldBlankApp')->willReturn(true);
+		$this->validator->method('validateDeltaShape')->willReturn([]);
+		$this->validator->method('wouldBlankApp')->willReturn(true);
 		$this->service->expects(self::never())->method($persist);
 
 		$response = $this->controller()->$endpoint('pipelinq');
@@ -279,7 +288,7 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 	public function testUserOverridesNotAllowedIsForbidden(): void {
 		$this->signIn(enabled: true);
 		$this->request->method('getParams')->willReturn([]);
-		$this->service->method('validateDeltaShape')->willReturn([]);
+		$this->validator->method('validateDeltaShape')->willReturn([]);
 		$this->service->method('upsertUserDelta')->willThrowException(new RuntimeException('flag off'));
 		$this->logger->expects(self::never())->method('error');
 
@@ -335,7 +344,7 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 	private function signInAsMaintainer(): void {
 		$this->signIn(enabled: true);
 		$this->request->method('getParams')->willReturn([]);
-		$this->service->method('validateDeltaShape')->willReturn([]);
+		$this->validator->method('validateDeltaShape')->willReturn([]);
 		$this->service->method('findHybridApplication')->willReturn(['permissions' => ['owners' => ['alice']]]);
 		$this->permissionResolver->method('resolveUserGroups')->willReturn([]);
 		$this->permissionResolver->method('matchesCaller')->willReturn(true);
@@ -378,7 +387,8 @@ class AppOverrideControllerOutcomesTest extends TestCase {
 			appOverrideService: $this->service,
 			userSession: $this->userSession,
 			appManager: $this->appManager,
-			permissionResolver: $this->permissionResolver
+			permissionResolver: $this->permissionResolver,
+			deltaValidator: $this->validator
 		);
 	}//end controller()
 }//end class

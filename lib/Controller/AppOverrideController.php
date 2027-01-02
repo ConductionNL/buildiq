@@ -46,6 +46,7 @@ namespace OCA\Buildiq\Controller;
 use OCA\Buildiq\Kernel\AppIdentity;
 use OCA\Buildiq\Kernel\Contracts\AppOverrideServiceInterface;
 use OCA\Buildiq\Kernel\Contracts\PermissionResolverInterface;
+use OCA\Buildiq\Service\AppOverrideDeltaValidator;
 use OCA\OpenRegister\Exception\NotAuthorizedException;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
@@ -79,6 +80,7 @@ class AppOverrideController extends Controller {
 	 * @param IUserSession $userSession Current Nextcloud user session.
 	 * @param IAppManager $appManager Resolves Buildiq-access for a user.
 	 * @param PermissionResolverInterface $permissionResolver Per-Application principal matcher (maintainer gate).
+	 * @param AppOverrideDeltaValidator $deltaValidator Delta shape and app-blanking checks for the write paths.
 	 *
 	 * @return void
 	 */
@@ -89,6 +91,7 @@ class AppOverrideController extends Controller {
 		private readonly IUserSession $userSession,
 		private readonly IAppManager $appManager,
 		private readonly PermissionResolverInterface $permissionResolver,
+		private readonly AppOverrideDeltaValidator $deltaValidator,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -491,7 +494,7 @@ class AppOverrideController extends Controller {
 	 * @spec openspec/specs/app-override-persistence/spec.md
 	 */
 	private function validateDelta(array $delta): ?JSONResponse {
-		$violations = $this->appOverrideService->validateDeltaShape(delta: $delta);
+		$violations = $this->deltaValidator->validateDeltaShape(delta: $delta);
 		if ($violations !== []) {
 			return new JSONResponse(
 				data: ['error' => 'invalid_delta', 'violations' => $violations],
@@ -507,7 +510,7 @@ class AppOverrideController extends Controller {
 			return null;
 		}
 
-		if ($this->appOverrideService->wouldBlankApp(delta: $delta) === true) {
+		if ($this->deltaValidator->wouldBlankApp(delta: $delta) === true) {
 			return $this->error(
 				code: 'app_blanking_delta',
 				status: Http::STATUS_UNPROCESSABLE_ENTITY,

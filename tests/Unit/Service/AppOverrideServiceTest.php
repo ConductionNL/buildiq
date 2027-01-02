@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Service;
 
 use OCA\Buildiq\Kernel\Values\OverrideWriteContext;
+use OCA\Buildiq\Service\AppOverrideDeltaValidator;
 use OCA\Buildiq\Service\AppOverrideService;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -407,7 +408,7 @@ class AppOverrideServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testValidateDeltaShapeRejectsListShapedBody(): void {
-		$violations = $this->service->validateDeltaShape(delta: ['a', 'b', 'c']);
+		$violations = (new AppOverrideDeltaValidator())->validateDeltaShape(delta: ['a', 'b', 'c']);
 		self::assertNotEmpty($violations);
 
 	}//end testValidateDeltaShapeRejectsListShapedBody()
@@ -418,7 +419,7 @@ class AppOverrideServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testValidateDeltaShapeRejectsEntryMissingId(): void {
-		$violations = $this->service->validateDeltaShape(
+		$violations = (new AppOverrideDeltaValidator())->validateDeltaShape(
 			delta: ['pages' => [['title' => 'no id here']]]
 		);
 		self::assertNotEmpty($violations);
@@ -431,7 +432,7 @@ class AppOverrideServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testValidateDeltaShapeAcceptsValidDelta(): void {
-		$violations = $this->service->validateDeltaShape(
+		$violations = (new AppOverrideDeltaValidator())->validateDeltaShape(
 			delta: [
 				'pages' => [
 					['id' => 'home', 'title' => 'Renamed'],
@@ -450,7 +451,7 @@ class AppOverrideServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testWouldBlankAppFalseForEmptyDelta(): void {
-		self::assertFalse($this->service->wouldBlankApp(delta: []));
+		self::assertFalse((new AppOverrideDeltaValidator())->wouldBlankApp(delta: []));
 
 	}//end testWouldBlankAppFalseForEmptyDelta()
 
@@ -466,7 +467,7 @@ class AppOverrideServiceTest extends TestCase {
 			'pages' => [['id' => 'home', '$op' => 'remove']],
 			'menu' => [],
 		];
-		self::assertTrue($this->service->wouldBlankApp(delta: $delta));
+		self::assertTrue((new AppOverrideDeltaValidator())->wouldBlankApp(delta: $delta));
 
 	}//end testWouldBlankAppTrueWhenAllPagesRemovedAndMenuEmptied()
 

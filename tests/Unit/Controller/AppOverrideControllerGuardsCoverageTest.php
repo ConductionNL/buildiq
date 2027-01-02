@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\AppOverrideController;
+use OCA\Buildiq\Service\AppOverrideDeltaValidator;
 use OCA\Buildiq\Service\AppOverrideService;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCA\OpenRegister\Exception\NotAuthorizedException;
@@ -57,6 +58,13 @@ final class AppOverrideControllerGuardsCoverageTest extends TestCase {
 	private AppOverrideService&MockObject $service;
 
 	/**
+	 * Delta shape and app-blanking validator mock.
+	 *
+	 * @var AppOverrideDeltaValidator&MockObject
+	 */
+	private AppOverrideDeltaValidator&MockObject $validator;
+
+	/**
 	 * Session double.
 	 *
 	 * @var IUserSession&MockObject
@@ -85,6 +93,7 @@ final class AppOverrideControllerGuardsCoverageTest extends TestCase {
 	protected function setUp(): void {
 		$this->request = $this->createMock(IRequest::class);
 		$this->service = $this->createMock(AppOverrideService::class);
+		$this->validator = $this->createMock(AppOverrideDeltaValidator::class);
 		$this->session = $this->createMock(IUserSession::class);
 		$this->appManager = $this->createMock(IAppManager::class);
 		$this->permissions = $this->createMock(PermissionResolver::class);
@@ -103,6 +112,7 @@ final class AppOverrideControllerGuardsCoverageTest extends TestCase {
 			userSession: $this->session,
 			appManager: $this->appManager,
 			permissionResolver: $this->permissions,
+			deltaValidator: $this->validator,
 		);
 	}//end controller()
 
@@ -231,8 +241,8 @@ final class AppOverrideControllerGuardsCoverageTest extends TestCase {
 		$this->signIn();
 		$this->request->method('getParams')->willReturn(['appId' => 'pipelinq', 'pages' => ['a' => []]]);
 		$this->request->method('getParam')->willReturn(null);
-		$this->service->method('validateDeltaShape')->willReturn([]);
-		$this->service->method('wouldBlankApp')->willReturn(false);
+		$this->validator->method('validateDeltaShape')->willReturn([]);
+		$this->validator->method('wouldBlankApp')->willReturn(false);
 		$this->service->expects(self::once())->method('upsert')
 			->willThrowException(new NotAuthorizedException('read-only role'));
 

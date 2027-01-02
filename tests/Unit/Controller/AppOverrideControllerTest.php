@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Buildiq\Tests\Unit\Controller;
 
 use OCA\Buildiq\Controller\AppOverrideController;
+use OCA\Buildiq\Service\AppOverrideDeltaValidator;
 use OCA\Buildiq\Service\AppOverrideService;
 use OCA\Buildiq\Service\PermissionResolver;
 use OCP\App\IAppManager;
@@ -66,6 +67,13 @@ class AppOverrideControllerTest extends TestCase {
 	private AppOverrideService&MockObject $service;
 
 	/**
+	 * Delta shape and app-blanking validator mock.
+	 *
+	 * @var AppOverrideDeltaValidator&MockObject
+	 */
+	private AppOverrideDeltaValidator&MockObject $validator;
+
+	/**
 	 * Mock permission resolver (maintainer gate for listUserOverrides).
 	 *
 	 * @var PermissionResolver&MockObject
@@ -97,6 +105,7 @@ class AppOverrideControllerTest extends TestCase {
 		$this->request = $this->createMock(IRequest::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->service = $this->createMock(AppOverrideService::class);
+		$this->validator = $this->createMock(AppOverrideDeltaValidator::class);
 		$this->userSession = $this->createMock(IUserSession::class);
 		$this->appManager = $this->createMock(IAppManager::class);
 		$this->permissionResolver = $this->createMock(PermissionResolver::class);
@@ -115,7 +124,8 @@ class AppOverrideControllerTest extends TestCase {
 			appOverrideService: $this->service,
 			userSession: $this->userSession,
 			appManager: $this->appManager,
-			permissionResolver: $this->permissionResolver
+			permissionResolver: $this->permissionResolver,
+			deltaValidator: $this->validator
 		);
 
 	}//end controller()
@@ -184,8 +194,8 @@ class AppOverrideControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn(['pages' => [['id' => 'home', 'title' => 'X']]]);
 		$this->request->method('getParam')->willReturn(null);
 
-		$this->service->method('validateDeltaShape')->willReturn([]);
-		$this->service->method('wouldBlankApp')->willReturn(false);
+		$this->validator->method('validateDeltaShape')->willReturn([]);
+		$this->validator->method('wouldBlankApp')->willReturn(false);
 		$this->service->expects(self::once())
 			->method('upsert')
 			->willReturn(['appId' => 'pipelinq', 'updatedBy' => 'alice', 'updatedAt' => '2026-06-18T00:00:00+00:00']);
@@ -213,8 +223,8 @@ class AppOverrideControllerTest extends TestCase {
 				return $key === 'baseRef' ? array_shift($baseRefs) : null;
 			}
 		);
-		$this->service->method('validateDeltaShape')->willReturn([]);
-		$this->service->method('wouldBlankApp')->willReturn(false);
+		$this->validator->method('validateDeltaShape')->willReturn([]);
+		$this->validator->method('wouldBlankApp')->willReturn(false);
 		$received = [];
 		$this->service->expects(self::exactly(2))->method('upsert')->willReturnCallback(
 			static function (array $override, string $updatedBy) use (&$received): array {
@@ -262,8 +272,8 @@ class AppOverrideControllerTest extends TestCase {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);
 		$this->request->method('getParams')->willReturn(['pages' => [['id' => 'home', '$op' => 'remove']], 'menu' => []]);
 		$this->request->method('getParam')->willReturn(null);
-		$this->service->method('validateDeltaShape')->willReturn([]);
-		$this->service->method('wouldBlankApp')->willReturn(true);
+		$this->validator->method('validateDeltaShape')->willReturn([]);
+		$this->validator->method('wouldBlankApp')->willReturn(true);
 		$this->service->expects(self::never())->method('upsert');
 
 		$response = $this->controller()->save(appId: 'pipelinq');
@@ -474,8 +484,8 @@ class AppOverrideControllerTest extends TestCase {
 		$this->request->method('getParams')->willReturn(['pages' => [['id' => 'home', 'title' => 'X']]]);
 		$this->request->method('getParam')->willReturn(null);
 
-		$this->service->method('validateDeltaShape')->willReturn([]);
-		$this->service->method('wouldBlankApp')->willReturn(false);
+		$this->validator->method('validateDeltaShape')->willReturn([]);
+		$this->validator->method('wouldBlankApp')->willReturn(false);
 		$this->service->expects(self::once())
 			->method('upsertUserDelta')
 			->willReturn(['owner' => 'alice', 'updatedAt' => '2026-08-09T00:00:00+00:00', 'versionUuid' => null]);
@@ -500,8 +510,8 @@ class AppOverrideControllerTest extends TestCase {
 		$this->appManager->method('isEnabledForUser')->willReturn(true);
 		$this->request->method('getParams')->willReturn(['owner' => 'mallory', 'pages' => [['id' => 'home', 'title' => 'X']]]);
 		$this->request->method('getParam')->willReturn(null);
-		$this->service->method('validateDeltaShape')->willReturn([]);
-		$this->service->method('wouldBlankApp')->willReturn(false);
+		$this->validator->method('validateDeltaShape')->willReturn([]);
+		$this->validator->method('wouldBlankApp')->willReturn(false);
 		$this->service->expects(self::once())
 			->method('upsertUserDelta')
 			->with('pipelinq', self::anything(), 'alice')

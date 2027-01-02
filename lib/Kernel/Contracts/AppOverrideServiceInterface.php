@@ -220,27 +220,4 @@ interface AppOverrideServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectRecord is a pure coercion with no collaborators.
 	 */
 	public function upsertUserDelta(string $appId, array $delta, string $uid): array;
-
-	/**
-	 * Validate that a body is a well-formed keyed manifest delta.
-	 *
-	 * @param array<array-key, mixed> $delta The candidate delta body (may arrive list-shaped from a bad PUT).
-	 *
-	 * @return array<int, string> A list of violations; empty when the delta is valid.
-	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md
-	 */
-	public function validateDeltaShape(array $delta): array;
-
-	/**
-	 * Detect a delta that resolves (over an empty base) to no renderable
-	 * pages/menu (an "app-blanking" delta).
-	 *
-	 * @param array<string, mixed> $delta The candidate delta body.
-	 *
-	 * @return bool True when the delta resolves (over an empty base) to no pages/menu.
-	 *
-	 * @spec openspec/specs/app-override-persistence/spec.md
-	 */
-	public function wouldBlankApp(array $delta): bool;
 }//end interface
